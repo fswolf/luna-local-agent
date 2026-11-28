@@ -192,24 +192,35 @@ def _choice_prompt(choices):
     persona = " ".join(str(getattr(config, "PERSONALITY", "") or "").split())[:_PERSONA]
     mood = _mood()
     path, _ = _reading()
+    # She picked journal seven times running: the example answer was a journal one, her
+    # last answers were in front of her word for word to copy, the menu was in the same
+    # order every time and the call ran cool. Now the order changes (rest stays last),
+    # the example is another choice, and her last ones are listed by name only.
+    order = [c for c in choices if c != "rest"]
+    random.shuffle(order)
+    order += [c for c in choices if c == "rest"]
     offers = []
-    for c in choices:
+    for c in order:
         line = CHOICES[c]
         if c == "read" and path:
             line += f" (you're partway through {_title(path)})"
         offers.append(f"- {c}: {line}")
-    recent = [f"- {r['what']}: {r['why']}" for r in recent_entries(3)]
+    last = [r["what"] for r in recent_entries(5)][::-1]                # oldest first
     lately = _lately()
     parts = [f"You are {name}." + (f" {persona}" if persona else ""),
              f"It's {timeutil.describe_day().splitlines()[0]}." + (f" You're feeling {mood}." if mood else ""),
              "Nobody's talking to you right now, so this time is yours to spend however you like."]
     if lately:
         parts.append("Your notes on recent conversations:\n" + lately)
-    if recent:
-        parts.append("What you did with your last free time:\n" + "\n".join(recent))
+    if last:
+        same = len(last) >= 3 and len(set(last[-3:])) == 1
+        parts.append("Your last few free times, oldest first: " + ", ".join(last) + "."
+                     + (f" That's {last[-1]} a few times running; anything else on the list is "
+                        "there too, if you feel like a change." if same else ""))
     parts.append("What do you feel like doing? One of these:\n" + "\n".join(offers))
+    example = random.choice([c for c in order if c != "rest"] or order)
     parts.append("Answer with the word, a dash, and one short sentence on why, in your own voice. "
-                 "Like: \"journal - I want to get today down before I forget it.\"")
+                 f"Like: \"{example} - <why, in a few words>\"")
     return "\n\n".join(parts)
 
 
@@ -326,12 +337,14 @@ def spend(model, show=None):
     if not _now_running.acquire(blocking=False):
         return None
     try:
-        def ask(prompt, tokens):
+        def ask(prompt, tokens, temperature=0.3):
             reflect._yield()
-            return reflect._ask(reflect._model(model), prompt, think=0, max_tokens=tokens)
+            return reflect._ask(reflect._model(model), prompt, think=0, max_tokens=tokens,
+                                temperature=temperature)
 
         notebook.put("free_time_at", datetime.now().isoformat(timespec="seconds"))
-        what, why = _parse(ask(_choice_prompt(choices), 60), choices)
+        # the choice runs warmer than her chores: it's a mood, not a task
+        what, why = _parse(ask(_choice_prompt(choices), 60, temperature=0.9), choices)
         if not what:
             logbook.info("freetime", "no choice made")
             return None

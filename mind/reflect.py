@@ -117,12 +117,12 @@ def idle_seconds():
 _THINK = re.compile(r"<think>.*?(</think>|$)", re.IGNORECASE | re.DOTALL)
 
 
-def _ask(model, prompt, think=0, max_tokens=700):
+def _ask(model, prompt, think=0, max_tokens=700, temperature=0.3):
     """The reply text, thinking removed. think is a reasoning budget on
     llama-server (0 = off); LM Studio ignores it and the tags are
     stripped instead."""
     body = {"model": model, "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.3, "max_tokens": max_tokens + max(0, think)}
+            "temperature": temperature, "max_tokens": max_tokens + max(0, think)}
 
     if getattr(config, "LLM_BACKEND", "") == "llama":
         body["reasoning_budget_tokens"] = int(think)

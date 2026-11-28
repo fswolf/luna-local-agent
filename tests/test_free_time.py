@@ -23,6 +23,7 @@ class Base(unittest.TestCase):
             f.write("\n\n".join(f"Chapter {i}. " + "The cat read by the window. " * 40 for i in range(12)))
         self.replies = []
         self.asked = []
+        self.temps = []
         for p in (mock.patch.object(notebook, "DB_FILE", os.path.join(self.dir, "nb.db")),
                   mock.patch.object(freetime, "_books", lambda: [self.book]),
                   mock.patch.object(reflect, "_yield", lambda: None),
@@ -36,7 +37,8 @@ class Base(unittest.TestCase):
         away.clear()
         self.addCleanup(away.clear)
 
-    def ask(self, model, prompt, think=0, max_tokens=700):
+    def ask(self, model, prompt, think=0, max_tokens=700, temperature=0.3):
+        self.temps.append(temperature)
         self.asked.append(prompt)
         return self.replies.pop(0)
 
@@ -70,6 +72,32 @@ class Choosing(Base):
         with mock.patch.object(reflect, "_quiet_hours", lambda: (22, 6)):
             self.assertFalse(reflect._free_time_due(datetime(2026, 11, 27, 2, 0)))
             self.assertTrue(reflect._free_time_due(datetime(2026, 11, 27, 15, 0)))
+
+
+class NotAlwaysTheSame(Base):
+    def test_last_answers_by_name_only_and_a_streak_noted(self):
+        for _ in range(3):
+            freetime.add_entry("journal", "I want to capture how warm and fuzzy I feel", "", "note")
+        prompt = freetime._choice_prompt(freetime.menu())
+        self.assertNotIn("warm and fuzzy", prompt)              # nothing to copy word for word
+        self.assertIn("journal, journal, journal", prompt)
+        self.assertIn("a few times running", prompt)
+
+    def test_the_example_and_order_change(self):
+        examples, firsts = set(), set()
+        for _ in range(40):
+            p = freetime._choice_prompt(freetime.menu())
+            examples.add(p.split('Like: "')[1].split(" ")[0])
+            firsts.add(p.split("One of these:\n- ")[1].split(":")[0])
+            self.assertTrue(p.split("One of these:\n")[1].split("\n\n")[0].rstrip().splitlines()[-1].startswith("- rest"))
+        self.assertGreater(len(examples), 1)
+        self.assertGreater(len(firsts), 1)
+        self.assertNotIn("rest", examples)
+
+    def test_the_choice_runs_warm_the_writing_cool(self):
+        self.replies = ["journal - a", "Note."]
+        freetime.spend("m")
+        self.assertEqual(self.temps, [0.9, 0.3])
 
 
 class Doing(Base):
