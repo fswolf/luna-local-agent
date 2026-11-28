@@ -112,5 +112,17 @@ class PromiseNudge(unittest.TestCase):
         self.assertNotIn("say only what it showed", promise)
 
 
+class PathOfACall(unittest.TestCase):
+    """2026-11-28: "'str' object has no attribute 'get'": a call's arguments arrive as a JSON string."""
+
+    def test_string_or_dict(self):
+        from llm.turns import _path_of
+
+        self.assertEqual(_path_of('{"path": "/home/ryan/site/index.html"}'), "/home/ryan/site/index.html")
+        self.assertEqual(_path_of({"path": "style.css"}), "style.css")
+        for junk in ("not json", None, "[1, 2]", ""):
+            self.assertEqual(_path_of(junk), "")
+
+
 if __name__ == "__main__":
     unittest.main()

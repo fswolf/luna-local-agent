@@ -4,6 +4,7 @@ Part of the llm package (it was one llm.py); see llm/__init__.py.
 """
 
 import hashlib
+import json
 import time
 from datetime import datetime
 
@@ -43,6 +44,17 @@ _NO_TEMPLATE_SIGNS = ("template", "jinja", "not support", "unsupported", "doesn'
 # promise can be sent back to finish, since nothing it did would happen twice.
 _LOOK_ONLY = {"read_file", "list_files", "search_files", "project_notes", "read_manual"}
 FOLLOW_PASSES = 3       # times she's sent back to finish a step she announced
+
+
+def _path_of(arguments):
+    """The path a tool call named. Its arguments come as the model sent them:
+    a JSON string, usually, or already a dict."""
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments or "{}")
+        except ValueError:
+            return ""
+    return str(arguments.get("path") or "") if isinstance(arguments, dict) else ""
 
 def _no_tool_template(error):
     text = str(error).lower()
@@ -461,7 +473,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
             speech.release()
         _log_tool_call("follow-through", f"said \u201c{promise}\u201d but called nothing - doing it now")
         livefeed.emit("rethink", step="done", outcome="follow-through: promised a step, taking it")
-        read = sorted({str((e.get("arguments") or {}).get("path") or "") for e in _last_raw.get("exchanges") or []
+        read = sorted({_path_of(e.get("arguments")) for e in _last_raw.get("exchanges") or []
                        if e.get("name") == "read_file"} - {""})
         answer = _follow_through(
             payload, base_messages, answer, model, on_text, on_sentence, "",
