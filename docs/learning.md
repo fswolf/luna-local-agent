@@ -261,6 +261,8 @@ Paused projects: #2 build a Zork primer
   makes a new one.
 
 Stored in `agent/projects.db` (gitignored). At most six active at once.
+[Projects](projects.md) has more: starting one for your own work, and
+getting a multi-step job done with a small model.
 
 ## The situation block
 

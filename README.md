@@ -298,6 +298,7 @@ The installer asks before anything that touches your system, and can be run agai
 - [Memory](docs/memory.md): facts, recall by meaning, the memory manager, conversation history
 - [Her reasoning](docs/reasoning.md): thought log, token confidence, adaptive thinking, introspection
 - [Learning from herself](docs/learning.md): lessons, episodes, fact cleanup, calibration
+- [Projects](docs/projects.md): work that spans sessions, its log and next step, and getting a multi-step job done
 - [Patches](docs/patches.md) (experimental): collecting examples, training a patch (LoRA) for her model, loading it, changing models
 - [The companion](docs/companion.md): the whole companion side in depth: her moods and how they move, touch, gestures, saying no
 - [Moods](docs/moods.md): the moods file, intensity, quick feelings she shows for a moment
