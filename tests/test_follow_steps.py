@@ -106,8 +106,10 @@ class Replayed(unittest.TestCase):
 class PromiseNudge(unittest.TestCase):
     def test_it_says_not_to_repeat_the_reply(self):
         src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "llm", "turns.py")).read()
-        promise = src[src.index("but you didn't call a tool"):src.index("kept_promise = True")]
+        promise = src[src.index("but you didn't do it"):src.index("kept_promise = True")]
         self.assertIn("don't repeat any of it", promise)
+        self.assertIn("don't stop at reading it", promise)          # reading was never the job
+        self.assertNotIn("say only what it showed", promise)
 
 
 if __name__ == "__main__":

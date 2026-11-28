@@ -42,6 +42,7 @@ _NO_TEMPLATE_SIGNS = ("template", "jinja", "not support", "unsupported", "doesn'
 # Tools that only look: a turn that called nothing else and then stopped on a
 # promise can be sent back to finish, since nothing it did would happen twice.
 _LOOK_ONLY = {"read_file", "list_files", "search_files", "project_notes", "read_manual"}
+FOLLOW_PASSES = 3       # times she's sent back to finish a step she announced
 
 def _no_tool_template(error):
     text = str(error).lower()
@@ -445,25 +446,33 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # Only looking (reading a file, listing a folder) and then announcing the
     # change and stopping is the same stall: nothing could be done twice by
     # going on. A turn that changed anything is never re-run.
-    looked_only = all(e.get("name") in _LOOK_ONLY for e in _last_raw.get("exchanges") or [])
-    if (remember and payload.get("tools") and looked_only
-            and getattr(config, "FOLLOW_THROUGH", True) and _promised_action(answer)):
+    # Up to FOLLOW_PASSES times: she reads the files when sent back, and then
+    # stops again on "let me fix it:" - reading was never the job.
+    for _pass in range(FOLLOW_PASSES):
+        looked_only = all(e.get("name") in _LOOK_ONLY for e in _last_raw.get("exchanges") or [])
+        promise = _promised_action(answer)
+        if not (remember and payload.get("tools") and looked_only
+                and getattr(config, "FOLLOW_THROUGH", True) and promise):
+            break
         # She said she'd do it and stopped. Do it - no prefix, the reply
         # already said what's coming. Unless nothing she has does it: then
         # one honest line, not some other tool for the sake of calling one.
-        promise = _promised_action(answer)
         if speech:
             speech.release()
         _log_tool_call("follow-through", f"said \u201c{promise}\u201d but called nothing - doing it now")
         livefeed.emit("rethink", step="done", outcome="follow-through: promised a step, taking it")
+        read = sorted({str((e.get("arguments") or {}).get("path") or "") for e in _last_raw.get("exchanges") or []
+                       if e.get("name") == "read_file"} - {""})
         answer = _follow_through(
             payload, base_messages, answer, model, on_text, on_sentence, "",
             f"(Not from {config.USER}, and nothing new has been said: your reply ended with "
-            f"\u201c{promise}\u201d but you didn't call a tool. If one of your tools does that, "
-            "call it now and finish the job. If none of them does, don't reach for a different "
-            "tool - just say in a sentence that you can't do that from here. Your reply is already "
-            "out, so don't repeat any of it: after the tool, say only what it showed, in a "
-            "sentence or two.)")
+            f"\u201c{promise}\u201d but you didn't do it. "
+            + (f"What you read ({', '.join(read)}) isn't in front of you now: read it again first. " if read else "")
+            + "Do the whole job now with your tools: if it means changing a file, change it "
+            "(edit_file or write_file), don't stop at reading it or describing the change. If "
+            "none of your tools does it, don't reach for a different one - say in a sentence that "
+            "you can't do that from here. Your reply is already out, so don't repeat any of it: once "
+            "it's done, say in a sentence or two what you changed.)")
         kept_promise = True
 
     unbacked = (_unbacked(answer, _last_raw.get("exchanges"), text)
