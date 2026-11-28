@@ -43,7 +43,7 @@ _NO_TEMPLATE_SIGNS = ("template", "jinja", "not support", "unsupported", "doesn'
 # Tools that only look: a turn that called nothing else and then stopped on a
 # promise can be sent back to finish, since nothing it did would happen twice.
 _LOOK_ONLY = {"read_file", "list_files", "search_files", "project_notes", "read_manual"}
-FOLLOW_PASSES = 3       # times she's sent back to finish a step she announced
+FOLLOW_PASSES = 6       # times she's sent back to finish a step she announced
 
 
 def _path_of(arguments):

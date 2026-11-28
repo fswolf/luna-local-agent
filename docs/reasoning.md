@@ -307,7 +307,7 @@ colon ("let's give the site that polish:"), and also when the only tools
 she called first were for looking (read a file, list a folder), since
 going on can't do anything twice. She's told to do the whole job, not
 just read: if it means changing a file, change it. If she reads and stops
-on another "let me fix it:", she's sent back again, up to three times.
+on another "let me fix it:", she's sent back again, up to six times.
 `/set adaptive.follow_through false` turns it off.
 
 In history a turn like that is kept as it happened: her reply, the note
