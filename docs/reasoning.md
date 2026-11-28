@@ -301,7 +301,12 @@ told she skipped it, and the step runs as a normal tool turn, carrying
 on from what she said. Small models announce more often than they act,
 and from outside it looked like she'd stalled. She's told her reply is
 already out, so she adds only what the step showed instead of retelling
-it. `/set adaptive.follow_through false` turns it off.
+it. An announcement counts when it starts a sentence with "let me...",
+"I'll...", "let's fix / add / edit...", or when her reply just ends on a
+colon ("let's give the site that polish:"), and also when the only tools
+she called first were for looking (read a file, list a folder), since
+going on can't do anything twice. `/set adaptive.follow_through false`
+turns it off.
 
 In history a turn like that is kept as it happened: her reply, the note
 that sent her back, what she called, what she said then. Her next turns

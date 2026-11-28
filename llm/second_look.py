@@ -77,6 +77,16 @@ _PROMISE = re.compile(
     re.IGNORECASE)
 
 
+# "Alright, let's give the site that polish Claude talked about:" - and the
+# turn ends. A reply whose last line ends on a colon is announcing what comes
+# next, and nothing came; the same with "let's fix / add / edit ..." (work
+# verbs only: "let's get cozy" in a roleplay is no promise of a tool).
+_LETS = re.compile(r"(?:^|[.!?~\u2026\n][\W_]*)(?:(?:ok(?:ay)?|alright|right|so|now)\W+)?(?:\w+\W+){0,2}?"
+                   r"(let's|let us)\s+(?:\w+\s+){0,2}?"
+                   r"(fix|add|polish|build|change|clean up|edit|update|rewrite|patch)\b",
+                   re.IGNORECASE)
+
+
 def _promised_action(answer):
     """What she said she'd do ("let me check the log"), if the reply ends
     on a promise she didn't keep; otherwise ""."""
@@ -84,6 +94,19 @@ def _promised_action(answer):
 
     if text.rstrip().endswith("?"):
         return ""
+
+    tail = text.rstrip()
+    if tail.endswith(":") and not tail.endswith("::"):
+        # the last line announces something that never came
+        last = tail.splitlines()[-1].strip()
+        last = re.split(r"(?<=[.!?~*])\s+", last)[-1].strip(" *")
+        return last[:120]
+
+    lets = [m for m in _LETS.finditer(text) if m.end() > len(text) - 240]
+    if lets:
+        start = lets[-1].start(1)
+        end = re.search(r"[.!?~\u2026\n]|$", text[start:]).start() + start
+        return text[start:end].strip()[:120]
 
     # Matched in the whole reply, so a sentence start is a real one, not
     # wherever the closing stretch happens to begin.

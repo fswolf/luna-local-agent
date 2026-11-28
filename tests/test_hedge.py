@@ -243,3 +243,23 @@ class NamesAlreadySaid(unittest.TestCase):
                 {"role": "user", "content": "let's make a Claude meets Luna video"},
                 {"role": "assistant", "content": "So when Claude meets me?"}]):
             self.assertFalse(specifics._unsure_of_a_specific("So when Claude meets me?", "So when Claude meets"))
+
+
+class AnnouncedAndStopped(unittest.TestCase):
+    """2026-11-28: "Alright Senpai, let's give Luna's site that polish Claude talked about:" and
+    the turn ended, five times in a row on her website."""
+
+    def test_a_reply_ending_on_a_colon(self):
+        from llm.second_look import _promised_action
+
+        self.assertEqual(_promised_action("*pulls up both files*\n\nAlright Senpai, let's give the site that polish:"),
+                         "Alright Senpai, let's give the site that polish:")
+        self.assertTrue(_promised_action("Okay then, let's get that expert opinion:"))
+
+    def test_lets_with_a_work_verb(self):
+        from llm.second_look import _promised_action
+
+        self.assertTrue(_promised_action("Got it. Let's fix the footer bullets."))
+        self.assertEqual(_promised_action("*snuggles closer* Let's get cozy tonight~"), "")
+        self.assertEqual(_promised_action("Here's what I think: it's great."), "")
+        self.assertEqual(_promised_action("Want me to fix it?"), "")

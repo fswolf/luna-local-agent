@@ -38,6 +38,11 @@ _NO_TEMPLATE_SIGNS = ("template", "jinja", "not support", "unsupported", "doesn'
                       "does not support", "tools param requires")
 
 
+
+# Tools that only look: a turn that called nothing else and then stopped on a
+# promise can be sent back to finish, since nothing it did would happen twice.
+_LOOK_ONLY = {"read_file", "list_files", "search_files", "project_notes", "read_manual"}
+
 def _no_tool_template(error):
     text = str(error).lower()
     return "tool" in text and any(sign in text for sign in _NO_TEMPLATE_SIGNS)
@@ -437,7 +442,11 @@ def _ask(text, model, on_text=None, on_sentence=None,
     second = None
     kept_promise = False
 
-    if (remember and payload.get("tools") and not _last_raw.get("exchanges")
+    # Only looking (reading a file, listing a folder) and then announcing the
+    # change and stopping is the same stall: nothing could be done twice by
+    # going on. A turn that changed anything is never re-run.
+    looked_only = all(e.get("name") in _LOOK_ONLY for e in _last_raw.get("exchanges") or [])
+    if (remember and payload.get("tools") and looked_only
             and getattr(config, "FOLLOW_THROUGH", True) and _promised_action(answer)):
         # She said she'd do it and stopped. Do it - no prefix, the reply
         # already said what's coming. Unless nothing she has does it: then
