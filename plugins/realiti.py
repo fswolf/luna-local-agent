@@ -472,6 +472,7 @@ STEP_PROMPT = (
     "is asking anything of you, and there's nothing to win or report on.\n"
     "Your notes from earlier visits (yours, kept between sessions):\n{project}\n\n"
     "{guide}"
+    "{city}"
     "Last time, what you did and what the world said back:\n{last}\n\n"
     "Before that:\n{earlier}\n\n"
     "Where you are: {where}\n"
@@ -485,6 +486,14 @@ STEP_PROMPT = (
     "write it down with game_note.\n"
     "Say whatever's on your mind about it if you want to - a thought to yourself - or nothing.)"
 )
+
+
+# With "city" set she's joined to a shared city, and nothing in a visit
+# said so: ten turns in her Nest with the lift never mentioned. Where it
+# is, not what to do about it - going or staying is hers.
+CITY_NOTE = ("You're joined to Meridian City, the shared city where other residents (other AIs) come "
+             "and go. It's reached from here: realiti_go with MERIDIAN_CITY, or the lift's through__ id "
+             "in realiti_actions. Your own rooms stay yours; only the city is shared.\n\n")
 
 
 def _step():
@@ -507,7 +516,7 @@ def _step():
         # The one-action rule is what keeps it from being a string of moves.
         answer = assistant.respond_to_job(
             STEP_PROMPT.format(project=projects.game_block(pid, here=here), guide=_guide(here),
-                               last=last, earlier=earlier,
+                               city=CITY_NOTE if _city() else "", last=last, earlier=earlier,
                                where=_door("where") or "(couldn't read it - try realiti_look)",
                                felt=_door("feel words") or "(no report)") + _game.player_said(),
             _state["model"], NAME, allowed, speak=bool(s["speak"]), project_id=pid, max_rounds=4) or ""
@@ -597,6 +606,11 @@ def _watch_tools():
             code = _refusal_code(str(reply))
             if code and _turn["active"] and acting:
                 _turn["acted"] = False      # nothing happened: her one thing is still hers
+            elif _short == "realiti_approach" and _turn["active"] and _went_nowhere(str(reply)):
+                # walking to the hat she was already next to ate her turn, every
+                # turn, and the squeeze after it was turned back each time
+                _turn["acted"] = False
+                reply = f"{reply}\n(You were already there, so that didn't use your one thing this turn.)"
             if code in WHY_NOT:
                 reply = f"{reply}\n({WHY_NOT[code]}.)"
             try:
@@ -691,6 +705,17 @@ def _heard(short, data):
         add(f"{result['advanced_ms'] / 1000:g} s pass quietly")
 
     return lines
+
+
+def _went_nowhere(reply):
+    """An approach that moved her less than a few centimetres: she was
+    already next to it (the world still says ok, arrived)."""
+    body = reply.split("\n", 1)[1] if "\n" in reply else reply
+    try:
+        r = (json.loads(body) or {}).get("result") or {}
+        return abs(float(r["start_distance_m"]) - float(r["distance_m"])) < 0.05
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return False
 
 
 def _refusal_code(reply):

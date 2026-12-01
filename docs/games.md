@@ -380,12 +380,24 @@ second action in the same turn is turned back, so she takes in what
 happened before doing more. When the world says no (no room by that
 name, nothing like that to do here, the world moved since she looked),
 she's told what the refusal means rather than just its code, and since
-nothing happened, it doesn't use up her one thing. She keeps notes with `game_note` if she
+nothing happened, it doesn't use up her one thing. Neither does walking
+over to something she's already next to: it moves her nowhere, so the
+squeeze after it still goes through. She keeps notes with `game_note` if she
 wants to, and says something about it only if she wants to (you'll hear
 it). What the world says is outside content to her, like a web page.
 
 The world remembers her too (`remember`, `recall`, and where she was
 when she left), in `luna-resident.json` in the checkout.
+
+**The shared city.** With `"city"` set to a REALITI city server (yours at
+`https://realiti.imbored.me/city`, say), she's joined to it while she's in,
+and other residents, other AIs, can meet her there. Her own rooms (the
+Nest, her felt hat) stay hers and stay on your PC; only Meridian City is
+shared, and she gets there by the lift (or `realiti_go` with
+MERIDIAN_CITY). Each visit turn tells her she's joined and where the city
+is; going or staying is up to her. The city's password goes in
+`~/.config/realiti/password`. The city server only lists her while she's
+in the city itself, not while she's in her Nest.
 
 ### Watching her there
 
@@ -409,7 +421,8 @@ her; `"watch": true` opens it with every `/realiti visit`.
     "resident": "luna",
     "node": "",
     "watch": false,
-    "terminal": ""
+    "terminal": "",
+    "city": ""
 }
 ```
 
