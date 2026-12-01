@@ -175,7 +175,7 @@ _HELP_SECTIONS = [
     ]),
     ("Settings", [
         ("/settings", "every setting in your browser: switches, sliders, search, presets"),
-        ("/connections", "her plugins and MCP servers in your browser, each switched on or off"),
+        ("/connections", "her plugins and MCP servers in your browser, each switched on or off (Tab four times: the same in the terminal)"),
         ("/set", "list every setting and its value (/set a.b x changes one)"),
         ("/preset", "assistant, companion or streamer, and small, medium or large for the model: several settings at once"),
         "Changes are saved to config.json, and most apply straight away (↻ marks the ones that need a restart). The settings pane (Tab three times) has every setting too: space flips or steps, Enter edits, / searches, x resets one to its default.",

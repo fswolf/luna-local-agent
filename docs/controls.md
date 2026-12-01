@@ -6,7 +6,7 @@
 | Home *(while she's thinking or talking)* | Cancel the turn |
 | Enter | Send typed message |
 | PgUp / PgDn | Scroll the conversation, or move in an open pane |
-| Tab | Cycle conversation → pages → tools → settings; the input bar names the next stop |
+| Tab | Cycle conversation → pages → tools → settings → connections; the input bar names the next stop |
 | F2 | Toggle mouse capture: see below |
 | End | Jump back to the newest message |
 | Esc | Close a pane or popup and go back to the conversation; in the conversation it does nothing |
@@ -21,6 +21,13 @@ monitor open in windows of their own; the rest in your browser. Up/down or the w
 opens it. `/help` opens the help page straight away.
 
 <img width="1210" alt="The pages pane: her portrait, the OBS address, settings, the live monitor, thoughts, memory and help, each opening in your browser" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/ui-pages.png" />
+
+**Connections** (Tab four times) lists every plugin and MCP server she
+can reach, the terminal's side of the connections page (`/connections`):
+each with whether it's on, why one can't start, and a switch. Space
+switches one on or off (now, and saved), `r` tries one again that's on
+but didn't connect, and Enter opens a plugin's own settings in the
+settings pane.
 
 ## Chatting in the browser
 

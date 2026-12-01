@@ -130,11 +130,10 @@ function row(r) {
   return box;
 }
 
-// what's on (or meant to be) first, then the rest, each by name
-const rank = r => r.busy || r.live ? 0 : r.saved ? 1 : r.kind === "broken" ? 2 : 3;
+// in the order core/connections.py gives them: what's on (or meant to be) first
 function fill(id, rows, empty) {
   const box = $(id);
-  box.replaceChildren(...[...rows].sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title)).map(row));
+  box.replaceChildren(...rows.map(row));
   if (!rows.length) box.append(el("div", "empty", empty));
 }
 

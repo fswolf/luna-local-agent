@@ -22,7 +22,8 @@ from tests.offline import FAKE  # noqa: E402,F401  (first: no real servers)
 import config  # noqa: E402
 import plugins  # noqa: E402
 from core import mcpclient  # noqa: E402
-from web import connections_web as cw  # noqa: E402
+from core import connections as cw  # noqa: E402
+from web import connections_web  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -182,14 +183,14 @@ class ConfigReread(Base):
 
 class Page(Base):
     def post(self, body):
-        code, _kind, out = cw.handle("POST", "/api", json.dumps(body).encode())
+        code, _kind, out = connections_web.handle("POST", "/api", json.dumps(body).encode())
         return code, json.loads(out)
 
     def test_switching_from_the_page(self):
         plugin, module = fake_plugin("toy")
         plugins._loaded["toy"] = plugin
         self.assertEqual(self.post({"action": "on", "id": "plugin:toy"})[0], 403)       # no key
-        code, out = self.post({"action": "on", "id": "plugin:toy", "key": cw.KEY})
+        code, out = self.post({"action": "on", "id": "plugin:toy", "key": connections_web.KEY})
         self.assertEqual((code, out["ok"]), (200, True))
         self.wait("plugin:toy")
         self.assertTrue(cw._last["plugin:toy"]["ok"])
@@ -229,11 +230,111 @@ class Page(Base):
         ss.assert_called_once_with("city", False)
 
     def test_the_page_and_its_menu_entry(self):
-        code, kind, html = cw.handle("GET", "/", b"")
-        self.assertIn(f'KEY = "{cw.KEY}"', html)
+        code, kind, html = connections_web.handle("GET", "/", b"")
+        self.assertIn(f'KEY = "{connections_web.KEY}"', html)
         from ui import launcher
 
         self.assertIn("/connections", [e[2] for e in launcher.entries()])
+
+
+class TerminalPane(Base):
+    """ui/connections_pane.py: the same rows, keys instead of clicks."""
+
+    def setUp(self):
+        super().setUp()
+        from ui import connections_pane
+        from ui.shared import view
+
+        self.pane, self.view = connections_pane, view
+        for name, value in (("conn_cursor", 0), ("conn_pick", ""), ("conn_scroll", 0), ("conn_status", ""), ("pane", "connections"),
+                            ("set_filter", ""), ("set_cursor", 0), ("set_scroll", 0)):
+            p = mock.patch.object(view, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        for p in (mock.patch.object(connections_pane, "_refresh"),
+                  mock.patch.object(connections_pane, "FRESH", -1),          # every draw reads them, here
+                  mock.patch.object(view, "conn_status_at", 0.0)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def text(self):
+        return "".join(t for _s, t in self.pane._fragments())
+
+    def test_rows_status_and_the_line_under(self):
+        plugins._loaded["toy"] = fake_plugin("toy", summary="toys of almost any brand")[0]
+        plugins._loaded["needy"] = fake_plugin("needy", available=False)[0]
+        self.write({"mcp": {"servers": {"city": {"url": "https://city.example/mcp", "headers": {"A": "SECRET"}}}}})
+        text = self.text()
+        self.assertIn("Plugins", text)
+        self.assertIn("MCP servers", text)
+        self.assertIn("toys of almost any brand", text)
+        self.assertIn("needs node", text)                        # why it can't start, under it
+        self.assertIn("https://city.example/mcp", text)
+        self.assertNotIn("SECRET", text)
+
+    def test_space_switches_the_picked_one(self):
+        plugins._loaded["toy"] = fake_plugin("toy")[0]
+        self.text()
+        with mock.patch("core.connections.switch", return_value=(True, "Connecting toy...")) as sw:
+            self.pane.flip()
+        sw.assert_called_once_with("plugin:toy", True)
+        self.assertIn("Connecting toy", self.view.conn_status)
+
+    def test_cant_start_says_why_and_r_only_retries_one_thats_on(self):
+        plugins._loaded["needy"] = fake_plugin("needy", available=False)[0]
+        self.text()
+        with mock.patch("core.connections.switch") as sw:
+            self.pane.flip()
+            self.pane.retry()
+        sw.assert_not_called()
+        self.assertIn("off - space", self.view.conn_status)
+
+    def test_enter_opens_its_settings(self):
+        plugins._loaded["realiti"] = fake_plugin("realiti")[0]
+        self.text()
+        self.pane.open_settings()
+        self.assertEqual((self.view.pane, self.view.set_filter), ("settings", "plugins.realiti."))
+
+    def test_rows_are_read_once_per_moment_and_answers_fade(self):
+        plugins._loaded["toy"] = fake_plugin("toy")[0]
+        with mock.patch.object(self.pane, "FRESH", 60), mock.patch("core.connections.listing",
+                                                                    wraps=cw.listing) as looked:
+            self.pane._looked[1] = None
+            for _ in range(5):
+                self.text()
+            self.assertEqual(looked.call_count, 1)                # a redraw per token reads them once
+            self.pane._status("  Connecting toy...")               # a key: read again at once
+            self.assertEqual(looked.call_count, 2)
+            self.assertEqual(self.pane._said(), "  Connecting toy...")
+            self.view.conn_status_at -= self.pane.STATUS_SHOWN + 1
+            self.assertEqual(self.pane._said(), "")                # it fades
+            self.pane._status("  Connecting toy...")
+            cw.changes[0] += 1                                    # the switch finished: read at once,
+            self.text()                                           # and the header's done with it
+            self.assertEqual(looked.call_count, 4)
+            self.assertEqual(self.pane._said(), "")
+
+    def test_moving_and_tab(self):
+        for n in ("a", "b", "c"):
+            plugins._loaded[n] = fake_plugin(n)[0]
+        self.text()
+        self.pane.move(5)
+        self.assertEqual(self.view.conn_cursor, 2)
+        self.pane.move(-9)
+        self.assertEqual(self.view.conn_cursor, 0)
+        from ui.shared import _panes
+
+        self.assertEqual(_panes[-1], "connections")             # Tab four times, settings stays third
+
+    def test_the_cursor_follows_its_row_when_it_moves(self):
+        for n in ("a", "b", "c"):
+            plugins._loaded[n] = fake_plugin(n)[0]
+        self.text()
+        self.pane.move(2)                                        # on c
+        plugins._loaded["c"].module.running = lambda: True      # c switched on: it sorts first
+        plugins._loaded["c"]._running = lambda: True
+        self.text()
+        self.assertEqual(self.pane._selected()["name"], "c")
 
 
 @unittest.skipUnless(shutil.which("node"), "node isn't installed")

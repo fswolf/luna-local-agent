@@ -40,9 +40,9 @@ class Asked(str):
 
 _asking = threading.local()   # .on: this thread is answering a typed /command
 
-# Which overlay can be up: None, "launch", "tools" or "settings". Tab
-# cycles through them and back to the conversation.
-_panes = (None, "launch", "tools", "settings")
+# Which overlay can be up: None, "launch", "tools", "settings" or
+# "connections". Tab cycles through them and back to the conversation.
+_panes = (None, "launch", "tools", "settings", "connections")
 
 view = SimpleNamespace(
     app=None,             # the running prompt_toolkit Application, or None (headless)
@@ -50,7 +50,7 @@ view = SimpleNamespace(
     on_hotkey=None,       # what HOME calls
     conv_window=None,
     scrollback=0,         # lines scrolled up from the bottom; 0 = pinned to latest
-    pane=None,            # the overlay that's up: None, "launch", "tools" or "settings"
+    pane=None,            # the overlay that's up: None or one of _panes
     launch_cursor=0,      # selected page in the launcher pane (ui/launcher.py)
     tool_cursor=0,        # selected row in the tools pane
     tool_scroll=0,
@@ -63,6 +63,12 @@ view = SimpleNamespace(
     set_editing=None,     # the edit box: {"mode": "value"|"filter", "path", "text"}
     set_status="",        # the last change, in the pane's header
     set_editor=None,      # the edit box's TextArea, and the main input box
+    conn_cursor=0,        # the connections pane (ui/connections_pane.py)
+    conn_pick="",         # the id of the row the cursor is on, so it follows that row
+    conn_scroll=0,
+    conn_window=None,
+    conn_status="",       # what the last key there did, in its header for a few seconds
+    conn_status_at=0.0,
     input_area=None,
     approval=None,        # the pending permission request, or None
     approval_scroll=0,

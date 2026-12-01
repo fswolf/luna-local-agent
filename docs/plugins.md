@@ -28,8 +28,8 @@ Plugins:
 `[--]` is loaded but can't run and says why; `[!!]` didn't import at
 all. Neither stops the app starting.
 
-**The connections page** (her menu's *Connections*, or `/connections`)
-lists the same: every plugin with its summary, whether it's on, why one
+**The connections page** (her menu's *Connections*, or `/connections`;
+in the terminal, the connections pane, Tab four times) lists the same: every plugin with its summary, whether it's on, why one
 can't start, and a switch that does `/<name> on|off` (saved). Her MCP
 servers from config.json are on it too. Nothing on it is written down
 by hand: a plugin file you add has a row after the next start, and a

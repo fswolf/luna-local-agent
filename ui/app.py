@@ -34,7 +34,7 @@ from .conversation_pane import (
 from . import launcher
 from .messages import add_message, toggle_mouse
 from .text import _HORIZONTAL, _framed, _keyed, _rule
-from . import settings_pane
+from . import connections_pane, settings_pane
 from .tools_pane import (
     _ToolControl, _tool_cursor_point, _tool_fragments, _tool_group_toggle, _tool_header,
     _routing_toggle, _tool_height, _tool_move, _tool_scroll_position, _tool_toggle,
@@ -82,7 +82,7 @@ def _next_pane():
 # thing, so a fixed "tab for ..." was honest; now it cycles, and a
 # label that names the next stop beats making you remember the ring.
 _TAB_HINT = {None: "tab for pages", "launch": "tab for tools",
-             "tools": "tab for settings", "settings": "tab to close"}
+             "tools": "tab for settings", "settings": "tab for connections", "connections": "tab to close"}
 
 
 def _tab_hint():
@@ -231,6 +231,22 @@ def _build_keys():
     def _(event):
         _tool_toggle()
 
+    # The connections pane: space on/off, r try again, enter its settings
+    in_connections = Condition(lambda: view.pane == "connections" and not approving()
+                               and not (view.input_area and view.input_area.text.strip()))
+
+    @keys.add(" ", filter=in_connections)
+    def _(event):
+        connections_pane.flip()
+
+    @keys.add("r", filter=in_connections)
+    def _(event):
+        connections_pane.retry()
+
+    @keys.add("enter", filter=in_connections)
+    def _(event):
+        connections_pane.open_settings()
+
     @keys.add("a", filter=Condition(lambda: view.pane == "tools" and not approving()))
     def _(event):
         _tool_group_toggle()
@@ -292,6 +308,8 @@ def _build_keys():
             _tool_move(-max(1, _tool_height() - 3))
         elif view.pane == "launch":
             launcher.move(-99)
+        elif view.pane == "connections":
+            connections_pane.move(-max(1, connections_pane._height() - 2))
         else:
             _scroll_by(_page_size())
 
@@ -309,6 +327,8 @@ def _build_keys():
             _tool_move(max(1, _tool_height() - 3))
         elif view.pane == "launch":
             launcher.move(99)
+        elif view.pane == "connections":
+            connections_pane.move(max(1, connections_pane._height() - 2))
         else:
             _scroll_by(-_page_size())
 
@@ -334,6 +354,8 @@ def _build_keys():
             _tool_move(-1)
         elif view.pane == "launch":
             launcher.move(-1)
+        elif view.pane == "connections":
+            connections_pane.move(-1)
         else:
             _scroll_by(1)
 
@@ -351,6 +373,8 @@ def _build_keys():
             _tool_move(1)
         elif view.pane == "launch":
             launcher.move(1)
+        elif view.pane == "connections":
+            connections_pane.move(1)
         else:
             _scroll_by(-1)
 
@@ -444,6 +468,29 @@ def run(on_submit, on_hotkey=None):
 
     view.set_window = settings_list
 
+    connections_list = Window(
+        content=connections_pane.ConnectionsControl(
+            connections_pane._fragments,
+            get_cursor_position=connections_pane._cursor_point,
+        ),
+        height=Dimension(min=3, weight=1),
+        wrap_lines=False,
+        get_vertical_scroll=connections_pane._scroll_position,
+        always_hide_cursor=True,
+        right_margins=[ScrollbarMargin()],
+    )
+
+    view.conn_window = connections_list
+
+    connections_window = HSplit([
+        Window(
+            content=FormattedTextControl(connections_pane._header),
+            height=Dimension.exact(2),
+        ),
+        _rule(_HORIZONTAL),
+        connections_list,
+    ])
+
     settings_window = HSplit([
         Window(
             content=FormattedTextControl(settings_pane._header),
@@ -525,6 +572,10 @@ def run(on_submit, on_hotkey=None):
             _framed(settings_window, title="Settings"),
             filter=Condition(lambda: view.pane == "settings"),
         ),
+        ConditionalContainer(
+            _framed(connections_window, title="Connections"),
+            filter=Condition(lambda: view.pane == "connections"),
+        ),
         _framed(input_area, title=_tab_hint),
     ])
 
@@ -600,7 +651,7 @@ def run(on_submit, on_hotkey=None):
         # wheel notch into three arrow keys and the selection jumps
         # three switches at a time. Derived rather than saved and
         # restored, so it can't get stuck on.
-        mouse_support=Condition(lambda: view.mouse or view.pane in ("tools", "settings")),
+        mouse_support=Condition(lambda: view.mouse or view.pane in ("tools", "settings", "connections")),
     )
 
     # First paint has no render_info, so the scroll lands at line one and
