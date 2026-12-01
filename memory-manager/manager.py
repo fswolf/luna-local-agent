@@ -2,7 +2,7 @@
 
     python memory-manager/manager.py
 
-opens a small page on http://127.0.0.1:8790 with a tab for each. About you:
+opens a small page on http://127.0.0.1:8790 with a tab for each. Long-term facts:
 view, search, add, edit, confirm, retire, restore and delete facts
 (agent/facts.db), and what she's concluded about you and the people she
 knows (mark one wrong, or bring it back). (Your preferences used to be edited here too; they live
@@ -584,7 +584,7 @@ PAGE = r"""<!DOCTYPE html>
 
 <h1>Luna's memory</h1>
 <nav id="tabs">
-  <a href="#facts" data-tab="facts">About you <span id="n-facts"></span></a>
+  <a href="#facts" data-tab="facts">Long-term facts <span id="n-facts"></span></a>
   <a href="#concluded" data-tab="concluded">What she's concluded <span id="n-concluded"></span></a>
   <a href="#retired" data-tab="retired">Retired <span id="n-retired"></span></a>
   <a href="#notebook" data-tab="notebook">Her notebook <span id="n-notebook"></span></a>
