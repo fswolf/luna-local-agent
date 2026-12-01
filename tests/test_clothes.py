@@ -466,25 +466,29 @@ class Pieces(unittest.TestCase):
     stays on for 'underwear' and comes off for 'bare'; a model without it is
     as before. Labels from <model>.outfits.json."""
 
-    def run_js(self, materials, names, steps):
+    def run_js(self, materials, names, steps, extra=None, shown=False):
         path = os.path.join(HERE, "portrait", "viewer", "outfits.js")
         script = r"""
-const [path, mats, names, steps] = [process.argv[1], ...process.argv.slice(2).map(JSON.parse)];
+const [path, mats, names, steps] = [process.argv[1], ...process.argv.slice(2, 5).map(JSON.parse)];
 class V { constructor(){this.x=0;this.y=0;this.z=0;} fromBufferAttribute(a,i){this.x=a.x[i];this.y=a.y[i];return this;} applyMatrix4(){return this;} }
 const THREE = { Vector3: V };
 const meshes = mats.map((m, i) => ({ isMesh: true, visible: true, material: { name: m },
   geometry: { index: { count: 300 }, attributes: { position: { count: 2, x: [-0.2, 0.2], y: [1.0 - i * 0.01, 1.0 - i * 0.01] } } },
   updateWorldMatrix(){}, matrixWorld: null }));
 const vrm = { scene: { traverse: f => meshes.forEach(f) }, humanoid: { getNormalizedBoneNode: () => null } };
-global.fetch = async () => ({ ok: true, json: async () => ({ pieces: names }) });
+const extra = JSON.parse(process.argv[5] || '{}');
+global.fetch = async () => ({ ok: true, json: async () => ({ pieces: names, ...extra }) });
 import(path).then(async m => {
   const o = await m.createOutfits({ THREE, vrm, url: 'x.vrm' });
-  const out = [];
-  for (const [fn, ...args] of steps) { o[fn](...args); out.push(o.state()); }
-  console.log(JSON.stringify(out));
+  const out = [], seen = [];
+  const shown = () => mats.filter((n, i) => meshes[i].visible).map(n => (names[Object.keys(names).find(k => n.includes(k))] || n));
+  seen.push(shown());
+  for (const [fn, ...args] of steps) { o[fn](...args); out.push(o.state()); seen.push(shown()); }
+  console.log(JSON.stringify(process.argv[6] ? seen : out));
 });"""
         res = subprocess.run(["node", "-e", script, "file://" + path, json.dumps(materials), json.dumps(names),
-                              json.dumps(steps)], capture_output=True, text=True, check=True, timeout=30)
+                              json.dumps(steps), json.dumps(extra or {}), "1" if shown else ""],
+                             capture_output=True, text=True, check=True, timeout=30)
         return json.loads(res.stdout)
 
     def test_underwear_pieces(self):
@@ -494,6 +498,25 @@ import(path).then(async m => {
         got = self.run_js(mats, names, [["wear", "underwear"], ["set", "bra", False], ["wear", "bare"],
                                         ["set", "bra", True], ["wear", "dressed"]])
         self.assertEqual(got, ["underwear", "partly", "bare", "partly", "dressed"])
+
+    def test_underwear_hidden_under_clothes(self):
+        # it pokes through the shorts: hidden while what covers it is on, still worn
+        mats = ["N00_010_01_Onepiece_00_CLOTH_01 (Instance)", "N00_010_01_Onepiece_00_CLOTH_02 (Instance)",
+                "N00_090_00_Underwear_Bra_CLOTH", "N00_090_00_Underwear_Panties_CLOTH"]
+        names = {"CLOTH_01": "top", "CLOTH_02": "bottoms", "Underwear_Bra": "bra", "Underwear_Panties": "panties"}
+        steps = [["set", "bottoms", False], ["set", "top", False], ["set", "bottoms", True], ["wear", "dressed"]]
+        self.assertEqual(self.run_js(mats, names, steps, shown=True), [
+            ["top", "bottoms"],                                   # dressed: nothing under shows
+            ["top", "panties"],                                   # shorts off: the panties show
+            ["bra", "panties"],
+            ["bottoms", "bra"],                                   # shorts back on: the panties go under
+            ["top", "bottoms"]])
+        self.assertEqual(self.run_js(mats, names, steps), ["partly", "underwear", "partly", "dressed"])
+        # the file says what covers what: a skirt you can see up doesn't hide them
+        self.assertEqual(self.run_js(mats, names, [], {"covers": {"top": ["bra"]}}, shown=True),
+                         [["top", "bottoms", "panties"]])
+        self.assertEqual(self.run_js(mats, names, [], {"covers": {}}, shown=True),
+                         [["top", "bottoms", "bra", "panties"]])
 
     def test_cat_ears_are_hers_underwear_is_clothing(self):
         mats = ["Accessory_CatEar_01_CLOTH (Instance)", "N00_090_00_Underwear_Bra_CLOTH"]

@@ -717,6 +717,14 @@ switch to yourself. On it, "strip" still means down to her
 underwear, and "get naked" (`/outfit bare`, her `*gets naked*`) is
 everything, with the same rules as any piece below.
 
+Underwear under clothes is hidden while they're on, since it sits a hair off
+the skin and would poke through her shorts. It shows the moment the top or
+bottoms come off, and it still counts as worn (she still knows which set
+she has on). What covers what is `covers` in the model's `outfits.json`,
+by label: `{"top": ["bra"], "bottoms": ["panties"]}` when the file doesn't
+say. A model with a skirt you can see up would use `"covers": {"top":
+["bra"]}`, and `"covers": {}` turns it off.
+
 **Underwear sets** are the same bra and panties in other pictures. Her own
 white set is built into `human.vrm`; the others (midnight, sakura, mint,
 lavender) are pictures in `models/luna/sets/`, listed in

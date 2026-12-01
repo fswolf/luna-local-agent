@@ -26,6 +26,13 @@
 // them: a VRoid export paints underwear on the skin, so a model only has
 // these when they were made as parts of their own). A model without them
 // works as it always did: 'underwear' takes every piece off, and so does 'bare'.
+//
+// Underwear under clothes is hidden while they're on: it sits a hair off the
+// skin and pokes through the shorts here and there. It shows the moment what
+// covers it comes off. What covers what is outfits.json "covers", by label:
+// {"top": ["bra"], "bottoms": ["panties"]} unless the file says otherwise (a
+// skirt you can see up: "covers": {"top": ["bra"]}; none: "covers": {}).
+// Hidden that way it's still on: pieces(), state() and the rest say so.
 
 // Material names that are clothing. Skin, face, eyes and hair never are.
 const CLOTHING = /(_CLOTH|Tops?_|Bottoms?_|Onepiece|Shoes_|Socks_|Accessory_)/i;
@@ -62,10 +69,11 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
     const name = base([].concat(o.material)[0]?.name);
     if (!namedAs(name) && (!CLOTHING.test(name) || NOT.test(name) || HERS.test(name))) return;
     const tris = o.geometry.index ? o.geometry.index.count / 3 : (o.geometry.attributes.position?.count || 0) / 3;
-    if (!groups.has(name)) groups.set(name, { id: name, label: '', objects: [], tris: 0 });
+    if (!groups.has(name)) groups.set(name, { id: name, label: '', objects: [], tris: 0, on: false });
     const g = groups.get(name);
     g.objects.push(o);
     g.tris += tris;
+    g.on = g.on || o.visible !== false;
   });
   // VRoid leaves an empty two-triangle placeholder in every outfit: not a piece
   for (const [id, g] of groups) if (g.tris <= 4) groups.delete(id);
@@ -87,8 +95,22 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
 
   const listeners = [];
   const kind = label => String(label).replace(/ \d+$/, '');
-  const isOn = g => g.objects.some(o => o.visible);
+  const isOn = g => g.on;                         // on her, even when hidden under something
   const isUnder = g => UNDER.test(g.label);
+  // what covers what ("covers" in outfits.json), by label without its number
+  let covers = file.covers;
+  if (!covers || typeof covers !== 'object' || Array.isArray(covers)) covers = { top: ['bra'], bottoms: ['panties'] };
+  const coveredBy = Object.entries(covers).flatMap(([over, unders]) =>
+    [].concat(unders || []).map(under => [String(over), String(under)]));
+  const covered = g => isUnder(g) && coveredBy.some(([over, under]) => under === kind(g.label)
+    && [...groups.values()].some(o => o !== g && o.on && kind(o.label) === over));
+  // each piece shown as it is: on, and not under something
+  function show() {
+    for (const g of groups.values()) {
+      const vis = g.on && !covered(g);
+      for (const o of g.objects) if (o.visible !== vis) o.visible = vis;
+    }
+  }
   function state() {
     const all = [...groups.values()], under = all.filter(isUnder);
     if (!all.length || all.every(isOn)) return 'dressed';
@@ -106,7 +128,8 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
     if (!gs.length) gs = [...groups.values()].filter(x => x.label.startsWith(id + ' ') && /^\d+$/.test(x.label.slice(id.length + 1)));
     if (!gs.length) return false;
     let any = false;
-    for (const g of gs) for (const o of g.objects) if (o.visible !== !!on) { o.visible = !!on; any = true; }
+    for (const g of gs) if (g.on !== !!on) { g.on = !!on; any = true; }
+    show();
     if (any) changed();
     return true;
   }
@@ -115,8 +138,9 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
     let any = false;
     for (const g of groups.values()) {
       const on = name === 'dressed' || (name === 'underwear' && isUnder(g));
-      for (const o of g.objects) if (o.visible !== on) { o.visible = on; any = true; }
+      if (g.on !== on) { g.on = on; any = true; }
     }
+    show();
     if (any) changed();
     return true;
   }
@@ -182,6 +206,7 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   }
   const setNames = () => [defaultName, ...Object.keys(sets)];
 
+  show();                                          // dressed at the start: nothing poking through
   return { pieces, set, wear, state, onChange: fn => listeners.push(fn), get has() { return groups.size > 0; },
            sets: setNames, wearSet, get wearing() { return wearing; }, defaultSet: defaultName,
            onSet: fn => setListeners.push(fn) };
