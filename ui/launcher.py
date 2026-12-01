@@ -22,6 +22,7 @@ _FIXED = (
     ("Portrait for OBS", "the see-through address for a browser source", "/portrait obs", "portrait/?bg=transparent"),
     ("Pose studio", "the debug viewer: make and try gestures, touches and moods", "/pose", "portrait/?debug=1"),
     ("Settings", "every setting, with switches, sliders, search and presets", "/settings", "settings/"),
+    ("Connections", "her plugins and MCP servers, each switched on or off", "/connections", "connections/"),
     ("Live monitor", "watch Luna think: stages, tokens, tools, mood", "/monitor", ""),
     ("Thoughts", "the reasoning, turn by turn", "/thoughts", "thoughts/"),
     ("Memory", "the facts Luna keeps, to add, edit or delete", "/memory", "memory/"),

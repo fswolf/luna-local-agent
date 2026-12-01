@@ -13,7 +13,8 @@ A plugin is a module with a NAME and whichever of these it needs:
     ALIASES         tuple  other names /<name> also answers to (an old name)
     CONFIG          str    its key under "plugins" in config.json, when that
                            isn't NAME (a plugin renamed keeps its settings)
-    SUMMARY         str    one line for /plugins
+    SUMMARY         str    one line for /plugins and the connections page
+    TITLE           str    the connections page's name for it (optional)
     available()     bool   can it run right now?
     why_unavailable() str  if not, the reason a person can act on
     start(model)    (ok, message)
@@ -290,6 +291,43 @@ def start_enabled(model):
         lines.append(message if ok else f"{plugin.name}: {message}")
 
     return lines
+
+
+def _model():
+    """The model she's running on (main.py's MODEL), for a plugin started
+    from somewhere that doesn't have it to hand: a pane, a page."""
+    import sys
+
+    return getattr(sys.modules.get("__main__"), "MODEL", None)
+
+
+def switch(name, on, model=None):
+    """On or off now, and saved for the next launch: what /<name> on|off,
+    the tools pane and the connections page all do. Off saves it off even
+    when it never connected (nothing to stop). (ok, message); can take a
+    few seconds to connect, so call it off a UI thread."""
+    import config
+
+    plugin = get(name)
+
+    if plugin is None:
+        return False, f"there's no plugin called {name}"
+
+    if on:
+        ok, message = plugin.start(model if model is not None else _model())
+    elif plugin.running():
+        ok, message = plugin.stop()
+    else:
+        ok, message = True, f"{plugin.name}: off"
+
+    if ok:
+        try:
+            config.set_plugin_enabled(plugin.config, bool(on))
+            message += " (saved)"
+        except Exception as e:
+            logbook.warn("plugins", "%s: couldn't save it %s: %s", plugin.name, "on" if on else "off", e)
+
+    return ok, message
 
 
 def stop_all():

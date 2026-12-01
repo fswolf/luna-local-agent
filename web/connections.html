@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luna, connections</title>
+<style>
+:root{--bg:#0e0a16;--panel:#161021;--line:#2c2140;--text:#e6dcff;--dim:#9a8dbb;--accent:#c49dff;--pink:#ff8fd0;--ok:#7fe0a8;--warn:#ffcf7a;--bad:#ff8a8a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:18px 20px 90px}
+h1{font-size:18px;margin:4px 0 4px;color:var(--pink)}
+h2{font-size:13px;margin:26px 0 8px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+.intro{color:var(--dim);font-size:13px;margin:0 0 10px}
+.note{background:#2a1f12;border:1px solid #5a4422;color:var(--warn);border-radius:8px;padding:8px 12px;font-size:13px;margin:8px 0}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:6px 0;
+     display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center}
+.row.on{border-color:#2f5a46}
+.row .name{font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row .name small{font-weight:400;color:var(--dim);font-size:12px}
+.row .about,.row .where{grid-column:1/2;color:var(--dim);font-size:13px;overflow-wrap:anywhere}
+.row .where{font-family:ui-monospace,monospace;font-size:12px}
+.row .side{grid-row:1/3;grid-column:2;display:flex;gap:10px;align-items:center}
+.row .msg{grid-column:1/-1;font-size:12.5px;color:var(--dim);overflow-wrap:anywhere}
+.row .msg.bad{color:var(--bad)}
+.row .warn{grid-column:1/-1;font-size:12.5px;color:var(--warn);overflow-wrap:anywhere}
+.dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:400;color:var(--dim)}
+.dot i{width:8px;height:8px;border-radius:50%;background:#4a3f63;display:inline-block}
+.dot.on{color:var(--ok)}.dot.on i{background:var(--ok)}
+.dot.busy{color:var(--accent)}.dot.busy i{background:var(--accent);animation:pulse 1s infinite}
+.dot.bad{color:var(--bad)}.dot.bad i{background:var(--bad)}
+@keyframes pulse{50%{opacity:.3}}
+.sw{position:relative;width:42px;height:24px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#2c2140;border-radius:24px;cursor:pointer;transition:.15s}
+.sw span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#cfc4ea;border-radius:50%;transition:.15s}
+.sw input:checked+span{background:var(--accent)}
+.sw input:checked+span:before{transform:translateX(18px);background:#14081c}
+.sw input:disabled+span{opacity:.4;cursor:default}
+.sw input:focus-visible+span{outline:2px solid var(--pink);outline-offset:2px}
+button.small,a.small{background:none;border:1px solid var(--line);color:var(--dim);border-radius:6px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer;text-decoration:none;white-space:nowrap}
+button.small:hover,a.small:hover{color:var(--text);border-color:var(--accent)}
+.empty{color:var(--dim);font-size:13px;padding:6px 2px}
+#toast{position:fixed;bottom:16px;right:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;
+       padding:8px 14px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:70vw}
+#toast.on{opacity:1}#toast.bad{color:var(--bad)}
+@media (max-width:560px){.row{grid-template-columns:1fr}.row .side{grid-row:auto;grid-column:1}}
+</style></head>
+<body>
+<main>
+<h1>Connections</h1>
+<p class="intro">Everything Luna can reach: her plugins, and the MCP servers in config.json. A switch connects or disconnects it now and is saved, so it's the same next launch. Add or change a server in config.json; it shows here without a restart. A new plugin file needs one.</p>
+<div id="notes"></div>
+<h2>Plugins</h2>
+<div id="plugins"><div class="empty">loading...</div></div>
+<h2>MCP servers</h2>
+<div id="servers"></div>
+</main>
+<div id="toast"></div>
+<script>
+let KEY = "__KEY__";        // this run of Luna's; a restart makes a new one
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+// Luna was restarted since this page loaded: read the new key from the page itself
+async function freshKey() {
+  try {
+    const m = (await (await fetch("./", {cache: "no-store"})).text()).match(/KEY = "([A-Za-z0-9_-]+)"/);
+    if (m) { KEY = m[1]; return true; }
+  } catch (e) {}
+  return false;
+}
+async function send(body) {
+  const post = () => fetch("api", {method: "POST", headers: {"Content-Type": "application/json"},
+                                   body: JSON.stringify(Object.assign({}, body, {key: KEY}))});
+  try {
+    let r = await post();
+    if (r.status === 403 && await freshKey()) r = await post();
+    return await r.json();
+  } catch (e) { return {ok: false, message: "Luna isn't answering"}; }
+}
+
+// what the row is doing, in a word or two
+function state(r) {
+  if (r.busy) return ["busy", r.busy + "..."];
+  if (r.kind === "broken") return ["bad", "didn't load"];
+  if (r.live) return ["on", r.kind === "server" ? `connected · ${r.tools} tools` : r.tools ? `on · ${r.tools} tools` : "on"];
+  if (r.saved && !r.can) return ["bad", "can't start"];
+  if (r.saved) return ["bad", "on, not connected"];
+  return ["", "off"];
+}
+
+function row(r) {
+  const box = el("div", "row" + (r.live ? " on" : ""));
+  const name = el("div", "name");
+  name.append(el("span", "", r.title));
+  if (r.title.toLowerCase() !== r.name.toLowerCase()) name.append(el("small", "", r.name));
+  const [cls, word] = state(r);
+  const dot = el("span", "dot " + cls); dot.append(el("i"), word); name.append(dot);
+  if (r.approve) name.append(el("small", "", "asks first"));
+  box.append(name);
+
+  const side = el("div", "side");
+  if (r.kind !== "broken") {
+    // off and saved off isn't the same as on but not connected: try again for that one
+    if (r.saved && !r.live && !r.busy && r.can) {
+      const again = el("button", "small", "try again");
+      again.onclick = () => act(r, "retry");
+      side.append(again);
+    }
+    if (r.settings) { const a = el("a", "small", "settings"); a.href = r.settings; side.append(a); }
+    const sw = el("label", "sw"), input = el("input");
+    input.type = "checkbox";
+    input.checked = r.saved || r.live;
+    input.disabled = !!r.busy || (!r.can && !input.checked);
+    input.title = input.disabled && !r.busy ? r.why : input.checked ? "switch off" : "switch on";
+    input.onchange = () => act(r, input.checked ? "on" : "off");
+    sw.append(input, el("span"));
+    side.append(sw);
+  }
+  box.append(side);
+
+  if (r.about) box.append(el("div", "about", r.about));
+  if (r.where) box.append(el("div", "where", r.where));
+  // why it isn't up, or what the last switch said
+  const why = r.error || (!r.live && (r.saved || r.kind === "broken" || !r.can) ? r.why : "");
+  if (r.last && !r.busy) box.append(el("div", "msg" + (r.last.ok ? "" : " bad"), r.last.message));
+  else if (why) box.append(el("div", "msg" + (r.saved || r.kind === "broken" ? " bad" : ""), why));   // red only when it should be up
+  for (const o of r.overlap)
+    box.append(el("div", "warn", `Also on: ${o.with} gives her the same tools (${o.tools.slice(0, 4).join(", ")}${o.tools.length > 4 ? ` +${o.tools.length - 4}` : ""}). She'll see each twice; switch one off.`));
+  return box;
+}
+
+// what's on (or meant to be) first, then the rest, each by name
+const rank = r => r.busy || r.live ? 0 : r.saved ? 1 : r.kind === "broken" ? 2 : 3;
+function fill(id, rows, empty) {
+  const box = $(id);
+  box.replaceChildren(...[...rows].sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title)).map(row));
+  if (!rows.length) box.append(el("div", "empty", empty));
+}
+
+let data = null, seen = "";
+async function load() {
+  let text;
+  try { text = await (await fetch("api", {cache: "no-store"})).text(); } catch (e) { return; }
+  if (text === seen) return;           // nothing changed: the rows (and the focus on a switch) stay as they are
+  seen = text;
+  try { data = JSON.parse(text); } catch (e) { return; }
+  $("notes").replaceChildren(...data.notes.map(n => el("div", "note", n)));
+  fill("plugins", data.plugins, "no plugins in plugins/");
+  fill("servers", data.servers, 'none - add them to config.json under "mcp": {"servers": {...}} (docs/tools.md, MCP servers)');
+}
+
+function toast(text, bad) {
+  const t = $("toast");
+  t.textContent = text; t.className = "on" + (bad ? " bad" : "");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "", 2600);
+}
+
+async function act(r, action) {
+  const out = await send({action, id: r.id});
+  if (out.message) toast(out.message, !out.ok);
+  load();
+}
+
+load();
+// kept current while it's open: something that finishes connecting or drops shows on its own
+setInterval(() => { if (!document.hidden) load(); }, 3000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body></html>

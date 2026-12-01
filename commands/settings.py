@@ -30,6 +30,18 @@ def handle(text):
         ui.add_message("system", f"Settings: {settings_web.url()}")
         return True
 
+    if text == "/connections":
+        from web import connections_web
+
+        if not config.MONITOR_ENABLED:
+            ui.add_message("system", "The connections page needs the live monitor - set monitor.enabled "
+                           "to true in config.json and restart. /plugins and /mcp list them here.")
+            return True
+
+        portrait_window.quiet_open(connections_web.url())
+        ui.add_message("system", f"Connections: {connections_web.url()}")
+        return True
+
     if text == "/preset" or text.startswith("/preset "):
         from web import settings_web
         from config.presets import PRESETS

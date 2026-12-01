@@ -784,6 +784,19 @@ $("#jump").addEventListener("change", e => {
 const views = [["#vb", "basic"], ["#va", "all"], ["#vc", "changed"]];
 for (const [id, v] of views)
   $(id).addEventListener("click", () => { view = v; for (const [i, w] of views) $(i).classList.toggle("on", w === v); render(); });
-load();
+// a link to one section (the connections page's "settings": #plugins.realiti):
+// every setting shown, that section open and in view
+function fromHash() {
+  const key = decodeURIComponent(location.hash.slice(1));
+  if (!key || !data || !data.groups.some(g => g.key === key)) return;
+  view = "all";
+  for (const [i, w] of views) $(i).classList.toggle("on", w === view);
+  closed.delete(key);
+  render();
+  const s = document.getElementById("s_" + key);
+  if (s) { s.classList.remove("closed"); s.scrollIntoView({block: "start"}); }
+}
+addEventListener("hashchange", fromHash);
+load().then(fromHash);
 </script>
 </body></html>

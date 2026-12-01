@@ -479,7 +479,9 @@ switching, start/stop recording, source visibility.
 
 Servers connect in the background at startup, so a slow `npx`
 download doesn't hold Luna up. `/mcp` shows each server: connected or
-not, and which tools it has. Their tools appear in the tools pane under
+not, and which tools it has; the connections page (her menu's
+*Connections*, or `/connections`) shows them with a switch each, and
+picks up a server you add to config.json without a restart. Their tools appear in the tools pane under
 **MCP: <server>**, with their token cost and an on/off switch like any
 other. The first row of the group, *<server> server*, switches the whole
 server: space disconnects it (its tools leave the prompt) or connects it

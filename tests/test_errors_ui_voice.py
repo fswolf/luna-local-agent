@@ -303,16 +303,15 @@ class ToolsPaneGuards(unittest.TestCase):
         self.assertEqual(rows[0][3], "unavailable")
 
     def test_plugin_start_error_is_reported(self):
-        class Bad:
-            name = "bad"
+        # the switch is plugins.switch now (shared with /<name> on and the
+        # connections page): a start that raises still reaches the screen
+        import plugins
 
-            def running(self):
-                return False
+        def boom(model):
+            raise RuntimeError("no game")
 
-            def start(self, model):
-                raise RuntimeError("no game")
-
-        fake = types.SimpleNamespace(get=lambda n: Bad())
+        bad = plugins.Plugin(types.SimpleNamespace(__name__="plugins.bad", NAME="bad",
+                                                   running=lambda: False, start=boom))
         threads = []
         real_thread = threading.Thread
 
@@ -321,14 +320,14 @@ class ToolsPaneGuards(unittest.TestCase):
             threads.append(t)
             return t
 
-        with mock.patch.dict(sys.modules, {"plugins": fake}), \
+        with mock.patch.dict(plugins._loaded, {"bad": bad}), \
                 mock.patch.object(tools_pane.threading, "Thread", capture), \
                 mock.patch.object(tools_pane, "add_message") as said:
             tools_pane._toggle_plugin("bad", False)
             for t in threads:
                 t.join(2)
         texts = [c[0][1] for c in said.call_args_list]
-        self.assertTrue(any("couldn't connect: no game" in t for t in texts), texts)
+        self.assertTrue(any("failed to start: no game" in t for t in texts), texts)
 
 
 class Keyboard(unittest.TestCase):

@@ -768,6 +768,13 @@ def start():
         logbook.warn("monitor", "help page unavailable: %s", e)
 
     try:
+        from web import connections_web
+
+        connections_web.register()       # /connections/: her plugins and MCP servers, each with a switch
+    except Exception as e:
+        logbook.warn("monitor", "connections page unavailable: %s", e)
+
+    try:
         from web import dataset_web
 
         dataset_web.register()           # /examples/: examples for her patches

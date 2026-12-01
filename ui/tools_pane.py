@@ -710,18 +710,15 @@ def _tool_toggle():
 
 def _plugin_off(plugin):
     """Off: disconnected if it's connected, and either way not started at
-    the next launch. One that never connected has nothing to stop."""
-    if plugin.running():
-        return plugin.stop()
-    return True, f"{plugin.name}: off"
+    the next launch (saved). One that never connected has nothing to stop."""
+    import plugins
+
+    return plugins.switch(plugin.name, False)
 
 
 def _toggle_plugin(name, on):
     """Connect or disconnect a plugin from the tools pane, saved like
     /<name> on|off. In a thread: connecting can take a few seconds."""
-    import sys
-
-    import config
     import plugins
 
     plugin = plugins.get(name)
@@ -732,21 +729,11 @@ def _toggle_plugin(name, on):
     def go():
         # A thread of its own, so an error here used to leave "Connecting..."
         # on screen for good with the traceback only in stderr.log.
-        model = getattr(sys.modules.get("__main__"), "MODEL", None)
         try:
-            ok, message = _plugin_off(plugin) if on else plugin.start(model)
+            _ok, message = plugins.switch(name, not on)      # saved, like /<name> on|off
         except Exception as e:
             logbook.exception("ui", "plugin %s %s failed", name, "stop" if on else "start")
-            add_message("system", f"{name}: couldn't {'disconnect' if on else 'connect'}: {e}")
-            _refresh()
-            return
-
-        if ok:
-            try:
-                config.set_plugin_enabled(plugin.config, not on)
-                message += " (saved)"
-            except Exception:
-                pass
+            message = f"{name}: couldn't {'disconnect' if on else 'connect'}: {e}"
 
         add_message("system", message)
         _refresh()

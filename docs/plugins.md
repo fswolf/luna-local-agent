@@ -28,6 +28,15 @@ Plugins:
 `[--]` is loaded but can't run and says why; `[!!]` didn't import at
 all. Neither stops the app starting.
 
+**The connections page** (her menu's *Connections*, or `/connections`)
+lists the same: every plugin with its summary, whether it's on, why one
+can't start, and a switch that does `/<name> on|off` (saved). Her MCP
+servers from config.json are on it too. Nothing on it is written down
+by hand: a plugin file you add has a row after the next start, and a
+server added to config.json shows straight away. A plugin and a server
+that give her the same tools (the REALITI plugin and a REALITI city
+server) are both flagged, worked out from the tools themselves.
+
 **Plugins are tracked in git, all of them**, including any you add
 later, so keep anything private out of the file itself. Credentials go
 in `~/.config/ai-voice/`, and channel or account names in
@@ -40,7 +49,8 @@ A module with a `NAME` and whichever of these it needs:
 | | |
 |--|--|
 | `NAME` | what `/<name> on\|off` calls it: **the only required one** |
-| `SUMMARY` | one line for `/plugins` |
+| `SUMMARY` | one line for `/plugins` and the connections page |
+| `TITLE` | the connections page's name for it, when `NAME` is too terse (optional) |
 | `available()` / `why_unavailable()` | can it run, and if not why |
 | `start(model)` / `stop()` | `(ok, message)` |
 | `running()` / `status()` | state, and the block `/<name>` prints |

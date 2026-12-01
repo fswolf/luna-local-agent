@@ -450,6 +450,48 @@ def connected(name):
     return (_servers.get(name) or {}).get("session") is not None
 
 
+def tools_of(name):
+    """The tool names a server gave her, as she sees them (city__look), or
+    [] when it hasn't connected. They stay registered after a disconnect."""
+    return list((_servers.get(name) or {}).get("registered") or [])
+
+
+def server_state(name):
+    """One server as it is now, for the connections page:
+    {started, connected, error, tools}. started: it was tried this run."""
+    entry = _servers.get(name)
+    return {"started": entry is not None, "connected": connected(name),
+            "error": str((entry or {}).get("error") or ""), "tools": len(tools_of(name)) if connected(name) else 0}
+
+
+def reload_servers():
+    """config.json's mcp.servers read again, so a server you add or change
+    there shows without a restart: new ones are added, and the ones not
+    connected take the file's version (a new token, a new address). A
+    connected one keeps what it connected with until it's switched off and
+    on. One gone from the file and not connected goes. Returns the file's
+    error, or ''."""
+    try:
+        stored = config._load_json(config.CONFIG_FILE, strict=True)
+    except ValueError as e:
+        return str(e)
+    servers = ((stored.get("mcp") or {}).get("servers") or {}) if isinstance(stored, dict) else {}
+    if not isinstance(servers, dict):
+        return "mcp.servers in config.json isn't a list of servers"
+    # a new dict, swapped in whole: every turn reads this one (prompt_lines),
+    # and changing it in place could catch one of them part way through
+    old = dict(getattr(config, "MCP_SERVERS", None) or {})
+    new = {}
+    for name, spec in old.items():
+        if connected(name) or (name in servers and not isinstance(servers[name], dict)):
+            new[name] = spec                 # connected: as it connected; a bad entry: left as it was
+    for name, spec in servers.items():
+        if isinstance(spec, dict) and name not in new:
+            new[name] = spec
+    config.MCP_SERVERS = new
+    return ""
+
+
 def set_server(name, on):
     """Switch one config.json server on or off from the tools pane:
     connected or disconnected now, and saved (mcp.servers.<name>.enabled)
@@ -466,7 +508,7 @@ def set_server(name, on):
     else:
         disconnect_server(name)
         if name in _servers:
-            _servers[name]["error"] = "switched off in the tools pane"
+            _servers[name]["error"] = "switched off"
         ok, message = True, f"{name}: disconnected, its tools are out of the prompt"
 
     if ok:
