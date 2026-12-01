@@ -562,6 +562,37 @@ def stop():
             _loop.call_soon_threadsafe(entry["stop"].set)
 
 
+def describe(name):
+    """For /mcp <name>: one server, where it is, whether it's connected and
+    every tool it gives her. Never its headers or env (that's where tokens
+    live). None when config.json has no server by that name."""
+    spec = (getattr(config, "MCP_SERVERS", {}) or {}).get(name)
+    if not isinstance(spec, dict):
+        return None
+    entry = _servers.get(name)
+    where = (str(spec["url"]).split("?")[0] if spec.get("url")
+             else " ".join([str(spec.get("command") or "")] + [str(a) for a in spec.get("args") or []]).strip())
+    if spec.get("enabled", True) is False:
+        state = "off (/mcp %s on connects it)" % name
+    elif entry is None:
+        state = "not started yet (/mcp %s on connects it)" % name
+    elif entry["session"] is None:
+        state = f"not connected - {entry['error'] or 'no reason given'}"
+    else:
+        state = "connected" + (", every call asks first" if entry["approve"] else "")
+    lines = [f"{name}: {state}", f"  {where}"]
+    note = " ".join(str(spec.get("prompt") or "").split())
+    if note:
+        lines.append(f"  her note: {note}")
+    if entry and entry["session"] is not None:
+        shown = [t for t in entry["tools"]
+                 if (not entry["only"] or t.name in entry["only"]) and t.name not in entry["skip"]]
+        lines.append(f"  {len(shown)} tools, as she sees them ({_slug(name, 20)}__<name>):")
+        lines += [f"    {t.name} - {' '.join((t.description or '').split())[:90]}" for t in shown]
+    lines.append(f"/mcp {name} on|off connects or disconnects it (saved); /connections has them all.")
+    return "\n".join(lines)
+
+
 def status():
     """For /mcp."""
     if not getattr(config, "MCP_SERVERS", None):

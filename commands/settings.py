@@ -269,4 +269,27 @@ def handle(text):
         ui.add_message("system", mcpclient.status())
         return True
 
+    if text.startswith("/mcp "):
+        # /mcp city: that server; /mcp city on|off: switch it. Never on to her:
+        # "/mcp city" once went to the model as a message, and she played at joining.
+        from core import connections, mcpclient
+
+        name, _, word = text[5:].strip().partition(" ")
+        word = word.strip().lower()
+        mcpclient.reload_servers()              # one just added to config.json counts
+        found = mcpclient.describe(name)
+        if found is None:
+            known = ", ".join(sorted(getattr(config, "MCP_SERVERS", {}) or {})) or "none"
+            plugin = plugins.get(name)
+            ui.add_message("system", f"{name} is a plugin, not one of your servers: /{plugin.name} shows it." if plugin
+                           else f"No MCP server called {name} in config.json (yours: {known}). /mcp lists them.")
+        elif word in ("on", "off"):
+            _ok, message = connections.switch(f"server:{name}", word == "on")
+            ui.add_message("system", message)
+        elif word:
+            ui.add_message("system", f"/mcp {name} on|off, or /mcp {name} on its own to see it.")
+        else:
+            ui.add_message("system", found)
+        return True
+
     return False

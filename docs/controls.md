@@ -190,7 +190,7 @@ Slash commands:
 | `/home ...` | `on`, `off`, `refresh`: your smart home through Home Assistant, see [Home automation](home.md) |
 | `/discord approval ...` | `auto`, `discord` or `desk`: who approves Discord's commands and file changes |
 | `/cron` | Scheduled jobs, and when each last ran |
-| `/mcp` | MCP servers: connected or not, and their tools |
+| `/mcp` | MCP servers: connected or not, and their tools. `/mcp <name>` shows one with every tool it gives her, `/mcp <name> on\|off` connects or disconnects it (saved) |
 | `/chat` | Her chat page in a window of its own: the same conversation as here |
 | `/portrait` | Her animated portrait; `/portrait obs` for an OBS source |
 | `/pose` | The pose studio in a window of its own |

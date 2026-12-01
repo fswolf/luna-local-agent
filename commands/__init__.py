@@ -55,4 +55,29 @@ def _handle(text):
             logbook.exception("commands", "%s failed", text.split()[0] if text.split() else text)
             ui.add_message("system", f"{(text.split() or [text])[0]} failed: {e}")
             return True
-    return False
+    return _not_for_her(text)
+
+
+def _not_for_her(text):
+    """A command's own name with words it doesn't know ("/mcp city" before
+    /mcp took a name) went to her as a message, and she answered as if it
+    had done something. Said here instead. A path or anything else starting
+    with / isn't a command's name, so it still reaches her."""
+    word = text.split()[0].lower() if text.startswith("/") and text.split() else ""
+    if not word or word == text.strip().lower() or word not in _names():
+        return False
+    import ui
+
+    ui.add_message("system", f"{word} doesn't take \u201c{text[len(word):].strip()}\u201d - /help shows what it does.")
+    return True
+
+
+def _names():
+    """Every command's name, from the help (ui/help.py), so the list is never kept twice."""
+    try:
+        from ui import help as helptext
+
+        return {str(key).split()[0].lower() for _title, rows in helptext.sections() for key in
+                [r[0] for r in rows if not isinstance(r, str)] if str(key).startswith("/")}
+    except Exception:
+        return set()

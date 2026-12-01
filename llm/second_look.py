@@ -121,6 +121,26 @@ def _promised_action(answer):
     return text[start:end].strip()[:120]
 
 
+def _planned_not_called(thinking, answer, offered, called):
+    """The tool her thinking planned to use when she then called nothing,
+    else "": "let me call city__realiti_look and see" in the scratchpad, and
+    a reply that describes the fountain without having looked. The thought
+    log flags the same ("promised a tool"); this is what acts on it.
+
+    Only a tool she was offered this turn, only when nothing at all was
+    called, and not when the reply names the tool itself: then the reply is
+    about the tool ("I can use city__realiti_look"), not a scene in place of it."""
+    if called:
+        return ""
+    plan = "\n".join(str(t.get("text") or "") for t in thinking or () if isinstance(t, dict)).lower()
+    said = str(answer or "").lower()
+    for name in sorted(offered or ()):
+        word = re.compile(rf"(?<![\w]){re.escape(name.lower())}(?![\w])")
+        if word.search(plan) and not word.search(said):
+            return name
+    return ""
+
+
 # A change she says she made ("I've rewritten it", "done and done", "it's
 # fixed", "I'm saving it to ~/x.py right now"), checked against what actually ran this turn: a small model writes
 # the "done!" that usually follows "let me fix that" whether or not a tool did.

@@ -478,7 +478,8 @@ their names, then list the handful you want under `tools`: scene
 switching, start/stop recording, source visibility.
 
 Servers connect in the background at startup, so a slow `npx`
-download doesn't hold Luna up. `/mcp` shows each server: connected or
+download doesn't hold Luna up. `/mcp city` shows one server with every
+tool it gives her, and `/mcp city on|off` switches it. `/mcp` shows each server: connected or
 not, and which tools it has; the connections page (her menu's
 *Connections*, or `/connections`) shows them with a switch each, and
 picks up a server you add to config.json without a restart. Their tools appear in the tools pane under

@@ -308,7 +308,16 @@ she called first were for looking (read a file, list a folder), since
 going on can't do anything twice. She's told to do the whole job, not
 just read: if it means changing a file, change it. If she reads and stops
 on another "let me fix it:", she's sent back again, up to six times.
-`/set adaptive.follow_through false` turns it off.
+
+The same goes for a tool her thinking planned and she then skipped:
+"use city__realiti_look to see what's around me" in her scratchpad, no
+call, and a reply describing a fountain that isn't there. She's sent to
+call it, and to say plainly if what it showed isn't what she described.
+It counts only for a tool she was offered that turn, only when she called
+nothing at all, and not when her reply names the tool itself (then it's
+about the tool, not a scene in place of it). The thought log's "promised
+a tool" flag is the same check, after the fact.
+`/set adaptive.follow_through false` turns both off.
 
 In history a turn like that is kept as it happened: her reply, the note
 that sent her back, what she called, what she said then. Her next turns

@@ -28,7 +28,8 @@ from .prompts import _calibration_note, _previous_user_text, build_generation_pa
 from .replay import _demonstration, _has_tool_example, _replay, _strip_leading_timestamps, _timestamped
 from .rounds import _generate, _log_tool_call, _tool_rounds, _why_empty
 from .second_look import (_adaptive_on, _calibrate, _ONLY_WHAT_CHANGED, _follow_through, _ground,
-                          _promised_action, _rethink, _second_look_for, _unbacked, _vote, turn_steps)
+                          _planned_not_called, _promised_action, _rethink, _second_look_for, _unbacked,
+                          _vote, turn_steps)
 from .streaming import _last_raw
 
 _window_cache = {"at": 0.0, "n": 0}
@@ -485,6 +486,26 @@ def _ask(text, model, on_text=None, on_sentence=None,
             "none of your tools does it, don't reach for a different one - say in a sentence that "
             "you can't do that from here. Your reply is already out, so don't repeat any of it: once "
             "it's done, say in a sentence or two what you changed.)")
+        kept_promise = True
+
+    # Her thinking planned a tool ("let me call city__realiti_look") and she
+    # called nothing: what the reply describes came from nowhere. Make the
+    # call now and say what it really showed. Nothing ran, so nothing can
+    # run twice.
+    offered = {(t.get("function") or {}).get("name") for t in payload.get("tools") or [] if isinstance(t, dict)} - {None}
+    planned = (_planned_not_called(_last_raw.get("thinking"), answer, offered, _last_raw.get("exchanges"))
+               if remember and offered and not kept_promise and getattr(config, "FOLLOW_THROUGH", True) else "")
+    if planned:
+        if speech:
+            speech.release()
+        _log_tool_call("follow-through", f"planned {planned} but called nothing - calling it now")
+        livefeed.emit("rethink", step="done", outcome="follow-through: planned a tool, calling it")
+        answer = _follow_through(
+            payload, base_messages, answer, model, on_text, on_sentence, "",
+            f"(Not from {config.USER}, and nothing new has been said: your thinking planned to use "
+            f"{planned}, but you didn't call it, so what your reply describes didn't come from it. "
+            f"Call it now. Then say in a sentence or two what it actually showed, and if that's not "
+            f"what you described, say so plainly. Your reply is already out: don't repeat it.)")
         kept_promise = True
 
     unbacked = (_unbacked(answer, _last_raw.get("exchanges"), text)

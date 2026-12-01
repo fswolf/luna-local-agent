@@ -151,7 +151,7 @@ _HELP_SECTIONS = [
     ]),
     ("Plugins", [
         ("/plugins", "add-ons and whether each is running"),
-        ("/mcp", "MCP servers: connected or not, and their tools"),
+        ("/mcp", "MCP servers: connected or not, and their tools; /mcp <name> shows one, /mcp <name> on|off switches it"),
         ("/pomf on", "stream chat (/<name> on|off|status works for any plugin)"),
         "Messages from stream chat get a limited set of tools and never go into your conversation history.",
     ]),
