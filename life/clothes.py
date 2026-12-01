@@ -87,20 +87,25 @@ def _open():
 
 
 def describe():
-    """Her situation line, or "" when there's nothing to say (dressed, a model
-    without separate clothes, or no portrait open)."""
+    """Her situation line, or "" when there's nothing to say (dressed on a
+    model without underwear sets, a model without separate clothes, or no
+    portrait open). On a model with sets she always knows which one she has
+    on: "what underwear are you wearing?" got a dodge while she was dressed."""
     s = current()
     if not _open():
         return ""
+    has_sets = bool(s.get("set")) and len(s.get("sets") or []) > 1
     if s["wearing"] == "underwear":
-        which = f" (the {s['set']} set)" if s.get("set") and len(s.get("sets") or []) > 1 else ""
+        which = f" (the {s['set']} set)" if has_sets else ""
         return f"Wearing: just your underwear{which}, your clothes are off"
     if s["wearing"] == "bare":
         return "Wearing: nothing, your clothes and underwear are off"
+    # dressed or partly: the set, unless a piece of it is off
+    which = f" (underwear: the {s['set']} set)" if has_sets and not any(_under(p) for p in s["off"]) else ""
     if s["wearing"] == "partly" and s["off"]:
-        shows = "top" in [re.sub(r" \d+$", "", p) for p in s["off"]] and not any(_under(p) for p in s["off"])
-        which = f" (underwear: the {s['set']} set)" if shows and s.get("set") and len(s.get("sets") or []) > 1 else ""
         return "Wearing: your clothes, without your " + _join(s["off"]) + which
+    if s["wearing"] == "dressed" and which:
+        return "Wearing: your clothes" + which
     return ""
 
 

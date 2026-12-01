@@ -101,7 +101,13 @@ class Report(unittest.TestCase):
             clothes.note("partly", ["top"], ["top", "bra", "panties"], "mint", ["white", "mint"])
             self.assertIn("without your top (underwear: the mint set)", clothes.describe())
             clothes.note("partly", ["tie"], ["tie", "top", "bra"], "mint", ["white", "mint"])
-            self.assertNotIn("mint", clothes.describe())
+            self.assertEqual(clothes.describe(), "Wearing: your clothes, without your tie (underwear: the mint set)")
+            clothes.note("dressed", [], ["top", "bra", "panties"], "mint", ["white", "mint"])
+            self.assertEqual(clothes.describe(), "Wearing: your clothes (underwear: the mint set)")
+            clothes.note("partly", ["bra"], ["top", "bra", "panties"], "mint", ["white", "mint"])
+            self.assertEqual(clothes.describe(), "Wearing: your clothes, without your bra")
+            clothes.note("dressed", [], ["top"], "", [])                # no sets: dressed says nothing
+            self.assertEqual(clothes.describe(), "")
             clothes.note("underwear", [], ["bra", "panties"], "", [])   # no sets: as before
             self.assertEqual(clothes.describe(), "Wearing: just your underwear, your clothes are off")
 

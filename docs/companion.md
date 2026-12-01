@@ -733,8 +733,9 @@ picture: what's on or off stays as it was. Pick one in the pose studio's
 Clothes tab (**underwear set**), or `/outfit set mint` (`/outfit set` lists
 them). The portrait remembers it for that model. Any model can have sets
 this way; Cards don't carry them. She can also pick one herself in her free
-time ([Learning](learning.md#free-time-what-she-picks-herself)), and when
-her underwear shows, her situation line says which set it is.
+time ([Learning](learning.md#free-time-what-she-picks-herself)), and her
+situation line always says which set she has on ("Wearing: your clothes
+(underwear: the mint set)"), so she can answer if you ask.
 
 | How | Example |
 |---|---|
