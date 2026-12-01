@@ -4,13 +4,19 @@
     python3 -m training.export style [name] (text from agent/dataset/style/[name]/)
 
 Writes agent/dataset/export/<kind>-train.jsonl and <kind>-test.jsonl, one
-conversation per line: {"messages": [system, ..., user, assistant]}, the
-last message being the reply she should give. Only approved examples.
+conversation per line: {"messages": [system, ..., user, assistant], "label":
+true}, the last message being her reply. "label" says which way: true is a
+reply to give (your thumbs up, your version, her rewrite from your note),
+false one not to give (a thumbs down left at that, and the reply you
+corrected, beside your version of it). Plain training (SFT) learns only the
+true ones; KTO learns from both (training/train.py). A dropped example (the
+examples page's Drop) is neither: it's left out.
 
 A tool turn has its calls between your message and her answer, the way
 the server sent them to her: an assistant message with tool_calls, a tool
-message per result. Its line also carries "tools", the definitions she was
-offered, so the chat template writes them into her prompt as it did then.
+message per result. A line carries "tools", the definitions she was offered
+(on a turn that called nothing too, when it was kept with them), so the chat
+template writes them into her prompt as it did then.
 
 About one in ten is held back as the test set and never trained on. Which
 ones is fixed by each example's id, so an example stays on the same side
@@ -83,9 +89,36 @@ def conversation(example):
         if steps is None:
             return None
         msgs += steps
-        if example.get("tools"):
-            out["tools"] = example["tools"]
+    if example.get("tools"):
+        out["tools"] = example["tools"]
     out["messages"] = msgs + [{"role": "assistant", "content": example["reply"].strip()}]
+    return out
+
+
+def _bad(example):
+    """A thumbs down left at that: a reply not to give. (A dropped one is
+    approved False too, but it means "leave it out", not "she shouldn't".)"""
+    return example.get("approved") is False and (example.get("source") == "bad" or example.get("rated") == "down")
+
+
+def labelled(example):
+    """The example's lines for the trainer, each {"messages", ["tools"], "label"}:
+    a good one (label true); a corrected one also gives what she said, as a
+    reply not to give (label false); a thumbs down alone, one not to give."""
+    out = []
+    if example.get("approved") is True:
+        conv = conversation(example)
+        if conv:
+            out.append(dict(conv, label=True))
+            original = str(example.get("original") or "").strip()
+            if original and original != str(example.get("reply") or "").strip():
+                bad = conversation(dict(example, reply=original))
+                if bad:
+                    out.append(dict(bad, label=False))
+    elif _bad(example):
+        conv = conversation(example)
+        if conv:
+            out.append(dict(conv, label=False))
     return out
 
 
@@ -95,11 +128,8 @@ def export(kind, folder=OUT):
         raise ValueError(f"no such kind {kind!r} - {', '.join(dataset.KINDS)}")
     train, test = [], []
     for ex in dataset.examples(kind):
-        if ex.get("approved") is not True:
-            continue
-        conv = conversation(ex)
-        if conv:
-            (test if held_back(ex.get("id")) else train).append(conv)
+        # a pair (your version and what she said) stays on one side together
+        (test if held_back(ex.get("id")) else train).extend(labelled(ex))
     os.makedirs(folder, exist_ok=True)
     paths = {}
     for name, rows in (("train", train), ("test", test)):
@@ -190,7 +220,7 @@ def export_style(name="", folder=OUT):
         for ex in dataset.examples(kind):
             conv = conversation(ex) if ex.get("approved") is True and not held_back(ex.get("id")) else None
             if conv:
-                train.append(conv)
+                train.append(dict(conv, label=True))
                 chat += 1
     os.makedirs(folder, exist_ok=True)
     tag = "style" + (f"-{name}" if name else "")
@@ -201,6 +231,30 @@ def export_style(name="", folder=OUT):
             for r in rows:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
     return pieces, chat, len(test), paths
+
+
+def counts(path):
+    """(replies to give, replies not to give) in an export file."""
+    good = bad = 0
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                if json.loads(line).get("label") is False:
+                    bad += 1
+                else:
+                    good += 1
+    return good, bad
+
+
+def no_tools(path):
+    """Lines not to give that carry no tools list (kept before every turn saved one)."""
+    n = 0
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                row = json.loads(line)
+                n += row.get("label") is False and not row.get("tools")
+    return n
 
 
 def main(argv):
@@ -225,11 +279,18 @@ def main(argv):
     except ValueError as e:
         print(e, file=sys.stderr)
         return 2
-    print(f"{argv[0]}: {n_train} to train on, {n_test} held back for testing")
+    good, bad = counts(paths["train"])
+    print(f"{argv[0]}: {n_train} to train on ({good} replies to give, {bad} not to give), "
+          f"{n_test} held back for testing")
     print(f"  {paths['train']}\n  {paths['test']}")
-    if n_train == 0:
+    if good == 0:
         print("Nothing approved to train on yet (/good, /fix, the examples page).", file=sys.stderr)
         return 1
+    if bad:
+        bare = no_tools(paths["train"])
+        if bare:
+            print(f"  ({bare} of the ones not to give were kept before turns saved the tools she was "
+                  f"offered: they still count, but a stall among them reads as a reply with no tools)")
     with open(paths["train"], encoding="utf-8") as f:
         longest = max((len(line) for line in f), default=0)
     print(f"  longest about {longest // 3:,} tokens (MAX_LEN in training/train.env leaves out longer ones)")

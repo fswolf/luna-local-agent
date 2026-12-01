@@ -18,6 +18,8 @@ model can talk about, not something that kills the turn.
 import inspect
 import json
 
+import re
+
 import config
 
 # Deliberately nothing else. Anything imported here becomes an
@@ -29,8 +31,14 @@ import config
 _REGISTRY = {}
 
 
-def tool(name, description, properties, required=(), available=None, why=None):
+def tool(name, description, properties, required=(), available=None, why=None, plans=None):
     """Register a function as a callable tool.
+
+    `plans` is a pattern for how her thinking says she'll use it, in plain
+    words ("read both files" for read_file): her thinking deciding on a
+    step like that, with nothing called after it, gets her sent back to do
+    the job (llm/second_look.py _planned_step). Without it, only the tool's
+    own name counts (_planned_not_called).
 
     `available` is checked each turn - a tool whose dependencies aren't
     installed is simply not offered.
@@ -38,6 +46,7 @@ def tool(name, description, properties, required=(), available=None, why=None):
     def decorator(fn):
         _REGISTRY[name] = {
             "run": fn,
+            "plans": re.compile(plans, re.IGNORECASE) if plans else None,
             "available": available or (lambda: True),
             "why": why or (lambda: ""),
             "spec": {
@@ -56,6 +65,11 @@ def tool(name, description, properties, required=(), available=None, why=None):
         return fn
 
     return decorator
+
+
+def plans_for(name):
+    """The pattern for her planning to use this tool in plain words, or None."""
+    return (_REGISTRY.get(name) or {}).get("plans")
 
 
 _EXTERNAL_GROUPS = {}   # tool name -> group, for tools registered at run time

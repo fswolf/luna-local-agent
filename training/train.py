@@ -24,6 +24,24 @@ the template shows it the way she'd write it, after the same opening as a
 reply; Qwen drops the thinking from calls before her answer, so there the
 calls stay context and only the answer is learned.
 
+Two ways to learn (--method):
+
+  sft   the replies you approved, as replies to give. A thumbs down left at
+        that teaches nothing here: there's no "not this" in plain training.
+  kto   KTO (Kahneman-Tversky Optimisation, Ethayarajh et al. 2024): every
+        line labelled good or bad, separately - no pairs needed - so a
+        thumbs down counts. Each reply's log-probability under the patch is
+        compared with the model before it (the same model with the LoRA
+        switched off: no second copy in memory), and the patch is pushed to
+        make good ones likelier and bad ones less likely than the model's
+        overall drift (z, a running average of that ratio kept at 0 or
+        above). Good and bad are weighted by how many of each there are, so
+        a pile of thumbs down doesn't drown the thumbs up.
+        The reference log-probabilities are worked out once before training
+        (the LoRA starts at zero, so that is the model before the patch).
+        Only the reply's (and calls') tokens are scored, the same ones SFT
+        learns, so the logits for the rest of the prompt are never made.
+
 A style patch (--kind style) also has lines of plain text, {"text": ...}:
 a piece of a book. Every word of it is learned, no chat template around it,
 so she picks up how it's written. Its chat examples, mixed in by the export,
@@ -114,12 +132,126 @@ def _settings(a, n):
                 num_train_epochs=a.epochs, learning_rate=a.lr, lr_scheduler_type="cosine",
                 warmup_steps=max(1, round(steps * 0.05)), weight_decay=0.01, logging_steps=5,
                 optim="adamw_torch", output_dir=os.path.join(a.out, "checkpoints"), save_strategy="no",
-                report_to="none", seed=3407, remove_unused_columns=False)
+                report_to="none", seed=3407, remove_unused_columns=False,
+                **({"max_steps": a.max_steps} if getattr(a, "max_steps", 0) else {}))
     known = inspect.signature(TrainingArguments.__init__).parameters
     dropped = sorted(k for k in want if k not in known)
     if dropped:
         print(f"(this transformers has no {', '.join(dropped)}: left at its default)")
     return {k: v for k, v in want.items() if k in known}
+
+
+# --- KTO ------------------------------------------------------------------
+# The loss on its own, so it can be checked without a model: a good reply's
+# term is 1 - sigmoid(beta * (r - z)), a bad one's 1 - sigmoid(beta * (z - r)),
+# r being log pi_patch(reply) - log pi_before(reply).
+def kto_loss(policy, ref, good, z, beta, w_good, w_bad):
+    """(loss, rewards): policy and ref are the replies' summed log-probabilities
+    (tensors, one per line), good a bool tensor, z the reference point."""
+    import torch
+
+    r = policy - ref
+    good_term = 1 - torch.sigmoid(beta * (r - z))
+    bad_term = 1 - torch.sigmoid(beta * (z - r))
+    loss = torch.where(good, w_good * good_term, w_bad * bad_term)
+    return loss.mean(), (beta * r).detach()
+
+
+def kto_weights(n_good, n_bad):
+    """(w_good, w_bad): KTO wants w_good*n_good / (w_bad*n_bad) between 1 and
+    4/3 (the paper's advice); 1 keeps it level whichever there's more of."""
+    if not n_good or not n_bad:
+        return 1.0, 1.0
+    return 1.0, round(min(20.0, max(0.05, n_good / n_bad)), 4)
+
+
+def reply_logps(model, input_ids, labels, attention_mask=None):
+    """The summed log-probability of the learned tokens (labels != -100), one
+    per line, with logits made only where they're needed."""
+    import torch
+
+    target = labels[:, 1:]
+    head = model.get_output_embeddings() if hasattr(model, "get_output_embeddings") else None
+    out = []
+    for i in range(input_ids.shape[0]):
+        pos = (target[i] != -100).nonzero().squeeze(-1)          # position p predicts token p+1
+        kwargs = dict(input_ids=input_ids[i:i + 1])
+        if attention_mask is not None:
+            kwargs["attention_mask"] = attention_mask[i:i + 1]
+        # Logits only at the reply's positions: a whole 8k-token prompt's
+        # logits over a 250k-word vocabulary are gigabytes. logits_to_keep asks
+        # for that; a model (or Unsloth's version of one) that ignores it still
+        # gets its output layer fed just those positions, by this hook.
+        seq = input_ids.shape[1]
+
+        def only_reply(_module, args, pos=pos, seq=seq):
+            hidden = args[0]
+            return (hidden[:, pos],) + tuple(args[1:]) if hidden.dim() == 3 and hidden.shape[1] == seq else None
+        hook = head.register_forward_pre_hook(only_reply) if head is not None else None
+        try:
+            try:
+                logits = model(**kwargs, logits_to_keep=pos).logits
+            except TypeError:                                     # a model without logits_to_keep
+                logits = model(**kwargs).logits
+        finally:
+            if hook is not None:
+                hook.remove()
+        if logits.shape[1] != pos.shape[0]:
+            logits = logits[:, pos]
+        logp = logits.float().log_softmax(-1).gather(-1, target[i, pos].view(1, -1, 1)).squeeze(-1)
+        out.append(logp.sum())
+    return torch.stack(out)
+
+
+def pad_batch(features, pad_id):
+    """Rows of different lengths to one batch: input_ids padded with pad_id,
+    labels with -100, and the KTO fields passed through as tensors."""
+    import torch
+
+    n = max(len(f["input_ids"]) for f in features)
+    batch = {"input_ids": torch.tensor([f["input_ids"] + [pad_id] * (n - len(f["input_ids"])) for f in features]),
+             "labels": torch.tensor([f["labels"] + [-100] * (n - len(f["labels"])) for f in features]),
+             "attention_mask": torch.tensor([[1] * len(f["input_ids"]) + [0] * (n - len(f["input_ids"]))
+                                             for f in features])}
+    for key in ("good", "ref"):
+        if key in features[0]:
+            batch[key] = torch.tensor([f[key] for f in features])
+    return batch
+
+
+def kto_trainer(Trainer):
+    """A transformers Trainer that learns by KTO (batches of one, like the SFT run)."""
+    import torch
+
+    class KTOTrainer(Trainer):
+        def __init__(self, *args, beta=0.1, w_good=1.0, w_bad=1.0, **kwargs):
+            super().__init__(*args, **kwargs)
+            # the loss is already one number per step: averaged over the
+            # accumulated steps like the SFT loss, not summed (a model whose
+            # forward takes **kwargs otherwise skips that division)
+            self.model_accepts_loss_kwargs = False
+            self.beta, self.w_good, self.w_bad = beta, w_good, w_bad
+            self.z = 0.0                      # running average of r, kept at 0 or above
+            self.seen = {"good": [], "bad": []}
+
+        def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+            policy = reply_logps(model, inputs["input_ids"], inputs["labels"], inputs.get("attention_mask"))
+            ref = inputs["ref"].to(policy.device, policy.dtype)
+            good = inputs["good"].to(policy.device).bool()
+            loss, rewards = kto_loss(policy, ref, good, max(0.0, self.z), self.beta, self.w_good, self.w_bad)
+            r = (policy - ref).detach().float().mean().item()
+            self.z = 0.95 * self.z + 0.05 * r
+            for g, reward in zip(good.tolist(), rewards.float().tolist()):
+                self.seen["good" if g else "bad"].append(reward)
+            return (loss, {"rewards": rewards}) if return_outputs else loss
+
+        def summary(self, last=50):
+            """The average reward of the last good and bad lines: good above bad is learning."""
+            mean = lambda xs: round(sum(xs[-last:]) / len(xs[-last:]), 4) if xs else None
+            return {"reward_good": mean(self.seen["good"]), "reward_bad": mean(self.seen["bad"]),
+                    "z": round(self.z, 4)}
+
+    return KTOTrainer
 
 
 def main():
@@ -134,8 +266,15 @@ def main():
     p.add_argument("--max-len", type=int, default=8192)
     p.add_argument("--accum", type=int, default=8)
     p.add_argument("--load-4bit", type=int, default=1)
+    p.add_argument("--method", choices=("sft", "kto"), default="sft")
+    p.add_argument("--beta", type=float, default=0.1, help="KTO: how far the patch may move from the model")
+    p.add_argument("--max-steps", type=int, default=0, help="stop after this many steps (a dry run); 0: the whole run")
     a = p.parse_args()
 
+    if a.method == "kto":
+        # Unsloth hands back no logits while training (its loss doesn't need
+        # them); KTO scores the reply's tokens itself
+        os.environ["UNSLOTH_RETURN_LOGITS"] = "1"
     # Unsloth patches transformers as it's imported: first
     from unsloth import FastModel
     from datasets import Dataset
@@ -153,7 +292,7 @@ def main():
         tok.pad_token = tok.eos_token
 
     prefix = reply_prefix(tok)
-    rows, too_long, odd, texts = [], 0, 0, 0
+    rows, too_long, odd, texts, skipped = [], 0, 0, 0, 0
     with open(a.train, encoding="utf-8") as f:
         for line in f:
             if not line.strip():
@@ -163,6 +302,10 @@ def main():
                 rows.append(encode_text(tok, row["text"], a.max_len))
                 texts += 1
                 continue
+            good = row.get("label") is not False
+            if not good and a.method != "kto":      # a reply not to give: nothing plain training can do with it
+                skipped += 1
+                continue
             r = encode(tok, row["messages"], prefix, a.max_len, row.get("tools"))
             if r is None:
                 n = len(tok(tok.apply_chat_template(row["messages"], tools=row.get("tools") or None,
@@ -170,17 +313,46 @@ def main():
                             add_special_tokens=False).input_ids)
                 too_long, odd = too_long + (n > a.max_len), odd + (n <= a.max_len)
             else:
-                rows.append(r)
-    print(f"{len(rows)} examples to train on{f' ({texts} of them text)' if texts else ''}; left out: "
-          f"{too_long} longer than {a.max_len} tokens, {odd} the template wouldn't split cleanly")
+                rows.append(dict(r, good=good) if a.method == "kto" else r)
+    n_good = sum(1 for r in rows if r.get("good", True))
+    n_bad = len(rows) - n_good
+    print(f"{len(rows)} examples to train on{f' ({texts} of them text)' if texts else ''}"
+          + (f" ({n_good} replies to give, {n_bad} not to give)" if a.method == "kto" else "")
+          + f"; left out: {too_long} longer than {a.max_len} tokens, {odd} the template wouldn't split cleanly"
+          + (f", {skipped} thumbs down (plain training can't use them: --method kto can)" if skipped else ""))
     if not rows:
         raise SystemExit("nothing to train on")
+    if a.method == "kto" and not (n_good and n_bad):
+        raise SystemExit("KTO needs replies to give and not to give; with only one kind, use --method sft")
 
-    trainer = Trainer(
-        model=model, train_dataset=Dataset.from_list(rows),
-        data_collator=DataCollatorForSeq2Seq(tok, padding=True, label_pad_token_id=-100),
-        args=TrainingArguments(**_settings(a, len(rows))))
+    args = TrainingArguments(**_settings(a, len(rows)))
+    extra = {}
+    if a.method == "kto":
+        import torch
+
+        # the model before the patch: the LoRA starts at zero, so scoring every
+        # line now, once, is scoring them with the patch switched off
+        model.eval()
+        with torch.no_grad():
+            for r in rows:
+                ids = torch.tensor([r["input_ids"]], device=model.device)
+                r["ref"] = float(reply_logps(model, ids, torch.tensor([r["labels"]], device=model.device))[0])
+        model.train()
+        w_good, w_bad = kto_weights(n_good, n_bad)
+        print(f"KTO: beta {a.beta}, weights {w_good} for a reply to give, {w_bad} for one not to give")
+        trainer = kto_trainer(Trainer)(
+            model=model, train_dataset=Dataset.from_list(rows), args=args,
+            data_collator=lambda feats: pad_batch(feats, tok.pad_token_id),
+            beta=a.beta, w_good=w_good, w_bad=w_bad)
+    else:
+        trainer = Trainer(
+            model=model, train_dataset=Dataset.from_list(rows), args=args,
+            data_collator=DataCollatorForSeq2Seq(tok, padding=True, label_pad_token_id=-100))
     stats = trainer.train()
+    if a.method == "kto":
+        extra = trainer.summary()
+        print(f"KTO: rewards over the last lines, replies to give {extra['reward_good']}, "
+              f"not to give {extra['reward_bad']} (the first above the second is it learning)")
 
     model.save_pretrained(a.out)
     tok.save_pretrained(a.out)
@@ -188,6 +360,9 @@ def main():
         json.dump({"kind": a.kind, "base": a.base, "examples": len(rows), "text_pieces": texts,
                    "left_out": too_long + odd,
                    "rank": a.rank, "epochs": a.epochs, "lr": a.lr, "max_len": a.max_len,
+                   "method": a.method,
+                   **({"beta": a.beta, "good": n_good, "bad": n_bad, **extra} if a.method == "kto" else {}),
+                   **({"max_steps": a.max_steps} if a.max_steps else {}),
                    "loss": round(float(stats.training_loss), 4),
                    "trained": time.strftime("%Y-%m-%dT%H:%M:%S")}, f, indent=1)
     print(f"done: {len(rows)} examples, final loss {stats.training_loss:.4f}, adapter in {a.out}")

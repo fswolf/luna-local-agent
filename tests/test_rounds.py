@@ -96,10 +96,25 @@ class KeptForTraining(AfterATool):
         self.assertEqual(rounds._last_raw["rounds_final"], "Claude says local is good.")
 
     def test_out_of_rounds_has_no_answer(self):
+        """She's told it was the limit and says where she got to (2026-12-01: she
+        ran out mid-job and said the CSS file "doesn't exist"); not kept for training."""
         with mock.patch.object(rounds.config, "MAX_TOOL_ROUNDS", 1):
-            said, _ = self.run_turn([{"content": "Let me ask Claude.", "tool_calls": [CALL]}])
-        self.assertEqual(said, "Let me ask Claude.")
+            said, sent = self.run_turn([{"content": "Let me ask Claude.", "tool_calls": [CALL]},
+                                        {"content": "I ran out of steps - say carry on."}])
+        self.assertEqual(said, "Let me ask Claude. I ran out of steps - say carry on.")
+        self.assertIn("last of your 1 rounds", sent[-1]["messages"][-1]["content"])
+        self.assertNotIn("tools", sent[-1])
         self.assertIsNone(rounds._last_raw["rounds_final"])
+        self.assertTrue(rounds._last_raw["out_of_rounds"])
+
+    def test_a_games_own_budget_ends_quietly(self):
+        from core import turnctx
+
+        with turnctx.begin(source=None, max_rounds=1):
+            said, sent = self.run_turn([{"content": "Moving up.", "tool_calls": [CALL]}])
+        self.assertEqual(said, "Moving up.")
+        self.assertEqual(len(sent), 1)
+        self.assertFalse(rounds._last_raw["out_of_rounds"])
 
 
 if __name__ == "__main__":

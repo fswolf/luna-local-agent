@@ -301,13 +301,16 @@ told she skipped it, and the step runs as a normal tool turn, carrying
 on from what she said. Small models announce more often than they act,
 and from outside it looked like she'd stalled. She's told her reply is
 already out, so she adds only what the step showed instead of retelling
-it. An announcement counts when it starts a sentence with "let me...",
-"I'll...", "let's fix / add / edit...", or when her reply just ends on a
-colon ("let's give the site that polish:"), and also when the only tools
+it. An announcement counts when it starts a sentence or a clause with
+"let me...", "I'll...", "I'm going to..." ("Say no more; I'm going to
+read the files", "...and then I'll read both"), "let's fix / add /
+edit...", or when her reply just ends on a colon ("let's give the site that polish:"), and also when the only tools
 she called first were for looking (read a file, list a folder), since
 going on can't do anything twice. She's told to do the whole job, not
 just read: if it means changing a file, change it. If she reads and stops
-on another "let me fix it:", she's sent back again, up to six times.
+on another "let me fix it:", she's sent back again, up to six times. A
+look at someone is a moment in a scene, not a step: "let me look at
+you~" or "I'll take a long look at you" never counts.
 
 The same goes for a tool her thinking planned and she then skipped:
 "use city__realiti_look to see what's around me" in her scratchpad, no
@@ -315,7 +318,24 @@ call, and a reply describing a fountain that isn't there. She's sent to
 call it, and to say plainly if what it showed isn't what she described.
 It counts only for a tool she was offered that turn, only when she called
 nothing at all, and not when her reply names the tool itself (then it's
-about the tool, not a scene in place of it). The thought log's "promised
+about the tool, not a scene in place of it).
+
+Her thinking can also decide on a step in plain words and stop: "let me
+read both the HTML and CSS files first", then nothing called. A tool can
+say how that sounds (the `plans` pattern beside `read_file` and
+`list_files` in `tools/files.py`), and a step like that, decided on ("let
+me", "I need to", "first", "then") and not decided against ("no need to
+read it again"), counts as a promise: she's sent back to do the whole job,
+up to six times, the same as for "I'm going to read the files". Only the
+thing itself counts, a file or a folder: "read the room" or "read his
+mood" never does.
+
+A turn that runs out of tool rounds (`tools.max_rounds`) partway through
+a job is told that's what happened, and says what she's done, what's
+left, and that you can say carry on, instead of making up a reason she
+stopped. Nothing sends her back for more in that turn: the limit is the
+limit. A game's or job's own round budget ending is its turn ending as
+planned, and stays quiet. The thought log's "promised
 a tool" flag is the same check, after the fact.
 `/set adaptive.follow_through false` turns both off.
 

@@ -68,12 +68,15 @@ def _same_answer(a, b):
 # ("Let me check the log." / "Okay, I'll fix it."): "maybe you'll let me
 # test it" is asking, not promising.
 _PROMISE = re.compile(
-    r"(?:^|[.!?~\u2026\n][\W_]*)"                      # a sentence starts (emoji and all)
+    r"(?:^|[.!?~\u2026\n;:][\W_]*|,?\s+(?:and\s+)?then\s+)"   # a sentence or clause starts ("Say no more; I'm going to", "and then I'll")
     r"(?:(?:ok(?:ay)?|alright|right|so|now|oh|hm+|mm+)\W+)?"   # "Okay, ..."
     r"(let me|lemme|i'll|i will|i'm going to|i'm gonna|gonna|going to)\s+"
     r"(?:just\s+|quickly\s+|actually\s+|now\s+)?"
-    r"(read|check(?!\s+(?:back|in)\b)|look(?!\s+forward)|open|search|find|list|fix|edit|rewrite|update|write|"
-    r"run|test|grab|pull up|see what|take a look)\b",
+    r"(read|check(?!\s+(?:back|in|on)\b)|look(?!\s+forward)|open|search|find|list|fix|edit|rewrite|update|write|create|"
+    r"run|test|grab|pull up|see what|take a (?:\w+\s+){0,2}?look)\b"
+    # a look at someone is a moment in a scene, not a step: "let me look at you~",
+    # "I'll take a long look at you", "let me check you out"
+    r"(?!\s+(?:(?:at|over|into|on)\s+)?(?:you|him|her|me|us|them|your\s+(?:face|eyes|body))\b)",
     re.IGNORECASE)
 
 
@@ -139,6 +142,36 @@ def _planned_not_called(thinking, answer, offered, called):
         if word.search(plan) and not word.search(said):
             return name
     return ""
+
+
+# Her thinking deciding on a step: "I need to", "let me", "first", "then"
+# - and not deciding against one ("no need to read it again").
+_DECIDES = re.compile(r"\b(?:let me|let's|i'll|i will|i need to|i should|i'm going to|i must|i have to|"
+                      r"i want to|first|then|next|now)\b")
+_DECIDES_NOT = re.compile(r"\b(?:no need|don't need|do not need|not|shouldn't|won't|wouldn't|"
+                          r"instead of|rather than|without)\b")
+
+
+def _planned_step(thinking, offered, called):
+    """A step her thinking decided on in plain words, as a tool describes it
+    ("let me read both files first" is read_file's, tools plans=), when she
+    then called nothing at all; else "". The step, for the follow-through
+    to send her back to, the whole job like any promise she made."""
+    if called:
+        return ""
+    import tools
+
+    plan = "\n".join(str(t.get("text") or "") for t in thinking or () if isinstance(t, dict))
+    found = []
+    for name in offered or ():
+        pattern = tools.plans_for(name)
+        for hit in (pattern.finditer(plan) if pattern else ()):
+            # the clause it's in, from its last sentence or clause break
+            lead = re.split(r"[.!?\n;]", plan[:hit.start()])[-1].lower()
+            if _DECIDES.search(lead) and not _DECIDES_NOT.search(lead):
+                found.append((hit.start(), hit.group(0)))
+                break
+    return min(found)[1] if found else ""
 
 
 # A change she says she made ("I've rewritten it", "done and done", "it's

@@ -4,7 +4,8 @@
 
 Every example kept with /good or /fix (and, later, the gesture-tagged
 ones), newest first: your message, her reply, your version if you fixed
-it. Approve, drop (kept, but never trained on), edit the reply, or delete
+it. Approve, drop (kept, but never trained on - a thumbs down is different:
+training learns from it as a reply not to give), edit the reply, or delete
 it for good. The prompt she was answering is there too, folded away.
 
 Served by livefeed, so localhost only and Host/Origin checked; a change

@@ -87,6 +87,18 @@ class Store(unittest.TestCase):
         self.assertEqual(ex["tools"], TOOLS)
         self.assertEqual(ex["messages"][-1]["content"], "any email?")
 
+    def test_a_turn_that_called_nothing_keeps_the_tools_it_was_offered(self):
+        """2026-12-01: "Say no more; I'm going to read the files" with read_file
+        offered - a bad reply only with the tools in its prompt."""
+        dataset.note_turn("You are Luna.", [], {"role": "user", "content": "fix the footer"},
+                          "Say no more; I'm going to read the files.", model="qwen", used_tools=False, tools=TOOLS)
+        ex = dataset.keep("bad")
+        self.assertEqual(ex["tools"], TOOLS)
+        self.assertNotIn("rounds", ex)
+        self.assertFalse(ex["approved"])
+        a_turn()                                    # offered none: none kept
+        self.assertNotIn("tools", dataset.keep("good"))
+
     def test_your_version_replaces_the_answer_not_the_calls(self):
         a_tool_turn()
         ex = dataset.keep("fix", reply="You've got two: John and Timothy.")

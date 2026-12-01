@@ -4,6 +4,7 @@
 #   training/train.sh gesture        or  habit
 #   training/train.sh style [name]  a writing style, from the text in agent/dataset/style/[name]/
 #   training/train.sh gesture --check   only check everything's in place (style [name] --check too)
+#   training/train.sh gesture --dry-run a few steps on a small model (DRY_BASE): does it all work?
 #
 # 1. exports the approved examples (python3 -m training.export)
 # 2. builds the trainer container once (training/Containerfile: Unsloth, ROCm)
@@ -19,12 +20,19 @@ ROOT="$PWD"
 KIND="${1:-}"
 STYLE=""
 CHECK=""
+DRY=""
 shift || true
-if [ "$KIND" = style ] && [ -n "${1:-}" ] && [ "$1" != --check ]; then STYLE="$1"; shift; fi
-[ "${1:-}" = "--check" ] && CHECK=1
+if [ "$KIND" = style ] && [ -n "${1:-}" ] && [ "${1#--}" = "$1" ]; then STYLE="$1"; shift; fi
+for arg in "$@"; do
+    case "$arg" in
+        --check) CHECK=1 ;;
+        --dry-run) DRY=1 ;;
+        *) echo "unknown: $arg" >&2; KIND=bad ;;
+    esac
+done
 case "$KIND" in
     gesture|habit|style) ;;
-    *) echo "usage: training/train.sh gesture|habit [--check]   or   training/train.sh style [name] [--check]" >&2; exit 2 ;;
+    *) echo "usage: training/train.sh gesture|habit [--check|--dry-run]   or   training/train.sh style [name] [--check|--dry-run]" >&2; exit 2 ;;
 esac
 # it goes into the patch's file name, and start.sh splits its PATCHES list on spaces
 if [ -n "$STYLE" ] && ! [[ "$STYLE" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$ ]]; then
@@ -34,6 +42,10 @@ TAG="$KIND${STYLE:+-$STYLE}"        # style-novels: the export's files and the p
 
 # shellcheck disable=SC1091
 source training/train.env
+if [ -n "$DRY" ]; then
+    BASE="$DRY_BASE"                # hers isn't needed to see it all works
+    FOR_MODEL="${FOR_MODEL:-dry-run}"
+fi
 
 fail() { echo "$*" >&2; exit 1; }
 # with --check, a missing piece is listed and the check goes on
@@ -86,8 +98,10 @@ fi
 # belong to this machine's numbers.
 groups_arg=(--security-opt label=disable)
 for g in video render; do
-    gid="$(getent group "$g" 2>/dev/null | cut -d: -f3)"
-    [ -n "$gid" ] && groups_arg+=(--group-add "$gid")
+    # a machine without the group: nothing to add (with pipefail, getent's
+    # "not found" or a bare && ended the script there, silently)
+    gid="$(getent group "$g" 2>/dev/null | cut -d: -f3 || true)"
+    if [ -n "$gid" ]; then groups_arg+=(--group-add "$gid"); fi
 done
 [ "$ENGINE" = podman ] && groups_arg=(--group-add keep-groups --security-opt label=disable)
 # docker runs as root unless told: the patch and the run folder would end up
@@ -119,9 +133,17 @@ else
 fi
 TRAIN="agent/dataset/export/$TAG-train.jsonl"
 N="$(grep -c . "$TRAIN" 2>/dev/null || true)"
+# how it learns: KTO when there are thumbs down to learn from (lines labelled false)
+BAD="$(grep -c '"label": false' "$TRAIN" 2>/dev/null || true)"
+case "$METHOD" in
+    auto) if [ "$KIND" != style ] && [ "${BAD:-0}" -gt 0 ] && [ "$((N - BAD))" -gt 0 ]; then METHOD=kto; else METHOD=sft; fi ;;
+    kto) [ "$KIND" = style ] && lack "METHOD=kto: a style patch learns text, not good and bad replies - use sft." ;;
+    sft) ;;
+    *) lack "METHOD in training/train.env: auto, kto or sft (not $METHOD)." ;;
+esac
 
 if [ -n "$CHECK" ]; then
-    echo "check: $N examples to train on"
+    echo "check: $N examples to train on ($BAD of them replies not to give), method $METHOD"
     echo "  engine $ENGINE, image $IMAGE: $($ENGINE image inspect "$IMAGE" >/dev/null 2>&1 && echo built || echo 'not built yet (the first run builds it)')"
     echo "  base: $([ -d "$BASE" ] && echo "folder $BASE" || echo "Hugging Face $BASE (downloaded on the first run)")"
     echo "  converter: $([ -f server/llama/llama.cpp/convert_lora_to_gguf.py ] && echo server/llama/llama.cpp || echo 'fetched on the first run')"
@@ -141,6 +163,7 @@ fi
 slug() { echo "$1" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n' '-' | sed 's/--*/-/g; s/^-//; s/-$//' | cut -c1-40; }
 NAME="$TAG-$(slug "$FOR_MODEL")-$(date +%Y-%m-%d)-n$N"
 [ -e "server/llama/patches/$NAME.gguf" ] && NAME="$NAME-$(date +%H%M)"      # a second run the same day keeps the first
+[ -n "$DRY" ] && NAME="dry-$TAG-$(date +%Y-%m-%d-%H%M%S)"                   # never mistaken for a patch
 RUN="agent/dataset/runs/$NAME"
 mkdir -p "$RUN"
 
@@ -169,9 +192,17 @@ run() {
 if [ -f "$RUN/luna-patch.json" ] && [ -f "$RUN/adapter_model.safetensors" ]; then
     echo "$RUN is already trained: converting it again"
 else
-    echo "training $NAME on $N examples (rank $RANK, $EPOCHS passes)..."
+    echo "training $NAME on $N examples (rank $RANK, $EPOCHS passes, $METHOD)..."
     run python3 /work/training/train.py --kind "$KIND" --base "$base_in" --train "/work/$TRAIN" \
-        --out "/work/$RUN" --rank "$RANK" --epochs "$EPOCHS" --lr "$LR" --max-len "$MAX_LEN" --load-4bit "$LOAD_4BIT"
+        --out "/work/$RUN" --rank "$RANK" --epochs "$EPOCHS" --lr "$LR" --max-len "$MAX_LEN" --load-4bit "$LOAD_4BIT" \
+        --method "$METHOD" --beta "$BETA" ${DRY:+--max-steps "$DRY_STEPS"}
+fi
+
+if [ -n "$DRY" ]; then
+    echo
+    echo "Dry run done: $DRY_STEPS steps of $METHOD on $DRY_BASE worked (in $RUN). Nothing was converted or"
+    echo "put in server/llama/patches. The real run: training/train.sh $TAG"
+    exit 0
 fi
 
 # --- into a GGUF patch ------------------------------------------------------

@@ -51,6 +51,7 @@ class Reading(unittest.TestCase):
         self.assertEqual(f(True, "grudge", "furious"), 1)
         self.assertEqual(f(["any"], "lewd", ""), 1)
         self.assertEqual(f([], "warm", "happy"), 0)
+        self.assertEqual(f(["warm", "loving"], "loving", "loving"), 1)   # the loving mood is its band's, no more
 
 
 class TheFiles(unittest.TestCase):

@@ -11,8 +11,9 @@ Her last turn is held in memory only (note_turn, from llm/turns.py) until
 you keep it with /good or correct it with /fix. The last RECENT turns are
 held too, by their reply as it shows on screen, so the chat page's
 thumbs can keep any of them: up is /good, down with your version is /fix,
-and down alone records the reply as a bad one (approved False, so it's
-never trained on as it is; kept for training from good-and-bad pairs later). Only your own turns are
+and down alone records the reply as a bad one (approved False: never
+learned as a reply to give, but the trainer's KTO learns from it as one not
+to give - training/train.py). Only your own turns are
 offered: not a guest's or a stranger's, not stream chat or Discord, not a
 job.
 
@@ -24,7 +25,9 @@ to fix one you don't like.
 
 A turn that called tools is kept whole: each call she made, what came back,
 and her answer after it (rounds), with the tools she was offered (tools), so
-the trainer sees what she saw. "reply" is her answer after the tools; your
+the trainer sees what she saw. A turn that called none keeps the tools she
+was offered too: a stall ("I'm going to read the files~" and nothing called)
+is only a bad reply with read_file in front of her. "reply" is her answer after the tools; your
 version replaces that, the calls stay as they were. A tool turn whose reply
 was put right afterwards (a second look, a follow-through) or that was
 stopped partway isn't the rounds' own words, so it can't be kept.
@@ -33,7 +36,7 @@ Each example:
     id, when, model, kind ("habit" | "gesture"), source ("good" | "fix" | ...),
     messages   the system prompt, the last few turns and your message, as she saw them
     rounds     a tool turn's calls and results, in order (assistant with tool_calls, then tool)
-    tools      the tool definitions that turn was offered
+    tools      the tool definitions that turn was offered (every turn, called or not)
     reply      what she should have said (after the tools, on a tool turn)
     original   what she did say, when it was corrected
     note       your note, when her model wrote the reply from it
@@ -104,6 +107,11 @@ def note_turn(system, context, user, reply, model="", used_tools=False, rounds=N
         _last.update(system=str(system or ""), context=[dict(m) for m in (context or [])][-CONTEXT:],
                      user=dict(user or {}), reply=str(reply or ""), model=str(model or ""),
                      used_tools=bool(used_tools), at=time.time())
+        # the tools she was offered, on every turn: a reply that only promised
+        # ("I'm going to read the files~") with read_file right there is a bad
+        # one, and without the list in its prompt the trainer can't tell
+        if tools:
+            _last["tools"] = json.loads(json.dumps(tools))
         if used_tools and rounds:
             _last.update(rounds=json.loads(json.dumps(rounds)), tools=json.loads(json.dumps(tools or [])))
         old, said = _replacing.pop("key", None), _replacing.pop("said", "")
@@ -456,7 +464,8 @@ def keep(source="good", reply=None, kind="habit", turn=None):
         "kind": kind,
         "source": source,
         "messages": _messages(turn),
-        **({"rounds": turn["rounds"], "tools": turn.get("tools") or []} if turn.get("rounds") else {}),
+        **({"rounds": turn["rounds"], "tools": turn.get("tools") or []} if turn.get("rounds")
+           else {"tools": turn["tools"]} if turn.get("tools") else {}),
         "reply": str(reply).strip() if corrected else turn["reply"],
         "original": turn["reply"] if corrected else None,
         "approved": not bad,        # you chose it, so it's approved; a bad one never trains as it is

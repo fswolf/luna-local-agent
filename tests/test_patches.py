@@ -125,6 +125,129 @@ class OnDisk(unittest.TestCase):
         self.assertNotIn("none trained yet", text)
 
 
+class Labelled(unittest.TestCase):
+    """2026-12-01: a thumbs down counts (KTO). Each export line says which way."""
+    MSGS = [{"role": "system", "content": "You are Luna."}, {"role": "user", "content": "fix the footer"}]
+
+    def ex(self, **kw):
+        return dict({"id": "a1", "kind": "habit", "messages": self.MSGS, "reply": "Edited it."}, **kw)
+
+    def test_which_way_each_goes(self):
+        f = export.labelled
+        self.assertEqual([r["label"] for r in f(self.ex(approved=True, source="good"))], [True])
+        pair = f(self.ex(approved=True, source="fix", original="I'll do it later~"))
+        self.assertEqual([(r["label"], r["messages"][-1]["content"]) for r in pair],
+                         [(True, "Edited it."), (False, "I'll do it later~")])
+        self.assertEqual([r["label"] for r in f(self.ex(approved=False, source="bad", rated="down"))], [False])
+        self.assertEqual(f(self.ex(approved=False, source="good")), [])          # dropped: left out
+        self.assertEqual(f(self.ex(approved=None)), [])                           # waiting: left out
+        self.assertEqual(len(f(self.ex(approved=True, source="fix", original="Edited it."))), 1)   # unchanged: no pair
+
+    def test_the_tools_go_with_a_turn_that_called_none(self):
+        tools = [{"type": "function", "function": {"name": "read_file"}}]
+        [line] = export.labelled(self.ex(approved=False, source="bad", tools=tools))
+        self.assertEqual(line["tools"], tools)
+        self.assertFalse(line["label"])
+
+    def test_export_counts_and_keeps_a_pair_together(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        rows = [self.ex(id=f"g{i}", approved=True, source="good") for i in range(30)]
+        rows += [self.ex(id=f"b{i}", approved=False, source="bad", rated="down") for i in range(10)]
+        rows += [self.ex(id=f"f{i}", approved=True, source="fix", original="later~",
+                         messages=[self.MSGS[0], {"role": "user", "content": f"pair f{i}"}]) for i in range(10)]
+        with open(os.path.join(tmp, "examples.jsonl"), "w") as fh:
+            fh.writelines(json.dumps(r) + "\n" for r in rows)
+        with mock.patch.object(dataset, "FOLDER", tmp), \
+                mock.patch.object(dataset, "FILE", os.path.join(tmp, "examples.jsonl")):
+            n_train, n_test, paths = export.export("habit", os.path.join(tmp, "out"))
+        self.assertEqual(n_train + n_test, 60)
+        good, bad = export.counts(paths["train"])
+        tgood, tbad = export.counts(paths["test"])
+        self.assertEqual((good + tgood, bad + tbad), (40, 20))
+        self.assertEqual(export.no_tools(paths["train"]), bad)
+        sides = {}
+        for which, path in paths.items():           # both halves of a pair on the same side
+            for line in read(path).splitlines():
+                said = json.loads(line)["messages"][-2]["content"]
+                if said.startswith("pair "):
+                    sides.setdefault(said, []).append(which)
+        self.assertEqual(len(sides), 10)
+        self.assertTrue(all(len(v) == 2 and v[0] == v[1] for v in sides.values()), sides)
+
+
+try:
+    import torch  # noqa: F401
+except ImportError:
+    torch = None
+
+
+class KTO(unittest.TestCase):
+    """The trainer's KTO pieces (training/train.py)."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(HERE, "training"))
+        self.addCleanup(sys.path.remove, os.path.join(HERE, "training"))
+
+    def test_weights_keep_it_level(self):
+        import train
+
+        self.assertEqual(train.kto_weights(300, 100), (1.0, 3.0))
+        self.assertEqual(train.kto_weights(100, 400), (1.0, 0.25))
+        self.assertEqual(train.kto_weights(0, 5), (1.0, 1.0))
+        self.assertEqual(train.kto_weights(1000, 1), (1.0, 20.0))         # capped
+
+    @unittest.skipUnless(torch, "needs torch (the trainer's container has it)")
+    def test_the_loss_pushes_good_up_and_bad_down(self):
+        import train
+
+        good = torch.tensor([True, False])
+        ref = torch.tensor([-10.0, -10.0])
+        start, _ = train.kto_loss(torch.tensor([-10.0, -10.0]), ref, good, 0.0, 0.1, 1.0, 1.0)
+        better, rewards = train.kto_loss(torch.tensor([-5.0, -15.0]), ref, good, 0.0, 0.1, 1.0, 1.0)
+        worse, _ = train.kto_loss(torch.tensor([-15.0, -5.0]), ref, good, 0.0, 0.1, 1.0, 1.0)
+        self.assertAlmostEqual(float(start), 0.5, places=5)
+        self.assertLess(float(better), float(start))
+        self.assertGreater(float(worse), float(start))
+        self.assertEqual([round(float(x), 2) for x in rewards], [0.5, -0.5])
+
+    @unittest.skipUnless(torch, "needs torch (the trainer's container has it)")
+    def test_only_the_reply_is_scored_and_batches_pad(self):
+        import train
+
+        batch = train.pad_batch([{"input_ids": [1, 2, 3], "labels": [-100, -100, 3], "good": True, "ref": -1.0},
+                                 {"input_ids": [1, 2], "labels": [-100, 2], "good": False, "ref": -2.0}], 0)
+        self.assertEqual(batch["input_ids"].tolist(), [[1, 2, 3], [1, 2, 0]])
+        self.assertEqual(batch["labels"].tolist(), [[-100, -100, 3], [-100, 2, -100]])
+        self.assertEqual(batch["good"].tolist(), [True, False])
+
+        class Model(torch.nn.Module):            # logits: token t is always likeliest after t-1+1
+            def __init__(self):
+                super().__init__()
+                self.head = torch.nn.Linear(4, 5, bias=False)
+                self.seen = []
+
+            def get_output_embeddings(self):
+                return self.head
+
+            def forward(self, input_ids, attention_mask=None):          # no logits_to_keep: the hook cuts
+                hidden = torch.nn.functional.one_hot(input_ids % 4, 4).float()
+                self.seen.append(hidden.shape[1])
+                return type("Out", (), {"logits": self.head(hidden)})()
+
+        m = Model()
+        made = []
+        m.head.register_forward_hook(lambda _mod, _args, out: made.append(tuple(out.shape)))
+        ids, labels = torch.tensor([[1, 2, 3, 4]]), torch.tensor([[-100, -100, 3, 4]])
+        with torch.no_grad():
+            lp = train.reply_logps(m, ids, labels)
+        self.assertEqual(made, [(1, 2, 5)])         # logits for the two reply positions only
+        with torch.no_grad():
+            logits = m.head(torch.nn.functional.one_hot(ids % 4, 4).float())[0]
+        want = logits.log_softmax(-1)[1, 3] + logits.log_softmax(-1)[2, 4]
+        self.assertAlmostEqual(float(lp[0]), float(want), places=5)
+
+
 try:
     import jinja2  # noqa: F401
 except ImportError:

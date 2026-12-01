@@ -430,7 +430,13 @@ a model without tool support degrades rather than breaks.
 ```
 
 `max_rounds` caps how many times the model may call tools before it has
-to answer in words.
+to answer in words. Each round can hold several calls (both files read at
+once), but a small model often makes one call a round and looks around
+first, so a job like "read the HTML and the CSS, then fix both" can need
+five or six. Running out partway, she's told so and says what's left;
+you say carry on. This is separate from the follow-through's six passes
+([Reasoning](reasoning.md)), which only count times she's sent back
+after announcing a step she didn't take.
 
 > Web results are untrusted text. They're handed to the model labelled
 > as data to summarize, never as instructions: worth remembering before

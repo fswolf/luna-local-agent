@@ -175,7 +175,8 @@ def fits(names, band, label=""):
     names = as_names(names)
     if names is True or "any" in names:
         return 1
-    if label and label.lower() in names:
+    # 'loving' is a band and a mood: as a mood it's no more its own than its band's
+    if label and label.lower() not in BANDS and label.lower() in names:
         return 2
     return 1 if band in names else 0
 

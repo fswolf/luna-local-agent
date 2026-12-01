@@ -573,6 +573,7 @@ def _ask_read(action, full):
     required=("path",),
     available=_can_read,
     why=_why_read,
+    plans=r"\b(?:list|check|look (?:at|in))\s+(?:what's\s+in\s+|what\s+is\s+in\s+)?(?:the\s+|that\s+|my\s+|your\s+)?(?:\w+\s+){0,2}?(?:director(?:y|ies)|folders?)\b",
 )
 def _list_files(path):
     try:
@@ -621,6 +622,8 @@ def _list_files(path):
     required=("path",),
     available=_can_read,
     why=_why_read,
+    plans=r"\b(?:read|re-read|reread|open|look (?:at|over|through))\s+(?:the\s+|both\s+|all\s+|my\s+|your\s+|its\s+|that\s+|those\s+|these\s+)?"
+          r"(?:\w+\s+){0,4}(?:files?|html|css|scripts?|[\w./~-]+\.(?:html?|css|js|py|sh|md|json|txt|conf|ya?ml|toml))\b",
 )
 def _read_file(path):
     try:

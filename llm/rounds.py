@@ -21,6 +21,13 @@ _ANSWER_WITH_IT = ("(You have what your tools returned. Answer me now, in your o
                    "using it. Do not call any more tools.)")
 
 
+def _out_of_rounds(rounds):
+    return (f"(That was the last of your {rounds} rounds of tool calls for this turn, so you can't call "
+            f"any more now. In a sentence or two, tell {config.USER} what you've done and what's still "
+            f"left, and that you ran out of steps this turn - they can say carry on. Don't guess at "
+            f"anything you didn't get to check. Do not call any more tools.)")
+
+
 def _force_prose(payload, on_text=None, on_sentence=None, nudge=_SAY_WHAT_YOU_DID):
     """Ask again with no tools offered.
 
@@ -68,6 +75,7 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
     _last_raw["rounds"] = []
     _last_raw["rounds_final"] = None
     _last_raw["rounds_image"] = False
+    _last_raw["out_of_rounds"] = False
 
     # A round can produce prose *and* a tool call ("let me check that
     # for you" followed by get_datetime). That preamble is spoken and
@@ -247,14 +255,25 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
                 ],
             })
 
-    # Out of rounds: same treatment, so a model stuck in a call loop
-    # still produces something the user can read.
-    if said:
-        return " ".join(said).strip()
-
-    forced = _force_prose(payload, on_text, on_sentence) or ""
-    _last_raw["rounds_final"] = forced.strip() or None
-    return forced
+    # Out of rounds, in the middle of a job or stuck in a call loop: she's
+    # told it was the limit, so she says what's done and what's left
+    # instead of inventing a reason she stopped ("the file didn't load").
+    # The limit is the limit: nothing sends her back for more this turn
+    # (llm/turns.py), she says so and he can say carry on.
+    # A game's or job's own budget (turnctx max_rounds) running out is its
+    # turn ending as planned: that keeps the old quiet ending.
+    if turnctx.current().max_rounds:
+        if said:
+            return " ".join(said).strip()
+        forced = _force_prose(payload, on_text, on_sentence) or ""
+        _last_raw["rounds_final"] = forced.strip() or None
+        return forced
+    _last_raw["out_of_rounds"] = True
+    logbook.info("tools", "out of tool rounds (%d) - asking her to say where she got to", rounds)
+    forced = _force_prose(payload, on_text, on_sentence, nudge=_out_of_rounds(rounds)) or ""
+    # not an answer to keep for training: it was said to a note the trainer never sees
+    _last_raw["rounds_final"] = None
+    return " ".join(said + [forced]).strip() if said else forced
 
 
 def _log_tool_call(name, result):

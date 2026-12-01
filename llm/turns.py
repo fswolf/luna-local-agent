@@ -28,7 +28,7 @@ from .prompts import _calibration_note, _previous_user_text, build_generation_pa
 from .replay import _demonstration, _has_tool_example, _replay, _strip_leading_timestamps, _timestamped
 from .rounds import _generate, _log_tool_call, _tool_rounds, _why_empty
 from .second_look import (_adaptive_on, _calibrate, _ONLY_WHAT_CHANGED, _follow_through, _ground,
-                          _planned_not_called, _promised_action, _rethink, _second_look_for, _unbacked,
+                          _planned_not_called, _planned_step, _promised_action, _rethink, _second_look_for, _unbacked,
                           _vote, turn_steps)
 from .streaming import _last_raw
 
@@ -240,6 +240,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # and read as "a tool was called" by the second look and held speech.
     _last_raw["exchanges"] = []
     _last_raw["called"] = set()
+    _last_raw["out_of_rounds"] = False   # the same: only the tool rounds set it
     _last_raw["steps"] = []           # follow-throughs, in order (second_look._note_step)
     _last_raw["steps_said"] = ""
 
@@ -463,7 +464,16 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # stops again on "let me fix it:" - reading was never the job.
     for _pass in range(FOLLOW_PASSES):
         looked_only = all(e.get("name") in _LOOK_ONLY for e in _last_raw.get("exchanges") or [])
-        promise = _promised_action(answer)
+        promise, said_where = _promised_action(answer), "your reply ended with"
+        if not promise and not _pass and getattr(config, "FOLLOW_THROUGH", True) and payload.get("tools"):
+            # her thinking decided on the step in plain words ("let me read both
+            # files first") and the turn ended with nothing called: the same stall
+            offered_now = {(t.get("function") or {}).get("name") for t in payload.get("tools") or []
+                           if isinstance(t, dict)} - {None}
+            promise = _planned_step(_last_raw.get("thinking"), offered_now, _last_raw.get("exchanges"))
+            said_where = "your thinking decided to"
+        if _last_raw.get("out_of_rounds"):
+            break           # she ran out of steps and said so: the limit stands (llm/rounds.py)
         if not (remember and payload.get("tools") and looked_only
                 and getattr(config, "FOLLOW_THROUGH", True) and promise):
             break
@@ -472,13 +482,14 @@ def _ask(text, model, on_text=None, on_sentence=None,
         # one honest line, not some other tool for the sake of calling one.
         if speech:
             speech.release()
-        _log_tool_call("follow-through", f"said \u201c{promise}\u201d but called nothing - doing it now")
+        _log_tool_call("follow-through", f"{'planned' if said_where.startswith('your thinking') else 'said'} "
+                                         f"\u201c{promise}\u201d but called nothing - doing it now")
         livefeed.emit("rethink", step="done", outcome="follow-through: promised a step, taking it")
         read = sorted({_path_of(e.get("arguments")) for e in _last_raw.get("exchanges") or []
                        if e.get("name") == "read_file"} - {""})
         answer = _follow_through(
             payload, base_messages, answer, model, on_text, on_sentence, "",
-            f"(Not from {config.USER}, and nothing new has been said: your reply ended with "
+            f"(Not from {config.USER}, and nothing new has been said: {said_where} "
             f"\u201c{promise}\u201d but you didn't do it. "
             + (f"What you read ({', '.join(read)}) isn't in front of you now: read it again first. " if read else "")
             + "Do the whole job now with your tools: if it means changing a file, change it "
@@ -508,8 +519,9 @@ def _ask(text, model, on_text=None, on_sentence=None,
             f"what you described, say so plainly. Your reply is already out: don't repeat it.)")
         kept_promise = True
 
+    # out of rounds: she's said what's left, and the limit stands (llm/rounds.py)
     unbacked = (_unbacked(answer, _last_raw.get("exchanges"), text)
-                if remember and payload.get("tools") and not kept_promise
+                if remember and payload.get("tools") and not kept_promise and not _last_raw.get("out_of_rounds")
                 and getattr(config, "FOLLOW_THROUGH", True) else "")
 
     if unbacked:
@@ -594,7 +606,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
             steps, reply = (_tool_steps(answer) if used else None) or (None, answer)
             dataset.note_turn(base_messages[0]["content"], replayed, kept_user or hearing.words_only(base_messages[-1]), reply,
                               model=payload.get("model", ""), used_tools=used,
-                              rounds=steps, tools=payload.get("tools") if steps else None)
+                              rounds=steps, tools=payload.get("tools"))
         except Exception:
             logbook.exception("llm", "couldn't note the turn for /good")
 

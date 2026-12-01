@@ -1158,7 +1158,8 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     const kw = A.keywords.split(',').map(s => s.trim()).filter(Boolean);
     if (kw.length) g.keywords = kw;
     for (const f of ['private', 'lewd', 'full']) if (A[f]) g[f] = true;
-    if (A.idle.length) g.idle = IDLE_BANDS.every(b => A.idle.includes(b)) ? true : A.idle.slice();   // every band: any mood
+    // every band and nothing else: any mood (true); a mood named too keeps the list, so it stays that mood's own
+    if (A.idle.length) g.idle = A.idle.length === IDLE_BANDS.length && IDLE_BANDS.every(b => A.idle.includes(b)) ? true : A.idle.slice();
     if (A.offer.length) g.offer = A.offer.slice();
     if (A.touch.length) g.touch = A.touch;
     if (A.moods.length) g.moods = A.moods;
