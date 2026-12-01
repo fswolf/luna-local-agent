@@ -77,7 +77,9 @@ model picks worse from forty tools than from ten. So with routing on
 groups it seems to need:
 
 1. **Core groups, always:** Time, Math, Reminders, Memory, Shell and
-   Help (`tools.core`).
+   Help (`tools.core`). Files always goes with Shell: with a shell and no
+   file tools, she reads with `cat` and edits with `sed`, and then keeps
+   doing it.
 2. **What you said:** groups that match your message by meaning,
    through the embedding server. "Is the tower up?" brings Network;
    "check my inbox" brings Email. Without an embedding server nothing is

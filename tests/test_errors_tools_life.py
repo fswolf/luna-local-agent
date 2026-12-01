@@ -353,6 +353,35 @@ class Files(unittest.TestCase):
             self.assertIn("too big", files._edit_file(path, "x", "y"))
             self.assertIn("too big", files._write_file(path, "new"))
 
+    CSS = (b".hero {\n    min-height: 90vh;\n}\n\n.about-grid {\n    display: grid;\n"
+           b"    grid-template-columns: minmax(280px, 420px) 1fr;\n    gap: 3.5rem;\n}\n")
+
+    def test_spacing_doesnt_have_to_match(self):
+        # 2026-11-28: she copied "    gap" as " gap" and got "that text isn't in the file"
+        path = self._file("style.css", self.CSS)
+        out = files._edit_file(path, ".about-grid {\n display: grid;\n grid-template-columns: "
+                                     "minmax(280px, 420px) 1fr;",
+                               ".about-grid {\n display: grid;\n grid-template-columns: "
+                               "minmax(280px, 420px) minmax(0, 1fr);")
+        self.assertIn("ignoring spacing", out)
+        with open(path) as f:
+            text = f.read()
+        self.assertIn("    grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);\n    gap: 3.5rem;", text)
+        self.assertIn("    display: grid;", text)                   # the file's own indentation kept
+        self.assertTrue(text.startswith(".hero {\n    min-height: 90vh;"))
+
+    def test_a_real_miss_shows_the_closest_lines(self):
+        path = self._file("style.css", self.CSS)
+        out = files._edit_file(path, ".about-grids {\n  display: flex;", "x")
+        self.assertIn("closest part is around line 5", out)
+        self.assertIn("   5| .about-grid {", out)
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), self.CSS)
+
+    def test_loose_twice_is_still_ambiguous(self):
+        path = self._file("a.css", b"p {\n    color: red;\n}\nb {\n    color: red;\n}\n")
+        self.assertIn("2 times (ignoring spacing)", files._edit_file(path, "  color:  red;", "color: blue;"))
+
     def test_edit_keeps_mode_and_leaves_no_temp(self):
         path = self._file("run.sh", b"echo hi\n")
         os.chmod(path, 0o755)

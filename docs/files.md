@@ -103,6 +103,12 @@ left alone, since nobody is there to ask. The next turn starts clean.
 passage to change, and it has to appear exactly once, the same
 discipline a careful human uses with search-and-replace, and the one
 that keeps a 9B model from rewriting the wrong block with confidence.
+Spacing doesn't have to match: a small model copies `    gap: 2rem;` as
+` gap: 2rem;`, so when the exact text isn't there, the same lines with
+their spacing ignored count too (still only if they appear once), and
+what she writes goes in at the file's own indentation. When even that
+misses, she's shown the closest lines in the file with their numbers, so
+her next try copies the real text.
 `write_file` on an existing path is the whole-file alternative, with
 a diff. Scripts get their executable bit when she says so or when the
 content starts with `#!`.

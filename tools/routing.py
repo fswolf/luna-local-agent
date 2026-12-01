@@ -8,7 +8,7 @@ Per turn, by group (the tools pane's groups, MCP servers' and plugins'
 included):
 
 1. Core groups always travel (tools.core: time, math, reminders, memory, shell,
-   help - her own manual).
+   help - her own manual). Files goes wherever Shell goes (TOGETHER).
 2. The groups closest in meaning to what was said, through the
    embedding server (embedmem: llama-server or LM Studio, whatever
    EMBED_URL points at). "Is the tower up?" brings Network because it
@@ -35,6 +35,12 @@ from core import turnctx
 from . import tool
 
 _state = {"turn": 0, "used": {}}           # group -> turn it was last used
+
+# Groups that go wherever another goes. Shell was core and Files wasn't, so on
+# half her turns on a website (54 of 113) she had run_command and no read_file
+# or edit_file: she read with cat and edited with sed, then kept doing it on
+# the turns that did have them, since a small model copies its own history.
+TOGETHER = {"Shell": ("Files",)}
 
 # What happened on your last turn, for the tools pane: whether it was
 # routed (or why not) and which groups went, stayed back or were pulled
@@ -164,6 +170,10 @@ def choose(query, pool, group_of, previous="", quiet=False):
     if str(previous or "").strip():
         before = _meaning(previous, docs)    # usually cached: it was last turn's query
         keep |= best(before, 1) if before else set()
+
+    for group, partners in TOGETHER.items():
+        if group in keep:
+            keep |= set(partners) & set(groups)
 
     _t().chosen = keep
     _t().hidden = {g: e for g, e in groups.items() if g not in keep}

@@ -785,6 +785,75 @@ def _write_file(path, content, executable=False):
     available=_can_write,
     why=_why_write,
 )
+# -- edit_file when the copy isn't word for word ------------------------------
+def _squash(line):
+    return " ".join(line.split())
+
+
+def _loose_spots(old, find):
+    """Where find's lines are in old, comparing each line with its spacing
+    squashed: ([starting line index, ...], find's lines without the blank ones
+    at either end)."""
+    want = find.split("\n")
+    while want and not want[0].strip():
+        want.pop(0)
+    while want and not want[-1].strip():
+        want.pop()
+    if not want:
+        return [], want
+    w = [_squash(x) for x in want]
+    have = [_squash(x) for x in old.split("\n")]
+    n = len(w)
+    return [i for i in range(len(have) - n + 1) if have[i:i + n] == w], want
+
+
+def _lead(line):
+    return line[:len(line) - len(line.lstrip(" \t"))]
+
+
+def _loose_replace(old, start, n, want, replace):
+    """old with lines start..start+n swapped for replace, its indentation put
+    in the file's own: a line that was there keeps its old indentation, a new
+    one gets hers rescaled to the file's step (her 1 space -> the file's 4)."""
+    lines = old.split("\n")
+    span = lines[start:start + n]
+    kept = {}
+    for line in span:
+        kept.setdefault(_squash(line), _lead(line))
+    steps = [len(_lead(x)) for x in want + replace.split("\n") if x.strip() and _lead(x)]
+    hers = min(steps) if steps else 0
+    file_leads = [_lead(x) for x in span if x.strip() and _lead(x)]
+    tabs = bool(file_leads) and file_leads[0].startswith("\t")
+    unit = min((len(x) for x in file_leads), default=4)
+    out = []
+    for line in replace.strip("\n").split("\n"):        # find's blank ends were dropped too
+        if not line.strip():
+            out.append("")
+        elif _squash(line) in kept:
+            out.append(kept[_squash(line)] + line.strip())
+        elif hers and _lead(line):
+            level = max(1, round(len(_lead(line)) / hers))
+            out.append(("\t" * level if tabs else " " * (unit * level)) + line.strip())
+        else:
+            out.append(line.rstrip())
+    return "\n".join(lines[:start] + out + lines[start + n:])
+
+
+def _closest(old, find):
+    """Where the file has something like the first line she wanted, with the
+    lines around it, so her next try copies the real text."""
+    first = next((_squash(x) for x in find.split("\n") if x.strip()), "")
+    lines = old.split("\n")
+    squashed = [_squash(x) for x in lines]
+    near = difflib.get_close_matches(first, squashed, n=1, cutoff=0.5) if first else []
+    if not near:
+        return " Read it again and copy the passage exactly, including whitespace."
+    at = squashed.index(near[0])
+    shown = "\n".join(f"{i + 1:4}| {lines[i]}" for i in range(max(0, at - 1), min(len(lines), at + 8)))
+    return (f" The closest part is around line {at + 1}:\n{shown}\n"
+            "Copy the passage from there exactly (without the line numbers) and try again.")
+
+
 def _edit_file(path, find, replace):
     try:
         full = resolve(path)
@@ -821,16 +890,24 @@ def _edit_file(path, find, replace):
                 "Tell the user.")
 
     hits = old.count(find)
+    loose = ""
 
     if hits == 0:
-        return ("That text isn't in the file. Read it again and copy the "
-                "passage exactly, including whitespace.")
-
-    if hits > 1:
+        # Not word for word: the same lines with other spacing or indentation
+        # (a small model copies "    position:" as " position:") still count.
+        spots, want = _loose_spots(old, find)
+        if len(spots) > 1:
+            return (f"That text appears {len(spots)} times (ignoring spacing) - include more of "
+                    "the surrounding lines so it's unique.")
+        if not spots:
+            return "That text isn't in the file." + _closest(old, find)
+        new = _loose_replace(old, spots[0], len(want), want, replace)
+        loose = " (matched ignoring spacing and indentation)"
+    elif hits > 1:
         return f"That text appears {hits} times - include more of the " \
                "surrounding lines so it's unique."
-
-    new = old.replace(find, replace, 1)
+    else:
+        new = old.replace(find, replace, 1)
     body = _diff(old, new, os.path.basename(full))
     changed = sum(1 for l in body if l[:1] in "+-" and not l.startswith(("+++", "---")))
 
@@ -848,4 +925,4 @@ def _edit_file(path, find, replace):
 
     check = _check(full, new)
 
-    return f"Edited {_display(full)} ({changed} lines changed)" + (f". {check}" if check else "")
+    return f"Edited {_display(full)} ({changed} lines changed){loose}" + (f". {check}" if check else "")
