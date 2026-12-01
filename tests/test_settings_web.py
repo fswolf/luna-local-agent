@@ -349,6 +349,26 @@ class Browse(unittest.TestCase):
         self.assertEqual(len(json.loads(out)["files"]), 2)
 
 
+
+class ContextMeter(unittest.TestCase):
+    """The live view's context meter, in its own box on the settings page."""
+
+    def test_her_last_prompt(self):
+        from web import livefeed
+
+        with mock.patch.dict(livefeed._snapshot, clear=True):
+            self.assertEqual(json.loads(settings_web.handle("GET", "/api/context", b"")[2]), {})
+            livefeed.emit("context", used=10700, window=33000)
+            got = json.loads(settings_web.handle("GET", "/api/context", b"")[2])
+        self.assertEqual((got["used"], got["window"]), (10700, 33000))
+        self.assertIn("at", got)
+
+    def test_on_the_page(self):
+        code, _kind, html = settings_web.handle("GET", "/", b"")
+        self.assertIn('id="ctxbar"', html)
+        self.assertIn('fetch("api/context"', html)
+
+
 if __name__ == "__main__":
     unittest.main()
 

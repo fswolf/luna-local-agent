@@ -92,6 +92,12 @@ def watching():
     return bool(_subs or _filtered)
 
 
+def last(kind):
+    """The last event of a kind the pages are sent on opening ("context",
+    "mood", ...), as a copy; {} before the first one."""
+    return dict(_snapshot.get(kind) or {})
+
+
 def subscribe(only):
     """A queue of stream lines for a page outside this server - a relay
     station's portrait (web/station.py) - with each event passed through

@@ -127,7 +127,9 @@ so a small model isn't crowded and a big one isn't held back:
 A preset shows **in use** while every value it sets still holds, whether you
 picked it or your settings just match it; when none in a row does, that row
 shows **Custom**, with a button to the Changed tab. The Model size line says
-how big a window your model server reports and which size fits it.
+how big a window your model server reports and which size fits it. Under
+it, the **Context** box shows how full her last prompt was, the same meter
+as the live view: green, amber past 70%, red past 90%.
 
 They set the history kept word for word, how many facts, lessons and
 past-conversation notes go in a prompt, how many tool groups go along

@@ -298,6 +298,18 @@ def _scale(fresh=False):
         return {"error": f"history sizing: {e}"}
 
 
+def _context():
+    """How full her last prompt was: the live view's context meter
+    (llm/turns.py sends it each turn). {} before her first turn."""
+    try:
+        from web import livefeed
+
+        ev = livefeed.last("context")
+    except Exception:
+        return {}
+    return {k: ev[k] for k in ("used", "window", "at") if k in ev}
+
+
 def _station_panel():
     try:
         from web import station
@@ -497,6 +509,9 @@ def handle(method, sub, body, key=None):
 
     if method == "GET" and sub == "/api/scale":
         return 200, "application/json", json.dumps(_scale(fresh=True))
+
+    if method == "GET" and sub == "/api/context":
+        return 200, "application/json", json.dumps(_context())
 
     if method == "GET" and sub == "/api/plugins":
         return 200, "application/json", json.dumps(plugin_states())
