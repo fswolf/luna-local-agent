@@ -86,6 +86,16 @@ def _open():
         return False
 
 
+def _tame():
+    """Tame mode is on (mind/mood.py: streaming, nothing lewd)."""
+    try:
+        from mind import mood
+
+        return bool(mood.tame())
+    except Exception:
+        return False
+
+
 def describe():
     """Her situation line, or "" when there's nothing to say (dressed on a
     model without underwear sets, a model without separate clothes, or no
@@ -104,7 +114,9 @@ def describe():
     which = f" (underwear: the {s['set']} set)" if has_sets and not any(_under(p) for p in s["off"]) else ""
     if s["wearing"] == "partly" and s["off"]:
         return "Wearing: your clothes, without your " + _join(s["off"]) + which
-    if s["wearing"] == "dressed" and which:
+    # fully dressed, the set is only worth saying off camera: in tame mode
+    # (streaming) a line about her underwear every turn invites her to bring it up
+    if s["wearing"] == "dressed" and which and not _tame():
         return "Wearing: your clothes" + which
     return ""
 
@@ -168,12 +180,7 @@ def offered(private=True):
     s = current()
     if s["wearing"] not in ("dressed", "partly", "underwear", "bare") or not s["pieces"]:
         return []
-    try:
-        from mind import mood
-
-        tame = bool(mood.tame())
-    except Exception:
-        tame = False
+    tame = _tame()
     off = (set(s["off"]) if s["wearing"] == "partly" else set(s["pieces"]) if s["wearing"] == "bare"
            else {p for p in s["pieces"] if not _under(p)} if s["wearing"] == "underwear" else set())
     out = []

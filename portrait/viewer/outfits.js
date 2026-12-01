@@ -103,7 +103,7 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   const coveredBy = Object.entries(covers).flatMap(([over, unders]) =>
     [].concat(unders || []).map(under => [String(over), String(under)]));
   const covered = g => isUnder(g) && coveredBy.some(([over, under]) => under === kind(g.label)
-    && [...groups.values()].some(o => o !== g && o.on && kind(o.label) === over));
+    && [...groups.values()].some(x => x !== g && x.on && kind(x.label) === over));
   // each piece shown as it is: on, and not under something
   function show() {
     for (const g of groups.values()) {

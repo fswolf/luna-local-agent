@@ -202,7 +202,8 @@ def _hands():
 
 
 def _clothes():
-    """What she's wearing on her portrait, when it isn't simply dressed (life/clothes.py)."""
+    """What she's wearing on her portrait, and which underwear set on a model
+    with sets (life/clothes.py)."""
     try:
         from life import clothes
 

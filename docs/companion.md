@@ -743,7 +743,9 @@ them). The portrait remembers it for that model. Any model can have sets
 this way; Cards don't carry them. She can also pick one herself in her free
 time ([Learning](learning.md#free-time-what-she-picks-herself)), and her
 situation line always says which set she has on ("Wearing: your clothes
-(underwear: the mint set)"), so she can answer if you ask.
+(underwear: the mint set)"), so she can answer if you ask. In tame mode
+it's left out while she's fully dressed, so it isn't there to bring up on
+stream.
 
 | How | Example |
 |---|---|

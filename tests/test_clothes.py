@@ -104,6 +104,8 @@ class Report(unittest.TestCase):
             self.assertEqual(clothes.describe(), "Wearing: your clothes, without your tie (underwear: the mint set)")
             clothes.note("dressed", [], ["top", "bra", "panties"], "mint", ["white", "mint"])
             self.assertEqual(clothes.describe(), "Wearing: your clothes (underwear: the mint set)")
+            with mock.patch.object(clothes, "_tame", return_value=True):
+                self.assertEqual(clothes.describe(), "")               # streaming: not every turn
             clothes.note("partly", ["bra"], ["top", "bra", "panties"], "mint", ["white", "mint"])
             self.assertEqual(clothes.describe(), "Wearing: your clothes, without your bra")
             clothes.note("dressed", [], ["top"], "", [])                # no sets: dressed says nothing
