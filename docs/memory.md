@@ -197,13 +197,15 @@ search, add, edit, confirm, retire, restore and delete (forget) facts. It's safe
 while she's running: an edit is in her next prompt. Your preferences
 (what she calls you, nicknames, what to avoid) aren't here: they're
 `user_preferences` in agent.json, under **Who she is** on the settings
-page ([Companion](companion.md#who-she-is-agentjson)). The page has six
+page ([Companion](companion.md#who-she-is-agentjson)). The page has these
 tabs: **About you** (the facts), **What she's concluded** (her conclusions
 about each person, with the ones set aside below), **Retired** (facts that
 stopped being true, with a restore button), **Her notebook** (how she feels about
 each game she's played, her notes on past conversations and game
 sessions, game ones marked), **Her lessons** (what she's learned, with
-retired ones below), each row with a forget, retire or edit button, and
+retired ones below), each row with a forget, retire or edit button,
+**Her journal** (her free time), **Her projects** and **Her recipes**
+(see [Projects](projects.md#your-controls) and [Skills](skills.md#your-controls)), and
 **History** (every change to the facts, newest first, with who made it). The
 tab is in the address, so `/memory/#lessons` opens straight to it. Facts
 are about you; the notebook is about her (see [learning](learning.md)).

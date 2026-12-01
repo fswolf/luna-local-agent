@@ -59,9 +59,23 @@ CREATE TABLE IF NOT EXISTS entries (
     project_id INTEGER NOT NULL,
     at         TEXT NOT NULL,
     kind       TEXT NOT NULL,
-    text       TEXT NOT NULL
+    text       TEXT NOT NULL,
+    was        TEXT              -- a note marked wrong: what it was before, for undo
 );
 """
+
+
+_migrated = set()          # the database files already checked, this run
+
+
+def _migrate(conn):
+    """Databases from before the undo for a wrong note get its column
+    (checked once a run per file, not on every game turn's query)."""
+    if DB_FILE in _migrated:
+        return
+    if "was" not in [r[1] for r in conn.execute("PRAGMA table_info(entries)")]:
+        conn.execute("ALTER TABLE entries ADD COLUMN was TEXT")
+    _migrated.add(DB_FILE)
 
 
 def _run(fn, default=None):
@@ -72,6 +86,7 @@ def _run(fn, default=None):
 
             try:
                 conn.executescript(_SCHEMA)
+                _migrate(conn)
                 out = fn(conn)
                 conn.commit()
                 return out
@@ -126,9 +141,9 @@ def get(project_id):
 def entries(project_id, limit=None):
     """Oldest first; the last `limit` when given."""
     rows = _run(lambda c: c.execute(
-        "SELECT id, at, kind, text FROM entries WHERE project_id=? ORDER BY id",
+        "SELECT id, at, kind, text, was FROM entries WHERE project_id=? ORDER BY id",
         (int(project_id),)).fetchall(), [])
-    rows = [{"id": i, "at": a, "kind": k, "text": t} for i, a, k, t in rows]
+    rows = [{"id": i, "at": a, "kind": k, "text": t, "was": w} for i, a, k, t, w in rows]
     return rows[-limit:] if limit else rows
 
 
@@ -190,9 +205,56 @@ def set_next(project_id, text):
 
 def mark_wrong(entry_id):
     """A note the game showed was wrong: kept (kind 'wrong', seen in
-    /projects) but never shown to her on a turn again."""
-    return _run(lambda c: c.execute("UPDATE entries SET kind='wrong' WHERE id=?",
-                                    (int(entry_id),)).rowcount, 0) > 0
+    /projects) but never shown to her on a turn again. What it was is kept
+    too, so right() can undo it."""
+    return _run(lambda c: c.execute(
+        "UPDATE entries SET was=CASE WHEN kind='wrong' THEN was ELSE kind END, kind='wrong' WHERE id=?",
+        (int(entry_id),)).rowcount, 0) > 0
+
+
+def right(entry_id):
+    """Undo mark_wrong: the note is back as what it was (a note, for one
+    marked before that was kept)."""
+    return _run(lambda c: c.execute(
+        "UPDATE entries SET kind=COALESCE(was, 'note'), was=NULL WHERE id=? AND kind='wrong'",
+        (int(entry_id),)).rowcount, 0) > 0
+
+
+def is_game(title):
+    """A game's own project: found again by this name each time she plays."""
+    t = str(title or "").strip().lower()
+    return t in {g.lower() for g in GAME_TITLES.values()} or t.endswith(" playthrough")
+
+
+def edit(project_id, title=None, goal=None, next_step=None):
+    """Change a project's name, goal or next step (None leaves one as it is).
+    '' when done, else why not: no such project, an empty name, or a name
+    change to or from a game's (game_project finds a game's log by its name:
+    renamed, her next game would start a new one)."""
+    p = get(project_id)
+    if not p:
+        return "no such project"
+    title = p["title"] if title is None else _clean(title, 100)
+    if not title:
+        return "a project needs a name"
+    if title.lower() != p["title"].lower() and (is_game(p["title"]) or is_game(title)):
+        return ("a game's project keeps its name: her games find their log by it" if is_game(p["title"])
+                else f'"{title}" is the name a game uses for its own log')
+    goal = p["goal"] if goal is None else _clean(goal)
+    next_step = p["next"] if next_step is None else _clean(next_step)
+    ok = _run(lambda c: c.execute("UPDATE projects SET title=?, goal=?, next=?, updated=? WHERE id=?",
+                                  (title, goal, next_step, _now(), int(project_id))).rowcount, 0)
+    return "" if ok else "no such project"
+
+
+def delete(project_id):
+    """Gone for good, its log too. Only a dropped project: drop it first."""
+    def gone(c):
+        if not c.execute("DELETE FROM projects WHERE id=? AND retired IS NOT NULL", (int(project_id),)).rowcount:
+            return False
+        c.execute("DELETE FROM entries WHERE project_id=?", (int(project_id),))
+        return True
+    return bool(_run(gone, False))
 
 
 def set_status(project_id, status):
@@ -239,7 +301,8 @@ def render(project, recent=3):
 
     lines = [head + f" - last touched {_when(project['updated'])}"]
 
-    for e in (entries(project["id"], recent) if recent else []):
+    # a note marked wrong is never shown to her again (it used to come along here as "wrong: ...")
+    for e in ([e for e in entries(project["id"]) if e["kind"] != "wrong"][-recent:] if recent else []):
         if e["kind"] != "next":
             lines.append(f"   {e['kind']}: {e['text']}")
 

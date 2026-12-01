@@ -199,5 +199,11 @@ run until you approve the new text. See
 | `/skills retired` | lists hidden ones |
 | `/skills restore <n>` | brings one back |
 
-Nothing is deleted. Past `self.max_skills` (60) the least used is
+The memory page's **Her recipes** tab (`/memory/#recipes`) shows every
+recipe with its steps and how often it's been used, and does the same
+as these: edit a recipe (name, when, steps), add one of your own,
+forget one, and restore or delete a forgotten one.
+
+Nothing is deleted unless you delete it there, and only a forgotten
+recipe can be. Past `self.max_skills` (60) the least used is
 retired on its own. `self.skills` turns the whole thing off.

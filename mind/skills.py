@@ -181,6 +181,25 @@ def add(name, when, steps, tools=()):
     return new
 
 
+def update(skill_id, name, when, steps):
+    """Your own changes to a recipe, by id. '' when saved, else what's wrong
+    with it (check()'s words)."""
+    problem = check(name, when, steps)
+    if problem:
+        return problem
+    ok = _run(lambda c: c.execute(
+        "UPDATE skills SET name=?, use_when=?, steps=? WHERE id=?",
+        (" ".join(str(name).split())[:MAX_NAME_CHARS], " ".join(str(when).split())[:MAX_WHEN_CHARS],
+         json.dumps(clean_steps(steps)), int(skill_id))).rowcount, 0)
+    return "" if ok else "no such recipe"
+
+
+def delete(skill_id):
+    """Gone for good. Only a forgotten (retired) recipe: forget it first."""
+    return _run(lambda c: c.execute("DELETE FROM skills WHERE id=? AND retired IS NOT NULL",
+                                    (int(skill_id),)).rowcount, 0) > 0
+
+
 def _cap(keep=None):
     """Over max_skills, the least-used oldest is retired, never deleted."""
     limit = safe.whole(getattr(config, "SELF_MAX_SKILLS", 60), 60, lo=1, hi=10000)

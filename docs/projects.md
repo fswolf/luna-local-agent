@@ -61,8 +61,17 @@ saying so is the sure way.
 /projects pause <n>       set aside; /projects resume <n> brings it back
 /projects drop <n>        hidden; /projects dropped lists them, /projects restore <n> brings one back
 /projects wrong <note>    a note that's wrong: kept, but never shown to her again
+/projects right <note>    undoes that
 /projects unplan <n>      clears her next step, so she makes a new one
 ```
+
+The memory page's **Her projects** tab (`/memory/#projects`) does all of
+this with buttons, and a little more: each project's whole log, a note of
+your own added to it (a find, a decision, or her next step), the name,
+goal and next step edited, a project started, and a dropped one deleted
+for good with its log. A game's project keeps its name ("Zork
+playthrough"): her games find their log by it, so a renamed one would
+start over.
 
 There's no popup: a project is a work log built from your own
 conversation, not an instruction to her, so it doesn't ask first. You
