@@ -14,9 +14,10 @@ picks one and says why:
             searched on the web, then a few lines on what she found
             (only with web_search.enabled)
   journal   a few lines on how her day's going
-  wear      which underwear set to have on (only on a model with sets,
-            outfits.json "sets", and while her portrait is open); just the
-            picture on the bra and panties, nothing comes off
+  wear      which underwear set to have on, a new one or keeping the one
+            she has (only on a model with sets, outfits.json "sets", and
+            while her portrait is open); just the picture on the bra and
+            panties, nothing comes off. A set named in her reason is the pick
   rest      nothing at all
 
 self.free_time_choices is the menu. What she did and why is kept in
@@ -303,17 +304,33 @@ def _do_journal(ask):
     return {"title": "", "note": note}
 
 
-def _do_wear(ask):
+def _set_named(text, names):
+    """The set she means in text: the one after "to"/"into" ("from white to
+    mint"), else the first she names. None when she names none."""
+    words = re.findall(r"[a-z0-9_-]+", (text or "").lower())
+    said = [w for w in words if w in names]
+    after = [b for a, b in zip(words, words[1:]) if a in ("to", "into") and b in names]
+    return (after or said or [None])[0]
+
+
+def _do_wear(ask, why=""):
     on, names = _sets()
     if len(names) < 2:
         return None
-    pick = ask(f"Your underwear sets: {', '.join(names)}. You have the {on or names[0]} set on. "
-               "Which do you want to wear now? Answer with just the name.", 20)
-    said = [w for w in re.findall(r"[a-z0-9_-]+", (pick or "").lower()) if w in names]
-    # "from white to mint": a set she names besides the one she has on is the one she wants
-    name = next((w for w in said if w != on), None)
+    on = on or names[0]
+    # her reason starting with a set ("sakura set, because the morning light...")
+    # already says which; one only mentioned ("tired of midnight") doesn't
+    first = re.match(r"\W*(?:the\s+)?([a-z0-9_-]+)", (why or "").lower())
+    name = first.group(1) if first and first.group(1) in names else None
     if not name:
-        return None                 # no answer, or the one she has on: nothing changes, so it's a rest
+        name = _set_named(ask(f"Your underwear sets: {', '.join(names)}. You have the {on} set on."
+                              + (f" Why you came to it: {why}" if why else "")
+                              + " Keep it, or change to another? Answer with just the name of the one you want on.",
+                              20), names)
+    if not name:
+        return None                 # no answer: a rest
+    if name == on:
+        return {"title": name, "note": "kept it on"}     # a choice too, nothing to change
     from web import livefeed
 
     livefeed.emit("outfit", set=name)
@@ -348,7 +365,8 @@ def spend(model, show=None):
         if not what:
             logbook.info("freetime", "no choice made")
             return None
-        done = {"title": "", "note": ""} if what == "rest" else _DOING[what](ask)
+        done = ({"title": "", "note": ""} if what == "rest" else _do_wear(ask, why) if what == "wear"
+                else _DOING[what](ask))
         if done is None:
             what, done = "rest", {"title": "", "note": ""}
         entry = add_entry(what, why, done.get("title", ""), (done.get("note") or "").strip())

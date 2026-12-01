@@ -198,12 +198,31 @@ class Doing(Base):
             self.assertIn("picked her mint underwear set", away.since(0)[0]["text"])
             emit.reset_mock()
             clothes.note("underwear", [], ["bra", "panties"], "mint", ["white", "mint", "midnight"])
-            self.replies = ["wear - comfy", "mint"]                 # what she has on: nothing changes, a rest
-            self.assertEqual(freetime.spend("m")["what"], "rest")
+            self.replies = ["wear - comfy", "mint"]                 # the one she has on: kept, nothing sent
+            entry = freetime.spend("m")
+            self.assertEqual((entry["what"], entry["title"], entry["note"]), ("wear", "mint", "kept it on"))
             emit.assert_not_called()
+            self.assertIn("Keep it, or change", self.asked[-1])
             self.replies = ["wear - a change", "From mint to midnight tonight."]
             freetime.spend("m")
             emit.assert_called_once_with("outfit", set="midnight")
+            emit.reset_mock()
+            # her reason already says which: that's the pick, no second question, and
+            # a set mentioned later in the answer doesn't change it
+            clothes.note("underwear", [], ["bra", "panties"], "sakura", ["white", "sakura", "midnight"])
+            self.replies = ["wear - sakura set, because the morning light deserves that soft pink"]
+            entry = freetime.spend("m")
+            self.assertEqual((entry["title"], entry["note"]), ("sakura", "kept it on"))
+            emit.assert_not_called()
+            self.replies = ["wear - the white one today"]
+            freetime.spend("m")
+            emit.assert_called_once_with("outfit", set="white")
+            emit.reset_mock()
+            clothes.note("underwear", [], ["bra", "panties"], "white", ["white", "sakura", "midnight"])
+            self.replies = ["wear - tired of white, something darker", "midnight"]   # only mentioned: asked
+            freetime.spend("m")
+            emit.assert_called_once_with("outfit", set="midnight")
+            self.assertIn("tired of white", self.asked[-1])
         clothes.note("dressed", [], ["top"], "", [])              # a model without sets
         with mock.patch.object(clothes, "_open", return_value=True):
             self.assertNotIn("wear", freetime.menu())
