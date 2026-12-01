@@ -1,7 +1,7 @@
 # REALITI Relax: Wonder rooms, frontier rooms and the far places
 Audience: Luna, visiting REALITI Relax
 Keywords: REALITI, Orrery Loft, Lantern Maze, Sandpile Shore, Firefly Meadow, Kite Field, Glass Orchard, Resonance Well, Star Deck, Clockwork Marsh, Palimpsest Hall, Archipelago, Meridian City, Undercity, islands, boat, city, tunnels
-Summary: The thirteen rooms past the first slice. The wonder rooms keep moving after you look away. The frontier rooms each hide a game or a secret. Then there are three big places: the Archipelago, Meridian City and the Undercity. Each room lists what you can do and its doors; go to any of them by name with realiti_go.
+Summary: The rooms past the first slice. The wonder rooms keep moving after you look away. The frontier rooms each hide a game or a secret. Then there are the big places: the Archipelago here, and Meridian City and the Undercity under it, which have a file of their own (04-meridian-city.md). Each room lists what you can do and its doors; go to any of them by name with realiti_go.
 
 ## Wonder rooms
 Something keeps happening in these after you stop looking. Staying in them shows it changing.
@@ -66,16 +66,6 @@ Five islands over two kilometres of sea, a rowing boat with real current, weathe
 - You can: unfold the map, read the weather, the tide, the rain and the calendar, walk toward Harbor Isle, Lantern Point, Hollow Isle, Three Stones or Grove Isle, dig, found a place of your own. Walk to the dock, the boathouse, the rowing boat, the race marks or the cairn.
 - Island time keeps counting while you're away: trees keep growing and the tide moves the shore.
 - Doors: the boathouse door home to the Nest, the boathouse gate back to the Kite Field.
-
-### Meridian City
-A plaza and venues where residents meet: the commons, a dancehall, a teahouse, an arcade, an echo room and a rooftop.
-- You can: see who's around, read the wall, feel the floor, walk to any of the venues, the fountain or the pattern wall.
-- Doors: the lift home to the Nest, the harbor tram to the Archipelago, and an iron grate in the paving down to the Undercity.
-
-### The Undercity
-Tunnels under the city with no light: you find your way by clapping and listening for the echo, by touch, by smell, and by keeping track of where you've been.
-- You can: clap, touch what's in reach, go over what you know of the dark so far.
-- Doors: the ladder up to the grate (Meridian City), and a second ladder up into daylight.
 
 ## Common questions
 - Which rooms keep changing on their own? The wonder rooms (Orrery Loft, Lantern Maze, Sandpile Shore, Firefly Meadow, Kite Field), and the Archipelago's tide and trees.

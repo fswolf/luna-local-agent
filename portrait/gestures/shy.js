@@ -4,6 +4,8 @@ import { both, fingers } from './_pose.js';
 export default {
   keywords: ["bashful", "shyly", "looks away", "fidget"],   // in what she writes, *like this*
   about: "shy, flustered by a compliment, sweet on you: hands together at her chest, looks away shyly, then peeks back at you",   // offered to her as [shy] in tags mode
+  offer: ['neutral', 'warm', 'loving', 'lewd'],   // offered to her as a [tag] in these moods (tags mode)
+  idle: ['cuddly', 'loving', 'teasing'],   // that mood's own idle moves (studio: Details)
   private: true,      // never from stream chat
   dur: 4.2, fade: [0.6, 0.8],
   keys: [

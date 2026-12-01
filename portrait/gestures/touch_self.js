@@ -57,6 +57,8 @@ export default {
     "plays with herself", "touches down there", "cups her breast",
   ],
   about: "lewd, heated: one hand on her breast, one between her legs, blushing and panting",
+  offer: ['lewd'],   // offered to her as a [tag] in these moods (tags mode)
+  idle: ['heated'],   // that mood's own idle moves (studio: Details)
   private: true,
   lewd: true,         // held back on a stream where lewd is off (twitch/youtube "lewd": false)
   sound: 'moan-touch-self',   // portrait/sounds/moan-touch-self.mp3, a 10 s clip made for it

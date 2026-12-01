@@ -42,13 +42,22 @@
 //              what the meaning mode compares the conversation with
 //   keywords   ["beckon", "come hither", "🤫"]: plays it when she writes one
 //              inside an *action*, or the emoji anywhere (keyword fallback)
-//   idle       one of the things she does on her own
+//   idle       one of the things she does on her own: true (any mood), or bands
+//              and moods it fits, ['warm', 'loving', 'happy']. A band (grudge cool
+//              neutral warm loving lewd) makes it an everyday idle in that band; a
+//              mood by name makes it one of that mood's own (as agent/moods.json's
+//              "idle"), played half the time she drifts into something. 'loving'
+//              is both; here it's the band
+//   offer      the moods she's offered it as a [tag] in (tags mode): bands or mood
+//              names, ['warm', 'loving'], ['sad']; none: only when a mood has too
+//              few (and never a lewd one outside lewd). life/gestures.py offered()
 //   private    never from stream chat; only offered in your own turns
 //   left       also make a left-handed copy, <name>_left
 //   full       only reads with all of her on screen (her legs): offered to
 //              her and played on her own only in full-body framing
 //   touch      zones it answers when you click her: ['legs'] (touch.js)
-//   moods      ...in these mood bands or moods: ['warm', 'loving']; none: any
+//   moods      ...touches answer with it in these bands or moods: ['warm', 'loving'];
+//              none: any (only touches: idle and offer have their own)
 //
 // Animation clips (.vrma, portrait/animations/) can stand in for any of
 // these or add new ones: addClip() below.
@@ -211,7 +220,8 @@ export function createGestures(THREE, vrm, view = () => 0) {
     addClip(name, clip, opts = {}) { (clips[name] = clips[name] || []).push({ clip, opts }); },
     hasClip(name) { return !!clips[name]; },
     clipNames() { return Object.keys(clips); },
-    clipsWhere(key) { return Object.keys(clips).filter(n => clips[n].some(v => v.opts[key])); },
+    // clips with this setting; test(value) narrows it (idle: ['warm'] fits her band now)
+    clipsWhere(key, test) { return Object.keys(clips).filter(n => clips[n].some(v => v.opts[key] && (!test || test(v.opts[key])))); },
     busy() { return active.some(a => !a.out); },
     playing() { return active.filter(a => !a.out).map(a => a.name); },
     state() { return active.map(a => ({ name: a.name, t: +a.t.toFixed(2), out: a.out })); },

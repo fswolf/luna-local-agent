@@ -31,6 +31,10 @@ const FACE = ['blush', 'happy', 'relaxed', 'sad', 'angry', 'surprised', 'aa', 'o
 const ZONES = ['head', 'nose', 'mouth', 'neck', 'chest', 'arms', 'tummy', 'back', 'groin', 'butt', 'legs', 'tail'];
 const BANDS = ['cool', 'neutral', 'warm', 'loving', 'lewd', 'grudge'];
 const EMOTES = ['hearts', 'sweat', 'anger', 'question'];
+// what the studio's own form edits; any other field in a file is carried through a save untouched
+const FORM_FIELDS = new Set(['about', 'keywords', 'fade', 'private', 'lewd', 'full', 'idle', 'offer', 'touch', 'moods',
+                             'sound', 'emote', 'clothes', 'wag', 'tail_up', 'chain', 'dur', 'keys', 'expr']);
+const words = text => [...new Set(String(text).split(',').map(s => s.trim().toLowerCase()).filter(Boolean))];
 const r2 = v => Math.round(v * 100) / 100;
 const near = (a, b) => Math.abs(a - b) < 0.015;
 
@@ -43,7 +47,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
 
   // -- what's being made -----------------------------------------------------
   const fresh = () => ({ name: '', about: '', keywords: '', dur: 3, fade: [0.4, 0.5],
-                         keys: [], expr: {}, private: false, lewd: false, full: false, idle: [],
+                         keys: [], expr: {}, private: false, lewd: false, full: false, idle: [], offer: [],
                          touch: [], moods: [], sound: { name: '', from: '', len: '' }, emote: [], clothes: [],
                          tail: 'none', tailLevel: 0.8, chain: [], extra: {} });
   let A = fresh();
@@ -222,6 +226,11 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
   const IDLE_BANDS = ['grudge', 'cool', 'neutral', 'warm', 'loving', 'lewd'];
   const idleBoxes = {}, idles = el('div', { className: 'chips' });
   for (const b of IDLE_BANDS) { idleBoxes[b] = el('input', { type: 'checkbox' }); idles.append(el('label', {}, idleBoxes[b], ' ' + b)); }
+  const idleMoodIn = el('input', { type: 'text', placeholder: 'and moods by name: happy, heated…', style: 'width:200px' });
+  // offer: the moods she's offered it as a [tag] in (tags mode)
+  const offerBoxes = {}, offers = el('div', { className: 'chips' });
+  for (const b of IDLE_BANDS) { offerBoxes[b] = el('input', { type: 'checkbox' }); offers.append(el('label', {}, offerBoxes[b], ' ' + b)); }
+  const offerMoodIn = el('input', { type: 'text', placeholder: 'and moods by name: sad, hurt…', style: 'width:200px' });
   const bandBoxes = {}, bands = el('div', { className: 'chips' });
   for (const b of BANDS) { bandBoxes[b] = el('input', { type: 'checkbox' }); bands.append(el('label', {}, bandBoxes[b], ' ' + b)); }
   const moodIn = el('input', { type: 'text', placeholder: 'or mood names: flirty, heated…', style: 'width:200px' });
@@ -236,9 +245,10 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
   pages.details.append(
     row('name', nameIn), row('about', aboutIn), row('keywords', kwIn), row('fade', fadeIn, fadeOut, el('span', { className: 'dim', textContent: ' in / out' })),
     el('div', { className: 'dim', textContent: 'flags' }), flags,
-    el('div', { className: 'dim', textContent: 'idle: she does it on her own in these moods (none: never)' }), idles,
+    el('div', { className: 'dim', textContent: 'idle: she does it on her own in these moods (none: never)' }), idles, row('', idleMoodIn),
+    el('div', { className: 'dim', textContent: 'offered: she\'s given it as a [tag] in these moods (tags mode; needs an about)' }), offers, row('', offerMoodIn),
     el('div', { className: 'dim', textContent: 'touches that play it' }), zones,
-    el('div', { className: 'dim', textContent: 'in these moods (none ticked: any mood)' }), bands, row('', moodIn),
+    el('div', { className: 'dim', textContent: '...answered with it in these moods (none ticked: any mood)' }), bands, row('', moodIn),
     row('sound', soundSel), row('', soundFrom, soundLen),
     el('div', { className: 'row' }, el('span', { className: 'l', textContent: 'emotes' }), btn('+ emote', () => { A.emote.push({ name: 'hearts', at: +st.t.toFixed(2) }); drawEmotes(); })),
     emoteBox,
@@ -1113,7 +1123,8 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     A.name = nameIn.value.trim(); A.about = aboutIn.value.trim(); A.keywords = kwIn.value;
     A.fade = [Math.max(0, +fadeIn.value || 0), Math.max(0, +fadeOut.value || 0)];
     for (const f of Object.keys(flagBoxes)) A[f] = flagBoxes[f].checked;
-    A.idle = IDLE_BANDS.filter(b => idleBoxes[b].checked);
+    A.idle = [...IDLE_BANDS.filter(b => idleBoxes[b].checked), ...words(idleMoodIn.value)];
+    A.offer = [...IDLE_BANDS.filter(b => offerBoxes[b].checked), ...words(offerMoodIn.value)];
     A.touch = ZONES.filter(z => zoneBoxes[z].checked);
     A.moods = [...BANDS.filter(b => bandBoxes[b].checked), ...moodIn.value.split(',').map(s => s.trim()).filter(Boolean)];
     A.sound = { name: soundSel.value, from: soundFrom.value.trim(), len: soundLen.value };
@@ -1124,7 +1135,11 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     fadeIn.value = A.fade[0]; fadeOut.value = A.fade[1];
     for (const f of Object.keys(flagBoxes)) flagBoxes[f].checked = !!A[f];
     if (!Array.isArray(A.idle)) A.idle = A.idle ? IDLE_BANDS.slice() : [];   // a draft from before
+    if (!Array.isArray(A.offer)) A.offer = [];
     for (const b of IDLE_BANDS) idleBoxes[b].checked = A.idle.includes(b);
+    idleMoodIn.value = A.idle.filter(m => !IDLE_BANDS.includes(m)).join(', ');
+    for (const b of IDLE_BANDS) offerBoxes[b].checked = A.offer.includes(b);
+    offerMoodIn.value = A.offer.filter(m => !IDLE_BANDS.includes(m)).join(', ');
     for (const z of ZONES) zoneBoxes[z].checked = A.touch.includes(z);
     for (const b of BANDS) bandBoxes[b].checked = A.moods.includes(b);
     moodIn.value = A.moods.filter(m => !BANDS.includes(m)).join(', ');
@@ -1143,7 +1158,8 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     const kw = A.keywords.split(',').map(s => s.trim()).filter(Boolean);
     if (kw.length) g.keywords = kw;
     for (const f of ['private', 'lewd', 'full']) if (A[f]) g[f] = true;
-    if (A.idle.length) g.idle = A.idle.length === IDLE_BANDS.length ? true : A.idle.slice();
+    if (A.idle.length) g.idle = IDLE_BANDS.every(b => A.idle.includes(b)) ? true : A.idle.slice();   // every band: any mood
+    if (A.offer.length) g.offer = A.offer.slice();
     if (A.touch.length) g.touch = A.touch;
     if (A.moods.length) g.moods = A.moods;
     if (A.sound.name) {
@@ -1176,7 +1192,8 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     A.name = n; A.about = g.about || ''; A.keywords = (g.keywords || []).join(', ');
     A.fade = (g.fade || [0.4, 0.5]).slice();
     for (const f of ['private', 'lewd', 'full']) A[f] = !!g[f];
-    A.idle = g.idle === true ? IDLE_BANDS.slice() : Array.isArray(g.idle) ? IDLE_BANDS.filter(b => g.idle.includes(b)) : [];
+    A.idle = g.idle === true ? IDLE_BANDS.slice() : [].concat(g.idle || []).map(s => String(s).toLowerCase());
+    A.offer = g.offer === true ? IDLE_BANDS.slice() : [].concat(g.offer || []).map(s => String(s).toLowerCase());
     A.touch = (g.touch || []).slice(); A.moods = (g.moods || []).slice();
     const s = typeof g.sound === 'string' ? { name: g.sound } : g.sound || {};
     A.sound = { name: s.name || '', from: s.from ?? '', len: s.len ?? '' };
@@ -1185,7 +1202,8 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     for (const e of [].concat(g.clothes || []))
       for (const way of ['off', 'on']) for (const p of [].concat(e[way] || [])) A.clothes.push({ way, piece: String(p), at: +e.at || 0 });
     if (g.tail_up) { A.tail = 'tail_up'; A.tailLevel = g.tail_up; } else if (g.wag) { A.tail = 'wag'; A.tailLevel = g.wag; }
-    for (const k of ['then', 'left', 'osc', 'add', 'prop', 'prop_at', 'hold', 'lights', 'face']) if (g[k] != null) A.extra[k] = g[k];
+    // everything the form doesn't show (then, left, osc, sob, bpm, place...) goes back in the file as it was
+    for (const [k, v] of Object.entries(g)) if (!FORM_FIELDS.has(k) && v != null) A.extra[k] = JSON.parse(JSON.stringify(v));
     // made with a prop: in her hand straight away (the menu isn't filled yet, so say which first)
     if (g.prop && propSel) { pp.name = propSel.value = g.prop; fillProps().then(() => { propSel.value = g.prop; pickProp(); }); }
     else if (pp.shown && propSel) { propSel.value = ''; pickProp(); }          // not made with one: put away what the studio got out
@@ -1227,7 +1245,8 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
       GESTURES[name] = (await import(`./gestures/${name}.js?v=${Date.now()}`)).default;   // playable now; in every menu after a reload
       dirty = false;
       fillLists(); drawNow();
-      say(`saved gestures/${name}.js`, 8000);
+      const unknown = (j.dropped || []).length ? ` - not a mood, left out: ${j.dropped.join(', ')}` : '';
+      say(`saved gestures/${name}.js` + (A.offer.length && !A.about ? ' - offered, but she needs an about to be given it' : '') + unknown, 10000);
     } catch (e) {
       say(`couldn't save: ${e.message || e}`, 8000);
     }

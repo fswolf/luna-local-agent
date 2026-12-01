@@ -33,6 +33,7 @@ keys.push([16 * BEAT, { ...FISTS, ...KNEES(0), hips: [0, 0, 0], '+spine': [0, 0,
 export default {
   bpm: 120,                     // its beat, so music can play it at the song's tempo (portrait.js musicDance)
   about: "celebrating, feeling great, music, playful: a cute dance to the beat",
+  idle: ['excited'],   // that mood's own idle moves (studio: Details)
   keywords: ["danc", "💃", "🕺"],
   dur: 16 * BEAT, fade: [0.5, 0.7],
   keys,

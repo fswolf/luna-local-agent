@@ -760,31 +760,6 @@ def _write_file(path, content, executable=False):
             + (f". {check}" if check else ""))
 
 
-@tool(
-    "edit_file",
-    "Change part of an existing file: replace one exact passage with "
-    "another. `find` must appear exactly once - read the file first and "
-    "copy it verbatim. The user sees the diff and must approve; if the "
-    "result says denied, tell them and do not try again.",
-    {
-        "path": {
-            "type": "string",
-            "description": "The file to change. ~ means home.",
-        },
-        "find": {
-            "type": "string",
-            "description": "The exact existing text to replace - enough "
-                           "of it to be unique in the file.",
-        },
-        "replace": {
-            "type": "string",
-            "description": "What it becomes. Empty string deletes it.",
-        },
-    },
-    required=("path", "find", "replace"),
-    available=_can_write,
-    why=_why_write,
-)
 # -- edit_file when the copy isn't word for word ------------------------------
 def _squash(line):
     return " ".join(line.split())
@@ -854,6 +829,31 @@ def _closest(old, find):
             "Copy the passage from there exactly (without the line numbers) and try again.")
 
 
+@tool(
+    "edit_file",
+    "Change part of an existing file: replace one exact passage with "
+    "another. `find` must appear exactly once - read the file first and "
+    "copy it verbatim. The user sees the diff and must approve; if the "
+    "result says denied, tell them and do not try again.",
+    {
+        "path": {
+            "type": "string",
+            "description": "The file to change. ~ means home.",
+        },
+        "find": {
+            "type": "string",
+            "description": "The exact existing text to replace - enough "
+                           "of it to be unique in the file.",
+        },
+        "replace": {
+            "type": "string",
+            "description": "What it becomes. Empty string deletes it.",
+        },
+    },
+    required=("path", "find", "replace"),
+    available=_can_write,
+    why=_why_write,
+)
 def _edit_file(path, find, replace):
     try:
         full = resolve(path)

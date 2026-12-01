@@ -4,7 +4,7 @@ portrait.gestures picks how her own replies turn into movement:
 
   tags      she picks: one hidden tag like [hug] where it fits, cut out
             before anything is shown or spoken. She's offered a few names
-            that fit her mood (BAND_PICKS, portrait.gestures_offered),
+            that fit her mood (each file's offer, portrait.gestures_offered),
             about 70 prompt tokens. Keywords as a fallback.
   meaning   the embedding model compares the exchange with a short
             description of each gesture after she answers. One embedding
@@ -33,8 +33,23 @@ _GESTURE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 _files = {"at": 0.0, "found": {}}
 
 
+_QUOTED = re.compile(r"""(["'])(.*?)\1""")
+
+
+def _names_in(text, field):
+    """A field's list of names, idle: ['warm', 'happy'] -> ["warm", "happy"];
+    idle: true -> True; missing -> []."""
+    m = re.search(rf"^\s*{field}:\s*(true\b|\[[^\]]*\])", text, re.M)
+    if not m:
+        return []
+    if m.group(1) == "true":
+        return True
+    return [q.group(2).strip().lower() for q in _QUOTED.finditer(m.group(1)) if q.group(2).strip()]
+
+
 def builtin():
-    """{name: {"about": str, "private": bool, "left": bool, "full": bool, "lewd": bool, "view": bool}} for every gesture file."""
+    """{name: {"about": str, "private": bool, "left": bool, "full": bool, "lewd": bool, "view": bool,
+    "offer": [bands or moods], "idle": True or [bands or moods]}} for every gesture file."""
     if time.monotonic() - _files["at"] < 20:
         return _files["found"]
     found = {}
@@ -54,7 +69,9 @@ def builtin():
                        "left": bool(re.search(r"^\s*left:\s*true", text, re.M)),
                        "full": bool(re.search(r"^\s*full:\s*true", text, re.M)),
                        "lewd": bool(re.search(r"^\s*lewd:\s*true", text, re.M)),
-                       "view": bool(re.search(r"^\s*view:\s*\d", text, re.M))}
+                       "view": bool(re.search(r"^\s*view:\s*\d", text, re.M)),
+                       "offer": _names_in(text, "offer") or [],
+                       "idle": _names_in(text, "idle")}
     _files.update(at=time.monotonic(), found=found)
     return found
 
@@ -129,24 +146,55 @@ def _three_d():
 
 
 # -- tags ----------------------------------------------------------------
-# The short list she's offered in tags mode, by her mood band (the same
-# bands as the portrait's idles: grudge, cool, neutral, warm, loving, lewd).
-# Offering all forty-odd gestures with descriptions cost hundreds of prompt
-# tokens and read to a small model as an invitation to narrate a move in
-# every line. A handful of names that fit the moment does the job. Names
-# that aren't gesture files here are skipped; if a band comes up short,
-# other gestures fill the gap. Every gesture still plays from an aside she
-# writes, the keyword fallback and meaning mode.
-BAND_PICKS = {
-    "grudge": ["huff", "sulk", "step_back", "shrug"],
-    "cool": ["shrug", "huff", "explain", "wave", "step_back"],
-    "neutral": ["wave", "shrug", "explain", "bounce", "surprise", "giggle", "shy", "bend_forward"],
-    "warm": ["wave", "hug", "giggle", "bounce", "shy", "wink", "bend_forward", "surprise", "shrug"],
-    "loving": ["hug", "blow_kiss", "giggle", "shy", "wink", "beckon_kiss", "bounce", "wave"],
-    "lewd": ["sultry_beckon", "beckon_kiss", "blow_kiss", "look_back", "bend_over", "touch_self",
-             "wink", "shy"],
-}
-SAD_PICKS = ["cry", "hands_on_chest"]      # a sad mood, whatever the band
+# The short list she's offered in tags mode, fitting her mood. Offering all
+# forty-odd gestures with descriptions cost hundreds of prompt tokens and
+# read to a small model as an invitation to narrate a move in every line. A
+# handful of names that fit the moment does the job. Every gesture still
+# plays from an aside she writes, the keyword fallback and meaning mode.
+#
+# Which ones is each gesture's own: offer: ['warm', 'loving'] in its file
+# (the studio's Details tab), a mood band (grudge cool neutral warm loving
+# lewd) or a mood by name ('sad', 'heated'); a clip's "offer" in clips.json
+# the same. Nothing here names a gesture.
+BANDS = ("grudge", "cool", "neutral", "warm", "loving", "lewd")
+
+
+def as_names(v):
+    """A gesture's or clip's offer/idle as it's written: True, 'warm',
+    ['warm', 'happy'] -> True or a lowercase list."""
+    if v is True:
+        return True
+    if isinstance(v, str):
+        v = [v]
+    return [str(n).strip().lower() for n in v or () if str(n).strip()] if isinstance(v, (list, tuple)) else []
+
+
+def fits(names, band, label=""):
+    """How well a gesture's offer (or idle) list fits her mood now: 2 her
+    mood by name, 1 her band, 0 not at all. True (or 'any') fits every mood."""
+    names = as_names(names)
+    if names is True or "any" in names:
+        return 1
+    if label and label.lower() in names:
+        return 2
+    return 1 if band in names else 0
+
+
+def idles_for(mood_name):
+    """Gestures and clips whose idle names this mood (idle: ['happy',
+    'excited']): her mood's own idle moves, alongside the mood's "idle" in
+    agent/moods.json. A band in the list (warm, lewd) is the portrait's
+    everyday idles instead, worked out on the page - and 'loving', both a
+    band and a mood, is the band."""
+    name = str(mood_name or "").strip().lower()
+    if not name or name in BANDS:       # 'loving' is a band in these lists
+        return []
+    out = [n for n, g in builtin().items() if isinstance(g.get("idle"), list) and name in g["idle"]]
+    for c in clips():
+        found = as_names(c.get("idle"))
+        if isinstance(found, list) and name in found and c["name"] not in out:
+            out.append(c["name"])
+    return out
 
 
 def _band():
@@ -178,9 +226,18 @@ def offered(private=True, limit=None):
             limit = 8
     limit = max(0, limit)
     band, label = _band()
-    picks = (SAD_PICKS if "sad" in label.lower() or "hurt" in label.lower() else []) + BAND_PICKS.get(band, [])
-    out = list(dict.fromkeys(n for n in picks if n in ok))
-    out += sorted(n for n in ok if n not in out)        # only reached when a band comes up short
+    offer = {n: as_names(g.get("offer")) for n, g in builtin().items()}
+    offer.update({c["name"]: as_names(c.get("offer")) for c in clips()})
+    lewd = {n for n, g in builtin().items() if g.get("lewd")}
+    # her mood by name first (sad: cry), then her band; within each, the ones
+    # offered in fewest moods first - the most this mood's own
+    spread = lambda n: len(offer[n]) if isinstance(offer[n], list) else len(BANDS)
+    ranked = sorted((n for n in ok if fits(offer.get(n), band, label)),
+                    key=lambda n: (-fits(offer[n], band, label), spread(n), n))
+    out = ranked[:]
+    # a mood with too few: gestures nobody has sorted yet (no offer) fill the
+    # gap - never a sorted one outside its moods, never a lewd one outside lewd
+    out += sorted(n for n in ok if n not in out and not offer.get(n) and (band == "lewd" or n not in lewd))
     return out[:limit]
 
 

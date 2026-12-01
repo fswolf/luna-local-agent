@@ -595,10 +595,13 @@ touching a slider starts it). Then the tabs:
   her hand alike (one drag is one step), and works straight after using a
   slider. A refresh keeps your gesture and a prop you've moved but not saved.
 - **Details** - the name, what it's for (*about*, which is what Luna sees),
-  the words she writes that play it, fade in/out, 🔒 / 🔥 / 🧍 / idle,
-  which touches and moods play it, a sound from `portrait/sounds/` (from a
-  point or random, for how long), emotes at set times, and the tail (swish,
-  or lifted and held).
+  the words she writes that play it, fade in/out, 🔒 / 🔥 / 🧍, the bands
+  and moods she idles into it in, the bands and moods she's offered it as a
+  tag in, which touches play it (and in which moods), a sound from
+  `portrait/sounds/` (from a point or random, for how long), emotes at set
+  times, and the tail (swish, or lifted and held). Anything in the file the
+  form doesn't show (a dance's `bpm`, `sob`, a note's `place`, `osc`...) is
+  kept as it was when you save.
 - **Chain** - gestures one after another (*+ add*, ↑ ↓ ✕), played and saved
   as one chain.
 - **Prop** - something in her hand, like her coffee mug. Opening a

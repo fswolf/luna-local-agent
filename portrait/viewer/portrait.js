@@ -1004,12 +1004,17 @@ function propEvent(ev) {
 // ones (gestures with idle: true, or idle: ['warm', 'lewd', ...] for only
 // those mood bands; clips marked "idle" join in). Legs-only moves wait for
 // full body (or a fan).
-function idleFits(v) { return v === true || (Array.isArray(v) && v.includes(moodBand())); }
+// (a mood by name in the list is the mood's own: the server sends those in mind.idle)
+function idleFits(v) {
+  if (v === true) return true;
+  const list = [].concat(v || []).map(s => String(s).toLowerCase());
+  return list.includes('any') || list.includes(moodBand());
+}
 function idlePool() {
   if (!moves) return { mood: [], everyday: [] };
   const seen = n => !(GESTURES[n]?.full && framing !== 'full' && !fan?.status().connected);
   const mood = mind.idle.filter(n => moves.names.includes(n) || moves.hasClip(n)).filter(seen);
-  const everyday = IDLE.filter(n => idleFits(GESTURES[n].idle)).concat(moves.clipsWhere('idle')).filter(seen);
+  const everyday = IDLE.filter(n => idleFits(GESTURES[n].idle)).concat(moves.clipsWhere('idle', idleFits)).filter(seen);
   return { mood, everyday };
 }
 

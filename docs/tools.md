@@ -33,8 +33,8 @@ blurred here). Click a long one to read all of it.
 | `system_status` | Free VRAM, GPU temp and load, RAM, disk, loaded model |
 | `system_health` | Is anything wrong: load, RAM and swap, every disk, temperatures, failed services, errors since boot ([Sysadmin](sysadmin.md#health-and-crashes)) |
 | `last_boot` | How the last session ended: normal shutdown or a freeze, and the likely cause from the log ([Sysadmin](sysadmin.md#health-and-crashes)) |
-| `list_files` / `read_file` | Look around and read, anywhere under `~` minus the deny list |
-| `write_file` / `edit_file` | Create or change a file: **you approve each one on screen** |
+| `list_files` / `read_file` | Look around and read, anywhere under `~` minus the deny list. |
+| `write_file` / `edit_file` | Create or change a file: **you approve each one on screen**. Stopping her while she's still writing a call (a whole page into `write_file`) runs nothing |
 | `run_command` | Run a shell command: **you approve every one, no allow-all** |
 | `find_device` / `scan_network` | A machine's IP on your network, by name or MAC, remembered by MAC ([Sysadmin](sysadmin.md#finding-machines-on-your-network)) |
 | `check_email` / `read_email` / `search_email` | Your inbox. Reading never marks anything read ([Email](email.md)) |

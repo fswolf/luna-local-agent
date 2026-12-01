@@ -224,7 +224,6 @@ and the next turn picks it up; a typo keeps the last good version and
     "lines": ["sleepy and glad of the company", "..."],
     "face":  { "relaxed": 0.35, "happy": 0.15 },
     "voice": { "speed": 0.95, "pitch": -0.3 },
-    "idle":  ["stretch"],
     "private": false
   }
 }
@@ -247,7 +246,10 @@ and the next turn picks it up; a typo keeps the last good version and
 - **idle** is gestures she drifts into now and then in that mood, half
   the time instead of the everyday idle ones (gestures marked `idle`,
   each for the mood bands it suits: no stretching while she's heated, no
-  bouncing while she's mad). See `idle` in [Gestures](gestures.md).
+  bouncing while she's mad). Luna's own list is in the gesture files
+  instead (`idle: ['sleepy', 'tired']` in `stretch.js`, the pose studio's
+  Details tab), so everything about a gesture is sorted in one place; a
+  list here is added to theirs. See `idle` in [Gestures](gestures.md).
 - **emote** pops up beside her head now and then in that mood (every
   3-6 minutes): `"hearts"` for loving and flirty, `"anger"` for annoyed
   and mad. See Emotes.

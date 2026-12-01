@@ -9,6 +9,7 @@ const BACK = {
 
 export default {
   about: "annoyed, not having it, wants space: steps back away from you, chin up, looking off",
+  offer: ['grudge', 'cool'],   // offered to her as a [tag] in these moods (tags mode)
   full: true,                     // her legs: only offered in full-body framing
   touch: ['legs'],
   moods: ['cool'],

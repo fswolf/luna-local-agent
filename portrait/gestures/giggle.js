@@ -14,6 +14,7 @@ const HITCH = (t, d) => [t, { '+rightShoulder': [0, 0, -0.05 * d], '+leftShoulde
 export default {
   keywords: ["giggle", "giggles", "hehe", "tee hee", "teehee", "titters"],
   about: "amused, tickled, a little embarrassed: covers her mouth and giggles, shoulders bobbing",
+  offer: ['neutral', 'warm', 'loving'],   // offered to her as a [tag] in these moods (tags mode)
   touch: ['tummy'], moods: ['warm', 'loving', 'lewd'],
   dur: 2.4, fade: [0.3, 0.55],
   keys: [

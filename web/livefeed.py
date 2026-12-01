@@ -388,7 +388,9 @@ class _Handler(BaseHTTPRequestHandler):
             logbook.warn("portrait", "couldn't save gestures/%s.js: %s", name, e)
             return self._json(500, {"ok": False, "error": f"couldn't save it: {e}"[:200]})
         logbook.info("portrait", "pose studio saved gestures/%s.js", name)
-        return self._json(200, {"ok": True, "name": name})
+        from web.gesture_files import dropped_moods
+
+        return self._json(200, {"ok": True, "name": name, "dropped": dropped_moods(data)})
 
     def _card(self, what):
         """The pose studio's Cards tab (web/cards.py): save one from what she

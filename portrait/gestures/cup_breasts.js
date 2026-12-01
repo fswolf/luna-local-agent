@@ -84,6 +84,7 @@ export default {
     "presents her chest", "pushes them together",
   ],
   about: "lewd, teasing: hands flat on her chest, blushing and panting",
+  idle: ['heated'],   // that mood's own idle moves (studio: Details)
   private: false,
   lewd: true,         // held back on a stream where lewd is off (twitch/youtube "lewd": false)
   sound: 'moan-breasts',   // portrait/sounds/moan-breasts.mp3, 8.5 s, as long as the gesture

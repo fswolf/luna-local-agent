@@ -4,7 +4,7 @@ import { both } from './_pose.js';
 export default {
   keywords: ["stretch", "yawn"],   // in what she writes, *like this*
   about: "tired, sleepy, just woke up: arms up over her head in a big stretch and a yawn",   // offered to her as [stretch] in tags mode
-  idle: ['cool', 'neutral', 'warm', 'loving'],   // on her own, in these moods (studio: Details)
+  idle: ['cool', 'neutral', 'warm', 'loving', 'tired', 'sleepy', 'cuddly'],   // bands: everyday idles there; moods by name: that mood's own (studio: Details)
   dur: 4.2, fade: [0.8, 0.9],
   keys: [
     [0.0, { ...both({ rightUpperArm: [0, 0.1, -1.35], rightLowerArm: [0, 0.6, 0], rightHand: [0, 0.3, 0] }),

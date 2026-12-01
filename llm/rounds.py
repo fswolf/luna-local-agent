@@ -110,6 +110,17 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
         if text:
             said.append(text)
 
+        # Stopped while she was still writing a call: its arguments are cut
+        # off mid-way (a whole web page in write_file's content), so running
+        # it is never right - it fails as "not valid JSON", or worse, writes
+        # half a file. Said plainly, and nothing runs.
+        if calls and interrupts.current().generating.is_set():
+            for call in calls:
+                name = (call.get("function") or {}).get("name", "") or "a tool"
+                logbook.info("tools", "%s not run: stopped while she was still writing the call", name)
+                _log_tool_call(name, "not run - you stopped her while she was still writing it")
+            return " ".join(said).strip()
+
         if not calls:
             if text or not said:
                 if said:

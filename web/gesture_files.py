@@ -1,5 +1,5 @@
 """Reading the portrait's gesture and prop files for the pages that list them:
-names, bones, words, idle bands and touch zones, without running any JS.
+names, bones, words, idle and offer moods and touch zones, without running any JS.
 
 Part of the web package; web/livefeed.py is the front door.
 """
@@ -36,6 +36,45 @@ def _words(v, limit=40, pattern=_WORD):
 
 def _text(v, limit=200):
     return " ".join(str(v).split())[:limit]
+
+
+def _mood_names():
+    """Every word a gesture's idle or offer list can hold: her mood bands,
+    'any', and her moods by name (agent/moods.json)."""
+    names = set(_IDLE_BANDS) | {"any"}
+    try:
+        from mind import mood
+
+        names |= {str(m["name"]).lower() for m in mood.preview_list()}
+    except Exception:
+        pass  # no moods to read: bands only
+    return names
+
+
+def _moods_list(v):
+    """idle / offer as the studio sends it: true, or a list of bands and
+    moods (anything else dropped). (value, keep): keep False means leave it out."""
+    if v is True:
+        return True, True
+    if not isinstance(v, list):
+        return None, False
+    known = _mood_names()
+    out = list(dict.fromkeys(w.lower() for w in _words(v, 30) if w.lower() in known))
+    if "any" in out:
+        return True, True
+    return out, bool(out)
+
+
+def dropped_moods(data):
+    """Words in a studio save's idle or offer that aren't a band or a mood
+    (a typo: "hapy"): left out of the file, and the studio says which."""
+    known = _mood_names()
+    out = []
+    for field in ("idle", "offer"):
+        v = data.get(field) if isinstance(data, dict) else None
+        if isinstance(v, list):
+            out += [str(w).strip().lower() for w in v if str(w).strip() and str(w).strip().lower() not in known]
+    return list(dict.fromkeys(out))
 
 
 def gesture_file(data):
@@ -83,13 +122,12 @@ def gesture_file(data):
     for flag in ("private", "lewd", "full"):
         if data.get(flag):
             g[flag] = True
-    idle = data.get("idle")
-    if isinstance(idle, list):       # only in these mood bands
-        bands = [b for b in _words(idle, 6) if b in _IDLE_BANDS]
-        if bands:
-            g["idle"] = bands
-    elif idle:
-        g["idle"] = True
+    # idle: true, or the bands and moods she drifts into it in; offer: the
+    # moods she's offered it as a [tag] in (life/gestures.py offered())
+    for field in ("idle", "offer"):
+        value, keep = _moods_list(data.get(field))
+        if keep:
+            g[field] = value
     if data.get("touch"):
         g["touch"] = [z for z in _words(data["touch"], 12) if z in _ZONES]
     if data.get("moods"):
@@ -149,6 +187,15 @@ def gesture_file(data):
         g["lights"] = [[_num(t, 0, 600), _num(v, 0, 2)] for t, v in data["lights"][:40]]
     if data.get("face") in ("away", "me"):           # turned square to/away from the camera (gestures.js)
         g["face"] = data["face"]
+    if data.get("sob") is True:                      # her shoulders hitch (cry)
+        g["sob"] = True
+    if data.get("bpm") not in (None, ""):             # a dance's beat (portrait.js musicDance)
+        g["bpm"] = int(round(_num(data["bpm"], 20, 300)))
+    if data.get("prop_off") not in (None, ""):        # when the prop goes again (the reminder note)
+        g["prop_off"] = _num(data["prop_off"], 0, 600)
+    place = data.get("place")
+    if isinstance(place, dict) and len(place.get("at") or []) == 3 and len(place.get("turn") or []) == 3:
+        g["place"] = {"at": [_num(v, -0.5, 0.5) for v in place["at"]], "turn": [_num(v, -7, 7) for v in place["turn"]]}
     if data.get("add"):
         g["add"] = {b: [_num(x, -7, 7) for x in v[:4]] for b, v in data["add"].items() if _BONE.match(str(b)) and isinstance(v, list)}
 

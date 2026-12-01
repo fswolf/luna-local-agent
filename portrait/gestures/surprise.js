@@ -10,6 +10,7 @@ const HANDS = {
 
 export default {
   about: "happily surprised, delighted by something unexpected: a little gasp, hands flying to her chest",
+  offer: ['neutral', 'warm'],   // offered to her as a [tag] in these moods (tags mode)
   keywords: ["gasp", "😮", "😲"],
   dur: 3.2, fade: [0.15, 0.7],
   keys: [

@@ -15,6 +15,7 @@ export default {
   ],
   expr: {"blush": [[0, 0.5], [1.0, 1], [7.6, 1], [9.0, 0.6]], "relaxed": [[0, 0], [1.3, 0.45], [7.6, 0.45], [9.0, 0.1]], "happy": [[0, 0], [1.5, 0.25], [7.6, 0.25], [9.0, 0.1]]},
   about: "lewd, teasing: bends right over with her back to you, hands on her backside",
+  offer: ['lewd'],   // offered to her as a [tag] in these moods (tags mode)
   keywords: ["bends over", "bends right over", "bends over for you", "sticks her butt out", "presents herself"],
   private: true,
   lewd: true,

@@ -2,6 +2,7 @@
 export default {
   keywords: ["cries", "crying", "sob", "tears up", "😭", "😢"],   // in what she writes, *like this*
   about: "deeply sad, hurt, grieving, moved to tears: head down, shoulders shaking with sobs",   // offered to her as [cry] in tags mode
+  offer: ['sad', 'hurt'],   // offered to her as a [tag] in these moods (tags mode)
   dur: 7.0, fade: [0.9, 1.4],
   keys: [
     [0.0, { '+spine': [0.06, 0, 0], '+head': [0.1, 0, 0.05] }],

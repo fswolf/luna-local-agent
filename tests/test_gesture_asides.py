@@ -69,9 +69,16 @@ class Asides(unittest.TestCase):
             gestures.from_tags("(waves hello)")
         emit.assert_not_called()
 
+    # each gesture's own offer, as the files have it
+    OFFER = {"huff": ["grudge", "cool"], "shrug": ["grudge", "cool", "neutral", "warm"], "wave": ["cool", "neutral", "warm", "loving"],
+             "hug": ["warm", "loving"], "giggle": ["neutral", "warm", "loving"], "bounce": ["neutral", "warm", "loving"],
+             "shy": ["neutral", "warm", "loving", "lewd"], "wink": ["warm", "loving", "lewd"], "blow_kiss": ["loving", "lewd"],
+             "surprise": ["neutral", "warm"], "explain": ["cool", "neutral"], "bend_over": ["lewd"], "touch_self": ["lewd"],
+             "cry": ["sad", "hurt"]}
+
     def _builtin(self, names):
-        return {n: {"about": "x", "private": False, "lewd": n in ("bend_over", "touch_self"), "full": False}
-                for n in names}
+        return {n: {"about": "x", "private": False, "lewd": n in ("bend_over", "touch_self"), "full": False,
+                    "offer": self.OFFER.get(n, [])} for n in names}
 
     def _line(self, band, label="", names=None):
         names = names or ["wave", "hug", "shrug", "huff", "sulk", "giggle", "bend_over", "touch_self",

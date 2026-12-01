@@ -19,6 +19,7 @@ export default {
   ],
   expr: { happy: [[0, 0], [1.0, 0.35], [3.4, 0.35], [4.0, 0.1]] },
   about: "bending forward at the waist toward you, looking up at you: a stretch, a closer look",
+  offer: ['neutral', 'warm'],   // offered to her as a [tag] in these moods (tags mode)
   keywords: ["bends forward", "bends down", "bending forward", "bending at the waist", "bends at the waist",
              "leans way forward", "touches her toes"],
   full: true,

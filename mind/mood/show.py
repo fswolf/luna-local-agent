@@ -42,7 +42,7 @@ def preview_list():
             spec = _state(name)
             out.append({"name": name, "group": group, "row": row, "warmth": warmth,
                         "energy": energies[min(j, len(energies) - 1)], "energy_step": j,
-                        "face": dict(spec.get("face") or {}), "idle": [str(g) for g in spec.get("idle") or []],
+                        "face": dict(spec.get("face") or {}), "idle": _idles(name, spec),
                         "emote": str(spec.get("emote") or "")})
     return out
 
@@ -291,7 +291,20 @@ def idle():
     with _lock:
         name = _view()[0]
 
-    return [str(g) for g in (_state(name).get("idle") or [])]
+    return _idles(name, _state(name))
+
+
+def _idles(name, spec):
+    """A mood's idle moves: its own "idle" in moods.json, and every gesture
+    file (or clip) whose idle names it - the studio's Details tab."""
+    out = [str(g) for g in spec.get("idle") or []]
+    try:
+        from life import gestures
+
+        out += [g for g in gestures.idles_for(name) if g not in out]
+    except Exception:
+        pass  # no portrait files to read: the moods.json list stands
+    return out
 
 
 def emote():

@@ -4,7 +4,8 @@ import { both } from './_pose.js';
 export default {
   keywords: ["bounc", "hops", "hopping", "wiggle"],   // in what she writes, *like this*
   about: "happy, cheerful, can't keep it in: bounces happily on the spot",   // offered to her as [bounce] in tags mode
-  idle: ['warm', 'loving'],   // on her own, in these moods (studio: Details)
+  offer: ['neutral', 'warm', 'loving'],   // offered to her as a [tag] in these moods (tags mode)
+  idle: ['warm', 'loving', 'happy', 'excited', 'frisky'],   // bands: everyday idles there; moods by name: that mood's own (studio: Details)
   dur: 1.3, fade: [0.15, 0.3],
   keys: [
     [0.00, { hips: [0, 0, 0], ...both({ rightUpperLeg: [0, 0, 0], rightLowerLeg: [0, 0, 0] }) }],

@@ -140,7 +140,9 @@ export function debugPanel() {
       ctx.gesture(n);
     };
     tips[label] = [`${n}.js` + (g.lewd ? ' 🔥' : '') + (g.private ? ' 🔒' : '') + (g.full ? ' 🧍' : '') + (g.chain ? ` ⛓ ${g.chain.join(' → ')}` : ''),
-                   g.about, g.touch && `touch: ${g.touch.join(', ')}`, g.moods && `moods: ${g.moods.join(', ')}`].filter(Boolean).join('\n');
+                   g.about, g.offer && `offered in: ${[].concat(g.offer).join(', ')}`,
+                   g.idle && `idle: ${g.idle === true ? 'any mood' : [].concat(g.idle).join(', ')}`,
+                   g.touch && `touch: ${g.touch.join(', ')}` + (g.moods ? ` (in ${g.moods.join(', ')})` : '')].filter(Boolean).join('\n');
   }
   // grouped, each group alphabetical; anything not listed is a gesture
   const GROUPS = [

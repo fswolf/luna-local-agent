@@ -14,6 +14,7 @@ const DOWN = { '+rightShoulder': [0, 0, 0.02], '+leftShoulder': [0, 0, -0.02], '
 
 export default {
   about: "annoyed, grumpy, offended: arms crossed tight, chin up, looks away with a huff",
+  offer: ['grudge', 'cool'],   // offered to her as a [tag] in these moods (tags mode)
   private: false,
   touch: ['head', 'tummy', 'arms'], moods: ['grudge'],
   dur: 3.0, fade: [0.25, 0.7],

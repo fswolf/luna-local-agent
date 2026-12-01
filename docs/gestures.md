@@ -53,7 +53,7 @@ with `_` are helpers or notes and are never loaded as gestures.
         │
         ▼
  Luna's prompt offers her the tags     (life/gestures.py reads every gesture
- [wave] [hug] [wink] ...                file with an "about" line)
+ [wave] [hug] [wink] ...                file: its "about" and "offer" lines)
         │
         ▼
  she replies "I missed you too [hug]"
@@ -72,7 +72,8 @@ with `_` are helpers or notes and are never loaded as gestures.
 1. The portrait asks the server for `gestures/index.json`: a list of every
    `.js` file in `portrait/gestures/` except the `_` ones.
 2. It loads each file and reads its settings. `left: true` makes a mirrored
-   copy called `<name>_left`, `idle` adds it to her idle moves,
+   copy called `<name>_left`, `idle` adds it to her idle moves (in the bands
+   and moods it lists),
    `private: true` keeps it away from stream chat.
 3. The viewer (`./studio.sh`) makes a button for every gesture it found. A
    file with a mistake in it gets a pink line in the panel saying which
@@ -125,11 +126,27 @@ her mood right now, names only, and nothing about how to write:
 > [blow_kiss] [giggle] [shy] [wink] [beckon_kiss] [bounce] [wave]. Most
 > replies need none.
 
-About 50 tokens. Which names come up depends on her mood band (grudge,
-cool, neutral, warm, loving, lewd; a sad mood puts `cry` first), from
-`BAND_PICKS` in `life/gestures.py`, and `portrait.gestures_offered` (8) sets how
-many. Lewd ones are only offered in the lewd band, and never while she's
-tame on stream.
+About 50 tokens. Which names come up is each gesture's own `offer` line:
+
+```js
+offer: ['warm', 'loving'],     // offered in these mood bands
+offer: ['sad', 'hurt'],        // or in these moods by name
+```
+
+A band is one of grudge, cool, neutral, warm, loving, lewd; a mood is any
+name from `agent/moods.json` (sad, flirty, heated...). Gestures offered in
+her mood by name come first (sad puts `cry` and `hands_on_chest` up
+front), then the ones for her band, the ones offered in fewest moods
+first, since those are the most this mood's own. `portrait.gestures_offered`
+(8) sets how many. The pose studio's Details tab has a box for each band
+and a field for mood names, so the whole list is sorted in the studio,
+not in code; a clip's `offer` goes in `clips.json` the same way.
+
+A mood with too few gets topped up with gestures that have an `about` but
+no `offer` yet (ones nobody has sorted), never with a sorted one outside
+its moods, and never with a lewd one outside the lewd band. Lewd ones are
+never offered while she's tame on stream either. Offering needs an
+`about`: the studio says so if you tick moods for a gesture without one.
 
 It used to list every gesture with what it's for. With forty-odd gestures
 that was hundreds of tokens, and a small model read it as an invitation to
@@ -333,13 +350,14 @@ export default {
 | `about: "..."` | When to use it. Offers it to her as a tag in tags mode, and is what meaning mode compares with. Without it she won't choose it herself, but it still plays from buttons, commands and idle |
 | `keywords: [...]` | Words that play it when she writes them inside an `*action*`, and emoji that play it anywhere |
 | `lights: [[0, 0], [8, 0.9], [10, 0.3]]` | Her light strips throb while it plays: seconds and how hard (0 to 2, about 1.4 at a peak), joined smoothly; the throb gets faster as it gets brighter. A chain's curve runs over the whole chain. Only shows with light strips on |
-| `idle: true` or `idle: ['warm', 'loving']` | One of the things she does on her own when nothing's happening: `true` in any mood, a list only in those mood bands (`grudge`, `cool`, `neutral`, `warm`, `loving`, `lewd`). The pose studio's Details tab has a box for each. The control panel shows what she'd pick from in the mood you set, with **▶ play an idle** to try one |
+| `idle: true` or `idle: ['warm', 'loving', 'happy']` | One of the things she does on her own when nothing's happening: `true` in any mood, a list only in those mood bands (`grudge`, `cool`, `neutral`, `warm`, `loving`, `lewd`) and moods by name (`happy`, `heated`, from `agent/moods.json`). A band makes it an everyday idle there; a mood by name makes it one of that mood's own, which she picks from half the time (the same as the mood's `idle` in `moods.json`, which still works). `loving` is both a band and a mood; in these lists it's the band (cuddly, loving and flirty). The pose studio's Details tab has a box for each band and a field for mood names. The control panel shows what she'd pick from in the mood you set, with **▶ play an idle** to try one |
+| `offer: ['warm', 'loving']` | The moods she's offered it as a `[tag]` in, in tags mode: bands or moods by name, as for `idle`. Needs an `about`. See *Tags: she decides* above |
 | `private: true` | Never triggered from stream chat, and only offered to her in your own conversations |
 | `left: true` | Also make a mirrored copy, `<name>_left` |
 | `full: true` | It only reads with all of her on screen (her legs): offered to her, and played as an idle move, only while the portrait is framed full body. In the bust view it would be a tag that shows nothing |
 | `face: 'away'` or `face: 'me'` | She turns at the hips so her back (or her front) is square to you, from wherever you're looking: front, side or behind. The turn is worked out once as it starts, so you can still drag round her while it plays. A `+hips` turn in the keys comes on top of it. `bend_over` uses `away`. Kept when you open and save it in the pose studio, and the studio's preview turns her the same way |
 | `touch: [...]` | Touch zones it answers when you click her: `['legs']`. See *Touching her* in [portrait](portrait.md) |
-| `moods: [...]` | With `touch`: the mood bands (`cool`, `neutral`, `warm`, `loving`) or mood names it suits. Leave it out for any mood |
+| `moods: [...]` | With `touch`: the mood bands (`cool`, `neutral`, `warm`, `loving`) or mood names a touch answers with it in. Leave it out for any mood. Only touches: `idle` and `offer` have their own lists |
 | `prop: 'mug'` | The prop it's made with (a `.glb` in `portrait/props/`, placed in her hand from the pose studio's *Prop* tab); opening the gesture in the studio puts it in her hand. Her morning coffee plays `coffee_pickup`, `coffee_sip` and `coffee_putdown`; reading plays `book_open_pickup`, `book_read_turn`, `book_read_lookup` and `book_open_putdown` (a prop called `book_open` finds `book_open_pickup` and `book_open_putdown` by name). She holds one prop at a time: picking one up puts the other down first. While she holds one, only its own moves (named like its pick-up: `coffee_*`, `book_*`) and gestures that leave her arms alone play, so a wave or a hug from chat, a touch or her reply doesn't swing it about. Walking away puts it down |
 | `prop_at: 0.9` | With `prop`: the second the prop appears in her hand (picking up) or goes (putting down) |
 | `hold: true` | With `prop`: her last pose is held after the gesture ends, so her arm stays round the mug between sips, until it's put down |

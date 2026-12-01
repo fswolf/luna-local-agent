@@ -18,6 +18,7 @@ const WOBBLE = d => ({ '+spine': [0, 0, -0.25 + d], hips: [0.035 + d * 0.1, 0, 0
 export default {
   keywords: ["standing split", "lifts her leg", "raises her leg", "high kick", "shows off her flexibility", "bored"],
   about: "bored, idly showing off: a standing split, leg held up by the ankle",
+  idle: ['calm'],   // that mood's own idle moves (studio: Details)
   full: true,         // her legs: full-body framing only
   touch: ['legs'], moods: ['neutral', 'calm', 'tired'],
   dur: 6.6, fade: [0.5, 0.9],
