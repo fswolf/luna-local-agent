@@ -62,5 +62,24 @@ class Turn(unittest.TestCase):
                          "the world said no: boom")
 
 
+
+class Setup(unittest.TestCase):
+    def test_says_what_it_really_does(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        with mock.patch.object(realiti, "settings", return_value=dict(realiti.DEFAULTS, path=d)), \
+                mock.patch.object(realiti, "why_unavailable", return_value=""), \
+                mock.patch.object(realiti, "_setup_then_connect"), \
+                mock.patch.dict(realiti._state, setup=""), mock.patch.object(realiti, "_connected", False):
+            ok, msg = realiti.start("m")
+            self.assertIn("git clone", msg)                         # nothing there: fetched
+            realiti._state["setup"] = ""
+            open(os.path.join(d, "RealitiRELAX.html"), "w").close()
+            ok, msg = realiti.start("m")
+            self.assertIn("is there", msg)                          # a checkout: only its dependency
+            self.assertNotIn("git clone", msg)
+
+
 if __name__ == "__main__":
     unittest.main()

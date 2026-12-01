@@ -192,10 +192,13 @@ def start(model):
     _state.update(model=model, error="")
 
     if not _installed():
-        _state["setup"] = "fetching REALITI"
+        # say what it will really do: a checkout that's there only needs its dependency
+        have = os.path.isfile(_html())
+        _state["setup"] = "installing jsdom" if have else "fetching REALITI"
         threading.Thread(target=_setup_then_connect, daemon=True, name="realiti-setup").start()
-        return True, (f"realiti: fetching REALITI into {_path()} (git clone, npm install) - "
-                      "she'll be in in a minute or two")
+        return True, (f"realiti: {_path()} is there, installing its one dependency (npm install jsdom)"
+                      if have else f"realiti: fetching REALITI into {_path()} (git clone, npm install)") \
+            + " - she'll be in in a minute or two"
 
     ok, message = _connect()
 
