@@ -382,7 +382,11 @@ name, nothing like that to do here, the world moved since she looked),
 she's told what the refusal means rather than just its code, and since
 nothing happened, it doesn't use up her one thing. Neither does walking
 over to something she's already next to: it moves her nowhere, so the
-squeeze after it still goes through. She keeps notes with `game_note` if she
+squeeze after it still goes through. Nor does answering what the world just
+asked for (the Arcade's pattern wall lights a colour and asks her to
+`press` it back: that's the same one thing, so the answer goes through),
+or talking (`say`): saying hi to another resident isn't doing something.
+She keeps notes with `game_note` if she
 wants to, and says something about it only if she wants to (you'll hear
 it). What the world says is outside content to her, like a web page.
 

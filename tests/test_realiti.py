@@ -101,6 +101,53 @@ class AlreadyThere(unittest.TestCase):
         self.assertEqual(self.door(command="act sit"), realiti.ONE_THING)
 
 
+class AnswersAndTalk(unittest.TestCase):
+    """2026-12-01, the Arcade's pattern wall: played (her one thing), the wall
+    asked for an answer, the answer was turned back, and next turn she played
+    again - round and round. And talking to someone used her turn."""
+
+    def setUp(self):
+        self.replies, self.sent = [], []
+        names = ["realiti__realiti_door", "realiti__realiti_express", "realiti__realiti_go"]
+
+        def run(**kw):
+            self.sent.append(kw)
+            return self.replies.pop(0)
+        self.patches = [mock.patch.dict(tools._REGISTRY, {n: {"run": run} for n in names}),
+                        mock.patch.dict(realiti._state, tools=names),
+                        mock.patch.object(realiti._transcript, "write")]
+        for p in self.patches:
+            p.start()
+            self.addCleanup(p.stop)
+        realiti._watch_tools()
+        self.door = tools._REGISTRY[names[0]]["run"]
+        self.express = tools._REGISTRY[names[1]]["run"]
+        self.go = tools._REGISTRY[names[2]]["run"]
+        realiti._turn.update(active=True, acted=False, asked=False, did=[], lines=[])
+        self.addCleanup(realiti._turn.update, active=False, acted=False, asked=False, did=[], lines=[])
+
+    ASKED = '{"ok":true,"text":"The wall lights: yellow. Say press <colors> to answer."}'
+
+    def test_the_answer_goes_in_the_same_turn(self):
+        self.replies = [self.ASKED, '{"ok":true,"text":"Right!"}']
+        self.door(command="act play_pattern")
+        self.assertNotEqual(self.door(command="say press yellow"), realiti.ONE_THING)
+        self.assertEqual(self.sent[-1], {"command": "press yellow"})        # pressed, not said out loud
+
+    def test_a_press_nobody_asked_for_still_counts(self):
+        self.replies = ['{"ok":true}']
+        self.go(place="MERIDIAN_CITY")
+        self.assertEqual(self.door(command="press yellow"), realiti.ONE_THING)
+
+    def test_talking_is_free(self):
+        self.replies = ['{"ok":true}', '{"ok":true}', '{"ok":true}']
+        self.go(place="MERIDIAN_CITY")
+        self.assertNotEqual(self.door(command="say hi Opus!"), realiti.ONE_THING)
+        self.assertNotEqual(self.express(kind="say", text="hello"), realiti.ONE_THING)
+        self.replies = ['{"ok":true}']
+        self.assertEqual(self.express(kind="stretch"), realiti.ONE_THING)       # an expression that isn't talk counts
+
+
 class CityNote(unittest.TestCase):
     def test_only_when_shes_joined_to_a_city(self):
         self.assertIn("{city}", realiti.STEP_PROMPT)

@@ -508,7 +508,7 @@ def _step():
     pid = projects.game_project(NAME, GOAL)
 
     here = _here()
-    _turn.update(active=True, acted=False, did=[], lines=[])
+    _turn.update(active=True, acted=False, asked=False, did=[], lines=[])
 
     try:
         # Rounds for a look, the one thing, a note, and room left to talk after
@@ -549,7 +549,7 @@ _unwatched = {}      # tool name -> the runner before it was wrapped
 # A visit turn: one action in it (reads are free), and what it did and
 # heard, for the next turn's prompt. Outside a visit (in conversation)
 # there's no limit.
-_turn = {"active": False, "acted": False, "did": [], "lines": []}
+_turn = {"active": False, "acted": False, "asked": False, "did": [], "lines": []}
 _last = {"lines": []}
 
 # What the world's refusal codes mean, in words she can act on. It
@@ -574,13 +574,28 @@ _READ_TOOLS = {"realiti_look", "realiti_feel", "realiti_listen", "realiti_action
                "realiti_recall"}
 
 
+def _verb(args):
+    return str((args or {}).get("command", "")).strip().split(" ", 1)[0].lower()
+
+
 def _is_action(short, args):
+    """Does this use her one thing? Looking doesn't, and neither does
+    talking: saying hi to someone isn't doing something, and with it
+    counted she couldn't answer a resident in the turn she moved."""
     if short in _READ_TOOLS:
         return False
     if short == "realiti_door":
-        verb = str((args or {}).get("command", "")).strip().split(" ", 1)[0].lower()
-        return verb not in _READS
+        verb = _verb(args)
+        return verb not in _READS and verb != "say"
+    if short == "realiti_express":
+        return str((args or {}).get("kind", "")).lower() != "say"
     return True
+
+
+# The world asking for an answer ("The wall lights: yellow. Say press <colors> to
+# answer."): the answer goes in the same turn, or the game never gets past its first
+# round - played, answer turned back, played again next turn with a new pattern.
+_ASKS = re.compile(r"\bto answer\b", re.IGNORECASE)
 
 
 def _watch_tools():
@@ -597,14 +612,21 @@ def _watch_tools():
         inner, short = entry["run"], name.split("__", 1)[-1]
 
         def run(_inner=inner, _short=short, **arguments):
+            if _short == "realiti_door" and re.match(r"\s*say\s+press\b", str(arguments.get("command", "")), re.I):
+                # "Say press <colors> to answer" means press, not speech: "say press red" said it out loud
+                arguments = dict(arguments, command=re.sub(r"^\s*say\s+", "", str(arguments["command"]), flags=re.I))
             acting = _is_action(_short, arguments)
-            if _turn["active"] and acting:
+            # an answer to what the world just asked for is part of that one thing, not a second
+            answering = _turn["active"] and _turn.get("asked") and _short == "realiti_door" and _verb(arguments) == "press"
+            if _turn["active"] and acting and not answering:
                 if _turn["acted"]:
                     return ONE_THING
                 _turn["acted"] = True
             reply = _inner(**arguments)
+            if _turn["active"] and acting:
+                _turn["asked"] = bool(_ASKS.search(str(reply)))
             code = _refusal_code(str(reply))
-            if code and _turn["active"] and acting:
+            if code and _turn["active"] and acting and not answering:
                 _turn["acted"] = False      # nothing happened: her one thing is still hers
             elif _short == "realiti_approach" and _turn["active"] and _went_nowhere(str(reply)):
                 # walking to the hat she was already next to ate her turn, every
