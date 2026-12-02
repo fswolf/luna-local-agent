@@ -18,6 +18,9 @@ picks one and says why:
             she has (only on a model with sets, outfits.json "sets", and
             while her portrait is open); just the picture on the bra and
             panties, nothing comes off. A set named in her reason is the pick
+  dress     put her clothes back on (only while some are off and her
+            portrait is open): left undressed after a scene, she gets
+            dressed when she feels like it - or doesn't
   rest      nothing at all
 
 self.free_time_choices is the menu. What she did and why is kept in
@@ -42,9 +45,10 @@ CHOICES = {
     "look_up": "look up something you got curious about lately",
     "journal": "write a few lines in your journal",
     "wear": "pick which underwear set to have on",
+    "dress": "put your clothes back on",
     "rest": "rest and do nothing for a while",
 }
-DEFAULT_CHOICES = "read, look_up, journal, wear, rest"
+DEFAULT_CHOICES = "read, look_up, journal, wear, dress, rest"
 PASSAGE = 3500          # characters read in one sitting (about 900 tokens)
 KEEP_DONE = 200         # finished files remembered, so a new one is picked next
 _PERSONA = 600          # characters of her personality in the choice prompt
@@ -66,6 +70,8 @@ def _every():
 
 def _word(text):
     w = re.sub(r"[\s-]+", "_", str(text or "").strip().lower())
+    if w in ("get_dressed", "dressed", "dress_up"):
+        return "dress"
     return "look_up" if w in ("lookup", "look", "search") else w
 
 
@@ -86,7 +92,30 @@ def _usable(choice):
         return bool(getattr(config, "WEB_SEARCH_ENABLED", True))
     if choice == "wear":
         return len(_sets()[1]) > 1
+    if choice == "dress":
+        return bool(_undressed())
     return True
+
+
+def _undressed():
+    """What she has on, in a few words, while some of her clothes are off on
+    her open portrait; "" when she's dressed, has no separate clothes, or
+    nobody's watching."""
+    try:
+        from life import clothes
+
+        if not clothes._open():
+            return ""
+        now = clothes.current()
+    except Exception:
+        return ""
+    if now["wearing"] == "underwear":
+        return "you're in just your underwear"
+    if now["wearing"] == "bare":
+        return "you've got nothing on"
+    if now["wearing"] == "partly" and now["off"]:
+        return "you're without your " + clothes._join(now["off"])
+    return ""
 
 
 def _sets():
@@ -205,6 +234,8 @@ def _choice_prompt(choices):
         line = CHOICES[c]
         if c == "read" and path:
             line += f" (you're partway through {_title(path)})"
+        if c == "dress":
+            line += f" ({_undressed()})"
         offers.append(f"- {c}: {line}")
     last = [r["what"] for r in recent_entries(5)][::-1]                # oldest first
     lately = _lately()
@@ -337,9 +368,18 @@ def _do_wear(ask, why=""):
     return {"title": name, "note": ""}
 
 
-_DOING = {"read": _do_read, "look_up": _do_look_up, "journal": _do_journal, "wear": _do_wear}
+def _do_dress(ask):
+    if not _undressed():
+        return None                 # dressed since she chose (you did it): a rest
+    from web import livefeed
+
+    livefeed.emit("outfit", wear="dressed")
+    return {"title": "", "note": ""}
+
+
+_DOING = {"read": _do_read, "look_up": _do_look_up, "journal": _do_journal, "wear": _do_wear, "dress": _do_dress}
 _SAID = {"read": "read {title}", "look_up": "looked up {title} on the web", "journal": "wrote in her journal",
-         "wear": "picked her {title} underwear set"}
+         "wear": "picked her {title} underwear set", "dress": "got dressed again"}
 
 
 def spend(model, show=None):

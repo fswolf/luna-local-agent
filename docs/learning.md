@@ -161,6 +161,7 @@ she did last time, and asked what she feels like doing:
 | `look_up` | Something she got curious about in a recent conversation, searched on the web (only with `web_search.enabled`), and a few lines on what she found |
 | `journal` | A few lines on how her day's going |
 | `wear` | Which underwear set to have on, a new one or keeping the one she has on (the set she names in her reason is the one she gets): only on a model with sets (`outfits.json`, see [Companion](companion.md#her-clothes)) and while her portrait is open. Just the picture on the bra and panties; nothing comes off |
+| `dress` | Put her clothes back on: only while some are off and her portrait is open. Left undressed after a scene, she gets dressed when she feels like it, or doesn't: it's her pick like the rest, not a timer |
 | `rest` | Nothing |
 
 She answers with one of them and a sentence on why. What she did, why, and

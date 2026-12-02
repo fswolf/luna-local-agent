@@ -30,7 +30,7 @@ class Base(unittest.TestCase):
                   mock.patch.object(reflect, "_ask", self.ask),
                   mock.patch.object(freetime, "_mood", lambda: "happy"),
                   mock.patch("config.SELF_FREE_TIME", True, create=True),
-                  mock.patch("config.SELF_FREE_TIME_CHOICES", "read, look_up, journal, wear, rest", create=True),
+                  mock.patch("config.SELF_FREE_TIME_CHOICES", "read, look_up, journal, wear, dress, rest", create=True),
                   mock.patch("config.WEB_SEARCH_ENABLED", True, create=True)):
             p.start()
             self.addCleanup(p.stop)
@@ -226,6 +226,34 @@ class Doing(Base):
         clothes.note("dressed", [], ["top"], "", [])              # a model without sets
         with mock.patch.object(clothes, "_open", return_value=True):
             self.assertNotIn("wear", freetime.menu())
+
+    def test_getting_dressed_again(self):
+        """2026-12-02: left undressed between sessions, she stayed that way.
+        Getting dressed is hers to pick, offered only while something's off."""
+        from life import clothes
+        from web import livefeed
+
+        clothes.note("dressed", [], ["top", "bottoms", "bra", "panties"])
+        with mock.patch.object(clothes, "_open", return_value=True):
+            self.assertNotIn("dress", freetime.menu())            # nothing off
+        clothes.note("bare", ["top", "bottoms", "bra", "panties"], ["top", "bottoms", "bra", "panties"])
+        with mock.patch.object(clothes, "_open", return_value=False):
+            self.assertNotIn("dress", freetime.menu())            # no portrait open
+        with mock.patch.object(clothes, "_open", return_value=True), \
+                mock.patch.object(livefeed, "emit") as emit:
+            self.assertIn("dress", freetime.menu())
+            self.replies = ["get dressed - it's getting chilly"]
+            entry = freetime.spend("m")
+            emit.assert_called_once_with("outfit", wear="dressed")
+            self.assertEqual(entry["what"], "dress")
+            self.assertIn("dress: put your clothes back on (you've got nothing on)", self.asked[0])
+            self.assertIn("got dressed again", away.since(0)[0]["text"])
+            emit.reset_mock()
+            clothes.note("partly", ["top"], ["top", "bottoms"])
+            self.assertIn("(you're without your top)", freetime._choice_prompt(freetime.menu()))
+            self.replies = ["journal - I like it like this", "A quiet afternoon."]   # her call: she stays as she is
+            freetime.spend("m")
+            emit.assert_not_called()
 
     def test_nothing_to_look_up_is_a_rest(self):
         from mind import websearch
