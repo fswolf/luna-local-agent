@@ -22,6 +22,13 @@ def _voice_on():
     return bool(getattr(config, "TTS_ENABLED", True))
 
 
+def _roleplay_on():
+    """tools.roleplay, read live: the Model row says so while it's on."""
+    import config
+
+    return bool(getattr(config, "TOOLS_ROLEPLAY", False))
+
+
 def _status_lines():
     voice_server = state["voice_server"]
     offline = "offline" in voice_server
@@ -52,7 +59,8 @@ def _status_lines():
             ("class:dim", " - "),
             (server_style, voice_server),
         ] + ([("class:dim", " \u00b7 "), ("class:warn", "voice off")] if not _voice_on() else [])),
-        ("Model", [("class:value", state["model"])]),
+        ("Model", [("class:value", state["model"])] + ([("class:dim", " \u00b7 "), ("class:warn", "roleplay")]
+                                                        if _roleplay_on() else [])),
     ]
 
     fragments = []

@@ -13,3 +13,26 @@ _tools_supported = TOOLS_ENABLED
 
 def tools_active():
     return _tools_supported
+
+
+# Turns that aren't your conversation keep their tools in roleplay mode:
+# her own reminders, tasks and alarms firing, and jobs and games.
+_NOT_CONVERSATION = ("reminder", "task", "alarm")
+
+
+def roleplay():
+    """Roleplay mode (tools.roleplay) for this turn: on, and the turn is your
+    conversation with her (typed, said, from a station or a touch), not a
+    job, a game, a reminder firing or stream chat. Such a turn goes without
+    tools but her toys', without the tool nudge and its worked example.
+
+    2026-12-02: a scene kept turning into "your code, your servers, our
+    midnight debugging session" - forty lines about files and reminders in
+    front of every reply pull a 9B toward work."""
+    import config
+    from core import turnctx
+
+    if not getattr(config, "TOOLS_ROLEPLAY", False):
+        return False
+    turn = turnctx.current()
+    return bool(turn.private) and not turn.job and turn.source not in _NOT_CONVERSATION

@@ -17,6 +17,10 @@ if not isinstance(TOOLS_ENABLED, bool):      # the old opt-in list (see TOOLS_OP
     TOOLS_ENABLED = True
 # How many times the model may call tools before it must answer in prose.
 MAX_TOOL_ROUNDS = int(_tools_cfg.get("max_rounds", 4))
+# Roleplay mode: her conversation with you goes without tools (her toys'
+# aside), so a small model stays in the scene instead of being pulled
+# toward work by forty lines about files and reminders. See llm/session.py.
+TOOLS_ROLEPLAY = flag(_tools_cfg.get("roleplay", False))
 
 # -------------------------
 # Alarms

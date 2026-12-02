@@ -30,6 +30,10 @@ def handle(text):
         ui.add_message("system", f"Settings: {settings_web.url()}")
         return True
 
+    if text == "/roleplay" or text.startswith("/roleplay "):
+        _roleplay(text[len("/roleplay"):].strip().lower())
+        return True
+
     if text == "/connections":
         from web import connections_web
 
@@ -293,3 +297,21 @@ def handle(text):
         return True
 
     return False
+
+
+def _roleplay(arg):
+    """/roleplay on|off, or alone to switch it (tools.roleplay, saved)."""
+    from web import settings_web
+
+    if arg not in ("", "on", "off"):
+        ui.add_message("system", "/roleplay on, /roleplay off, or /roleplay alone to switch it.")
+        return
+    want = (arg == "on") if arg else not getattr(config, "TOOLS_ROLEPLAY", False)
+    ok, message, _entry = settings_web.change("tools.roleplay", want)
+    if not ok:
+        ui.add_message("system", f"Couldn't switch roleplay mode: {message}")
+    elif want:
+        ui.add_message("system", "Roleplay mode on: no tools in your conversation but her toys', and no tool "
+                                 "guide in her prompt. Reminders, jobs and games keep theirs. /roleplay off goes back.")
+    else:
+        ui.add_message("system", "Roleplay mode off: her tools are back.")

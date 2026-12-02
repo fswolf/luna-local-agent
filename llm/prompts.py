@@ -180,8 +180,9 @@ _SELF_NUDGE = """- Asked how you're doing, how today has gone, what you've learn
 def build_tools_prompt(private=True):
     """A short nudge about the tools. The schemas are sent separately in
     the payload; this is about *when* to reach for them, which schemas
-    don't convey well to smaller models."""
-    if not session._tools_supported:
+    don't convey well to smaller models. None in roleplay mode: the nudge
+    is about work, and in a scene it pulled her toward it."""
+    if not session._tools_supported or session.roleplay():
         return ""
 
     return f"""
@@ -258,7 +259,7 @@ def _plugin_lines(private):
     try:
         import plugins
 
-        return plugins.prompt_lines(private)
+        return plugins.prompt_lines(private, only=plugins.ROLEPLAY if session.roleplay() else None)
     except Exception:
         return ""
 
@@ -268,7 +269,7 @@ def _mcp_lines(private):
     try:
         from core import mcpclient
 
-        return mcpclient.prompt_lines(private)
+        return "" if session.roleplay() else mcpclient.prompt_lines(private)
     except Exception:
         return ""
 
@@ -419,14 +420,21 @@ def build_system_prompt(query="", timing="", private=True):
     return _whole(p)
 
 
+def _no_date_maths():
+    """The line sending her to get_datetime: only when she has it."""
+    if session.roleplay():
+        return ""
+    return ("Never calculate a date or a duration yourself - call get_datetime or\n"
+            "time_until instead.")
+
+
 def _whole(p):
     return f"""
 {who_she_is()}
 {p['user']}{p['profile']}
 {p['now']}
 {p['situation']}
-Never calculate a date or a duration yourself - call get_datetime or
-time_until instead.
+{_no_date_maths()}
 {p['timing']}
 
 {_persona()}
@@ -465,8 +473,8 @@ def build_prompt_parts(query="", timing="", private=True):
 {who_she_is()}
 {p['user']}{p['profile']}
 The time right now, what's going on around you, your mood and what you remember
-that bears on this message come in a note in front of the latest message. Never
-calculate a date or a duration yourself - call get_datetime or time_until instead.
+that bears on this message come in a note in front of the latest message.
+{_no_date_maths()}
 
 {_persona()}
 

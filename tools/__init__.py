@@ -167,6 +167,15 @@ def attach(name):
     return routing.attach_tool(name)
 
 
+# Tool groups a roleplay turn keeps (llm/session.py roleplay): her toys.
+ROLEPLAY_GROUPS = ("Toys", "Lovense")
+
+
+def roleplay_names():
+    """The tools a roleplay turn may have: her toys', when they're running."""
+    return [n for n in _REGISTRY if group_of(n) in ROLEPLAY_GROUPS]
+
+
 def begin_turn(track=True):
     routing.begin_turn(track)
 

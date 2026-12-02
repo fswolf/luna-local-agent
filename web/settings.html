@@ -164,6 +164,8 @@ section>h2 .live{font-size:12px;font-weight:400;margin-left:10px;color:var(--dim
 <div id="presetbox"><div class="presets" id="presets"></div>
 <div class="ptitle">Model size <span id="sizehint">sets how much fits in each prompt; pick the one closest to your model and its context window</span></div>
 <div class="presets" id="sizes"></div>
+<div class="ptitle">Mode <span>what your conversation with her comes with</span></div>
+<div class="presets" id="modes"></div>
 <div class="ctxbox" title="How full her last prompt was, as the live view shows it. Estimated, at about 3.5 characters a token">
 <b>Context</b><span class="bar"><i id="ctxbar"></i></span><span id="ctxtext">no turn yet</span><span id="ctxwhen"></span></div></div>
 <section id="agentbox" class="closed" data-group="agent"><h2><div>Personality <em style="color:var(--dim)">agent/agent.json</em></div> <span>edit</span></h2>
@@ -245,7 +247,20 @@ function presets() {
     $(where).innerHTML = list.map(card).join("") + (list.some(p => p.active) ? "" : custom(what));
   }
   document.querySelectorAll("[data-changed]").forEach(b => b.onclick = () => $("#vc").click());
+  modes();
   sizeHint();
+}
+
+// Normal or roleplay (tools.roleplay): one switch, shown as two cards
+const MODES = [
+  [false, "Normal", "Everything she has: her tools for files, reminders, search and memory, and the guide to using them in her prompt. For getting things done."],
+  [true, "Roleplay", "No tools in your conversation (her toys aside) and no tool guide in her prompt, so a small model stays in the scene instead of drifting to work. Reminders, jobs and games keep theirs."]];
+function modes() {
+  let on = false;
+  for (const g of data.groups) for (const s of g.settings) if (s.path === "tools.roleplay") on = !!s.value;
+  $("#modes").innerHTML = MODES.map(([v, label, about]) =>
+    `<div class="preset${v === on ? " on" : ""}"><b>${label}${v === on ? "<em>in use</em>" : ""}</b><p>${about}</p>
+     ${v === on ? "" : `<button data-mode="${v}">Use ${label}</button>`}</div>`).join("");
 }
 
 function control(s) {
@@ -756,6 +771,8 @@ $("#list").addEventListener("click", async e => {
   }
 });
 $("#presetbox").addEventListener("click", async e => {   // both rows
+  const m = e.target.closest("[data-mode]");
+  if (m) { save("tools.roleplay", m.dataset.mode === "true"); return; }
   const b = e.target.closest("[data-preset]");
   if (!b) return;
   const p = data.presets.find(x => x.name === b.dataset.preset);

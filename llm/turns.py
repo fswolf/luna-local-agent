@@ -130,8 +130,11 @@ def prompt_budget(text="hello"):
     for m in past:
         replayed.extend(_replay(m))
 
-    demo = _demonstration() if session._tools_supported and not _has_tool_example(replayed) else []
-    specs = tools.specs(query=text, quiet=True) if session._tools_supported else []
+    roleplay = session.roleplay()
+    demo = (_demonstration() if session._tools_supported and not roleplay and not _has_tool_example(replayed)
+            else [])
+    specs = ((tools.specs(only=tools.roleplay_names()) if roleplay else tools.specs(query=text, quiet=True))
+             if session._tools_supported else [])
     every = len(tools.specs()) if session._tools_supported else 0
     memory_block = build_memory_prompt(text)
     tools_block = build_tools_prompt()
@@ -327,7 +330,8 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # game's turn (clock off): its worked example is "what day is it?",
     # and a game turn starts with no history, so that question was the
     # only conversation she saw - and she answered it, every turn.
-    if session._tools_supported and not _has_tool_example(replayed) and turnctx.current().clock:
+    roleplay = session.roleplay()   # tools.roleplay: her toys' tools only, no example, no nudge
+    if session._tools_supported and not roleplay and not _has_tool_example(replayed) and turnctx.current().clock:
         messages.extend(_demonstration())
 
     messages.extend(replayed)
@@ -343,7 +347,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # your sentence.
     user_content = text
 
-    if not session._tools_supported and websearch.looks_like_search(text):
+    if not session._tools_supported and not roleplay and websearch.looks_like_search(text):
         query = websearch.extract_query(text)
         results = websearch.search(query)
         search_block = websearch.format_results(query, results)
@@ -435,13 +439,18 @@ def _ask(text, model, on_text=None, on_sentence=None,
     except Exception:
         pass
 
-    if session._tools_supported:
+    # Roleplay mode: only her toys' tools, when one's running; none, and
+    # it's a plain reply. Routing and its sticky groups sit it out.
+    kept = tools.specs(only=tools.roleplay_names()) if session._tools_supported and roleplay else None
+
+    if session._tools_supported and (kept is None or kept):
         # Sticky groups follow your conversation: a turn counts when it
         # joins your history (typed, spoken, Discord, a reminder firing),
         # not stream chat, jobs or the greeting.
-        tools.begin_turn(track=context is None and remember)
-        payload["tools"] = tools.specs(only=tools_allowed, query=text,
-                                       previous=_previous_user_text(replayed))
+        if kept is None:
+            tools.begin_turn(track=context is None and remember)
+        payload["tools"] = kept if kept is not None else tools.specs(only=tools_allowed, query=text,
+                                                                     previous=_previous_user_text(replayed))
 
         try:
             answer = _heard(_tool_rounds, payload, model, on_text, first_sentence)
@@ -531,7 +540,10 @@ def _ask(text, model, on_text=None, on_sentence=None,
             said_where = "your thinking decided to"
         if _last_raw.get("out_of_rounds"):
             break           # she ran out of steps and said so: the limit stands (llm/rounds.py)
-        if not (remember and payload.get("tools") and looked_only
+        # Not in roleplay mode: "I'm going to make you..." is the scene, and
+        # the note that sends her back is about files and edit_file, which a
+        # roleplay turn doesn't have (only her toys, when one's running)
+        if not (remember and payload.get("tools") and looked_only and not roleplay
                 and getattr(config, "FOLLOW_THROUGH", True) and promise):
             break
         # She said she'd do it and stopped. Do it - no prefix, the reply
@@ -592,7 +604,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # out of rounds: she's said what's left, and the limit stands (llm/rounds.py)
     unbacked = (_unbacked(answer, _last_raw.get("exchanges"), text)
                 if remember and payload.get("tools") and not kept_promise and not _last_raw.get("out_of_rounds")
-                and getattr(config, "FOLLOW_THROUGH", True) else "")
+                and not roleplay and getattr(config, "FOLLOW_THROUGH", True) else "")
 
     if unbacked:
         # She said she did it, or that it works, and the record says
@@ -796,7 +808,13 @@ def _ask(text, model, on_text=None, on_sentence=None,
         # to schedule it again. It's a note she wrote, not something you said.
         return answer
 
-    if not session._tools_supported:
+    if roleplay:
+        # A scene isn't facts or reminders: the tool-less nets stay out of it
+        # ("I'll never forget tonight" is not a fact to keep). You asking her
+        # to remember something still counts.
+        if "remember_fact" not in called and longterm.asked_to_remember(text):
+            longterm.extract_in_background(model, text, answer, asked=True)
+    elif not session._tools_supported:
         longterm.extract_in_background(model, text, answer)
         reminders.extract_in_background(model, text)
     elif not called & tools.SCHEDULES:

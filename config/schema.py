@@ -312,6 +312,7 @@ SCHEMA = {
 
     # --- Tools --------------------------------------------------------------
     "tools.enabled": ("bool", "Turn every tool on or off at once (reminders, search, files...)"),
+    "tools.roleplay": ("bool", "Roleplay mode: your conversation goes without tools (her toys aside), so a small model stays in the scene instead of getting pulled toward work. Reminders, jobs and games keep theirs. /roleplay switches it"),
     "tools.max_rounds": ("int", "Most rounds of tool use before Luna has to answer"),
     "tools.notify_asks": ("bool", "A desktop notification when Luna asks permission (Allow or Deny) while her chat isn't the window you're in. Your browser asks once whether to allow notifications"),
     "tools.disabled": ("list", "Tools you've switched off, by name"),
@@ -668,7 +669,7 @@ BASIC = (
     "portrait.hologram.enabled", "portrait.lights.enabled", "portrait.chat_gestures", "portrait.touch_talk",
     "camera.presence.enabled", "people.voice", "station.enabled",
     "vision.enabled", "knowledge.enabled", "reminders.enabled", "alarms.volume",
-    "long_term_memory.enabled", "self.greet", "self.free_time", "thoughts.enabled", "tools.notify_asks", "ui.mouse",
+    "long_term_memory.enabled", "self.greet", "self.free_time", "thoughts.enabled", "tools.roleplay", "tools.notify_asks", "ui.mouse",
     # toys: on at startup and the limits, for each way of connecting them
     "plugins.lovense.enabled", "plugins.lovense.max_strength", "plugins.lovense.max_motion",
     "plugins.lovense.max_seconds",

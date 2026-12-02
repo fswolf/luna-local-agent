@@ -168,11 +168,18 @@ def _each_running(attribute):
             yield plugin, hook
 
 
-def prompt_lines(private=True):
-    """What running plugins want in her system prompt."""
+# The plugins whose notes a roleplay turn keeps: her toys (tools ROLEPLAY_GROUPS).
+ROLEPLAY = ("lovense", "intiface")
+
+
+def prompt_lines(private=True, only=None):
+    """What running plugins want in her system prompt. only: just these
+    plugins' (a roleplay turn: her toys)."""
     out = []
 
     for plugin, hook in _each_running("_prompt_line"):
+        if only is not None and plugin.name not in only:
+            continue
         try:
             out.append(str(hook(private) or ""))
         except Exception as e:

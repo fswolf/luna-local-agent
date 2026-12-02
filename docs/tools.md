@@ -117,6 +117,28 @@ pane turns routing on and off, the same as `/set tools.routing false`.
 sent"), and the log says which groups were routed and which were
 hidden.
 
+## Roleplay mode
+
+A small model reads everything in front of it as something to talk
+about. In a scene, the tool guide (forty lines about files, reminders
+and searches) and a dozen tool schemas pulled her toward work: "your
+code, your servers, our midnight debugging session", in the middle of
+something else entirely.
+
+Roleplay mode takes them away for your conversation with her: no tools,
+no tool guide, no worked example of a tool call, and no "call
+get_datetime" line. Her toys stay (Lovense, Intiface), with their notes,
+when one is running. Her reminders, tasks and alarms firing, jobs and
+games keep their tools, and so does stream chat. The keyword nets that
+stand in for tools (facts and reminders read out of what you said)
+leave a scene alone; "remember this" still gets kept. Her personality,
+mood, gestures and clothes are the same in both modes.
+
+Switch it on the settings page (**Mode**, under the model sizes), at
+the top of the Tab pane, or with `/roleplay` (`on`, `off`, or alone to
+switch it). It's `tools.roleplay`, saved, and applies from the next
+turn. The Model row in the terminal says "roleplay" while it's on.
+
 ## Turning tools off
 
 Every schema above rides along in **every prompt**, called or not: a

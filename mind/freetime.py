@@ -266,7 +266,8 @@ def _parse(reply, choices):
     if m and _word(m.group(1)) in choices:
         return _word(m.group(1)), m.group(2).strip().strip('"')
     for c in choices:                       # "I think I'll read for a bit"
-        if re.search(rf"\b{c.replace('_', '[ _]')}\b", first, re.I):
+        word = r"dress(?:ed)?" if c == "dress" else c.replace("_", "[ _]")    # "I'll get dressed"
+        if re.search(rf"\b{word}\b", first, re.I):
             return c, first
     return None, ""
 

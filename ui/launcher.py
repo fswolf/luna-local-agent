@@ -1,4 +1,5 @@
-"""The launcher pane (Tab, once): her pages, one key away.
+"""The launcher pane (Tab, once): her pages, one key away, and the
+roleplay switch at the top (tools.roleplay, /roleplay).
 
 Portrait, settings, the live monitor, her thoughts, her memory, the help
 and any page a plugin adds (the chess board). Up/down or the wheel pick
@@ -42,6 +43,17 @@ def entries():
     except Exception:
         base, pages = "", []
     out = [(label, what, cmd, f"{base}/{path}" if base else "") for label, what, cmd, path in _FIXED]
+    # a switch, not a page: roleplay mode (tools.roleplay), saying which it is now
+    try:
+        import config
+
+        on = bool(getattr(config, "TOOLS_ROLEPLAY", False))
+    except Exception:
+        on = False
+    out.insert(0, ("Roleplay: " + ("on" if on else "off"),
+                   ("no tools but her toys, so she stays in the scene: enter switches it off" if on else
+                    "normal: all her tools. Enter switches to roleplay, no tools so she stays in the scene"),
+                   "/roleplay", ""))
     # "open:" alone: open its own address in the browser (no slash command for it)
     out = [(label, what, f"open:{address}" if cmd == "open:" else cmd, address) for label, what, cmd, address in out
            if cmd != "open:" or address]

@@ -228,6 +228,7 @@ SETTINGS = {
 
     "tools.enabled":              ("TOOLS_ENABLED",                False),
     "tools.max_rounds":           ("MAX_TOOL_ROUNDS",              True),
+    "tools.roleplay":             ("TOOLS_ROLEPLAY",               True),
     "tools.routing":              ("TOOLS_ROUTING",                True),
     "tools.route_groups":         ("TOOLS_ROUTE_GROUPS",           True),
     "tools.sticky_turns":         ("TOOLS_STICKY_TURNS",           True),

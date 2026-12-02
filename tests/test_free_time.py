@@ -255,6 +255,10 @@ class Doing(Base):
             freetime.spend("m")
             emit.assert_not_called()
 
+    def test_getting_dressed_said_plainly(self):
+        self.assertEqual(freetime._parse("I think I'll get dressed, it's chilly", ["read", "dress", "rest"])[0], "dress")
+        self.assertEqual(freetime._parse("I'll stay undressed a while longer", ["dress", "rest"])[0], None)
+
     def test_nothing_to_look_up_is_a_rest(self):
         from mind import websearch
 
