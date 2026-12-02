@@ -278,21 +278,86 @@ _ONLY_WHAT_CHANGED = ("Your reply is already out, so don't repeat it. "
                       "Say only what changed, in a sentence or two, or that it checks out.")
 
 
+# Tools that only look (read a file, list a folder): doing one twice, with
+# nothing changed in between, gets nothing new.
+_LOOK_ONLY = {"read_file", "list_files", "search_files", "project_notes", "read_manual"}
+
+
+def _look_key(call):
+    """A call as what it asked for: its name and its arguments, spacing aside."""
+    f = call.get("function") or {}
+    return f.get("name"), " ".join(str(f.get("arguments") or "").split())
+
+
+def _paired(rounds):
+    """A turn's rounds as (call message, [(call, its result or None)]), in
+    order. Results pair by id, or by place when the server gave none."""
+    i = 0
+    while i < len(rounds):
+        m = rounds[i]
+        if m.get("role") != "assistant" or not m.get("tool_calls"):
+            i += 1
+            continue
+        results = []
+        j = i + 1
+        while j < len(rounds) and rounds[j].get("role") == "tool":
+            results.append(rounds[j])
+            j += 1
+        by_id = {r.get("tool_call_id"): r for r in results if r.get("tool_call_id")}
+        pairs = []
+        for n, c in enumerate(m["tool_calls"]):
+            got = by_id.get(c.get("id")) if c.get("id") else None
+            if got is None and not by_id and n < len(results):
+                got = results[n]
+            pairs.append((c, got))
+        yield m, pairs
+        i = j
+
+
+def _carried(chain):
+    """Every call this turn so far and what it got back, for the pass she's
+    sent back on. Started from just her reply and a note, she spent each
+    pass reading game.js again - and stalled at the same point every time.
+    A look repeated with nothing changed in between goes once; a call with
+    no result is left out (a server won't take one); her words aren't here,
+    the reply after them has them."""
+    out, looked = [], set()
+    for part in [chain["first"]] + chain["passes"]:
+        for _m, pairs in _paired(part.get("rounds") or []):
+            calls, results = [], []
+            for c, got in pairs:
+                key = _look_key(c)
+                if key[0] in _LOOK_ONLY:
+                    if key in looked:
+                        continue
+                    looked.add(key)
+                else:
+                    looked.clear()               # something changed: a look after it is new
+                if got is not None:
+                    calls.append(c)
+                    results.append(dict(got))
+            if calls:
+                out.append({"role": "assistant", "content": "", "tool_calls": calls})
+                out += results
+    return out
+
+
 def _follow_through(payload, base_messages, answer, model, on_text, on_sentence,
-                    prefix, nudge):
-    """Run a proper tool turn after a reply that should have been one.
+                    prefix, nudge, force_call=False):
+    """Run a proper tool turn after a reply that should have been one, with
+    what she's called this turn in front of her. force_call: her first step
+    has to be a call (a pass after one that already ended in words again).
     Returns the full answer: what she said, the prefix, and the rest."""
     follow = dict(payload)
     follow.pop("reasoning_budget_tokens", None)
+    follow.pop("tool_choice", None)
 
     if getattr(config, "LLM_BACKEND", "") == "llama":
         # The normal budget, not the rethink's unlimited one - a silent
         # minute of thinking is what "stalled" looks like from outside.
         follow["reasoning_budget_tokens"] = int(getattr(config, "ADAPTIVE_FIRST_BUDGET", 1024))
-    follow["messages"] = list(base_messages) + [
-        {"role": "assistant", "content": answer},
-        {"role": "user", "content": nudge},
-    ]
+    if force_call and follow.get("tools"):
+        follow["tool_choice"] = "required"      # first round only (llm/rounds.py)
     before = list(_last_raw.get("exchanges") or [])
 
     if prefix:
@@ -309,6 +374,10 @@ def _follow_through(payload, base_messages, answer, model, on_text, on_sentence,
                                                 "final": _last_raw.get("rounds_final"),
                                                 "image": bool(_last_raw.get("rounds_image"))},
                                       "passes": []}
+    follow["messages"] = list(base_messages) + _carried(chain) + [
+        {"role": "assistant", "content": answer},
+        {"role": "user", "content": nudge},
+    ]
     try:
         more = _tool_rounds(follow, model, on_text, on_sentence)
         chain["passes"].append({"rounds": [dict(m) for m in _last_raw.get("rounds") or []],

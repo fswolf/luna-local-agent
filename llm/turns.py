@@ -27,7 +27,8 @@ from . import session
 from .prompts import _calibration_note, _previous_user_text, build_generation_params, build_memory_prompt, build_self_prompt, build_tools_prompt, turn_prompt, with_live
 from .replay import _demonstration, _has_tool_example, _replay, _strip_leading_timestamps, _timestamped
 from .rounds import _generate, _log_tool_call, _tool_rounds, _why_empty
-from .second_look import (_adaptive_on, _calibrate, _ONLY_WHAT_CHANGED, _follow_through, _ground,
+from .second_look import (_LOOK_ONLY, _look_key, _paired,
+                          _adaptive_on, _calibrate, _ONLY_WHAT_CHANGED, _follow_through, _ground,
                           _planned_not_called, _planned_step, _promised_action, _rethink, _second_look_for, _unbacked,
                           _vote, turn_steps)
 from .streaming import _last_raw
@@ -43,7 +44,6 @@ _NO_TEMPLATE_SIGNS = ("template", "jinja", "not support", "unsupported", "doesn'
 
 # Tools that only look: a turn that called nothing else and then stopped on a
 # promise can be sent back to finish, since nothing it did would happen twice.
-_LOOK_ONLY = {"read_file", "list_files", "search_files", "project_notes", "read_manual"}
 FOLLOW_PASSES = 6       # times she's sent back to finish a step she announced
 
 
@@ -196,33 +196,16 @@ def _followed_steps():
         return None
     out, looked, carry = [], set(), ""
     for part in parts:
-        rounds = part.get("rounds") or []
-        i = 0
-        while i < len(rounds):
-            m = rounds[i]
-            if m.get("role") != "assistant" or not m.get("tool_calls"):
-                i += 1
-                continue
-            results = []
-            j = i + 1
-            while j < len(rounds) and rounds[j].get("role") == "tool":
-                results.append(rounds[j])
-                j += 1
-            # each call with its own result: by id, or by place when the server gave none
-            by_id = {r.get("tool_call_id"): r for r in results if r.get("tool_call_id")}
+        for m, pairs in _paired(part.get("rounds") or []):
             calls, kept = [], []
-            for n, c in enumerate(m["tool_calls"]):
-                f = c.get("function") or {}
-                key = (f.get("name"), " ".join(str(f.get("arguments") or "").split()))
-                if f.get("name") in _LOOK_ONLY:
+            for c, got in pairs:
+                key = _look_key(c)
+                if key[0] in _LOOK_ONLY:
                     if key in looked:
                         continue                     # the same look again: once is what it should have been
                     looked.add(key)
                 else:
                     looked.clear()                   # something changed: a look after it is new
-                got = by_id.get(c.get("id")) if c.get("id") else None
-                if got is None and not by_id and n < len(results):
-                    got = results[n]
                 if got is None:
                     return None                      # a call without its result: not a whole turn
                 calls.append(c)
@@ -234,7 +217,6 @@ def _followed_steps():
                 carry = ""
             else:
                 carry = text                         # her words before a dropped look go with the next call
-            i = j
     # (no calls at all: sent back, she answered in words - "I can't do that from
     # here" - and that answer, not the stall and it glued together, is the reply)
     first = chain["first"]
@@ -533,6 +515,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # Up to FOLLOW_PASSES times: she reads the files when sent back, and then
     # stops again on "let me fix it:" - reading was never the job.
     checked = 0             # how much of the answer earlier passes already looked at
+    read = set()            # every file she's read this turn: all of it goes back with her
     for _pass in range(FOLLOW_PASSES):
         looked_only = all(e.get("name") in _LOOK_ONLY for e in _last_raw.get("exchanges") or [])
         # only what she said since she was last sent back: a short answer after
@@ -559,19 +542,31 @@ def _ask(text, model, on_text=None, on_sentence=None,
         _log_tool_call("follow-through", f"{'planned' if said_where.startswith('your thinking') else 'said'} "
                                          f"\u201c{promise}\u201d but called nothing - doing it now")
         livefeed.emit("rethink", step="done", outcome="follow-through: promised a step, taking it")
-        read = sorted({_path_of(e.get("arguments")) for e in _last_raw.get("exchanges") or []
-                       if e.get("name") == "read_file"} - {""})
+        read |= {_path_of(e.get("arguments")) for e in _last_raw.get("exchanges") or []
+                 if e.get("name") == "read_file"} - {""}
+        # Sent back once already and answered in words again: this time her
+        # first step has to be a call (the game.js loop - read, describe the
+        # fix, "Say no more; I'm going to update it", again and again).
+        # The first send-back can still end in "I can't do that from here".
+        force = _pass > 0
+        if force:
+            _log_tool_call("follow-through", "sent back again and still no call - her next step has to be one")
         checked = len(answer)
         answer = _follow_through(
             payload, base_messages, answer, model, on_text, on_sentence, "",
             f"(Not from {config.USER}, and nothing new has been said: {said_where} "
             f"\u201c{promise}\u201d but you didn't do it. "
-            + (f"What you read ({', '.join(read)}) isn't in front of you now: read it again first. " if read else "")
+            + (f"What you read ({', '.join(sorted(read))}) is above: work from it, and don't read it again "
+               "unless you've changed it since. " if read else "")
+            + ("You've been sent back before and answered in words again, so this time start with "
+               "the tool call itself. " if force else "")
             + "Do the whole job now with your tools: if it means changing a file, change it "
-            "(edit_file or write_file), don't stop at reading it or describing the change. If "
-            "none of your tools does it, don't reach for a different one - say in a sentence that "
-            "you can't do that from here. Your reply is already out, so don't repeat any of it: once "
-            "it's done, say in a sentence or two what you changed.)")
+            "(edit_file or write_file), don't stop at reading it or describing the change. "
+            + ("" if force else "If none of your tools does it, don't reach for a different one - say "
+               "in a sentence that you can't do that from here. ")
+            + "Your reply is already out, so don't repeat any of it: once "
+            "it's done, say in a sentence or two what you changed.)",
+            force_call=force)
         kept_promise = True
 
     # Her thinking planned a tool ("let me call city__realiti_look") and she

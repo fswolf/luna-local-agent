@@ -96,7 +96,21 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
         _last_raw["tool_rounds"] = _round + 1
         livefeed.emit("round", n=_round)
         narrator = _Narrator(on_text, on_sentence)
-        message = _chat_completion(payload, narrator)
+        try:
+            message = _chat_completion(payload, narrator)
+        except RuntimeError as e:
+            # A pass that has to start with a call (second_look._follow_through):
+            # a server that won't take tool_choice gets the pass as it was before.
+            if payload.get("tool_choice") != "required":
+                raise
+            logbook.warn("llm", "the server turned down tool_choice=required (%s) - sending it without", e)
+            payload.pop("tool_choice")
+            narrator = _Narrator(on_text, on_sentence)
+            message = _chat_completion(payload, narrator)
+        if payload.get("tool_choice") == "required":
+            # Only the first step has to be a call: left on, she could never
+            # answer, and every pass would end out of rounds.
+            payload.pop("tool_choice")
         calls = message.get("tool_calls") or []
         text = narrator.finish() if streaming else _content(message)
 

@@ -308,7 +308,14 @@ edit...", or when her reply just ends on a colon ("let's give the site that poli
 she called first were for looking (read a file, list a folder), since
 going on can't do anything twice. She's told to do the whole job, not
 just read: if it means changing a file, change it. If she reads and stops
-on another "let me fix it:", she's sent back again, up to six times. A
+on another "let me fix it:", she's sent back again, up to six times.
+What she's called this turn and what it showed go back with her, so the
+file she just read is in front of her and the edit can be her first step
+(each look once, unless something changed after it). If a pass ends in
+words again, the next one has to start with a tool call (`tool_choice:
+"required"`, first step only); a server that won't take that gets the pass
+without it. The first send-back can still end in "I can't do that from
+here". A
 look at someone is a moment in a scene, not a step: "let me look at
 you~" or "I'll take a long look at you" never counts.
 

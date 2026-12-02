@@ -135,7 +135,7 @@ class PlanSendsHerBackForTheWholeJob(unittest.TestCase):
             turns._last_raw["exchanges"] = []
             return "Of course, Daddy~ 💕"
 
-        def follow(payload, base, answer, model, on_text, on_sentence, prefix, nudge):
+        def follow(payload, base, answer, model, on_text, on_sentence, prefix, nudge, **k):
             sent.append(nudge)
             return answer + " (fixed it)"
 
