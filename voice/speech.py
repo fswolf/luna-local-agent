@@ -193,7 +193,7 @@ def speak(text):
         speak_queue(inbox, stop)
 
 
-def speak_queue(inbox, stop=None):
+def speak_queue(inbox, stop=None, always=False):
     """Speak sentences as they arrive on a queue, terminated by None.
 
     This is the streaming path. The producer is the model itself, still
@@ -206,6 +206,7 @@ def speak_queue(inbox, stop=None):
     playing, so the gap between sentences stays inaudible.
 
     stop: the interrupts.Stop that silences it (default: this thread's).
+    always: play even with her voice off (a reply you asked to hear again).
     """
     stop = stop or interrupts.current()
     pending = deque()
@@ -230,7 +231,7 @@ def speak_queue(inbox, stop=None):
                         pending.append(_pool.submit(_synthesize, piece))
 
             # Switched off mid-reply: stop at the end of this sentence.
-            if stop.speaking.is_set() or not voice_on():
+            if stop.speaking.is_set() or not (always or voice_on()):
                 return
 
             if not pending:
@@ -271,7 +272,7 @@ class Player:
     on its own thread so the model can keep generating into it.
     """
 
-    def __init__(self, barge_in=True, stop=None):
+    def __init__(self, barge_in=True, stop=None, always=False):
         # Whose stop silences it: the turn's (interrupts.Stop). Barge-in
         # sets this one, and only this one.
         self._stop = stop or interrupts.current()
@@ -280,15 +281,18 @@ class Player:
         self._listener = None
         self._stop_listener = threading.Event()
         self._barge_in = barge_in
+        # A reply you clicked to hear: voice off means she doesn't say every
+        # reply, not that you can't ask for one.
+        self._always = always
 
     def say(self, sentence):
-        if self._stop.speaking.is_set() or not voice_on():
+        if self._stop.speaking.is_set() or not (self._always or voice_on()):
             return
 
         if self._thread is None:
             ui.set_status("Speaking...")
             self._thread = threading.Thread(
-                target=speak_queue, args=(self._inbox, self._stop), daemon=True,
+                target=speak_queue, args=(self._inbox, self._stop, self._always), daemon=True,
             )
             self._thread.start()
 

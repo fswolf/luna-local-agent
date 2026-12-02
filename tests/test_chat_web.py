@@ -423,6 +423,14 @@ class DictateRoute(unittest.TestCase):
         self.assertEqual(chat_web.handle("GET", "/", b"")[0], 200)
 
 
+class SayItAgainPlayer(unittest.TestCase):
+    def test_plays_with_voice_off(self):
+        from voice import speech
+        with mock.patch.object(speech, "Player") as player:
+            chat_web._player("stop")
+        player.assert_called_once_with(barge_in=False, stop="stop", always=True)
+
+
 class SayItAgain(unittest.TestCase):
     """The speaker under her reply: says it again, holding her turn while it
     plays, as any turn of hers does; again on it stops it."""
@@ -479,6 +487,12 @@ class SayItAgain(unittest.TestCase):
         self.assertFalse(assistant._turn.locked())          # given back when it's done
         self.assertEqual(" ".join(self.heard), "Hello there. How are you?")
         self.assertIsNone(chat_web.replaying())
+
+    def test_voice_off_still_plays_the_one_you_asked_for(self):
+        with mock.patch("config.TTS_ENABLED", False, create=True):
+            self.assertEqual(self.speak(1), (200, {"ok": True, "playing": True}))
+        chat_web._replay["stop"].stop(speaking=True)
+        self.assertTrue(self.done.wait(2))
 
     def test_again_on_the_same_one_stops_it(self):
         self.speak(1)

@@ -242,7 +242,6 @@ def _speak(body):
     click on the same one stops it; another one's button switches to that."""
     import ui
     from core import assistant, interrupts
-    from ui.conversation_pane import _voice_on
     from ui.shared import _lock
 
     try:
@@ -263,8 +262,8 @@ def _speak(body):
     if same:
         _wake()                               # the button goes back to a speaker
         return _json(200, {"ok": True, "playing": False})
-    if not _voice_on():
-        return _json(409, {"error": "her voice is off (tts.enabled)"})
+    # Voice off (tts.enabled) still plays it: off means she doesn't say every
+    # reply, and this is one you asked to hear.
     # Her turn, held while it plays, as any turn of hers is: a reminder, a
     # stream-chat reply or a job waits for it rather than talking over it,
     # and a message of yours cuts it short (respond() stops whoever holds
@@ -287,11 +286,11 @@ def _speak(body):
 
 
 def _player(stop):
-    """Her voice for a replay. No barge-in: talking over a replay isn't
-    talking over her."""
+    """Her voice for a replay, voice off or not. No barge-in: talking over a
+    replay isn't talking over her."""
     from voice import speech
 
-    return speech.Player(barge_in=False, stop=stop)
+    return speech.Player(barge_in=False, stop=stop, always=True)
 
 
 def _say_again(words, stop):

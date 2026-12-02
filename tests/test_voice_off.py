@@ -62,6 +62,27 @@ class VoiceOff(unittest.TestCase):
             speech.speak_queue(inbox, speech.interrupts.Stop())
         self.assertEqual(len(played), 1)
 
+    def test_a_reply_you_ask_to_hear_still_plays(self):
+        """The speaker under a reply: voice off means she doesn't say every
+        reply, not that you can't hear one (2026-12-01)."""
+        import queue
+
+        with mock.patch("config.TTS_ENABLED", False, create=True), \
+                mock.patch.object(speech, "speak_queue") as spoke:
+            player = speech.Player(barge_in=False, always=True)
+            player.say("Hello there.")
+            player.wait()
+        self.assertTrue(spoke.call_args[0][2])
+        inbox = queue.Queue()
+        for line in ("One.", "Two.", None):
+            inbox.put(line)
+        played = []
+        with mock.patch("config.TTS_ENABLED", False, create=True), \
+                mock.patch.object(speech, "_synthesize", return_value=([0.0], 24000)), \
+                mock.patch.object(speech, "_play", side_effect=lambda s, r, stop: played.append(s) or True):
+            speech.speak_queue(inbox, speech.interrupts.Stop(), always=True)
+        self.assertEqual(len(played), 2)
+
     def test_header_says_so(self):
         from ui import conversation_pane as pane
 
