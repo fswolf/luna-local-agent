@@ -204,7 +204,9 @@ def record(user_text, rounds, answer, source="typed", tools=(),
 
     reasoning = _join(rounds)
     names = [str(t) for t in tools or ()]
-    flags = review(reasoning, str(answer or ""), names, results, known_tools,
+    seen = " ".join(str(m.get("content")) for req in asked if req for m in req.get("messages") or ()
+                    if isinstance(m.get("content"), str))
+    flags = review(reasoning, str(answer or ""), names, results, known_tools, seen=seen,
                    checks=checks)
     shape = confidence(runs)
 
@@ -735,7 +737,8 @@ _DATE_MATH = re.compile(
     r"\b(\d+\s+(days?|hours?|weeks?|months?)\s+(from|until|ago|later|before|after)|"
     r"(subtract|add|count(ing)?|calculat\w*|work(ing)? out)\b[^.]{0,40}\b"
     r"(days?|hours?|minutes?|weeks?|dates?)|"
-    r"(that('s| is| would be)|so it('s| is)|which (is|makes it))\s+\w+day\b)",
+    # a weekday named as the result ("so it's Thursday"), not "that's today"
+    r"(that('s| is| would be)|so it('s| is)|which (is|makes it))\s+(mon|tues|wednes|thurs|fri|satur|sun)day\b)",
     re.IGNORECASE,
 )
 _DATE_TOOLS = {"get_datetime", "time_until"}
@@ -779,8 +782,10 @@ CHECKS = ("promised a tool", "guessed", "date math", "leaked", "tool failed",
 
 
 def review(reasoning, answer, called, results=(), known_tools=(),
-           checks=None, date_tools=_DATE_TOOLS, fallback=FALLBACK_ANSWER):
-    """Flags for one turn, as "code: detail" strings. Empty is good."""
+           checks=None, date_tools=_DATE_TOOLS, fallback=FALLBACK_ANSWER, seen=""):
+    """Flags for one turn, as "code: detail" strings. Empty is good.
+    seen: the text of the prompt she answered, when it was kept - a
+    duration she read there isn't one she worked out."""
     on = set(CHECKS if checks is None else checks)
     flags = []
     order = list(called or ())  # in call order, with repeats - pairs with results
@@ -797,7 +802,12 @@ def review(reasoning, answer, called, results=(), known_tools=(),
         flags.append("guessed: the thinking admits it doesn't know, no tool "
                      "was called, and the answer doesn't say so")
 
-    if "date math" in on and _DATE_MATH.search(body) and not (called & set(date_tools)):
+    # "5 hours ago" copied from self_status's answer, or "38 minutes ago"
+    # from the app's note on the turn, is reading, not maths (2026-12-02:
+    # "Last reflected on mistakes 5 hours ago" was flagged as date maths)
+    given = (" ".join(str(r or "") for r in results or ()) + " " + str(seen or "")).lower()
+    worked = [m.group(0) for m in _DATE_MATH.finditer(body) if m.group(0).lower() not in given]
+    if "date math" in on and worked and not (called & set(date_tools)):
         flags.append("did date math: worked out a date or duration itself "
                      f"instead of calling {' or '.join(sorted(date_tools))}")
 

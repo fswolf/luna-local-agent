@@ -452,18 +452,12 @@ def _ask(text, model, on_text=None, on_sentence=None,
                   source=source or ("chat" if context is not None else turnctx.current().source),
                   guest=bool(getattr(turnctx.current(), "speaker", None)))    # not the owner: the portrait won't undress for them
     livefeed.emit("server", model=payload["model"], backend=getattr(config, "LLM_BACKEND", ""))
-    livefeed.emit("context", used=lmstudio.estimate_tokens(payload), window=_window())
-
-    try:
-        livefeed.emit("mood", **mood.portrait_state())
-    except Exception:
-        pass
-
     # Roleplay mode: only her toys' tools, when one's running; none, and
     # it's a plain reply. Routing and its sticky groups sit it out.
     kept = tools.specs(only=tools.roleplay_names()) if session._tools_supported and roleplay else None
+    use_tools = session._tools_supported and (kept is None or bool(kept))
 
-    if session._tools_supported and (kept is None or kept):
+    if use_tools:
         # Sticky groups follow your conversation: a turn counts when it
         # joins your history (typed, spoken, Discord, a reminder firing),
         # not stream chat, jobs or the greeting.
@@ -472,6 +466,17 @@ def _ask(text, model, on_text=None, on_sentence=None,
         payload["tools"] = kept if kept is not None else tools.specs(only=tools_allowed, query=text,
                                                                      previous=_previous_user_text(replayed))
 
+    # Measured with the tools in: they're sent with every request. (It was
+    # measured before they were added, and the context bar read ~12k on a
+    # turn self_status put at ~21k.)
+    livefeed.emit("context", used=lmstudio.estimate_tokens(payload), window=_window())
+
+    try:
+        livefeed.emit("mood", **mood.portrait_state())
+    except Exception:
+        pass
+
+    if use_tools:
         try:
             answer = _heard(_tool_rounds, payload, model, on_text, first_sentence)
         except RuntimeError as e:

@@ -159,9 +159,21 @@ def _self_status():
         pass
 
     try:
-        import llm
+        # Her last real prompt, as the context bar shows it, so the two
+        # agree; before her first turn, an estimate built the way a turn is.
+        total = window = 0
+        try:
+            from web import livefeed
 
-        _parts, total, window = llm.prompt_budget("")
+            last = livefeed.last("context") or {}
+            total, window = int(last.get("used") or 0), int(last.get("window") or 0)
+        except Exception:
+            pass
+
+        if not (total and window):
+            import llm
+
+            _parts, total, window = llm.prompt_budget("")
 
         if window:
             lines.append(f"Each prompt is about {total:,} tokens of a {window:,}-token "
