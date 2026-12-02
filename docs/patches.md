@@ -120,6 +120,9 @@ Newest first, each with what you said, her reply, and your version if you fixed 
 - Switch an example between **habit** and **gesture**.
 - **Delete** it for good.
 - Fold out the conversation before it and the prompt she was answering.
+- **copies herself** marks a reply that repeats one of her replies before it, 12 words or more
+  in a row (hover it for the stretch). Approving one teaches the copying: fix it or mark it
+  Bad. The same measure as the thought log's self-copy flag ([Reasoning](reasoning.md)).
 
 ## Training a patch
 

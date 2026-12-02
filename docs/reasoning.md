@@ -189,6 +189,25 @@ setup gets. The viewer shows it three ways:
   likely it was. "around **March** 2024", with *June* at 81% beside it,
   is the difference between knowing and guessing. Her thinking can be
   shown the same way, round by round.
+* **Branching from a token.** Tap a token in her reply, then one of the
+  tokens she nearly picked: the same prompt goes back to her server with
+  her reply up to there and the runner-up in its place, and the model
+  carries on. What she said and where the other token would have gone
+  show side by side. It answers "was the tool call ever on the table?":
+  a `<tool_call>` at 12% beside the `*` she wrote means she nearly made
+  it; no call among the runner-ups means it was decided before that
+  point. It's a look only: nothing goes into the conversation, her
+  history or the examples. llama-server only (LM Studio reports no
+  runner-ups), her reply only (not her thinking), and only for the
+  newest 300 turns, the ones whose prompt is kept beside them.
+* **The self-copy flag**: a reply that repeats one of her last five
+  word for word, 12 words or more in a row, with how much of the reply
+  is copied and the stretch itself: "self-copy: 29 words in a row from 4
+  replies back, 41% of the reply copied". A small model copies its own
+  recent replies, and each copy makes the next likelier; turns of phrase
+  run 5 to 9 words, a pasted paragraph 25 and up. Code blocks and what
+  you said that turn don't count. It reads the text alone, so it works
+  the same on any model and any server.
 * **The low confidence flag**: three or more tokens in a row under 30%
   in the reply, on a number or a name, quoted, with the lowest
   probability. A run on wording ("I was hoping the patch through would

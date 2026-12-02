@@ -24,6 +24,7 @@ main{max-width:980px;margin:0 auto;padding:16px 20px 90px}
 .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--dim);font-size:12px;margin-bottom:8px}
 .meta select{background:#0e0a16;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:2px 6px;font:inherit}
 .badge{border-radius:999px;padding:1px 8px;font-size:11px;color:#14081c}
+.badge.copy{background:var(--warn);cursor:help}
 .badge.yes{background:var(--ok)}.badge.bad{background:var(--bad)}.badge.no{background:var(--dim)}.badge.wait{background:var(--warn)}
 .who{font-size:12px;color:var(--dim);margin:8px 0 3px}
 .said{white-space:pre-wrap;background:#0e0a16;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
@@ -102,7 +103,7 @@ function card(r) {
   const s = stateOf(r);
   const ctx = (r.context || []).map(m => `${m.role === "user" ? "You" : "Luna"}: ${m.content}`).join("\n\n");
   return `<div class="ex ${s}" data-id="${esc(r.id)}">
-    <div class="meta"><span class="badge ${s}">${WORD[s]}</span>
+    <div class="meta"><span class="badge ${s}">${WORD[s]}</span>${r.copied ? `<span class="badge copy" title="${esc(`${r.copied.run} words in a row from ${r.copied.back === 1 ? "her last reply" : r.copied.back + " replies back"}, ${Math.round(r.copied.share * 100)}% of this reply copied: \u201c${r.copied.text}\u201d. A reply that copies herself teaches the copying.`)}">copies herself: ${r.copied.run} words</span>` : ""}
       <select data-kind>${["habit", "gesture"].map(k => `<option${k === r.kind ? " selected" : ""}>${k}</option>`).join("")}</select>
       <span>${esc(r.source)} · ${esc(r.when)} · ${esc(r.model)}</span></div>
     <div class="who">You said</div><div class="said">${esc(r.said)}</div>

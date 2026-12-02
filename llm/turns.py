@@ -85,8 +85,9 @@ def _record_thoughts(user_text, answer, started, source=None, model="",
         rounds = _last_raw.get("thinking") or []
 
         # A turn with token data is worth keeping even when the model
-        # didn't think - the confidence of the answer is the point.
-        if not rounds and not _last_raw.get("tokens"):
+        # didn't think - the confidence of the answer is the point. So is
+        # one already flagged (self-copy reads her words alone, any model).
+        if not rounds and not _last_raw.get("tokens") and not extra_flags:
             return
 
         # In the order they were called, with repeats, which is what the
@@ -98,6 +99,9 @@ def _record_thoughts(user_text, answer, started, source=None, model="",
         except Exception:
             known = []
 
+        from .streaming import request_for
+
+        runs = _last_raw.get("tokens") or []
         flags = thoughtlog.record(
             user_text, rounds, answer,
             source=source or turnctx.current().source,
@@ -106,7 +110,8 @@ def _record_thoughts(user_text, answer, started, source=None, model="",
             mood=mood.bands(),
             results=[x.get("result", "") for x in _last_raw.get("exchanges") or []],
             known_tools=known,
-            tokens=_last_raw.get("tokens") or [],
+            tokens=runs,
+            requests=[request_for(run) for run in runs],
             agent=config.AGENT_NAME,
             model=model,
             prompt_hash=prompt_hash,
@@ -115,6 +120,21 @@ def _record_thoughts(user_text, answer, started, source=None, model="",
         livefeed.emit("flags", flags=flags or [])
     except Exception:
         logbook.exception("llm", "thought log write failed")
+
+
+def _self_copy(answer, said):
+    """The thought log's self-copy flag for this reply, against her last few
+    in history (this turn isn't in it yet), or []. mind/selfcopy.py."""
+    try:
+        from mind import selfcopy
+
+        past = [m.get("content") for m in history.recent()
+                if m.get("role") == "assistant" and isinstance(m.get("content"), str)]
+        found = selfcopy.flag(selfcopy.measure(answer, past, said))
+        return [found] if found else []
+    except Exception:
+        logbook.exception("llm", "self-copy check failed")
+        return []
 
 
 def prompt_budget(text="hello"):
@@ -713,7 +733,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
 
         _record_thoughts(text, first_answer, started, source,
                          model=payload.get("model", ""), prompt_hash=prompt_hash,
-                         extra_flags=extra_flags)
+                         extra_flags=list(extra_flags or ()) + _self_copy(first_answer, text))
 
         # The second look as a row of its own, beside the first, so the
         # two can be compared - same question, more thinking. "rethink" was

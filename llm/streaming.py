@@ -6,6 +6,7 @@ Part of the llm package (it was one llm.py); see llm/__init__.py.
 import json
 import math
 import re
+import threading
 
 import requests
 
@@ -81,6 +82,39 @@ _last_raw = {"deltas": 0, "content": 0, "reasoning": 0, "tool_rounds": 0,
              # Per model run, the tokens llama-server reported with their
              # probabilities - see _note_tokens. Empty on LM Studio.
              "tokens": []}
+
+# What each run of tokens was an answer to, so the thought log can keep it
+# and a reply can be branched from any token she was unsure of
+# (llm/branch.py). Keyed by the run itself: the second look keeps the same
+# run objects when it sets a first answer aside, and they still find theirs.
+_RUN_REQUESTS = {}
+_RUN_REQUESTS_KEPT = 64
+_run_requests_lock = threading.Lock()     # a turn and a chore can both be streaming
+
+
+def _remember_request(run, payload):
+    """The request a run of tokens answered: the model and the messages as
+    sent then (later rounds append to the list; this is a copy). A picture
+    goes as a note: kept whole, a turn with a screenshot would store
+    megabytes per row."""
+    messages = []
+    for m in payload.get("messages") or []:
+        if isinstance(m.get("content"), list):
+            m = dict(m, content=[p if p.get("type") != "image_url" else {"type": "text", "text": "(a picture)"}
+                                 for p in m["content"] if isinstance(p, dict)])
+        messages.append(m)
+    with _run_requests_lock:
+        _RUN_REQUESTS[id(run)] = (run, {"model": payload.get("model", ""), "messages": messages})
+        while len(_RUN_REQUESTS) > _RUN_REQUESTS_KEPT:
+            _RUN_REQUESTS.pop(next(iter(_RUN_REQUESTS)))
+
+
+def request_for(run):
+    """The request this run of tokens answered, or None (too old, or never kept)."""
+    with _run_requests_lock:
+        kept = _RUN_REQUESTS.get(id(run))
+    return kept[1] if kept and kept[0] is run else None
+
 
 _THINK_BLOCK = re.compile(r"<think>.*?</think>", re.IGNORECASE | re.DOTALL)
 
@@ -697,6 +731,7 @@ def _streamed_message(payload, narrator):
 
     if tokens:
         _last_raw["tokens"].append(tokens)
+        _remember_request(tokens, payload)
 
     message = {"role": "assistant", "content": narrator.raw}
 

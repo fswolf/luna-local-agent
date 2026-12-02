@@ -98,6 +98,11 @@ def _conn():
     # of turns never has to drag it along.
     conn.execute("CREATE TABLE IF NOT EXISTS thought_tokens "
                  "(id INTEGER PRIMARY KEY, data BLOB)")
+    # What each run of tokens answered (the messages as sent), for branching
+    # a reply from a token she was unsure of (llm/branch.py). Bigger than the
+    # tokens - her whole prompt - so only the newest REQUESTS_KEPT turns keep it.
+    conn.execute("CREATE TABLE IF NOT EXISTS thought_requests "
+                 "(id INTEGER PRIMARY KEY, data BLOB)")
 
     conn.commit()
     _reflag(conn)
@@ -169,7 +174,7 @@ def set_enabled(on):
 def record(user_text, rounds, answer, source="typed", tools=(),
            seconds=0.0, mood=("", ""), results=(), known_tools=(),
            agent="", model="", prompt_hash="", checks=None, tokens=(),
-           extra_flags=()):
+           extra_flags=(), requests=()):
     """One turn. `rounds` is a list of {"text": ..., "called": [...]} in
     the order the model ran, from llm._record_thoughts. Nothing is
     stored for a turn with no reasoning in it.
@@ -187,9 +192,14 @@ def record(user_text, rounds, answer, source="typed", tools=(),
         return []
 
     rounds = [r for r in rounds or () if (r.get("text") or "").strip()]
+    requests = list(requests or ())
+    asked = [requests[i] if i < len(requests) else None for i, run in enumerate(tokens or ()) if run]
     runs = [run for run in tokens or () if run]
 
-    if not rounds and not runs:
+    # A turn flagged before it got here (self-copy, ungrounded) is kept too:
+    # those flags come from her words alone, so they hold on a server that
+    # reports no tokens and a model that doesn't think.
+    if not rounds and not runs and not extra_flags:
         return []
 
     reasoning = _join(rounds)
@@ -231,6 +241,12 @@ def record(user_text, rounds, answer, source="typed", tools=(),
                 (cursor.lastrowid,
                  zlib.compress(json.dumps(runs, ensure_ascii=False).encode(), 6)),
             )
+            if any(asked):
+                conn.execute(
+                    "INSERT INTO thought_requests (id, data) VALUES (?, ?)",
+                    (cursor.lastrowid,
+                     zlib.compress(json.dumps(asked, ensure_ascii=False).encode(), 6)),
+                )
 
         _trim(conn)
         conn.commit()
@@ -275,9 +291,14 @@ def _trim(conn):
     _sweep(conn)
 
 
+REQUESTS_KEPT = 300     # turns whose prompts are kept for branching (a few KB each, compressed)
+
+
 def _sweep(conn):
-    """Token data whose turn has gone."""
+    """Token data whose turn has gone, and prompts past the newest REQUESTS_KEPT."""
     conn.execute("DELETE FROM thought_tokens WHERE id NOT IN (SELECT id FROM thoughts)")
+    conn.execute("DELETE FROM thought_requests WHERE id NOT IN "
+                 "(SELECT id FROM thoughts ORDER BY id DESC LIMIT ?)", (REQUESTS_KEPT,))
 
 
 def shakiest(runs, n=3):
@@ -288,6 +309,18 @@ def shakiest(runs, n=3):
 
     return [(t[0], math.exp(t[2]), [(a, math.exp(lp)) for a, lp in t[3]])
             for t in answer[:n] if math.exp(t[2]) < LOW]
+
+
+def requests_for(row_id):
+    """What each of a turn's token runs answered ({"model", "messages"} or
+    None per run, in the same order as tokens_for), or [] when not kept."""
+    def read(conn):
+        row = conn.execute("SELECT data FROM thought_requests WHERE id=?",
+                           (int(row_id),)).fetchone()
+
+        return json.loads(zlib.decompress(row[0])) if row else []
+
+    return _run(read, [])
 
 
 def tokens_for(row_id):

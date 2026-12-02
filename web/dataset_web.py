@@ -42,7 +42,30 @@ def _row(r):
             "note": r.get("note"),
             "context": [m for m in msgs if m.get("role") != "system"][:-1],
             "steps": _steps(r.get("rounds")),
-            "system": f"{system}\n\n{note}" if note else system}
+            "system": f"{system}\n\n{note}" if note else system,
+            "copied": _copied(r.get("reply"), msgs, said, key=r.get("id"))}
+
+
+_copies = {}        # (id, reply) -> measure: the page asks for every example each time it loads
+
+
+def _copied(reply, msgs, said, key=None):
+    """How much the reply copies her replies before it in the conversation she
+    saw (mind/selfcopy.py), when it's copying rather than a habit; else None.
+    A reply that copies herself teaches the copying: worth a look before it's
+    approved."""
+    from mind import selfcopy
+
+    if key is not None and (key, reply) in _copies:
+        return _copies[(key, reply)]
+    past = [m["content"] for m in msgs if m.get("role") == "assistant" and isinstance(m.get("content"), str)]
+    m = selfcopy.measure(reply, past, said)
+    out = m if m["run"] >= selfcopy.COPIED else None
+    if key is not None:
+        if len(_copies) > 5000:
+            _copies.clear()
+        _copies[(key, reply)] = out
+    return out
 
 
 def _steps(rounds):

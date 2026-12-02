@@ -160,7 +160,10 @@ class Handler(BaseHTTPRequestHandler):
                          flag=arg("flag"), day=arg("day"), model=arg("model"))
             self._send(200, report(where), "text/html")
         elif url.path == "/api/tokens":
-            self._send(200, json.dumps({"runs": _log().tokens_for(_int(arg("id")))}))
+            row = _int(arg("id"))
+            # which runs can be branched from: their prompt was kept
+            self._send(200, json.dumps({"runs": _log().tokens_for(row),
+                                        "branch": [bool(r) for r in _log().requests_for(row)]}))
         elif url.path == "/api/export":
             self._send(200, _log().export(), "application/x-ndjson",
                        [("Content-Disposition",
@@ -181,6 +184,19 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("expected a JSON object")
             action = self.path[5:] if self.path.startswith("/api/") else ""
             log = _log()
+
+            if action == "branch":
+                # what she'd have said with the runner-up at one token (llm/branch.py)
+                from llm import branch
+
+                try:
+                    out = branch.branch(_int(body.get("id")), _int(body.get("run")), _int(body.get("index")),
+                                        str(body.get("alt", "")))
+                except branch.BranchError as e:
+                    self._send(200, json.dumps({"ok": False, "error": str(e)}))
+                    return
+                self._send(200, json.dumps(dict(out, ok=True)))
+                return
 
             if action == "delete":
                 log.delete_row(_int(body["id"]))
@@ -453,6 +469,13 @@ PAGE = r"""<!DOCTYPE html>
   .tokinfo { min-height: 22px; font-size: 12.5px; color: var(--text); margin: 6px 0 2px; }
   .tokinfo code { background: var(--panel2); border-radius: 4px; padding: 0 5px; color: var(--accent); }
   .tokinfo .alt { color: var(--dim); }
+  .tokinfo button.br { font-size: 12px; padding: 1px 8px; margin: 4px 4px 0 0; }
+  .branch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 4px; }
+  @media (max-width: 720px) { .branch { grid-template-columns: 1fr; } }
+  .branch > div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+                  white-space: pre-wrap; font-size: 13px; }
+  .branch .lab { margin-bottom: 4px; }
+  .branch b { color: var(--accent); font-weight: 600; }
   textarea.note {
     width: 100%; min-height: 40px; resize: vertical; margin-top: 4px;
     background: var(--bg); color: #e8dca8; border: 1px dashed var(--line); border-radius: 6px;
@@ -775,7 +798,8 @@ function detail(r) {
     tb.appendChild(lg);
     const info = el("div", "tokinfo", "hover or tap a token for what it nearly said instead");
     const ans = el("div", "tokbox", "loading…");
-    tb.append(ans, info);
+    const br = el("div");      // a branch, side by side with what she said
+    tb.append(ans, info, br);
     const tt = el("button", null, "show her thinking token by token too");
     const thk = el("div"); thk.style.display = "none";
     tt.onclick = () => { const on = thk.style.display === "none"; thk.style.display = on ? "" : "none";
@@ -783,12 +807,17 @@ function detail(r) {
     tt.style.marginTop = "8px";
     tb.append(tt, thk);
     d.appendChild(tb);
-    fetch("api/tokens?id=" + r.id).then(x => x.json()).then(({runs}) => {
+    fetch("api/tokens?id=" + r.id).then(x => x.json()).then(({runs, branch}) => {
       if (S.sel !== r.id) return;
       ans.replaceChildren();
-      const answer = runs.flat().filter(t => t[1] === "a");
-      if (!answer.length) ans.textContent = "(no reply tokens were reported)";
-      for (const t of answer) ans.appendChild(tokSpan(t, info));
+      let any = false;
+      runs.forEach((run, ri) => run.forEach((t, ti) => {
+        if (t[1] !== "a") return;
+        any = true;
+        ans.appendChild(tokSpan(t, info, (branch || [])[ri] ? {id: r.id, run: ri, index: ti, out: br} : null));
+      }));
+      if (!any) ans.textContent = "(no reply tokens were reported)";
+      else if ((branch || []).some(Boolean)) info.textContent = "hover or tap a token for what it nearly said instead; tap, then pick one to see where it would have gone";
       runs.forEach((run, i) => {
         const thinking = run.filter(t => t[1] === "t");
         if (!thinking.length) return;
@@ -805,9 +834,11 @@ function detail(r) {
   // line before each round when there was more than one; a single
   // round has none and is shown as one block.
   const lab = el("div", "block"); lab.appendChild(el("div", "lab", "what she thought - verbatim")); d.appendChild(lab);
-  const parts = r.reasoning.split(/^── (round \d+ of \d+) · (.*?) ──$/m);
+  if (!r.reasoning.trim()) lab.appendChild(el("div", "tokinfo", "she didn't think this turn: it's here for its flags"));
+  const parts = !r.reasoning.trim() ? [] : r.reasoning.split(/^── (round \d+ of \d+) · (.*?) ──$/m);
   const rounds = [];
   if (parts.length === 1) rounds.push({n: "", did: "", text: parts[0]});
+  else if (!parts.length) { /* nothing to lay out */ }
   else for (let i = 1; i < parts.length; i += 3) rounds.push({n: parts[i], did: parts[i + 1], text: parts[i + 2]});
   for (const rd of rounds) {
     const box = el("div", "round");
@@ -854,8 +885,10 @@ function shown(text) {
   return text === "" ? "⟨special⟩" : JSON.stringify(text).slice(1, -1).replace(/\\"/g, '"');
 }
 
-function tokSpan(t, info) {
+function tokSpan(t, info, at) {
   // t = [text, part, logprob, [[alt, logprob], ...]] - see llm._note_tokens
+  // at: {id, run, index, out} when the turn's prompt was kept, so a tapped
+  // token's runner-ups can be followed (llm/branch.py)
   const p = Math.exp(t[2]);
   const s = el("span", "tk " + (p >= 0.9 ? "p1" : p >= 0.6 ? "p2" : p >= 0.3 ? "p3" : "p4"), t[0]);
   const describe = () => {
@@ -871,9 +904,42 @@ function tokSpan(t, info) {
       });
     }
   };
-  s.onmouseenter = describe;
-  s.onclick = () => { document.querySelectorAll(".tk.pin").forEach(x => x.classList.remove("pin")); s.classList.add("pin"); describe(); };
+  // tapped: a button for each runner-up, to see where it would have gone
+  const branches = () => {
+    describe();
+    if (!at || !t[3].length) return;
+    info.appendChild(document.createElement("br"));
+    for (const [a] of t[3]) {
+      const b = el("button", "br", `continue with ${shown(a)}`);
+      b.onclick = () => follow(t, a, at);
+      info.appendChild(b);
+    }
+  };
+  s.onmouseenter = () => { if (!document.querySelector(".tk.pin")) describe(); };
+  s.onclick = () => { document.querySelectorAll(".tk.pin").forEach(x => x.classList.remove("pin")); s.classList.add("pin"); branches(); };
   return s;
+}
+
+async function follow(t, alt, at) {
+  at.out.replaceChildren(el("div", "tokinfo", `asking her server where ${shown(alt)} would have gone…`));
+  let d;
+  try {
+    const r = await fetch("api/branch", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({id: at.id, run: at.run, index: at.index, alt})});
+    d = await r.json();
+  } catch (e) { d = {ok: false, error: "no answer from the viewer"}; }
+  if (!d.ok) { at.out.replaceChildren(el("div", "tokinfo", d.error || "couldn't branch there")); return; }
+  const side = (label, picked, rest) => {
+    const box = el("div"); box.appendChild(el("div", "lab", label));
+    box.appendChild(document.createTextNode("…" + d.before.slice(-160)));
+    box.appendChild(el("b", null, picked));
+    box.appendChild(document.createTextNode(rest));
+    return box;
+  };
+  const wrap = el("div", "branch");
+  wrap.append(side(`what she said (${shown(d.token)})`, d.token, d.said.slice(d.token.length)),
+              side(`with ${shown(d.alt)} instead`, d.alt, d.instead.slice(d.alt.length)));
+  at.out.replaceChildren(wrap, el("div", "tokinfo", "a look only: nothing here goes into the conversation, her history or the examples"));
 }
 
 function block(parent, cls, label, text) {
@@ -926,7 +992,9 @@ $("search").addEventListener("input", e => {
 });
 document.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-  if (e.key === "Escape") { menu(false); document.activeElement.blur(); if (S.q) { $("search").value = ""; S.q = ""; S.offset = 0; load(); } return; }
+  if (e.key === "Escape") { menu(false); document.activeElement.blur();
+    document.querySelectorAll(".tk.pin").forEach(x => x.classList.remove("pin"));   /* hover reads tokens again */
+    if (S.q) { $("search").value = ""; S.q = ""; S.offset = 0; load(); } return; }
   if (e.key === "/" && !typing) { e.preventDefault(); $("search").focus(); return; }
   if (typing) return;
   const i = S.rows.findIndex(x => x.id === S.sel);
