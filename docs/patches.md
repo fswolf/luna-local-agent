@@ -87,8 +87,18 @@ version replaces the answer after the tools; the calls stay as she made them. Wh
 back is never learned (it's the tool's words, not hers). Her calls are learned only where
 the model's chat template writes them the way she would: Qwen's drops the thinking from
 calls before her answer, so on Qwen the calls are context and her answer is what's learned.
-A tool turn that was put right afterwards (a second look or a follow-through added to it)
-or stopped partway can't be kept: it shows Copy only.
+**A turn she was sent back on** (she said "I'm going to read the files~" and stopped, and
+the follow-through sent her back to do it) is kept as what she should have done the first
+time: your message, every call she made across the passes in order, and her answer at the
+end. The note that sent her back isn't in it, and a read she was told to repeat ("read it
+again first") is kept once, unless something was changed in between. What she said
+before she was sent back, after the calls she'd made by then, is kept beside it as a reply
+not to give, the same as the original of a fixed reply. So one thumbs up on such a turn is
+a good example and a bad one: exactly the lesson. A thumbs down keeps only what she said
+first, as bad. Your version replaces her answer at the end; what she said first is still
+the bad half. On the examples page it says which part is which.
+A turn stopped partway, out of tool rounds, or where a pass failed or took a screenshot
+can't be kept: it shows Copy only.
 
 A first patch wants **300 to 500** examples. There's no rush: they keep.
 

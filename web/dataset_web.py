@@ -38,7 +38,7 @@ def _row(r):
     return {"id": r.get("id"), "when": r.get("when"), "kind": r.get("kind"), "source": r.get("source"),
             "model": r.get("model"), "approved": r.get("approved"), "state": dataset.state(r),
             "said": said, "reply": r.get("reply"),
-            "original": r.get("original"),
+            "original": r.get("original"), "followed": bool(r.get("followed")),
             "note": r.get("note"),
             "context": [m for m in msgs if m.get("role") != "system"][:-1],
             "steps": _steps(r.get("rounds")),

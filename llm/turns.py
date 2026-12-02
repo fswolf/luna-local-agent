@@ -178,6 +178,70 @@ def _tool_steps(answer):
     return [dict(m) for m in rounds], _strip_leading_timestamps(final).strip()
 
 
+def _followed_steps():
+    """A turn she was sent back on (a follow-through, a second look that
+    wanted tools), as an example of what she should have done the first time,
+    or None: (rounds, answer, first_reply, first_rounds). The rounds are every
+    call of every pass, in order, without the note that sent her back; a read
+    she was told to repeat ("read it again first") goes once, unless something
+    was changed in between. first_reply is what she said before she was sent
+    back, with the calls before it: a reply not to give. None when any pass
+    was stopped, ran out of rounds, failed, or took a screenshot."""
+    chain = _last_raw.get("chain")
+    if not chain or not chain.get("passes") or chain.get("broken"):
+        return None
+    parts = [chain["first"]] + chain["passes"]
+    last = chain["passes"][-1]
+    if not last.get("final") or any(p.get("image") for p in parts) or _last_raw.get("out_of_rounds"):
+        return None
+    out, looked, carry = [], set(), ""
+    for part in parts:
+        rounds = part.get("rounds") or []
+        i = 0
+        while i < len(rounds):
+            m = rounds[i]
+            if m.get("role") != "assistant" or not m.get("tool_calls"):
+                i += 1
+                continue
+            results = []
+            j = i + 1
+            while j < len(rounds) and rounds[j].get("role") == "tool":
+                results.append(rounds[j])
+                j += 1
+            # each call with its own result: by id, or by place when the server gave none
+            by_id = {r.get("tool_call_id"): r for r in results if r.get("tool_call_id")}
+            calls, kept = [], []
+            for n, c in enumerate(m["tool_calls"]):
+                f = c.get("function") or {}
+                key = (f.get("name"), " ".join(str(f.get("arguments") or "").split()))
+                if f.get("name") in _LOOK_ONLY:
+                    if key in looked:
+                        continue                     # the same look again: once is what it should have been
+                    looked.add(key)
+                else:
+                    looked.clear()                   # something changed: a look after it is new
+                got = by_id.get(c.get("id")) if c.get("id") else None
+                if got is None and not by_id and n < len(results):
+                    got = results[n]
+                if got is None:
+                    return None                      # a call without its result: not a whole turn
+                calls.append(c)
+                kept.append(got)
+            text = (carry + " " + str(m.get("content") or "")).strip()
+            if calls:
+                out.append(dict(m, content=text, tool_calls=calls))
+                out += kept
+                carry = ""
+            else:
+                carry = text                         # her words before a dropped look go with the next call
+            i = j
+    # (no calls at all: sent back, she answered in words - "I can't do that from
+    # here" - and that answer, not the stall and it glued together, is the reply)
+    first = chain["first"]
+    first_reply = str(first.get("final") or "").strip()
+    return out, _strip_leading_timestamps(last["final"]).strip(), first_reply, [dict(m) for m in first.get("rounds") or []]
+
+
 def _heard(send, payload, *args):
     """Send the turn; if the server turned the recording away, once more
     as words only (hearing.drop says so in the log)."""
@@ -241,6 +305,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
     _last_raw["exchanges"] = []
     _last_raw["called"] = set()
     _last_raw["out_of_rounds"] = False   # the same: only the tool rounds set it
+    _last_raw["chain"] = None            # a sent-back turn's passes (second_look._follow_through)
     _last_raw["steps"] = []           # follow-throughs, in order (second_look._note_step)
     _last_raw["steps_said"] = ""
 
@@ -467,9 +532,13 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # going on. A turn that changed anything is never re-run.
     # Up to FOLLOW_PASSES times: she reads the files when sent back, and then
     # stops again on "let me fix it:" - reading was never the job.
+    checked = 0             # how much of the answer earlier passes already looked at
     for _pass in range(FOLLOW_PASSES):
         looked_only = all(e.get("name") in _LOOK_ONLY for e in _last_raw.get("exchanges") or [])
-        promise, said_where = _promised_action(answer), "your reply ended with"
+        # only what she said since she was last sent back: a short answer after
+        # it ("I can't open that from here") left the first promise in the reply's
+        # closing stretch, and sent her back for it again, up to six times
+        promise, said_where = _promised_action(answer[checked:]), "your reply ended with"
         if not promise and not _pass and getattr(config, "FOLLOW_THROUGH", True) and payload.get("tools"):
             # her thinking decided on the step in plain words ("let me read both
             # files first") and the turn ended with nothing called: the same stall
@@ -492,6 +561,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
         livefeed.emit("rethink", step="done", outcome="follow-through: promised a step, taking it")
         read = sorted({_path_of(e.get("arguments")) for e in _last_raw.get("exchanges") or []
                        if e.get("name") == "read_file"} - {""})
+        checked = len(answer)
         answer = _follow_through(
             payload, base_messages, answer, model, on_text, on_sentence, "",
             f"(Not from {config.USER}, and nothing new has been said: {said_where} "
@@ -609,9 +679,17 @@ def _ask(text, model, on_text=None, on_sentence=None,
 
             used = bool(_last_raw.get("exchanges")) or bool(turn.exchanges)
             steps, reply = (_tool_steps(answer) if used else None) or (None, answer)
+            first = None
+            if steps is None and _last_raw.get("chain"):
+                # sent back and finished: kept as what she should have done,
+                # with what she said first as the reply not to give
+                followed = _followed_steps()
+                if followed:
+                    steps, reply, first_reply, first_rounds = followed
+                    first = {"reply": first_reply, "rounds": first_rounds}
             dataset.note_turn(base_messages[0]["content"], replayed, kept_user or hearing.words_only(base_messages[-1]), reply,
                               model=payload.get("model", ""), used_tools=used,
-                              rounds=steps, tools=payload.get("tools"))
+                              rounds=steps, tools=payload.get("tools"), first=first)
         except Exception:
             logbook.exception("llm", "couldn't note the turn for /good")
 

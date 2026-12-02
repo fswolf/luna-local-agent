@@ -285,7 +285,7 @@ class Thumbs(unittest.TestCase):
         self.assertEqual(ex["rounds"], ROUNDS)
         with self.assertRaises(ValueError) as e:
             dataset.rate(0, "Checked twice, then said this.", True)
-        self.assertIn("put right afterwards", str(e.exception))
+        self.assertIn("stopped partway", str(e.exception))
 
     def test_a_note_has_her_model_write_the_reply(self):
         self.turn("Sure! Here's your sandwich~")

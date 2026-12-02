@@ -113,7 +113,11 @@ def labelled(example):
             out.append(dict(conv, label=True))
             original = str(example.get("original") or "").strip()
             if original and original != str(example.get("reply") or "").strip():
-                bad = conversation(dict(example, reply=original))
+                was = dict(example, reply=original)
+                if "original_rounds" in example:
+                    # a sent-back turn: what she said first, after only the calls she'd made by then
+                    was["rounds"] = example.get("original_rounds") or []
+                bad = conversation(was)
                 if bad:
                     out.append(dict(bad, label=False))
     elif _bad(example):

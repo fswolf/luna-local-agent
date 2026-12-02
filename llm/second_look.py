@@ -300,9 +300,22 @@ def _follow_through(payload, base_messages, answer, model, on_text, on_sentence,
         say.feed("\n\n" + prefix + " ")
         say.finish()
 
+    # The whole turn as calls, for a training example (llm/turns.py
+    # _followed_steps): the first go's rounds and answer, then each pass's.
+    # Each _tool_rounds starts its own record, so they're copied as they finish.
+    chain = _last_raw.get("chain")
+    if chain is None:
+        chain = _last_raw["chain"] = {"first": {"rounds": [dict(m) for m in _last_raw.get("rounds") or []],
+                                                "final": _last_raw.get("rounds_final"),
+                                                "image": bool(_last_raw.get("rounds_image"))},
+                                      "passes": []}
     try:
         more = _tool_rounds(follow, model, on_text, on_sentence)
+        chain["passes"].append({"rounds": [dict(m) for m in _last_raw.get("rounds") or []],
+                                "final": _last_raw.get("rounds_final"),
+                                "image": bool(_last_raw.get("rounds_image"))})
     except Exception as e:
+        chain["broken"] = True
         logbook.warn("llm", "follow-through failed: %s", e)
         more = "...actually, I couldn't get at it. Can you paste it for me?"
         say = _Narrator(on_text, on_sentence)

@@ -276,7 +276,7 @@ function thumbs() {
   els.forEach((el, at) => {
     const idx = base + at, bar = el.querySelector(':scope > .rate');
     if (idx === streaming || !el.classList.contains('her')) { if (bar) bar.remove(); return; }
-    // rates[idx]: "" | up | fix | down (keepable), "tools" (a tool turn put right afterwards: can't be kept), missing (from before Luna started)
+    // rates[idx]: "" | up | fix | down (keepable), "tools" (a tool turn stopped partway, out of rounds or corrected after: can't be kept), missing (from before Luna started)
     const st = rates[idx] === undefined ? 'old' : rates[idx];
     const again = retryAt === idx;          // ↻: only her latest reply, when it's safe to redo (llm/retry.py)
     const key = st + (replay === idx ? ' playing' : '') + (again ? ' again' : '');

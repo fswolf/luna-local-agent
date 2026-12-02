@@ -28,9 +28,12 @@ and her answer after it (rounds), with the tools she was offered (tools), so
 the trainer sees what she saw. A turn that called none keeps the tools she
 was offered too: a stall ("I'm going to read the files~" and nothing called)
 is only a bad reply with read_file in front of her. "reply" is her answer after the tools; your
-version replaces that, the calls stay as they were. A tool turn whose reply
-was put right afterwards (a second look, a follow-through) or that was
-stopped partway isn't the rounds' own words, so it can't be kept.
+version replaces that, the calls stay as they were. A turn she was sent
+back on (a follow-through, a second look that wanted tools) is kept as what
+she should have done: every call of every pass and her answer at the end
+(rounds, reply), with what she said first as the original - a reply not to
+give - and the calls before it (original_rounds); "followed" marks it
+(llm/turns.py _followed_steps). A turn stopped partway can't be kept.
 
 Each example:
     id, when, model, kind ("habit" | "gesture"), source ("good" | "fix" | ...),
@@ -98,9 +101,12 @@ def kind_of(reply):
     return "habit"
 
 
-def note_turn(system, context, user, reply, model="", used_tools=False, rounds=None, tools=None):
+def note_turn(system, context, user, reply, model="", used_tools=False, rounds=None, tools=None, first=None):
     """Her finished turn, as she saw it. Called by every one of your own turns.
-    A tool turn brings its rounds (and the tools offered) when it can be kept."""
+    A tool turn brings its rounds (and the tools offered) when it can be kept.
+    A turn she was sent back on brings first: {"reply", "rounds"}, what she
+    said (and called) before she was sent back - kept as a reply not to give
+    beside the turn as she finished it."""
     ref = _ui_ref()
     with _lock:
         _last.clear()
@@ -114,6 +120,8 @@ def note_turn(system, context, user, reply, model="", used_tools=False, rounds=N
             _last["tools"] = json.loads(json.dumps(tools))
         if used_tools and rounds:
             _last.update(rounds=json.loads(json.dumps(rounds)), tools=json.loads(json.dumps(tools or [])))
+        if first and str(first.get("reply") or "").strip() and (rounds or not used_tools):
+            _last["first"] = json.loads(json.dumps(first))
         old, said = _replacing.pop("key", None), _replacing.pop("said", "")
         if old is not None and old in _recent and said and said in str(_last["user"].get("content") or ""):
             _last["replaces"] = old                 # ↻ on the same message: a thumbs up on this one can pair them (rate())
@@ -180,7 +188,7 @@ def rateable(epoch, conversation):
     """{index: "" | "up" | "fix" | "down" | "tools"} for her replies in
     conversation (the [speaker, text] list on screen) that the thumbs know:
     your own turns from this conversation, "tools" for a tool turn that
-    can't be kept (put right afterwards, or stopped partway). A reply that
+    can't be kept (stopped partway, out of rounds, a correction added). A reply that
     isn't here is from before Luna started, or not a turn of yours."""
     me = _me()
     out = {}
@@ -291,8 +299,9 @@ def unrate(epoch=None, shown=None):
     return mark
 
 
-_NOT_WHOLE = ("that turn's tool calls can't be kept: the reply was put right afterwards "
-              "(a second look or a follow-through) or stopped partway")
+_NOT_WHOLE = ("that turn can't be kept as it is: its reply isn't only what her tool calls led to "
+              "(stopped partway, out of tool rounds, a correction added after it, a pass that failed, "
+              "or a screenshot)")
 
 
 MAX_NOTE = 500
@@ -444,6 +453,16 @@ def keep(source="good", reply=None, kind="habit", turn=None):
     # turns that same example into your version.
     bad = source == "bad"
     mark = "down" if bad else "fix" if corrected else "up"
+    if turn.get("kept") and turn.get("first"):
+        # a sent-back turn rated again: the other half becomes the example
+        if bad:
+            _set(turn["kept"], **_followed(turn, None, True), approved=False, source="bad", rated="down")
+        elif corrected or source == "good":
+            _set(turn["kept"], **_followed(turn, reply if corrected else None, False), approved=True,
+                 source="fix" if corrected else "good", rated="down" if corrected else "up")
+        with _lock:
+            _mark(turn, mark)
+        return next((r for r in examples() if r.get("id") == turn["kept"]), None) or {}
     if turn.get("kept"):
         if bad:
             update(turn["kept"], approved=False, source="bad", rated="down")
@@ -470,6 +489,11 @@ def keep(source="good", reply=None, kind="habit", turn=None):
         "original": turn["reply"] if corrected else None,
         "approved": not bad,        # you chose it, so it's approved; a bad one never trains as it is
     }
+    if turn.get("first"):
+        example.update(_followed(turn, reply if corrected else None, bad))
+        for k in ("rounds", "original_rounds"):
+            if example.get(k) is None or (k == "rounds" and not example[k]):
+                example.pop(k, None)
 
     with _lock:
         os.makedirs(FOLDER, exist_ok=True)
@@ -483,6 +507,35 @@ def keep(source="good", reply=None, kind="habit", turn=None):
         _mark(turn, mark)
 
     return example
+
+
+def _followed(turn, reply, bad):
+    """A sent-back turn's example fields. Kept as good (or with your version):
+    the calls of every pass and her answer after them (or yours), with what she
+    said first, and called before it, as the original - a reply not to give.
+    Kept as bad: what she said first, after the calls she'd made by then."""
+    first = turn["first"]
+    if bad:
+        return {"reply": first["reply"], "rounds": first.get("rounds") or [], "original": None,
+                "original_rounds": None, "followed": True}
+    return {"reply": str(reply).strip() if reply is not None else turn["reply"], "rounds": turn.get("rounds") or [],
+            "original": first["reply"], "original_rounds": first.get("rounds") or [], "followed": True}
+
+
+def _set(example_id, **fields):
+    """Set fields of one example as given (rounds included); an empty rounds or
+    a None field is taken out. False if there's no such id."""
+    with _lock:
+        rows = _read()
+        for r in rows:
+            if isinstance(r, dict) and r.get("id") == example_id:
+                r.update(fields)
+                for k in [k for k, v in r.items() if v is None or (k == "rounds" and not v)]:
+                    if k in ("rounds", "original_rounds"):
+                        r.pop(k)
+                _rewrite(rows)
+                return True
+    return False
 
 
 def _mark(turn, mark):
@@ -615,14 +668,11 @@ def mark_bad(example_id):
     if row is None:
         return False
     said = str(row.get("original") or row.get("reply") or "").strip()
-    with _lock:
-        rows = _read()
-        for r in rows:
-            if isinstance(r, dict) and r.get("id") == example_id:
-                r.update(reply=said, original=None, approved=False, source="bad", rated="down", dropped=False)
-                _rewrite(rows)
-                return True
-    return False
+    fields = dict(reply=said, original=None, approved=False, source="bad", rated="down", dropped=False)
+    if row.get("original") and "original_rounds" in row:
+        # a sent-back turn: what she said first came after her first calls only
+        fields.update(rounds=row.get("original_rounds") or [], original_rounds=None)
+    return _set(example_id, **fields)
 
 
 def counts():
