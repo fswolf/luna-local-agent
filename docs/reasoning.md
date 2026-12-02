@@ -199,7 +199,8 @@ setup gets. The viewer shows it three ways:
   point. It's a look only: nothing goes into the conversation, her
   history or the examples. llama-server only (LM Studio reports no
   runner-ups), her reply only (not her thinking), and only for the
-  newest 300 turns, the ones whose prompt is kept beside them.
+  newest 300 turns, the ones whose prompt is kept beside them. More, with
+  a worked example, in [What she nearly said](branching.md).
 * **The self-copy flag**: a reply that repeats one of her last five
   word for word, 12 words or more in a row, with how much of the reply
   is copied and the stretch itself: "self-copy: 29 words in a row from 4

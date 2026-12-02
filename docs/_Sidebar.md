@@ -21,6 +21,7 @@
 - [Memory](memory.md)
 - [Her reasoning](reasoning.md)
 - [How sure she is, thinking twice](thinking.md)
+- [What she nearly said](branching.md)
 - [Learning from herself](learning.md)
 - [Skills (recipes)](skills.md)
 - [Projects](projects.md)
