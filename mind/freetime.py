@@ -404,14 +404,16 @@ def spend(model, show=None):
         # the choice runs warmer than her chores: it's a mood, not a task
         what, why = _parse(ask(_choice_prompt(choices), 60, temperature=0.9), choices)
         if not what:
-            logbook.info("freetime", "no choice made")
+            logbook.info("freetime", "no choice made (offered: %s)", ", ".join(choices))
             return None
         done = ({"title": "", "note": ""} if what == "rest" else _do_wear(ask, why) if what == "wear"
                 else _DOING[what](ask))
         if done is None:
             what, done = "rest", {"title": "", "note": ""}
         entry = add_entry(what, why, done.get("title", ""), (done.get("note") or "").strip())
-        logbook.info("freetime", "%s - %s", what, why)
+        # what was on offer too: a rest is never shown, and "she didn't get
+        # dressed" reads the same whether she chose not to or wasn't offered it
+        logbook.info("freetime", "%s - %s (offered: %s)", what, why, ", ".join(choices))
         if what != "rest":
             said = _SAID[what].format(title=entry["title"])
             text = f"in her free time she {said}" + (f": {entry['note']}" if entry["note"] else "")

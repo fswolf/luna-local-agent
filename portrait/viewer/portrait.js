@@ -641,7 +641,11 @@ function fromYou(text) {
 let waveBack = false;
 
 // What she has on is kept per model in this browser, so a reload doesn't
-// dress her again, and told to Luna (life/clothes.py) after every change.
+// dress her again, and told to Luna (life/clothes.py) after every change,
+// and again whenever the page reconnects: Luna restarted with this page open
+// starts knowing nothing about her clothes (no "Wearing:" line, no getting
+// dressed in her free time) until it's told.
+let tellOutfit = null;
 function wireOutfits(o) {
   const key = 'luna.outfit.' + (cfg.model || '');
   const keep = () => {
@@ -662,6 +666,7 @@ function wireOutfits(o) {
   }
   let timer = 0;
   o.onChange(() => { keep(); clearTimeout(timer); timer = setTimeout(tell, 300); });   // kept at once, told a moment later
+  tellOutfit = tell;
   tell();
 }
 
@@ -1055,7 +1060,7 @@ function connect() {
   // relative: /portrait/events on the PC, a relay station's own cut-down stream on a tablet
   const es = new EventSource('events');
   es.onmessage = m => { try { handle(JSON.parse(m.data)); } catch (_) {} };
-  es.onopen = () => say('');
+  es.onopen = () => { say(''); tellOutfit?.(); };      // back after Luna restarted: what she has on
   es.onerror = () => {
     if (!params.get('demo')) say('waiting for Luna…', true);
   };
