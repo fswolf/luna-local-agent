@@ -159,12 +159,17 @@ class Switch(unittest.TestCase):
             cmd.handle("/roleplay maybe")
             change.assert_not_called()
 
-    def test_first_in_the_tab_pane(self):
-        from ui import launcher
+    def test_in_the_settings_pane_under_voice(self):
+        """Its own section, straight after Voice; not in the Tab pane's pages."""
+        from ui import launcher, settings_pane
 
-        with mock.patch("config.TOOLS_ROLEPLAY", True, create=True):
-            label, _what, command, _address = launcher.entries()[0]
-        self.assertEqual((label, command), ("Roleplay: on", "/roleplay"))
+        self.assertEqual(settings_pane._section("tools.roleplay"), ("roleplay", "Roleplay"))
+        self.assertEqual(settings_pane._short("tools.roleplay", "roleplay"), "roleplay")
+        with mock.patch.object(settings_pane.view, "set_filter", ""), mock.patch.object(settings_pane.view, "set_all", False):
+            keys = [key for key, _title, _paths in settings_pane._groups()]
+        self.assertEqual(keys[keys.index("voice") + 1], "roleplay")
+        self.assertFalse([e for e in launcher.entries() if e[2] == "/roleplay"])
+        self.assertIn("No tool calls, except adult toys", settings_pane.describe("tools.roleplay")[1])
 
     def test_a_setting_that_applies_now(self):
         from config import schema

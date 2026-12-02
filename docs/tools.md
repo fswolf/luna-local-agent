@@ -134,10 +134,10 @@ stand in for tools (facts and reminders read out of what you said)
 leave a scene alone; "remember this" still gets kept. Her personality,
 mood, gestures and clothes are the same in both modes.
 
-Switch it on the settings page (**Mode**, under the model sizes), at
-the top of the Tab pane, or with `/roleplay` (`on`, `off`, or alone to
-switch it). It's `tools.roleplay`, saved, and applies from the next
-turn. The Model row in the terminal says "roleplay" while it's on.
+Switch it on the settings page (**Mode**, under the model sizes), in
+the terminal's settings pane (Roleplay, under Voice), or with `/roleplay`
+(`on`, `off`, or alone to switch it). It's `tools.roleplay`, saved, and applies from the next
+turn.
 
 ## Turning tools off
 

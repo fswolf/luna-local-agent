@@ -78,7 +78,11 @@ def _all_paths():
 
 def _section(path):
     """The heading a setting sits under. Plugins get one each."""
-    from config.schema import MERGED, SECTIONS
+    from config.schema import MERGED, PATH_SECTIONS, SECTIONS
+
+    if path in PATH_SECTIONS:
+        key = PATH_SECTIONS[path]
+        return key, SECTIONS.get(key, key.title())
 
     parts = path.split(".")
 
@@ -261,7 +265,10 @@ def _clip(text, width):
 def _short(path, group_key):
     """The name within its section: 'mode' under Listening, not 'stt.mode';
     'speed' under Voice, not 'tts.speed' (a merged section, config.schema.MERGED)."""
-    from config.schema import MERGED
+    from config.schema import MERGED, PATH_SECTIONS
+
+    if PATH_SECTIONS.get(path) == group_key:
+        return path.rsplit(".", 1)[-1]                 # 'roleplay' under Roleplay, not 'tools.roleplay'
 
     if path.startswith(group_key + "."):
         return path[len(group_key) + 1:]

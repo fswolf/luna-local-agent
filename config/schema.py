@@ -17,10 +17,14 @@ explanation ending in "(?)" is a guess from the key's name.
 # A key in MERGED sits in another key's section: tts.* under Voice, so her
 # voice and how it's made are one section, the on/off switch first.
 MERGED = {"tts": "voice"}
+# A setting shown in a section other than its key's: roleplay mode sits
+# under Voice in its own section, though it lives in config.json's "tools".
+PATH_SECTIONS = {"tools.roleplay": "roleplay"}
 
 SECTIONS = {
     "name": "Name",
     "voice": "Voice",
+    "roleplay": "Roleplay",
     "stt": "Listening",
     "wake_word": "Wake word",
     "generation": "Replies",
@@ -82,6 +86,9 @@ SCHEMA = {
                    ("auto", "afplay", "portaudio")),
     "tts.latency": ("text", "How much audio is buffered before it plays: high is smoothest, low if high ever lags, or a number of seconds"),
     "tts.strip_tilde": ("bool", "Skip the ~ in words like \"Mrrp~\" so it isn't read out as \"tilde\""),
+
+    # --- Roleplay (tools.roleplay, shown in a section of its own) -----------
+    "tools.roleplay": ("bool", "No tool calls, except adult toys, so small models stay in the scene. Reminders, jobs and games keep their tools"),
 
     # --- Listening ----------------------------------------------------------
     "stt.mode": ("choice", "How listening works: auto (HOME starts, a pause ends it), manual (HOME starts and stops) or open (hands-free)",
@@ -312,7 +319,6 @@ SCHEMA = {
 
     # --- Tools --------------------------------------------------------------
     "tools.enabled": ("bool", "Turn every tool on or off at once (reminders, search, files...)"),
-    "tools.roleplay": ("bool", "Roleplay mode: your conversation goes without tools (her toys aside), so a small model stays in the scene instead of getting pulled toward work. Reminders, jobs and games keep theirs. /roleplay switches it"),
     "tools.max_rounds": ("int", "Most rounds of tool use before Luna has to answer"),
     "tools.notify_asks": ("bool", "A desktop notification when Luna asks permission (Allow or Deny) while her chat isn't the window you're in. Your browser asks once whether to allow notifications"),
     "tools.disabled": ("list", "Tools you've switched off, by name"),

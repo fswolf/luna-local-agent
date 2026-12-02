@@ -311,7 +311,7 @@ def _roleplay(arg):
     if not ok:
         ui.add_message("system", f"Couldn't switch roleplay mode: {message}")
     elif want:
-        ui.add_message("system", "Roleplay mode on: no tools in your conversation but her toys', and no tool "
-                                 "guide in her prompt. Reminders, jobs and games keep theirs. /roleplay off goes back.")
+        ui.add_message("system", "Roleplay mode on: no tool calls, except adult toys, so small models stay in the scene. "
+                                 "Reminders, jobs and games keep their tools. /roleplay off goes back.")
     else:
         ui.add_message("system", "Roleplay mode off: her tools are back.")

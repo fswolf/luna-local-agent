@@ -178,7 +178,7 @@ _HELP_SECTIONS = [
         ("/connections", "her plugins and MCP servers in your browser, each switched on or off (Tab four times: the same in the terminal)"),
         ("/set", "list every setting and its value (/set a.b x changes one)"),
         ("/preset", "assistant, companion or streamer, and small, medium or large for the model: several settings at once"),
-        ("/roleplay", "roleplay mode on or off (on, off, or nothing to switch it): no tools in your conversation but her toys', so a small model stays in the scene"),
+        ("/roleplay", "roleplay mode on or off (on, off, or nothing to switch it): no tool calls, except adult toys, so small models stay in the scene"),
         "Changes are saved to config.json, and most apply straight away (↻ marks the ones that need a restart). The settings pane (Tab three times) has every setting too: space flips or steps, Enter edits, / searches, x resets one to its default.",
         "In the tools pane: up/down or the wheel picks, space switches, a does the whole group, r switches tool routing. The Mood, Thoughts and Learning groups at the bottom switch those features. While the pane is open the wheel moves one item per notch; F2 and selecting text go back to normal when you leave it.",
     ]),

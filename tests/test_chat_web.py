@@ -140,6 +140,7 @@ class Server(unittest.TestCase):
         self.assertEqual(labels[0], "Chat")
         self.assertEqual(labels.count("Chat"), 1)
         self.assertIn("Settings", labels)
+        self.assertFalse([l for l in labels if l.startswith("Roleplay")])   # a switch, not a page
         commands = {label: command for label, _href, command, _title in nav}
         self.assertEqual((commands["Portrait"], commands["Pose studio"], commands["Settings"]), ("/portrait", "/pose", ""))
 

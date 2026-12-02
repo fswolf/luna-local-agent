@@ -26,7 +26,7 @@ main{max-width:980px;margin:0 auto;padding:16px 20px 90px}
 .preset.on{border-color:var(--ok)}
 .ptitle{color:var(--accent);font-weight:600;margin:-10px 0 8px}
 .ptitle span{color:var(--dim);font-weight:400;font-size:13px;margin-left:6px}
-.ctxbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:-10px 0 22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
+.ctxbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 22px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
 .ctxbox b{color:var(--accent)}
 .ctxbox .bar{flex:1;min-width:120px;max-width:320px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
 .ctxbox .bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
@@ -164,10 +164,11 @@ section>h2 .live{font-size:12px;font-weight:400;margin-left:10px;color:var(--dim
 <div id="presetbox"><div class="presets" id="presets"></div>
 <div class="ptitle">Model size <span id="sizehint">sets how much fits in each prompt; pick the one closest to your model and its context window</span></div>
 <div class="presets" id="sizes"></div>
-<div class="ptitle">Mode <span>what your conversation with her comes with</span></div>
+<div class="ptitle">Conversation mode <span>what your conversation with her comes with</span></div>
 <div class="presets" id="modes"></div>
+<div class="ptitle">Context window <span>how much of her model server's window her last prompt filled, estimated at about 3.5 characters a token. Close to full, a smaller model size above, or fewer messages kept in History, makes room</span></div>
 <div class="ctxbox" title="How full her last prompt was, as the live view shows it. Estimated, at about 3.5 characters a token">
-<b>Context</b><span class="bar"><i id="ctxbar"></i></span><span id="ctxtext">no turn yet</span><span id="ctxwhen"></span></div></div>
+<span class="bar"><i id="ctxbar"></i></span><span id="ctxtext">no turn yet</span><span id="ctxwhen"></span></div></div>
 <section id="agentbox" class="closed" data-group="agent"><h2><div>Personality <em style="color:var(--dim)">agent/agent.json</em></div> <span>edit</span></h2>
 <div class="rows">
 <p>The name, personality, tone, traits and rules, and who you are, as the file holds them. Save checks it first and keeps the old one in <code>agent/backups/</code>; it's used from the next turn. Ctrl+S saves; Tab indents, Esc leaves the box.</p>
@@ -237,16 +238,31 @@ function presets() {
     `<div class="preset${p.active ? " on" : ""}"><b>${esc(p.label)}${p.active ? "<em>in use</em>" : ""}</b><p>${esc(p.about)}</p>
      <button data-preset="${esc(p.name)}" title="${esc(Object.entries(p.values).map(([k, v]) => k + " = " + v).join("\n"))}">Use ${esc(p.label)} · ${p.count} settings</button></div>`;
   // how she behaves, then model size: separate rows, one of each can be in use
-  // none of a row's presets matches what's set: say so, rather than nothing in use
-  const custom = what =>
-    `<div class="preset on"><b>Custom<em>in use</em></b><p>Your own ${what}, not one of these presets: the
-     Changed tab shows what you've set.</p><button data-changed>Show changed</button></div>`;
+  // none of a row's presets matches what's set: say which one it's closest
+  // to and what differs. (It said "the Changed tab shows what you've set",
+  // and that's every one of your 230 settings, not the one that's different.)
+  const now = nowValues();
+  const differs = p => Object.keys(p.values).filter(k => !same(now[k], p.values[k]));
+  const custom = (what, list) => {
+    const near = list.map(p => [p, differs(p)]).sort((a, b) => a[1].length - b[1].length)[0];
+    if (!near) return "";
+    const [p, keys] = near, show = keys.slice(0, 3).map(k => `${k} ${esc(String(now[k]))} (${esc(String(p.values[k]))} there)`);
+    return `<div class="preset on"><b>Custom<em>in use</em></b><p>Your own ${what}: ${esc(p.label)}, except ${show.join(", ")}${keys.length > 3 ? ` and ${keys.length - 3} more` : ""}.</p>
+     <button data-differ="${esc(p.name)}">Show ${keys.length === 1 ? "it" : `these ${keys.length}`}</button></div>`;
+  };
   const rows = [[p => p.kind !== "size", "#presets", "settings"], [p => p.kind === "size", "#sizes", "size settings"]];
   for (const [mine, where, what] of rows) {
     const list = data.presets.filter(mine);
-    $(where).innerHTML = list.map(card).join("") + (list.some(p => p.active) ? "" : custom(what));
+    $(where).innerHTML = list.map(card).join("") + (list.some(p => p.active) ? "" : custom(what, list));
   }
-  document.querySelectorAll("[data-changed]").forEach(b => b.onclick = () => $("#vc").click());
+  document.querySelectorAll("[data-differ]").forEach(b => b.onclick = () => {
+    const p = data.presets.find(x => x.name === b.dataset.differ);
+    differ = {name: p.name, label: p.label, paths: new Set(differs(p))};
+    view = "differ";
+    for (const [i] of views) $(i).classList.remove("on");
+    render();
+    window.scrollTo({top: 0});
+  });
   modes();
   sizeHint();
 }
@@ -254,13 +270,29 @@ function presets() {
 // Normal or roleplay (tools.roleplay): one switch, shown as two cards
 const MODES = [
   [false, "Normal", "Everything she has: her tools for files, reminders, search and memory, and the guide to using them in her prompt. For getting things done."],
-  [true, "Roleplay", "No tools in your conversation (her toys aside) and no tool guide in her prompt, so a small model stays in the scene instead of drifting to work. Reminders, jobs and games keep theirs."]];
+  [true, "Roleplay", "No tool calls, except adult toys, so small models stay in the scene. No tool guide in her prompt either. Reminders, jobs and games keep their tools."]];
 function modes() {
   let on = false;
   for (const g of data.groups) for (const s of g.settings) if (s.path === "tools.roleplay") on = !!s.value;
   $("#modes").innerHTML = MODES.map(([v, label, about]) =>
     `<div class="preset${v === on ? " on" : ""}"><b>${label}${v === on ? "<em>in use</em>" : ""}</b><p>${about}</p>
      ${v === on ? "" : `<button data-mode="${v}">Use ${label}</button>`}</div>`).join("");
+}
+
+// what each setting is now, and whether two values are the same (lists too)
+function nowValues() {
+  const now = {};
+  for (const g of data.groups) for (const s of g.settings) now[s.path] = s.value;
+  return now;
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// the Custom card's "Show": {name, label, paths}. The list keeps the rows it
+// opened with, so one you put back doesn't vanish under your hand; the count
+// says how many still differ.
+let differ = null;
+function stillDiffer() {
+  const p = data.presets.find(x => x.name === differ.name), now = nowValues();
+  return p ? [...differ.paths].filter(k => !same(now[k], p.values[k])).length : 0;
 }
 
 function control(s) {
@@ -506,10 +538,11 @@ function render() {
   allRestart = new Set(data.groups.filter(g => g.settings.every(s => !s.live)).map(g => g.key));
   for (const g of data.groups) {
     const rows = g.settings.filter(s => q ? (s.path.toLowerCase().includes(q) || s.help.toLowerCase().includes(q))
-                                          : view === "all" ? true : view === "changed" ? s.set : s.basic);
+                                          : view === "all" ? true : view === "changed" ? s.set
+                                          : view === "differ" ? differ.paths.has(s.path) : s.basic);
     if (!rows.length) continue;
     shown += rows.length;
-    const shut = !q && view !== "changed" && closed.has(g.key);
+    const shut = !q && view !== "changed" && view !== "differ" && closed.has(g.key);
     const changed = rows.filter(s => s.set).length;
     const after = allRestart.has(g.key) ? '<span class="after" title="every setting here takes effect after a restart">↻ after a restart</span>' : "";
     sections.push(g);
@@ -518,11 +551,13 @@ function render() {
   }
   $("#list").innerHTML = html || `<div class="empty">${query ? `Nothing matches "${esc(query)}".` : "Nothing set in config.json yet: everything is at its default."}</div>`;
   // presets are for browsing, not for a search or the list of your changes
-  $("#presetbox").hidden = !!query || view === "changed";
-  $("#agentbox").hidden = !!query || view === "changed";
-  $("#permbox").hidden = (!!query && !"permissions read write execute home email send allow ask".includes(query.toLowerCase())) || view === "changed";
+  $("#presetbox").hidden = !!query || view === "changed" || view === "differ";
+  $("#agentbox").hidden = !!query || view === "changed" || view === "differ";
+  $("#permbox").hidden = (!!query && !"permissions read write execute home email send allow ask".includes(query.toLowerCase())) || view === "changed" || view === "differ";
   perms();
-  $("#count").textContent = query ? `${shown} setting${shown === 1 ? "" : "s"} match` : view === "changed" ? `${shown} set in config.json` : "";
+  $("#count").textContent = query ? `${shown} setting${shown === 1 ? "" : "s"} match` : view === "changed" ? `${shown} set in config.json`
+    : view === "differ" ? (stillDiffer() ? `${stillDiffer()} different from ${differ.label}`
+                                         : `all back to ${differ.label}`) + ": Everyday goes back" : "";
   const jump = $("#jump");
   jump.hidden = view !== "all" || !!query;      // the long list is the one worth jumping around
   jump.innerHTML = `<option value="">Jump to…</option>` + sections.map(g => `<option value="${esc(g.key)}">${esc(g.title)}</option>`).join("");
@@ -615,12 +650,12 @@ function update(entry) {
     if (i >= 0) g.settings[i] = entry;
   }
   // a preset stays "in use" only while every one of its values still holds
-  const now = {};
-  for (const g of data.groups) for (const s of g.settings) now[s.path] = s.value;
-  for (const p of data.presets) p.active = Object.entries(p.values).every(([k, v]) => now[k] === v);
+  const now = nowValues();
+  for (const p of data.presets) p.active = Object.entries(p.values).every(([k, v]) => same(now[k], v));
   presets();
   const old = document.querySelector(`[data-row="${CSS.escape(entry.path)}"]`);
   if (old) old.outerHTML = row(entry);
+  if (view === "differ") render();      // its count follows
 }
 
 function flash(path, good) {
