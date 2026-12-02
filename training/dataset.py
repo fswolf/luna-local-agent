@@ -547,7 +547,8 @@ def _rewrite(rows):
 
 def update(example_id, **changes):
     """Change one example (approved, reply, kind, source, rated, note). False if there's no such id."""
-    allowed = {k: v for k, v in changes.items() if k in ("approved", "reply", "kind", "source", "rated", "note", "original")}
+    allowed = {k: v for k, v in changes.items()
+               if k in ("approved", "reply", "kind", "source", "rated", "note", "original", "dropped")}
     if "kind" in allowed and allowed["kind"] not in KINDS:
         raise ValueError(f"no such kind {allowed['kind']!r}")
     with _lock:
@@ -575,10 +576,59 @@ def remove(example_id):
     return True
 
 
+def is_bad(r):
+    """A reply not to give (a thumbs down, or marked bad on the examples page):
+    KTO learns from it. Dropped is different - left out of training altogether."""
+    return r.get("approved") is False and r.get("source") == "bad" and not r.get("dropped")
+
+
+def state(r):
+    """"approved" | "bad" | "dropped" | "waiting"."""
+    if r.get("approved") is True:
+        return "approved"
+    if r.get("approved") is False:
+        return "bad" if is_bad(r) else "dropped"
+    return "waiting"
+
+
+def approve(example_id):
+    """Approve it: a reply to give. One that was marked bad becomes a good one."""
+    row = next((r for r in examples() if r.get("id") == example_id), None)
+    if row is None:
+        return False
+    changes = {"approved": True, "dropped": False}
+    if row.get("source") == "bad":
+        changes.update(source="good", rated="up")
+    return update(example_id, **changes)
+
+
+def drop(example_id):
+    """Leave it out of training altogether (kept on the page)."""
+    return update(example_id, approved=False, dropped=True)
+
+
+def mark_bad(example_id):
+    """A reply not to give: what she said. A version of yours or her rewrite
+    from a note goes (it was meant to be the good one); the note stays, so
+    you can see what you'd asked."""
+    row = next((r for r in examples() if r.get("id") == example_id), None)
+    if row is None:
+        return False
+    said = str(row.get("original") or row.get("reply") or "").strip()
+    with _lock:
+        rows = _read()
+        for r in rows:
+            if isinstance(r, dict) and r.get("id") == example_id:
+                r.update(reply=said, original=None, approved=False, source="bad", rated="down", dropped=False)
+                _rewrite(rows)
+                return True
+    return False
+
+
 def counts():
-    """{kind: {"approved": n, "waiting": n, "dropped": n}}"""
-    out = {k: {"approved": 0, "waiting": 0, "dropped": 0} for k in KINDS}
+    """{kind: {"approved": n, "bad": n, "waiting": n, "dropped": n}}"""
+    blank = lambda: {"approved": 0, "bad": 0, "waiting": 0, "dropped": 0}
+    out = {k: blank() for k in KINDS}
     for r in examples():
-        c = out.setdefault(r.get("kind", "habit"), {"approved": 0, "waiting": 0, "dropped": 0})
-        c["approved" if r.get("approved") is True else "dropped" if r.get("approved") is False else "waiting"] += 1
+        out.setdefault(r.get("kind", "habit"), blank())[state(r)] += 1
     return out

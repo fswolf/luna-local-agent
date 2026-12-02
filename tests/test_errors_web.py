@@ -335,7 +335,7 @@ class DatasetBadLine(unittest.TestCase):
 
     def test_others_still_read(self):
         self.assertEqual([r["id"] for r in self.ds.examples()], ["a", "c"])
-        self.assertEqual(self.ds.counts()["habit"], {"approved": 1, "waiting": 1, "dropped": 0})
+        self.assertEqual(self.ds.counts()["habit"], {"approved": 1, "bad": 0, "waiting": 1, "dropped": 0})
 
     def test_bad_line_kept_through_changes(self):
         self.assertTrue(self.ds.remove("a"))

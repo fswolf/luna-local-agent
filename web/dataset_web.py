@@ -4,8 +4,9 @@
 
 Every example kept with /good or /fix (and, later, the gesture-tagged
 ones), newest first: your message, her reply, your version if you fixed
-it. Approve, drop (kept, but never trained on - a thumbs down is different:
-training learns from it as a reply not to give), edit the reply, or delete
+it. Approve, mark bad (a reply not to give: KTO learns from it, like a
+thumbs down), drop (kept, but never trained on either way), edit the reply,
+or delete
 it for good. The prompt she was answering is there too, folded away.
 
 Served by livefeed, so localhost only and Host/Origin checked; a change
@@ -24,6 +25,7 @@ KEY = secrets.token_urlsafe(24)       # this run's; the page re-reads it after a
 
 def _row(r):
     from llm.prompts import split_live
+    from training import dataset
 
     msgs = r.get("messages") or []
     said = next((m["content"] for m in reversed(msgs) if m.get("role") == "user"), "")
@@ -34,7 +36,8 @@ def _row(r):
     note, said = split_live(said)
     system = next((m["content"] for m in msgs if m.get("role") == "system"), "")
     return {"id": r.get("id"), "when": r.get("when"), "kind": r.get("kind"), "source": r.get("source"),
-            "model": r.get("model"), "approved": r.get("approved"), "said": said, "reply": r.get("reply"),
+            "model": r.get("model"), "approved": r.get("approved"), "state": dataset.state(r),
+            "said": said, "reply": r.get("reply"),
             "original": r.get("original"),
             "note": r.get("note"),
             "context": [m for m in msgs if m.get("role") != "system"][:-1],
@@ -82,9 +85,11 @@ def handle(method, sub, body):
         action, ex = data.get("action"), str(data.get("example", ""))
         try:
             if action == "approve":
-                ok = dataset.update(ex, approved=True)
+                ok = dataset.approve(ex)
+            elif action == "bad":
+                ok = dataset.mark_bad(ex)
             elif action == "drop":
-                ok = dataset.update(ex, approved=False)
+                ok = dataset.drop(ex)
             elif action == "edit":
                 ok = dataset.update(ex, reply=str(data.get("reply", "")))
             elif action == "kind":
@@ -98,8 +103,10 @@ def handle(method, sub, body):
 
         if ok:
             logbook.info("dataset", "web: %s %s", action, ex)
+        row = next((r for r in dataset.examples() if r.get("id") == ex), None) if ok else None
         return (200 if ok else 404), "application/json", json.dumps(
-            {"ok": ok, "message": "done" if ok else "no such example", "counts": dataset.counts()})
+            {"ok": ok, "message": "done" if ok else "no such example", "counts": dataset.counts(),
+             **({"example": _row(row)} if row else {})})
 
     return 404, "text/plain; charset=utf-8", "not found"
 

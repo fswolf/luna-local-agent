@@ -140,6 +140,7 @@ class Labelled(unittest.TestCase):
                          [(True, "Edited it."), (False, "I'll do it later~")])
         self.assertEqual([r["label"] for r in f(self.ex(approved=False, source="bad", rated="down"))], [False])
         self.assertEqual(f(self.ex(approved=False, source="good")), [])          # dropped: left out
+        self.assertEqual(f(self.ex(approved=False, source="bad", dropped=True)), [])   # a thumbs down, dropped
         self.assertEqual(f(self.ex(approved=None)), [])                           # waiting: left out
         self.assertEqual(len(f(self.ex(approved=True, source="fix", original="Edited it."))), 1)   # unchanged: no pair
 

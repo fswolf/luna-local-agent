@@ -263,7 +263,7 @@ def main():
     p.add_argument("--rank", type=int, default=16)
     p.add_argument("--epochs", type=float, default=2)
     p.add_argument("--lr", type=float, default=1e-4)
-    p.add_argument("--max-len", type=int, default=8192)
+    p.add_argument("--max-len", type=int, default=16384)
     p.add_argument("--accum", type=int, default=8)
     p.add_argument("--load-4bit", type=int, default=1)
     p.add_argument("--method", choices=("sft", "kto"), default="sft")

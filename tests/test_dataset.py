@@ -87,6 +87,31 @@ class Store(unittest.TestCase):
         self.assertEqual(ex["tools"], TOOLS)
         self.assertEqual(ex["messages"][-1]["content"], "any email?")
 
+    def test_bad_approve_and_drop_from_the_page(self):
+        """2026-12-01: a stall thumbed up by mistake, and a note rewrite that came out a stall
+        too - the examples page can say "a reply not to give" now; Drop always means leave out."""
+        a_turn()
+        up = dataset.keep("good")
+        self.assertEqual(dataset.state(up), "approved")
+        self.assertTrue(dataset.mark_bad(up["id"]))
+        row = dataset.examples()[0]
+        self.assertEqual((dataset.state(row), row["reply"], row["source"]), ("bad", "Mrrp~ hello there", "bad"))
+        self.assertEqual(dataset.counts()["habit"], {"approved": 0, "bad": 1, "waiting": 0, "dropped": 0})
+        self.assertTrue(dataset.drop(up["id"]))
+        self.assertEqual(dataset.state(dataset.examples()[0]), "dropped")            # a thumbs down, left out
+        self.assertTrue(dataset.approve(up["id"]))
+        row = dataset.examples()[0]
+        self.assertEqual((dataset.state(row), row["source"], row["rated"]), ("approved", "good", "up"))
+
+    def test_marking_a_version_bad_keeps_what_she_said(self):
+        a_turn()
+        fixed = dataset.keep("fix", reply="I'm good, you?")
+        dataset.update(fixed["id"], note="shorter")
+        dataset.mark_bad(fixed["id"])
+        row = dataset.examples()[0]
+        self.assertEqual((row["reply"], row["original"], row["note"]), ("Mrrp~ hello there", None, "shorter"))
+        self.assertFalse(dataset.mark_bad("nope"))
+
     def test_a_turn_that_called_nothing_keeps_the_tools_it_was_offered(self):
         """2026-12-01: "Say no more; I'm going to read the files" with read_file
         offered - a bad reply only with the tools in its prompt."""
@@ -172,7 +197,7 @@ class Store(unittest.TestCase):
         a_turn()
         ex = dataset.keep("good")
         self.assertTrue(dataset.update(ex["id"], approved=False))
-        self.assertEqual(dataset.counts()["habit"], {"approved": 0, "waiting": 0, "dropped": 1})
+        self.assertEqual(dataset.counts()["habit"], {"approved": 0, "bad": 0, "waiting": 0, "dropped": 1})
         self.assertTrue(dataset.update(ex["id"], reply="better"))
         row = dataset.examples()[0]
         self.assertEqual((row["reply"], row["original"]), ("better", "Mrrp~ hello there"))

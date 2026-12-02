@@ -67,7 +67,8 @@ def handle(text):
         c = dataset.counts()
         lines = ["Examples for her patches (agent/dataset/, never committed):"]
         for kind, n in c.items():
-            lines.append(f"  {kind:8} {n['approved']} approved, {n['waiting']} waiting, {n['dropped']} dropped")
+            lines.append(f"  {kind:8} {n['approved']} approved, {n['bad']} bad (not to give), "
+                         f"{n['waiting']} waiting, {n['dropped']} dropped")
         lines.append("/good keeps her last reply, /fix <better> keeps your version, /unrate takes it back. "
                      "A first patch wants 300 to 500.")
         try:

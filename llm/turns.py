@@ -307,14 +307,19 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # Taken off the turn as it's used: a second ask inside the same turn
     # (some other question entirely) mustn't get this recording too.
     recording, turn.recording = turn.recording, None
-    # A file sent with the message (core/attachments.py): this request only.
-    # It's outside content, so the turn counts as having read some (what
-    # her tools ask before acting on), and the history keeps just a line.
+    # A file sent with the message (core/attachments.py): this request only,
+    # and the history keeps just a line. A document (a PDF, a text file) is
+    # outside content: the turn counts as having read some, so her tools ask
+    # before acting on it and "allow all" steps aside - it could be anyone's
+    # words. A picture you send is yours, like what you type: you send her
+    # screenshots all the time, and every edit asking again over one was the
+    # wrong trade (2026-12-01).
     attached, turn.attachment = turn.attachment, None
     if attached is not None:
         from core import attachments
 
-        turn.seen = turn.seen or f"a file you sent ({attached.name})"
+        if attached.kind != "image":
+            turn.seen = turn.seen or f"a file you sent ({attached.name})"
         body = attachments.content(user_content, attached)
     else:
         body = hearing.content(user_content, recording)

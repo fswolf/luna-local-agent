@@ -97,8 +97,13 @@ A first patch wants **300 to 500** examples. There's no rush: they keep.
 `http://127.0.0.1:8792/examples/` (also in the Pages pane, and linked from `/examples`).
 Newest first, each with what you said, her reply, and your version if you fixed it.
 
-- **Approve** or **Drop**: a dropped example stays on the page but is never trained on, not
-  even as a bad one. Drop means "leave it out"; a thumbs down means "not this".
+- **Approve**, **Bad** or **Drop**. Approved is a reply to give. Bad is a reply not to give,
+  the same as a thumbs down: training learns from it (KTO). Marking one with your version
+  (or her rewrite) bad keeps what she said and lets the version go, since it was meant to be
+  the good one. Dropped stays on the page but is never trained on either way: Drop means
+  "leave it out", Bad means "not this". Approving a bad one makes it a good one.
+- When the problem is that she didn't use her tools, mark it **Bad**: a version or a note
+  can only change her words, not add the calls she should have made.
 - **Edit** the reply in place; her original is kept beside it.
 - Each reply can be kept once: `/good` twice keeps it once, and `/fix` after `/good` turns
   that example into your version.
@@ -192,7 +197,7 @@ In `training/train.env`. Any of them can also be given on the command line, like
 | `RANK` | 16 | How much the patch can change. Small, so she picks up the habit without forgetting other things |
 | `EPOCHS` | 2 | Passes over the examples |
 | `LR` | 1e-4 | Learning rate: low and gentle |
-| `MAX_LEN` | 8192 | Tokens. Longer examples are left out; the run says how many. Lower it if memory runs out |
+| `MAX_LEN` | 16384 | Tokens. Longer examples are left out; the run says how many. Her whole prompt counts, and the tools she was offered: a tool turn is often 11k to 21k. Lower it if memory runs out |
 | `LOAD_4BIT` | 1 | Loads the model in 4 bits so a 9B fits a 16 GB card |
 | `ENGINE` | podman, else docker | What runs the trainer |
 | `ROCM` | rocm6.4 | The PyTorch build in the container: rocm6.4 for ROCm 6 drivers, rocm7.2 for 7 |
@@ -336,7 +341,7 @@ with Docker. What it ran into, all handled in the scripts now:
 | `unexpected keyword argument 'warmup_ratio'` | Transformers 5 dropped it: `train.py` passes `warmup_steps` and only the settings the installed version takes |
 | `AssertionError: expected size ... stride ...` in `_scaled_dot_product_flash_attention_backward` on the first step | PyTorch's compiler got the attention step's memory layout wrong on ROCm. Off for training by default now; `COMPILE=1` in `train.env` tries it again |
 | `FileNotFoundError` writing the `.gguf` | `server/llama` was a link to `~/luna/llama`, outside the folder the container sees. `train.sh` mounts the link's real folder now |
-| 7 of 14 examples left out | longer than `MAX_LEN` (8192 tokens) |
+| 7 of 14 examples left out | longer than `MAX_LEN` (16384 tokens) |
 | `causal_conv1d is not installed` | a warning only: part of Qwen3.5 uses PyTorch's slower, correct fallback |
 
 If the conversion fails after training, run the same command again the same day: a

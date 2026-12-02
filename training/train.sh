@@ -42,6 +42,10 @@ TAG="$KIND${STYLE:+-$STYLE}"        # style-novels: the export's files and the p
 
 # shellcheck disable=SC1091
 source training/train.env
+# settings added since a train.env was copied somewhere: their defaults, so an
+# older train.env (with your BASE in it) keeps working as it is
+METHOD="${METHOD:-auto}" BETA="${BETA:-0.1}"
+DRY_BASE="${DRY_BASE:-Qwen/Qwen2.5-0.5B-Instruct}" DRY_STEPS="${DRY_STEPS:-4}"
 if [ -n "$DRY" ]; then
     BASE="$DRY_BASE"                # hers isn't needed to see it all works
     FOR_MODEL="${FOR_MODEL:-dry-run}"

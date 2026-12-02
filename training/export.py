@@ -96,9 +96,10 @@ def conversation(example):
 
 
 def _bad(example):
-    """A thumbs down left at that: a reply not to give. (A dropped one is
-    approved False too, but it means "leave it out", not "she shouldn't".)"""
-    return example.get("approved") is False and (example.get("source") == "bad" or example.get("rated") == "down")
+    """A thumbs down left at that (or marked bad on the examples page): a reply
+    not to give. A dropped one is approved False too, but it means "leave it
+    out", not "she shouldn't" (training/dataset.py is_bad)."""
+    return dataset.is_bad(example)
 
 
 def labelled(example):

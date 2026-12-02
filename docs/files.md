@@ -92,8 +92,10 @@ without regard to case.
 ### Outside content
 
 Once a turn has read something someone else wrote (a web page, search
-results, research, an MCP tool's output such as Minecraft chat), file
-reads ask first, even with read set to *allow*. The popup says why.
+results, research, an MCP tool's output such as Minecraft chat, or a
+document you attach, like a PDF or a text file), file reads ask first,
+even with read set to *allow*. A picture you attach (a screenshot) counts
+as yours, like what you type: it doesn't make the turn ask. The popup says why.
 Allow-all, write *allow* and Discord's auto-approve step aside for the
 rest of that turn too, and so does auto-approve for commands. A
 scheduled job reading or writing inside its own `job_write_dirs` is

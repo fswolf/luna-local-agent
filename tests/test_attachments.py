@@ -146,6 +146,20 @@ class ReachingHer(unittest.TestCase):
         self.assertIn("notes.txt", seen)
         self.assertIsNone(turn.attachment)
 
+    @needs_pillow
+    def test_a_picture_you_send_is_yours(self):
+        """2026-12-01: every screenshot turn made file edits ask again, "allow all" or not."""
+        with mock.patch.object(attachments, "sees_images", return_value=True):
+            a = attachments.prepare("image.png", "image/png", _jpeg())
+        with turnctx.begin(source="typed", attachment=a) as turn, \
+                mock.patch("llm.turns._generate", lambda *x: "ok"), \
+                mock.patch("tools.specs", lambda *x, **k: []), mock.patch("tools.begin_turn"), \
+                mock.patch("llm.turns.turn_prompt", lambda *x, **k: ("SYSTEM", "")), \
+                mock.patch("llm.turns._tool_rounds", lambda payload, *x: "ok"):
+            import llm
+            llm.ask("fix the footer", "fake", tools_allowed=[], remember=False)
+            self.assertIsNone(turn.seen)
+
     def test_good_keeps_the_words_not_the_file(self):
         a = attachments.prepare("secret.txt", "text/plain", b"the vault code is 4411")
         noted = []
