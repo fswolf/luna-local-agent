@@ -39,6 +39,8 @@ agent/*.db-shm
 agent/cron.json
 # Places she pinned in your Minecraft worlds (plugins/minecraft.py).
 agent/minecraft.json
+# The list of songs in your music folder (life/musicplayer.py).
+agent/music_index.json
 # Zork saves (plugins/zork.py), and any made running the server by hand.
 agent/zork/
 # Starcross saves (plugins/starcross.py)
