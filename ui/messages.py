@@ -25,6 +25,14 @@ def set_status(status: str):
         state["status"] = status
     _refresh()
 
+    # Her music goes quieter while she talks and while she listens.
+    try:
+        from life import musicplayer
+
+        musicplayer.on_status(status)
+    except Exception:
+        pass
+
     # The live monitor's stage pill follows the same status line.
     try:
         from web import livefeed

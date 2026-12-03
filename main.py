@@ -45,6 +45,12 @@ def shutdown(code=0):
         mcpclient.stop()
     except Exception:
         pass
+    try:
+        from life import musicplayer           # the sound card let go of, not cut off
+
+        musicplayer.stop()
+    except Exception:
+        pass
 
     os._exit(code)
 

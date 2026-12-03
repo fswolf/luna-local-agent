@@ -28,6 +28,7 @@ blurred here). Click a long one to read all of it.
 | `look_at_screen` | Take a screenshot and actually see it (optional) |
 | `look_at_camera` | One webcam picture when you ask: **off until you switch it on** ([Vision](vision.md#the-camera)) |
 | `control_audio` | Playback and volume: pause, skip, louder, mute |
+| `music` | Play songs from your music folder: a song, artist, album or folder by name, or everything shuffled; queue, skip, back, volume, what's playing ([Music](music.md#playing-your-music)) |
 | `clipboard` | Read what you copied, or put something there to paste |
 | `focus_window` | Switch to a window, named the way you'd name it |
 | `system_status` | Free VRAM, GPU temp and load, RAM, disk, loaded model |

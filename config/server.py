@@ -177,6 +177,16 @@ MUSIC_AFTER = max(0.0, float(_music_cfg.get("after", 10)))
 MUSIC_SECONDS = min(20.0, max(3.0, float(_music_cfg.get("seconds", 8))))
 MUSIC_DANCE = flag(_music_cfg.get("dance", True))
 MUSIC_RAVE = flag(_music_cfg.get("rave", True))
+# Her music player (life/musicplayer.py, the music tool): songs from your
+# music folder (~/Music when folder is empty), at `volume` (0-100), quieter
+# while she talks and while she listens when `duck` is on.
+#   "music": { "folder": "~/Music", "volume": 60, "duck": true }
+MUSIC_FOLDER = str(_music_cfg.get("folder", "") or "").strip()
+try:
+    MUSIC_VOLUME = max(0, min(100, int(_music_cfg.get("volume", 60))))
+except (TypeError, ValueError):
+    MUSIC_VOLUME = 60
+MUSIC_DUCK = flag(_music_cfg.get("duck", True))
 
 
 def llm_backend_label():

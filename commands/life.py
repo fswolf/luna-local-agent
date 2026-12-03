@@ -237,10 +237,25 @@ def handle(text):
         return True
 
     if text == "/music" or text.startswith("/music "):
-        from life import music
+        from life import music, musicplayer
 
         word = text[len("/music"):].strip().lower()
-        if not config.MUSIC_URL:
+        verb, _, rest = word.partition(" ")
+        # her player (the music tool), by hand: the same calls she makes
+        player = {"play": lambda: musicplayer.play(rest), "queue": lambda: musicplayer.add(rest),
+                  "pause": musicplayer.pause, "resume": musicplayer.resume, "next": musicplayer.skip,
+                  "skip": musicplayer.skip, "back": musicplayer.back, "stop": musicplayer.stop,
+                  "volume": lambda: musicplayer.set_volume(rest) if rest else musicplayer.status(),
+                  "library": musicplayer.library}.get(verb)
+        if player:
+            def run():
+                ui.add_message("system", player())
+            # play and library may read the whole folder the first time
+            threading.Thread(target=run, daemon=True, name="music-cmd").start()
+        elif not word and (musicplayer.active() or not config.MUSIC_URL):
+            ui.add_message("system", musicplayer.status() + ("\n" + music.describe() if music.describe() else "")
+                           + ("" if musicplayer.available() else f"\nThe music player: {musicplayer.why_unavailable()}."))
+        elif not config.MUSIC_URL:
             ui.add_message("system", "Her music listening is off: set music.url to the listening service "
                                      "(server/music/install.sh), e.g. /set music.url http://192.168.0.186:8795")
         elif word in ("now", "listen"):

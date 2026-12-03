@@ -161,7 +161,8 @@ _HELP_SECTIONS = [
         ("/presence", "notice who's at the desk: on, off, status"),
         ("/people", "who Luna knows: enroll face|voice <name>, forget <name>, check, guest <name>, keep <name>"),
         ("/offers", "things Luna noticed and wants to offer (/offers on, off, unmute, now)"),
-        ("/music", "what's playing, with style and tempo (/music now listens again; needs music.url)"),
+        ("/music", "what's playing; /music play <song, artist, folder> (empty: everything), pause, resume, "
+                   "next, back, stop, volume <0-100>, library; /music now listens again (needs music.url)"),
         ("/allow", "is allow-all on for file changes? (/allow off ends it)"),
         ("/log", "show the end of the debug log"),
         ("/log stderr", "what libraries printed (OpenCV, sound, a browser), kept off the screen"),

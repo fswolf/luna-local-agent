@@ -81,6 +81,7 @@ def _range(kind, line, path=""):
 PICKERS = {
     "wake_word.model": ("file", (".onnx",)),     # loaded with ONNX (voice/wakeword.py), so not .tflite
     "knowledge.folders": ("folder", ()),
+    "music.folder": ("folder", ()),
     "files.job_write_dirs": ("folder", ()),
     "alarms.tone": ("file", (".wav",)),
     "plugins.adventure.interpreter": ("file", ()),

@@ -128,6 +128,16 @@ _AUDIO_ACTIONS = ("status", "play", "pause", "next", "previous", "stop",
 def _control_audio(action, level=None):
     action = str(action or "").strip().lower()
 
+    # Her own player (the music tool) isn't one playerctl can see: while it
+    # has a song loaded, "pause" and "skip" mean that song.
+    from life import musicplayer
+
+    if musicplayer.active():
+        own = {"play": musicplayer.resume, "pause": musicplayer.pause, "next": musicplayer.skip,
+               "previous": musicplayer.back, "stop": musicplayer.stop, "status": musicplayer.status}.get(action)
+        if own:
+            return own()
+
     if action == "set_volume":
         if level is None:
             return "Ask the user what volume they want - no level was given."

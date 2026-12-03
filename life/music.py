@@ -45,7 +45,17 @@ _listening = threading.Lock()  # one recording at a time
 
 
 def enabled():
-    return bool(getattr(config, "MUSIC_URL", "")) and shutil.which("playerctl") is not None
+    return bool(getattr(config, "MUSIC_URL", "")) and (shutil.which("playerctl") is not None
+                                                       or _own_player() is not None)
+
+
+def _own_player():
+    try:
+        from life import musicplayer
+
+        return musicplayer
+    except Exception:
+        return None
 
 
 def _run(cmd):
@@ -57,7 +67,14 @@ def _run(cmd):
 
 
 def player():
-    """(playing?, track key, 'Artist - Title') from playerctl."""
+    """(playing?, track key, 'Artist - Title'): her own music player
+    (life/musicplayer.py) when it has a song, else playerctl."""
+    own = _own_player()
+    song = own.current() if own else None
+    if song is not None:
+        return own.playing(), "luna|" + song["rel"], own._name(song)
+    if shutil.which("playerctl") is None:
+        return False, None, ""
     ok, status = _run(["playerctl", "status"])
     if not ok:
         return False, None, ""

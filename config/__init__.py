@@ -328,6 +328,9 @@ SETTINGS = {
     "music.seconds":              ("MUSIC_SECONDS",                True),
     "music.dance":                ("MUSIC_DANCE",                  True),
     "music.rave":                 ("MUSIC_RAVE",                   True),
+    "music.folder":               ("MUSIC_FOLDER",                 True),
+    "music.volume":               ("MUSIC_VOLUME",                 True),
+    "music.duck":                 ("MUSIC_DUCK",                   True),
 
     "portrait.model":             ("PORTRAIT_MODEL",               True),
     "portrait.browser":           ("PORTRAIT_BROWSER",             True),

@@ -1,4 +1,42 @@
-# Music: she listens and dances
+# Music: she plays it, listens and dances
+
+## Playing your music
+
+Ask her to put something on, the way you'd ask a smart speaker:
+
+> *"Play some Daft Punk."* *"Put on my chill folder."* *"Play something."*
+> *"Skip this."* *"Go back."* *"Turn the music down."* *"What's playing?"*
+> *"What music do I have?"*
+
+She plays the songs in your music folder: MP3, FLAC, OGG and WAV, in any
+folders under it. No accounts, nothing to sign up for, and it works the same
+on Linux, Windows and macOS.
+
+- **Your music folder:** `~/Music` unless you pick another in the settings
+  (Music, Browse…), or set `music.folder`.
+- **What she finds:** a song, an artist, an album or a folder, by the tags in
+  the files (artist, album, title) and by folder and file names when there
+  are no tags. An artist plays shuffled, an album in order, a song and then
+  more by that artist. "Play something" shuffles everything.
+- **What she can do with it:** play, add to the queue, pause, resume, skip,
+  go back (a few seconds into a song, back to its start), stop, louder,
+  quieter, a volume of its own (`music.volume`, 0 to 100), repeat the queue,
+  say what's playing and list what's there.
+- **Out of the way of her voice:** with `music.duck` on (the default) the
+  music drops to a quarter while she talks and to half while she's listening
+  to you, so she's heard and the microphone isn't full of the song. On
+  speakers with an open mic or "hey Luna", the song can still get into the
+  mic; a headset avoids it.
+- **The rest of Luna knows about it:** her situation notes say what's
+  playing, "pause the music" works through `control_audio` too, and with her
+  ears on (below) she listens to her own songs like any other player's.
+
+The songs are listed once into `agent/music_index.json`, so a big folder is
+read the first time and quickly after that. The player is two small Python
+packages (miniaudio plays, mutagen reads the tags) that the installer puts
+in. A folder that isn't there, or a song that won't open, she says so.
+
+## Hearing it
 
 Play a song and Luna can hear what kind it is and where its beat falls. She
 can talk about it ("ooh, dub techno"), dance to energetic music on her
@@ -74,6 +112,9 @@ or `ffmpeg` to record.
 
 | Setting | Default | What it does |
 |---|---|---|
+| `music.folder` | empty (`~/Music`) | The folder she plays songs from |
+| `music.volume` | 60 | How loud she plays them, 0 to 100 |
+| `music.duck` | true | Quieter while she talks and while she listens |
 | `music.url` | empty (off) | The listening service |
 | `music.after` | 10 | Seconds into a track before she listens |
 | `music.seconds` | 8 | Seconds she records (3-20) |

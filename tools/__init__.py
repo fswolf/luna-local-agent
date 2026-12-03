@@ -220,6 +220,7 @@ _GROUPS = (
     ("Files", ("list_files", "read_file", "write_file", "edit_file")),
     ("Desktop", ("look_at_screen", "control_audio", "clipboard",
                  "focus_window")),
+    ("Music", ("music",)),
     ("System", ("system_status", "system_health", "last_boot")),
     ("Camera", ("look_at_camera",)),
     ("Web", ("web_search", "research", "read_page")),
@@ -492,6 +493,7 @@ from . import reminders  # noqa: E402,F401
 from . import memory     # noqa: E402,F401
 from . import files      # noqa: E402,F401
 from . import desktop    # noqa: E402,F401
+from . import music      # noqa: E402,F401
 from . import web        # noqa: E402,F401
 from . import introspect  # noqa: E402,F401
 from . import shell      # noqa: E402,F401

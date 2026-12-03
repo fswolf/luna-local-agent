@@ -96,6 +96,14 @@ def _music():
     except Exception:
         pass
     try:
+        from life import musicplayer
+
+        mine = musicplayer.describe()      # her own player, the music tool
+        if mine:
+            return mine
+    except Exception:
+        pass
+    try:
         from senses import desktop
 
         if not desktop.media_available():
