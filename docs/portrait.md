@@ -440,6 +440,8 @@ well; `&holo=1` or `&holo=0` on the URL only sets how the page starts.
 
 ## The line face: Terminal Luna
 
+<img width="1200" alt="Luna's web chat beside Terminal Luna: lavender line eyes, brows, blush lines and a :3 mouth on a dark purple screen, in her flirty mood" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/terminal-luna.png" />
+
 `portrait/models/terminal_luna/terminal_luna.face.json` is Luna as a face on a
 screen: glowing lines on a plain background, the way old sci-fi drew a
 computer that talks. `/portrait use terminal` switches to her. She's drawn in
