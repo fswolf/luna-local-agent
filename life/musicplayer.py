@@ -42,6 +42,7 @@ FILLER = {"the", "a", "an", "by", "some", "my", "any", "song", "songs", "album",
 DUCK = {"speaking": 0.25, "recording": 0.1, "listening": 0.5}
 
 _lock = threading.RLock()
+_scanning = threading.Lock()  # one read of the folder at a time: a second waits for it
 _index = {"folder": None, "tracks": [], "at": 0.0}
 _state = {"device": None, "source": None, "queue": [], "pos": -1, "paused": False, "repeat": False,
           "gain": 0.0, "stage": "", "frames": 0, "ended": threading.Event(), "worker": None, "error": "",
@@ -121,6 +122,11 @@ def _guess(rel):
 
 def scan(force=False):
     """The songs in the music folder: [{path, rel, artist, album, title, number}]."""
+    with _scanning:
+        return _scan(force)
+
+
+def _scan(force):
     root = folder()
     with _lock:
         fresh = _index["folder"] == root and time.monotonic() - _index["at"] < RESCAN
@@ -177,6 +183,14 @@ def scan(force=False):
     with _lock:
         _index.update(folder=root, tracks=tracks, at=time.monotonic())
     return tracks
+
+
+def start():
+    """At startup: list the songs in the background, so the first "play
+    something" doesn't wait for a whole drive to be read (1626 songs on a
+    USB drive took half a minute)."""
+    if available():
+        threading.Thread(target=scan, daemon=True, name="music-list").start()
 
 
 # ---------------------------------------------------------------------------
@@ -254,13 +268,22 @@ def _gain_target():
 
 def _feed():
     """What the sound card pulls from: the current song with its volume,
-    or silence while paused or between songs."""
+    or silence while paused or between songs.
+
+    The sound card's own thread runs this, so it never waits for the lock:
+    when something else holds it (a song being opened), it hands back a
+    moment of silence instead. 2026-12-03: it waited, while the device it
+    was feeding was being started under that same lock - and the whole of
+    Luna stopped, stop button and all."""
     import numpy as np
 
     frames = yield b""
     while True:
         out = b""
-        with _lock:
+        if not _lock.acquire(blocking=False):
+            frames = yield out
+            continue
+        try:
             source = _state["source"]
             if source is not None and not _state["paused"]:
                 try:
@@ -281,6 +304,8 @@ def _feed():
                     ramp = np.linspace(start, end, n, dtype=np.float32).repeat(CHANNELS)   # no clicks
                     out = np.clip(a * ramp, -32768, 32767).astype(np.int16).tobytes()
                     _state["gain"] = end
+        finally:
+            _lock.release()
         frames = yield out
 
 

@@ -46,9 +46,7 @@ def shutdown(code=0):
     except Exception:
         pass
     try:
-        from life import musicplayer           # the sound card let go of, not cut off
-
-        musicplayer.stop()
+        musicplayer.stop()                     # the sound card let go of, not cut off (imported below)
     except Exception:
         pass
 
@@ -272,6 +270,10 @@ dozing.start()                # late at night she dozes off under her blanket (l
 from life import music  # noqa: E402
 
 music.start()                 # what's playing: style and beat, from her server (life/music.py)
+
+from life import musicplayer  # noqa: E402
+
+musicplayer.start()           # her music player lists your music folder in the background (life/musicplayer.py)
 
 from life import plushie  # noqa: E402
 

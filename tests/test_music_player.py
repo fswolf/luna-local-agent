@@ -174,6 +174,39 @@ class Player(unittest.TestCase):
         dev.pull()
         self.assertGreater(np.abs(np.frombuffer(dev.pull(), dtype=np.int16)).max(), loud * 0.9)
 
+    def test_a_sound_card_that_starts_by_pulling_doesnt_hang_her(self):
+        """2026-12-03: starting the device made its own thread pull from the
+        feed, and wait for it, while the lock the feed wanted was held: Luna
+        froze. The feed hands back silence rather than wait."""
+        import threading
+
+        class Pulls(FakeDevice):
+            def start(self, feed):
+                self.feed = feed
+                t = threading.Thread(target=lambda: feed.send(441))
+                t.start()
+                t.join(2)
+                self.stuck = t.is_alive()
+
+        with mock.patch("miniaudio.PlaybackDevice", Pulls):
+            done = []
+            t = threading.Thread(target=lambda: done.append(mp.play("tycho")))
+            t.start()
+            t.join(5)
+        self.assertTrue(done and "Tycho" in done[0], "play() never came back")
+        self.assertFalse(FakeDevice.made[-1].stuck)
+
+    def test_the_folder_is_read_once_when_asked_twice(self):
+        import threading
+
+        reads = []
+        real = mp._tags
+        with mock.patch.object(mp, "_tags", lambda p: (reads.append(p), real(p))[1]):
+            ts = [threading.Thread(target=mp.scan) for _ in range(3)]
+            [t.start() for t in ts]
+            [t.join() for t in ts]
+        self.assertEqual(len(reads), 4)                     # four songs, read once
+
     def test_what_she_cant_do_she_says(self):
         with mock.patch.object(config, "MUSIC_FOLDER", os.path.join(self.dir, "nowhere")):
             self.assertFalse(mp.available())
