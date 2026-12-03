@@ -480,6 +480,7 @@ Everything in the `.face.json` is optional:
 | `background` | the screen, when `portrait.background` is `""` (a colour or picture you pick still wins) | `#0b1622` |
 | `blush` | the lewd blush and the hearts | `#ff3355` |
 | `glow` | how much the lines glow, 0 to 1 | `0.45` |
+| `glow_color` | the glow's colour, if not the line colour: a pale line with a strong glow reads as a neon tube | the `ink` |
 | `line` | how thick the lines are | `7` |
 | `moods` | a mouth or eyes for a mood to rest on, `{"calm": {"mouth": "cat"}}` | |
 

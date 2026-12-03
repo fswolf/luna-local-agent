@@ -9,6 +9,8 @@
 //   "background"  the screen, when portrait.background is ""   "#0b1622"
 //   "blush"       the lewd blush, hearts                 "#ff3355"
 //   "glow"        0 none .. 1 strong                     0.45
+//   "glow_color"  the glow, if not the ink's own colour (a pale ink with a
+//                 strong glow reads as a neon tube)
 //   "line"        stroke width                           7
 //   "moods"       per mood, a mouth or eyes to rest on: {"sulky": {"mouth": "pout"}}
 //
@@ -60,7 +62,7 @@ css.textContent = `
   #face .t { stroke-width: ${LINE * 0.6}; }
   #face .f { fill: ${LOOK.ink}; stroke: none; }
   #face .in { fill: ${rgba(LOOK.ink, 0.12)}; }
-  #face .ink { filter: ${glow(LOOK.ink, GLOW)}; }
+  #face .ink { filter: ${glow(LOOK.glow_color || LOOK.ink, GLOW)}; }
   #face .red .l { stroke: ${LOOK.blush}; }
   #face .red .f { fill: ${LOOK.blush}; }
   #face .red { filter: ${glow(LOOK.blush, GLOW)}; }
