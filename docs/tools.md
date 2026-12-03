@@ -82,8 +82,10 @@ groups it seems to need:
    doing it.
 2. **What you said:** groups that match your message by meaning,
    through the embedding server. "Is the tower up?" brings Network;
-   "check my inbox" brings Email. Without an embedding server nothing is
-   routed: every tool that's on goes, as before. The best `tools.route_groups` (3) by meaning go along.
+   "check my inbox" brings Email, and "how do I extract an .mdf file?"
+   brings Web, so she looks it up instead of guessing. Without an
+   embedding server nothing is routed: every tool that's on goes, as
+   before. The best `tools.route_groups` (3) by meaning go along.
 3. **What she just used:** a group used in the last
    `tools.sticky_turns` (3) turns stays, so "and restart it" doesn't
    lose the tool halfway through a job.

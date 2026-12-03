@@ -193,14 +193,22 @@ def cosine(a, b):
 _queries = {}
 
 
-def _query_vector(query):
+def _query_vector(query, instruct=None):
     """One turn ranks facts, lessons and past sessions against the same
-    words - embed them once, not three times."""
-    key = (_state["model"], query)
+    words - embed them once, not three times.
+
+    instruct: the task, for a model that takes one (Qwen3-Embedding: the
+    configured prefix starts "Instruct:"). Looking for tools is a different
+    question from looking for facts about the user, and the model answers
+    the question it's asked. Any other model gets the configured prefix."""
+    prefix = config.EMBED_QUERY_PREFIX
+    if instruct and prefix.startswith("Instruct:"):
+        prefix = instruct
+    key = (_state["model"], prefix, query)
     vector = _queries.get(key)
 
     if vector is None:
-        vector = _embed([config.EMBED_QUERY_PREFIX + query])[0]
+        vector = _embed([prefix + query])[0]
 
         if len(_queries) > 16:
             _queries.clear()
@@ -210,9 +218,10 @@ def _query_vector(query):
     return vector
 
 
-def rank(query, facts):
+def rank(query, facts, instruct=None):
     """[(score, fact)] best first, or None if it couldn't be done - the
     caller falls back to word matching on None, never on an empty list.
+    instruct: the query's task, as _query_vector takes it.
 
     The server normalises every vector, so a dot product is the cosine.
     """
@@ -221,7 +230,7 @@ def rank(query, facts):
 
     try:
         vectors = _vectors(list(dict.fromkeys(facts)))
-        q = _query_vector(str(query))
+        q = _query_vector(str(query), instruct)
     except Exception as e:
         logbook.warn("embed", "falling back to word matching: %s", e)
         _state.update(up=False, checked=time.monotonic())

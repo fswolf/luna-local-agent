@@ -65,7 +65,14 @@ def _day(words, today=None):
     from core import timeutil
 
     moment, _repeat = timeutil.parse_when(w)
-    return (moment.date(), 1) if moment is not None else (None, 0)
+    if moment is None:
+        return None, 0
+    day = moment.date()
+    # parse_when is for reminders: "december 3" on December 3 is next year
+    # once its default hour has passed. Reading the calendar, it's today.
+    if day.year == today.year + 1 and (day.month, day.day) == (today.month, today.day):
+        day = today
+    return day, 1
 
 
 def _available():

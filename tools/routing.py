@@ -104,12 +104,28 @@ def start(pool, group_of):
 
 _DOC_CHARS = 600   # the embedding server's context is short; a 20-tool MCP server isn't
 
+# The task the embedding model is given for a turn's words (Qwen3-Embedding
+# takes one). Without it the query went with the memory search's task,
+# "retrieve remembered facts about the user", and was matched as that.
+ROUTE_INSTRUCT = ("Instruct: Given what the user just said, retrieve the tools needed to answer "
+                  "it or do it\nQuery: ")
+
+# What a group is for, where its tools' own descriptions don't say it.
+# 2026-12-02: "how do I extract an .mdf file?" went without Web - its tools
+# describe news, prices and pages, not how-to questions - and she made the
+# answer up rather than look it up.
+ABOUT = {
+    "Web": ("Looking things up: how to do something, what something is, software, file formats, "
+            "commands and error messages, anything not known for sure."),
+}
+
 
 def _doc(group, entries):
-    """What a group is about, for matching: its name and the first
-    sentence of each of its tools' descriptions."""
+    """What a group is about, for matching: its name, what it's for (ABOUT)
+    and the first sentence of each of its tools' descriptions."""
     first = [(e["spec"]["function"]["description"] or "").split(". ")[0] for e in entries]
-    return (f"{group}. " + " ".join(first))[:_DOC_CHARS]
+    about = f"{ABOUT[group]} " if group in ABOUT else ""
+    return (f"{group}. {about}" + " ".join(first))[:_DOC_CHARS]
 
 
 def _meaning(query, docs):
@@ -118,7 +134,7 @@ def _meaning(query, docs):
     try:
         from mind import embedmem
 
-        ranked = embedmem.rank(query, list(docs.values()))
+        ranked = embedmem.rank(query, list(docs.values()), ROUTE_INSTRUCT)
     except Exception:
         ranked = None
 
