@@ -16,8 +16,9 @@ picks one and says why:
   journal   a few lines on how her day's going
   wear      which underwear set to have on, a new one or keeping the one
             she has (only on a model with sets, outfits.json "sets", and
-            while her portrait is open); just the picture on the bra and
-            panties, nothing comes off. A set named in her reason is the pick
+            while her portrait is open); the pictures on the bra and panties,
+            and the pieces themselves back on if they were off. Nothing comes
+            off. A set named in her reason is the pick
   dress     put her clothes back on (only while some are off and her
             portrait is open): left undressed after a scene, she gets
             dressed when she feels like it - or doesn't
@@ -361,11 +362,17 @@ def _do_wear(ask, why=""):
                               20), names)
     if not name:
         return None                 # no answer: a rest
-    if name == on:
-        return {"title": name, "note": "kept it on"}     # a choice too, nothing to change
-    from web import livefeed
+    from life import clothes
 
-    livefeed.emit("outfit", set=name)
+    # Picking what to have on puts it on: naked when she chose, the bra and
+    # panties go on in the set she picked (2026-12-02: she picked midnight
+    # and stayed bare). Keeping the set she has puts back what's off of it.
+    off = [p for p in clothes.current()["off"] if clothes._under(p)]
+    if name == on and not off:
+        return {"title": name, "note": "kept it on"}     # a choice too, nothing to change
+    clothes.wear_set(name, put_on=True)
+    if name == on:
+        return {"title": name, "note": "put it back on"}
     return {"title": name, "note": ""}
 
 

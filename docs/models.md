@@ -75,6 +75,10 @@ The embedding model and reranker want about 1.5 GB more beside it;
   whole MCP servers you aren't using, and each MCP server can have a cap
   on how much it may return (`max_result`, see [Tool calling](tools.md)).
 - More context costs memory. If you have room to spare, 24k or 32k helps.
+- **Short on graphics memory?** On llama.cpp the context itself can be
+  stored at 8 bits instead of 16 (`-ctk q8_0 -ctv q8_0`), about half the
+  memory for next to no change in her replies. See
+  [Short on memory?](install.md#short-on-memory).
 
 ## Using a different model
 

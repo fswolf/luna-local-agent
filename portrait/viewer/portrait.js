@@ -361,7 +361,11 @@ function handle(ev) {
       if (ev.p === 'a' && ev.s && gmode.mode !== 'off') { said.text = (said.text + ev.s).slice(-400); actOut(said.text); }
       break;
     case 'outfit':      // /outfit in her terminal, or a clothes [tag] she wrote (src: tag)
-      if (ev.set) { outfits?.wearSet?.(String(ev.set)); break; }   // /outfit set mint: the same pieces in other pictures
+      if (ev.set) {   // /outfit set mint: the same pieces in other pictures; her free time's pick puts them on too
+        outfits?.wearSet?.(String(ev.set));
+        if (Array.isArray(ev.on) && ev.on.length) clothes({ on: ev.on.map(String) }, 'command');
+        break;
+      }
       if (ev.src === 'tag') { if (gmode.clothes !== 'off') clothes(ev, 'her'); }
       else clothes(ev, 'command');
       break;

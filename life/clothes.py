@@ -51,6 +51,56 @@ def _labels(items):
     return [x for x in out if _LABEL.match(x)]
 
 
+# A set sent to the page and not seen on her yet: {"set", "on", "at"}. Her
+# free time can pick one while only the chat page is open (that's enough for
+# it to be offered), and the event went nowhere: her journal said midnight,
+# the portrait opened in sakura. Kept until a report shows it on, and sent
+# again when a page reports something else (opening, reconnecting).
+_wanted = {"set": "", "on": [], "at": 0.0}
+RESEND_AFTER = 2.0       # seconds: a page still loading the pictures reports in between
+
+
+def wear_set(name, put_on=False):
+    """An underwear set on her portrait: its pictures on the bra and panties,
+    and with put_on, those pieces back on where they're off (she picked what
+    to have on). The pieces stay as they are otherwise (/outfit set)."""
+    on = [p for p in current()["off"] if _under(p)] if put_on else []
+    with _lock:
+        _wanted.update(set=str(name), on=on, at=time.time())
+    _send(str(name), on)
+
+
+def _send(name, on):
+    try:
+        from web import livefeed
+
+        livefeed.emit("outfit", set=name, **({"on": list(on)} if on else {}))
+    except Exception:
+        pass
+
+
+def _follow_up(now_set, sets, off):
+    """After a report: the set she was given, if the page doesn't show it yet."""
+    with _lock:
+        want = dict(_wanted, on=list(_wanted["on"]))
+    if not want["set"]:
+        return
+    still_off = [p for p in want["on"] if p in off]
+    if now_set == want["set"] and not still_off:
+        with _lock:
+            if _wanted["set"] == want["set"]:
+                _wanted.update(set="", on=[], at=0.0)
+        return
+    if want["set"] not in sets:
+        with _lock:
+            _wanted.update(set="", on=[], at=0.0)     # another model: that set isn't one of its own
+        return
+    if time.time() - want["at"] >= RESEND_AFTER:
+        with _lock:
+            _wanted["at"] = time.time()
+        _send(want["set"], still_off)
+
+
 def note(wearing, off=(), pieces=None, set_=None, sets=None):
     """The page's report. wearing: dressed, underwear, bare (underwear off too,
     on a model whose underwear is its own pieces), partly, or none (a model
@@ -67,6 +117,9 @@ def note(wearing, off=(), pieces=None, set_=None, sets=None):
         if sets is not None:                 # a page that doesn't send them leaves them as they were
             now = str(set_ or "").strip().lower()
             _state.update(set=now if _LABEL.match(now) else "", sets=_labels(sets))
+        now_set, now_sets = _state["set"], list(_state["sets"])
+    if sets is not None:
+        _follow_up(now_set, now_sets, off)
     return True
 
 

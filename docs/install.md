@@ -434,12 +434,23 @@ everything else, these lines in `server/llama/server.env` free the most:
 | `RERANK=off` | under 1 GB | the reranker's sharper pick |
 | `EMBED=off` | about 0.7 GB | recall by meaning (back to matching words) |
 | `MMPROJ=off` (the default) | about 1 GB (F16) to 2 GB (F32) | screenshots, the webcam and Vibe City pictures |
+| `EXTRA="-ctk q8_0 -ctv q8_0"` | about half the context memory | next to nothing: the context is kept at 8 bits instead of 16 |
 | `CTX=8192` | half the context memory | shorter conversations before old turns drop |
 | `PARALLEL=1` | slot overhead | jobs and chat wait for each other |
 | `CACHE_RAM=512` | up to 1.5 GB of system RAM | reusing old prompts, so some turns start slower |
 
 A smaller quant of the chat model (Q4 instead of Q6 or Q8) saves the
 most of all.
+
+**Compressing the context** (`-ctk q8_0 -ctv q8_0`) is the one to try
+first on a smaller card: the model's working memory of the conversation
+(its KV cache) is stored at 8 bits instead of 16, which roughly halves it,
+and replies are about the same. Use it to fit the context you want on less
+memory, or to keep headroom at the size you have. `q4_0` halves it again,
+but that's where replies start to slip. It needs flash attention, which
+`start.sh` turns on wherever the card supports it (`-fa auto`). If
+`EXTRA` already holds something, add these after it. The llama-server log
+shows the KV cache size at startup, so you can see what it saved.
 
 ### If the server dies mid-reply
 

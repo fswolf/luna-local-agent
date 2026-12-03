@@ -30,7 +30,7 @@ def _outfit_set(name):
     if not clothes._open():
         ui.add_message("system", "Her portrait isn't open, so there's nothing to change. Open it first (/portrait).")
         return
-    livefeed.emit("outfit", set=name)
+    clothes.wear_set(name)
     ui.add_message("system", f"Underwear set: {name}.")
 
 
