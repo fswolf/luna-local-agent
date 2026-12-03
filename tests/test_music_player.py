@@ -16,6 +16,12 @@ from tests.offline import FAKE  # noqa: E402,F401
 import config  # noqa: E402
 from life import musicplayer as mp  # noqa: E402
 
+try:
+    import miniaudio  # noqa: F401
+    HAVE = True
+except ImportError:
+    HAVE = False
+
 
 def tone(path, seconds=1.2, hz=440):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -44,6 +50,7 @@ class FakeDevice:
         self.closed = True
 
 
+@unittest.skipUnless(HAVE, "miniaudio isn't installed")
 class Player(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
