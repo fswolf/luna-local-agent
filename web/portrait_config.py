@@ -13,7 +13,8 @@ from web import livefeed
 
 def portrait_models():
     """Every model in portrait/models, as paths portrait.model takes:
-    a folder's .model3.json (Live2D), and any .vrm / .glb (3D)."""
+    a folder's .model3.json (Live2D), a .face.json (the line-drawn face),
+    and any .vrm / .glb (3D)."""
     root = os.path.join(config.BASE_DIR, "portrait", "models")
     found = []
 
@@ -22,7 +23,7 @@ def portrait_models():
             continue
 
         for f in sorted(files):
-            if f.endswith((".model3.json", ".vrm", ".glb")):
+            if f.endswith((".model3.json", ".face.json", ".vrm", ".glb")):
                 found.append(os.path.relpath(os.path.join(dirpath, f), os.path.dirname(root)).replace(os.sep, "/"))
 
     return found

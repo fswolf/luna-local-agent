@@ -274,8 +274,8 @@ the one she uses. With Luna running, /pose opens
 
 Out of the box she's Luna's own model, the branded robot in
 `portrait/models/luna/robot_default.vrm` (made in VRoid Studio, ships
-with the repo). Drop a model into `portrait/models/` (a Live2D model's folder, or a
-`.vrm` file) and switch to it from Luna:
+with the repo). Drop a model into `portrait/models/` (a Live2D model's folder, a
+`.vrm` file, or a line face's `.face.json`) and switch to it from Luna:
 
 ```
 /portrait models          list what's there, with the one in use marked
@@ -437,6 +437,56 @@ well; `&holo=1` or `&holo=0` on the URL only sets how the page starts.
 | Too much or too little of her shows | Add `"crop": {"top": 0.02, "height": 0.42}` under `portrait.live2d`. A bigger `height` shows more; `crop_face` does the same for `?frame=face`. |
 | Ears don't twitch | The control panel lists the ear parameters it found. Name them in `portrait.live2d.ear_params` if it found none. |
 | The window doesn't float on Hyprland | `windowrulev2 = float, title:^Luna( . Mozilla Firefox)?$`, plus `pin` to keep it on every workspace. |
+
+## The line face: Terminal Luna
+
+`portrait/models/terminal_luna/terminal_luna.face.json` is Luna as a face on a
+screen: glowing lines on a plain background, the way old sci-fi drew a
+computer that talks. `/portrait use terminal` switches to her. She's drawn in
+code (`portrait/viewer/face.js`), so there's nothing to download and
+nothing to rig.
+
+She gets the same events as the other models:
+
+- **Her mood** sets the face she rests on, from the same `face` numbers in
+  `agent/moods.json` the 3D model uses (happy, sad, angry, surprised,
+  blush, lids). A few moods also rest on a mouth of their own: sulky
+  pouts, flirty and teasing make a :3, heated pants.
+- **Feelings** read off the exchange (laughing, embarrassed, playful...)
+  play a matching expression, and her emotes show as hearts, a sweat drop,
+  an anger mark or a question mark beside her face.
+- **What she writes**: `*giggles*`, `*pouts*`, `*bites her lip*`, 😳, 😭
+  and the like play the expression, unless gestures are off. Gestures the
+  3D model would play (chat commands like `!kiss`, `/portrait wave`) play
+  as faces too.
+- **Her voice** moves the mouth: louder opens it, and each syllable picks
+  its own shape (wide for ee and s, round for oh, open for ah).
+- **Lewd moods** (teasing, frisky, heated) turn her blush red, with a soft
+  glow behind it. Never while she's tame on a stream.
+- Blinks, glances, breathing, listening nods, thinking dots, a zzz when she
+  dozes off, and notes floating by when music is playing, all on her own.
+
+The expressions: wink, heart, surprised, laugh, giggle, happy, thinking,
+curious, confused, nod, no, pout, huff, shy, flustered, kiss, cry, angry,
+shrug, ah, yawn, sleepy, boop, blep, smug, hug, and the lewd ones pant,
+bite, moan and climax. The control panel (`?debug=1`) has a button for
+each, and a menu with every mood.
+
+Everything in the `.face.json` is optional:
+
+| Key | What it does | Default |
+|---|---|---|
+| `ink` | the line colour | `#9fe8ff` |
+| `background` | the screen, when `portrait.background` is `""` (a colour or picture you pick still wins) | `#0b1622` |
+| `blush` | the lewd blush and the hearts | `#ff3355` |
+| `glow` | how much the lines glow, 0 to 1 | `0.45` |
+| `line` | how thick the lines are | `7` |
+| `moods` | a mouth or eyes for a mood to rest on, `{"calm": {"mouth": "cat"}}` | |
+
+Copy the file under another name for a second face in other colours. Her
+clothes, lights, props, touching and the hologram are for the 3D model.
+The tags and meaning gesture modes pick body moves, so they're 3D only too;
+with the face, what she writes still plays in any mode but off.
 
 ## VRM (3D) models
 

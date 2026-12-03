@@ -1,6 +1,7 @@
 // Picks the renderer for whatever model config.json names:
 //   *.model3.json  -> Live2D (live2d.js)
 //   *.vrm / *.glb  -> 3D (portrait.js)
+//   *.face.json    -> a line-drawn face (face.js)
 
 import { seasonalPick } from './seasonal.js';
 
@@ -161,6 +162,8 @@ if (model.endsWith('.model3.json')) {
     }
   }
   await import('./live2d.js');
+} else if (model.endsWith('.face.json')) {
+  await import('./face.js');
 } else {
   await import('./portrait.js');
 }

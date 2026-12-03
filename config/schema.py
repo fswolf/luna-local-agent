@@ -189,7 +189,7 @@ SCHEMA = {
     "offers.calendar": ("bool", "Offer reminders for calendar events coming up in the next two days"),
 
     # --- Portrait -----------------------------------------------------------
-    "portrait.model": ("text", "The avatar: a .vrm or Live2D file in portrait/models (space steps through them)"),
+    "portrait.model": ("text", "The avatar: a .vrm, a Live2D model or a line face in portrait/models (space steps through them)"),
     "portrait.ear_bones": ("list", "Ear bone names, for a VRM model whose ears aren't named like Ear_L"),
     "portrait.browser": ("text", "Command that opens the portrait window ({url}, {w} and {h} are filled in). Empty finds a browser"),
     "portrait.size": ("text", "Portrait window size in pixels, like 420x560"),

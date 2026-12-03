@@ -157,7 +157,7 @@ def handle(text):
                 + [f"  {i}. {m}" + ("  <- in use" if m == config.PORTRAIT_MODEL else "")
                    for i, m in enumerate(found, 1)]
                 + ["  /portrait use <number or name> switches"] if found else
-                ["No models in portrait/models - drop a Live2D folder or a .vrm in there."]))
+                ["No models in portrait/models - drop a Live2D folder, a .vrm or a line face (.face.json) in there."]))
             return True
 
         pick = (found[int(want) - 1] if want.isdigit() and 0 < int(want) <= len(found)

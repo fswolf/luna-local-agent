@@ -24,10 +24,10 @@ VIEWER = os.path.join(config.BASE_DIR, "portrait", "viewer")
 
 class Kinds(unittest.TestCase):
     def test_every_kind_the_portrait_acts_on_gets_through(self):
-        # the handle() switch in both renderers: a kind added there and not
+        # the handle() switch in every renderer: a kind added there and not
         # here would work on the PC and silently do nothing on a tablet
         seen = set()
-        for name in ("portrait.js", "live2d.js"):
+        for name in ("portrait.js", "live2d.js", "face.js"):
             with open(os.path.join(VIEWER, name), encoding="utf-8") as f:
                 text = f.read()
             body = text[text.index("switch (ev.t)"):]
@@ -36,11 +36,25 @@ class Kinds(unittest.TestCase):
         self.assertEqual(seen, set(PORTRAIT_KINDS))
 
     def test_both_renderers_open_the_stream_relative_to_their_page(self):
-        for name in ("portrait.js", "live2d.js"):
+        for name in ("portrait.js", "live2d.js", "face.js"):
             with open(os.path.join(VIEWER, name), encoding="utf-8") as f:
                 text = f.read()
             self.assertIn("new EventSource('events')", text, name)
 
+
+
+class LineFace(unittest.TestCase):
+    """Terminal Luna: a .face.json is a model like any other, drawn by face.js."""
+
+    def test_listed_and_routed(self):
+        from web.portrait_config import portrait_models
+
+        self.assertIn("models/terminal_luna/terminal_luna.face.json", portrait_models())
+        with open(os.path.join(VIEWER, "boot.js"), encoding="utf-8") as f:
+            self.assertIn("model.endsWith('.face.json')", f.read())
+        with open(os.path.join(config.BASE_DIR, "portrait", "models", "terminal_luna", "terminal_luna.face.json"),
+                  encoding="utf-8") as f:
+            self.assertTrue({"ink", "background", "blush", "glow"} <= set(json.load(f)))
 
 class OnlyThePortraitsPart(unittest.TestCase):
     def test_your_words_stay_out(self):
