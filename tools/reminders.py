@@ -26,12 +26,22 @@ _TOO_OFTEN = ("Error: repeats have to be at least a minute apart, so nothing was
 #
 # Now it repeats the user's own timing words and timeutil.parse_when()
 # does the work, so there is nothing left to choose between.
+# 2026-12-03: "once a month, on the 1st at 4am, run the nuc-update.sh
+# script" went to set_reminder twice, which can't read it and couldn't run
+# a script anyway. A job takes a cron line, so the 1st of the month is easy
+# there.
+_MAYBE_A_JOB = (" If it's work to run on a schedule (one of the user's scripts, a regular check), "
+                "that's schedule_job, with a cron line such as '0 4 1 * *' for 4am on the 1st of "
+                "each month.")
+
+
 @tool(
     "set_reminder",
     "Schedule a reminder. Pass the user's own timing words through "
     "unchanged - 'in ten minutes', 'tomorrow at 9', 'next friday', "
     "'every morning at 8', 'tonight'. Never convert them to a number "
-    "and never calculate a date yourself.",
+    "and never calculate a date yourself. Running a script or doing work "
+    "on a schedule is schedule_job, not this.",
     {
         "text": {
             "type": "string",
@@ -53,7 +63,7 @@ def _set_reminder(text, when):
     if due is None:
         return (
             f"Couldn't read {when!r} as a time, so nothing was scheduled. "
-            "Ask the user when they want it - do not guess a time."
+            "Ask the user when they want it - do not guess a time." + _MAYBE_A_JOB
         )
 
     if timeutil.too_frequent(repeat):
@@ -117,7 +127,8 @@ def _set_alarm(text, when):
     "'check my email every evening at 6 and answer Lumen', 'look at the server "
     "logs tomorrow at 9'. Use set_reminder instead when the user just wants "
     "telling about something. Pass the user's own timing words through "
-    "unchanged and never calculate a date yourself.",
+    "unchanged and never calculate a date yourself. Running one of the "
+    "user's scripts on a schedule is schedule_job, not this.",
     {
         "text": {
             "type": "string",
@@ -138,7 +149,7 @@ def _set_task(text, when):
     if due is None:
         return (
             f"Couldn't read {when!r} as a time, so nothing was scheduled. "
-            "Ask the user when they want it done - do not guess a time."
+            "Ask the user when they want it done - do not guess a time." + _MAYBE_A_JOB
         )
 
     if timeutil.too_frequent(repeat):

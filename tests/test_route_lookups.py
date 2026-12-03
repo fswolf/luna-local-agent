@@ -60,5 +60,23 @@ class Doc(unittest.TestCase):
         self.assertEqual(routing._doc("Math", [entry]), "Math. Search the web for current information")
 
 
+class Jobs(unittest.TestCase):
+    """2026-12-03: "once a month, on the 1st at 4am, run the nuc-update.sh
+    script" went to set_reminder twice."""
+
+    def test_jobs_say_they_run_scripts_on_a_schedule(self):
+        doc = routing._doc("Jobs", [])
+        self.assertIn("script", doc)
+        self.assertIn("month", doc)
+
+    def test_a_reminder_it_cant_read_points_at_schedule_job(self):
+        from tools import reminders
+
+        for fn in (reminders._set_reminder, reminders._set_task):
+            out = fn("run nuc-update.sh", "once a month, on the 1st at 4am")
+            self.assertIn("nothing was scheduled", out)
+            self.assertIn("schedule_job", out)
+            self.assertIn("0 4 1 * *", out)
+
 if __name__ == "__main__":
     unittest.main()

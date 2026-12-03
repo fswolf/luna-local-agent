@@ -117,6 +117,8 @@ ROUTE_INSTRUCT = ("Instruct: Given what the user just said, retrieve the tools n
 ABOUT = {
     "Web": ("Looking things up: how to do something, what something is, software, file formats, "
             "commands and error messages, anything not known for sure."),
+    "Jobs": ("Running a script or a check on a schedule, every day, week or month: updates, backups, "
+             "health checks, scripts in agent/jobs."),
 }
 
 
