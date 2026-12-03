@@ -1,0 +1,9 @@
+{
+  "_about": "Terminal Luna: her face as glowing lines on a screen (portrait/viewer/face.js). Everything here is optional; docs/portrait.md explains each.",
+  "ink": "#9fe8ff",
+  "background": "#0b1622",
+  "blush": "#ff3355",
+  "glow": 0.45,
+  "line": 7,
+  "moods": {}
+}
