@@ -154,3 +154,6 @@ evals/results/
 # Her sounds (portrait/sounds/): the clips she plays go in git; the full
 # recordings they're cut from stay local in portrait/sounds/source/.
 portrait/sounds/source/
+
+# Notes for coding agents working on this repo: local only.
+AGENTS.md

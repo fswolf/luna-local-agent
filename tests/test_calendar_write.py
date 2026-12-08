@@ -173,6 +173,7 @@ class Google(unittest.TestCase):
             cw.google_delete({"id": "a_1", "series": "a"})
         self.assertEqual(self.calls[-1][:2], ("DELETE", "/calendars/primary/events/a_1"))
 
+    @unittest.skipUnless(HAVE, "icalendar isn't installed")
     def test_skips_declined_and_working_location_and_learns_the_zone(self):
         items = {"items": [
             {"id": "d", "summary": "Declined", "start": {"date": "2026-12-11"}, "end": {"date": "2026-12-12"},
