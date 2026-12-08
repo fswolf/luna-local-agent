@@ -476,6 +476,12 @@ SCHEMA = {
     "self.max_skills": ("int", "Most recipes kept. Past this, the least used one goes"),
     "self.projects": ("bool", "Let Luna keep track of ongoing projects across sessions"),
     "self.projects_in_prompt": ("int", "Most projects in one message"),
+    "self.work_steps": ("int", "Work steps a project gets in the background when none are given"),
+    "self.work_rounds": ("int", "Tool rounds in one background work step"),
+    "self.work_idle_seconds": ("float", "Quiet time (seconds) before background project work starts"),
+    "self.work_stuck": ("int", "Background work stops after this many steps in a row that get nowhere"),
+    "self.work_check_timeout": ("float", "Seconds a project's check command may run"),
+    "self.work_step_minutes": ("float", "Longest one background work step may run (minutes)"),
 
     # --- Logging ------------------------------------------------------------
     "logging.enabled": ("bool", "Write a log file (~/.cache/ai-voice/ai-voice.log)"),

@@ -23,6 +23,7 @@ Everything the README only touches on, one subject per page.
 - [People in the house](people.md): who's talking, by voice or face, and their own memories
 - [Who she's talking to](who.md): how every turn is matched to a person, and what changes for a guest
 - [Relay stations](stations.md): talk to her from another room on a phone or tablet, with the [Android app](https://github.com/fswolf/luna-station-android) or in the browser
+- [Stack-chan](stack-chan.md): an M5Stack Stack-chan robot as a station, with her line face on its screen
 - [Station API](station-api.md): for app developers, what a station app sends and gets back
 - [Scheduling](scheduling.md): reminders, alarms, tasks and jobs side by side, and which to use
 - [Reminders and alarms](reminders.md)
@@ -35,6 +36,7 @@ Everything the README only touches on, one subject per page.
 - [What she nearly said](branching.md): branching a reply from a word she wasn't sure of, and the self-copy flag
 - [Learning from herself](learning.md): lessons, episodes, fact cleanup, calibration
 - [Skills (recipes)](skills.md): jobs she saves the steps of, and a walkthrough turning a script of yours into "check vm health"
+- [Projects](projects.md): work that spans sessions, and background work on a folder while you're away, checked and committed step by step
 - [Scheduled jobs](jobs.md): work she does on a timer, and a walkthrough copying a web server's backups to a NAS every week
 - [Patches](patches.md) (experimental): collecting examples, training a patch (LoRA) for her model, on her model server too, loading it, changing models
 - [The companion](companion.md): the whole companion side in one place - persona, every mood and the exact numbers, arousal and the grudge row, touches, gestures, sounds, settings, recipes
@@ -92,7 +94,7 @@ Everything the README only touches on, one subject per page.
 - Optional vision: she can read what's on your screen, and see through your webcam when you switch it on
 - [Presence](vision.md#presence-noticing-youre-there): she notices you at the desk, says hi when you come back, looks at you, and goes quiet in an empty room
 - [People in the house](people.md): she knows who's talking by voice or face, and keeps each person's memories separate
-- [Relay stations](stations.md): talk to her from another room through an old phone or tablet, no extra hardware
+- [Relay stations](stations.md): talk to her from another room through an old phone or tablet, no extra hardware, or a [Stack-chan](stack-chan.md) robot
 - Three push-to-talk modes, including hands free
 - Configurable AI personality, and moods that shift with the clock and the session
 - Long-term memory the model writes, corrects and forgets
@@ -127,6 +129,7 @@ Everything the README only touches on, one subject per page.
 - Notes on every conversation, and a greeting that picks up where you left off
 - Recipes: the steps of jobs that went right, saved and brought back when a similar job comes up
 - Ongoing projects that carry across sessions: what was tried, what was found, what's next
+- [Background work](projects.md#background-work): a project worked on while you're away, one small checked step at a time, each committed to git and undone if it breaks the check
 - A live situation block each turn: your focused window, music, machine load, what's running, what's in her hands
 - Duplicate and contradicting facts merged or retired, never deleted
 - Says when she's unsure, measured from her own token probabilities

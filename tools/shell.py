@@ -43,6 +43,8 @@ from core import logbook
 from core import safe
 from core import turnctx
 
+from mind import workspace
+
 from . import tool
 from .files import HOME, Refused, _display, resolve
 
@@ -248,6 +250,73 @@ def _start_detached(command, cwd):
             f"{err or '(no output)'}\n--- end ---\nIt did not start. Report this; don't guess why.")
 
 
+def execute(argv, cwd, timeout, limit, env=None):
+    """Run argv in cwd and wait: (exit code or None, output capped at
+    limit characters, a status line). None when it was stopped (timeout,
+    a flood of output) or didn't start."""
+    started = time.monotonic()
+
+    try:
+        proc = subprocess.Popen(
+            argv, cwd=cwd,
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            start_new_session=not WINDOWS,  # its own process group, so a timeout kills all of it
+            creationflags=_NEW_GROUP,
+            env=env if env is not None else _env(""),
+        )
+    except (OSError, ValueError, TypeError) as e:
+        return None, "", f"Couldn't start it: {e}"
+
+    out = _Output(limit * 4)        # bytes, with room for multi-byte characters
+    flood = threading.Event()
+    reader = threading.Thread(target=_pump, args=(proc.stdout, out, flood), daemon=True,
+                              name="shell-output")
+    reader.start()
+    timed_out = flooded = False
+    deadline = time.monotonic() + timeout
+
+    while True:
+        try:
+            proc.wait(timeout=0.2)
+            break
+        except subprocess.TimeoutExpired:
+            if flood.is_set():
+                flooded = True
+            elif time.monotonic() >= deadline:
+                timed_out = True
+            else:
+                continue
+
+            _kill_tree(proc)
+
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                pass
+            break
+
+    # A grandchild still holding the pipe would keep the reader going; its
+    # output is not worth waiting more than a few seconds for.
+    reader.join(timeout=10)
+
+    if not reader.is_alive():
+        try:
+            proc.stdout.close()
+        except OSError:
+            pass
+
+    seconds = time.monotonic() - started
+    text = _cap(out.text().rstrip(), limit)
+
+    if flooded:
+        return None, text, (f"stopped after {seconds:.1f}s - it printed more than "
+                            f"{MAX_OUTPUT_BYTES // (1024 * 1024)} MB")
+    if timed_out:
+        return None, text, f"stopped after {timeout:g}s (timeout) - it may have needed input, or just ran long"
+
+    return proc.returncode, text, f"exit code {proc.returncode} after {seconds:.1f}s"
+
+
 @tool(
     "run_command",
     f"Run a {SHELL_NAME} command on the user's computer and see its output - "
@@ -294,6 +363,11 @@ def _run_command(command, folder="~", why="", background=False):
         return ("sudo is off, so that would only fail at the password. Give the user the command "
                 "to run themselves, or they can turn sudo on (shell.sudo).")
 
+    ws = workspace.current()
+
+    if ws and str(folder or "~").strip() in ("", "~", "~/", "."):
+        folder = ws     # a project's work turn: its own folder, unless it names another
+
     try:
         cwd = resolve(folder or "~")
     except Refused as e:
@@ -328,7 +402,24 @@ def _run_command(command, folder="~", why="", background=False):
     if outside:
         body += ["", f"note:    this turn read outside content ({outside})"]
 
-    if approver is not None:
+    # A project working on its own, in its own folder: boxed in to that
+    # folder (mind/workspace.py), so it doesn't need asking. Anywhere else,
+    # in the background, or with sudo, it asks like any command.
+    boxed = ""
+
+    if ws and workspace.inside(cwd, ws) and not background and not _wants_sudo(command) \
+            and workspace.sandbox_ok()[0]:
+        boxed = ws
+
+    if boxed:
+        allowed = True
+        logbook.info("shell", "%s: in its workspace, boxed in, not asked", turn.job)
+
+        try:
+            ui.add_message("system", f"{turn.job} ran: {command[:200]}")
+        except Exception:
+            pass
+    elif approver is not None:
         allowed = bool(approver("command", "run a command", body, bool(outside)))
 
         if allowed:
@@ -370,71 +461,16 @@ def _run_command(command, folder="~", why="", background=False):
         return "The user didn't approve that command - it did not run. Don't retry it."
 
     logbook.info("shell", "running in %s: %s", cwd, command[:300])
-    started = time.monotonic()
 
     if background:
         return _start_detached(command, cwd)
 
-    try:
-        proc = subprocess.Popen(
-            _argv(command), cwd=cwd,
-            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            start_new_session=not WINDOWS,  # its own process group, so a timeout kills all of it
-            creationflags=_NEW_GROUP,
-            env=_env(command),
-        )
-    except (OSError, ValueError, TypeError) as e:
-        return f"Couldn't start it: {e}"
-
     limit = safe.whole(getattr(config, "SHELL_MAX_OUTPUT", 6000), 6000, lo=500, hi=1_000_000)
-    out = _Output(limit * 4)        # bytes, with room for multi-byte characters
-    flood = threading.Event()
-    reader = threading.Thread(target=_pump, args=(proc.stdout, out, flood), daemon=True,
-                              name="shell-output")
-    reader.start()
-    timed_out = flooded = False
-    deadline = time.monotonic() + timeout
+    argv = workspace.sandbox_argv(_argv(command), boxed, cwd) if boxed else _argv(command)
+    code, text, status = execute(argv, cwd, timeout, limit, _env(command))
 
-    while True:
-        try:
-            proc.wait(timeout=0.2)
-            break
-        except subprocess.TimeoutExpired:
-            if flood.is_set():
-                flooded = True
-            elif time.monotonic() >= deadline:
-                timed_out = True
-            else:
-                continue
-
-            _kill_tree(proc)
-
-            try:
-                proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                pass
-            break
-
-    # A grandchild still holding the pipe would keep the reader going; its
-    # output is not worth waiting more than a few seconds for.
-    reader.join(timeout=10)
-
-    if not reader.is_alive():
-        try:
-            proc.stdout.close()
-        except OSError:
-            pass
-
-    seconds = time.monotonic() - started
-    text = _cap(out.text().rstrip(), limit)
-
-    if flooded:
-        status = (f"stopped after {seconds:.1f}s - it printed more than "
-                  f"{MAX_OUTPUT_BYTES // (1024 * 1024)} MB")
-    elif timed_out:
-        status = f"stopped after {timeout:g}s (timeout) - it may have needed input, or just ran long"
-    else:
-        status = f"exit code {proc.returncode} after {seconds:.1f}s"
+    if code is None and status.startswith("Couldn't"):
+        return status
 
     logbook.info("shell", "%s: %s", status, command[:120])
 

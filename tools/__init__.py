@@ -217,7 +217,7 @@ _GROUPS = (
     ("Memory", ("remember_fact", "recall_facts", "forget_fact",
                 "update_fact", "confirm_fact", "pin_fact", "ask_memory", "search_history", "meet_guest", "stop_offering",
                 "note_lesson", "save_skill")),
-    ("Files", ("list_files", "read_file", "write_file", "edit_file", "write_document")),
+    ("Files", ("list_files", "search_files", "read_file", "write_file", "edit_file", "write_document")),
     ("Desktop", ("look_at_screen", "control_audio", "clipboard",
                  "focus_window")),
     ("Music", ("music_player",)),
@@ -230,7 +230,7 @@ _GROUPS = (
     ("Knowledge", ("search_docs",)),
     ("Textures", ("make_texture",)),
     ("Self", ("introspect", "self_status", "recall_episodes", "reflect_now")),
-    ("Projects", ("start_project", "update_project", "project_notes")),
+    ("Projects", ("start_project", "update_project", "project_notes", "work_on_project")),
     ("Games", ("game_note",)),
     ("Help", ("read_manual",)),
 )

@@ -125,6 +125,14 @@ SELF_MAX_SKILLS = int(_self_cfg.get("max_skills", 60))
 # Ongoing projects (mind/projects.py): work that spans sessions.
 SELF_PROJECTS = flag(_self_cfg.get("projects", True))
 SELF_PROJECTS_IN_PROMPT = int(_self_cfg.get("projects_in_prompt", 3))
+# Background work on a project's folder (mind/worker.py). Sizes to suit the
+# model: a small one does better with fewer tool rounds and more steps.
+SELF_WORK_STEPS = int(_self_cfg.get("work_steps", 20))
+SELF_WORK_ROUNDS = int(_self_cfg.get("work_rounds", 15))
+SELF_WORK_IDLE_SECONDS = float(_self_cfg.get("work_idle_seconds", 120))
+SELF_WORK_STUCK = int(_self_cfg.get("work_stuck", 3))
+SELF_WORK_CHECK_TIMEOUT = float(_self_cfg.get("work_check_timeout", 300))
+SELF_WORK_STEP_MINUTES = float(_self_cfg.get("work_step_minutes", 15))
 # Pages (mind/pages.py): a short joined-up note per subject she knows a lot about.
 SELF_PAGES = flag(_self_cfg.get("pages", True))
 SELF_PAGES_IN_PROMPT = int(_self_cfg.get("pages_in_prompt", 2))

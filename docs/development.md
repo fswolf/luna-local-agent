@@ -21,6 +21,7 @@ ai-voice/
 │   ├── knowledge.py  #   your notes, manuals and PDFs
 │   ├── notebook.py   #   her lessons and conversation notes (agent/notebook.db)
 │   ├── skills.py, projects.py  # recipes for multi-step jobs, ongoing projects
+│   ├── worker.py, workspace.py  # background work on a project's folder, and the box its commands run in
 │   ├── thoughtlog.py #   her reasoning, per turn (agent/thoughts.db)
 │   ├── reflect.py    #   what she does while idle: session notes, the dream pass, fact cleanup, the greeting
 │   ├── grounding.py  #   specifics in a reply that nothing she was given backs up
@@ -120,7 +121,7 @@ ai-voice/
 │   ├── files.py
 │   ├── desktop.py
 │   ├── web.py
-│   ├── shell.py      # run_command - every command asks
+│   ├── shell.py      # run_command - every command asks, except boxed in a project's workspace
 │   ├── introspect.py # the Self group - introspect, self_status, recall_episodes, note_lesson, reflect_now
 │   └── manual.py     # read_manual - her own docs, so she can say how to use her
 ├── ui/               # the TUI (prompt_toolkit), one job per file:

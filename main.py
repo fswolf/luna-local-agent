@@ -255,6 +255,10 @@ from life import touches  # noqa: E402
 reflect.start(MODEL, show=lambda line: ui.add_message("system", line))
 touches.start(MODEL)          # the portrait's touches, answered out loud (life/touches.py)
 
+from mind import worker  # noqa: E402
+
+worker.start(MODEL)           # projects worked on in the background while you're away (mind/worker.py)
+
 from life import coffee  # noqa: E402
 
 coffee.start()                # her morning coffee (life/coffee.py), on the portrait

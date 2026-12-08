@@ -574,6 +574,38 @@ def _projects_on():
     return projects.enabled()
 
 
+def _own_work(p):
+    """Is this turn a project's own work turn (mind/worker.py), on p? It
+    may keep its own log, though it isn't a private turn."""
+    from core import turnctx
+
+    turn = turnctx.current()
+    return bool(p and turn.workspace and turn.project_id is not None
+                and int(turn.project_id) == int(p["id"]))
+
+
+def _work_setup(pid, folder, check):
+    """Give a project a folder and a check command. '' when done, else why not."""
+    from mind import projects, workspace
+
+    fields = {}
+
+    if str(folder or "").strip():
+        try:
+            fields["workspace"] = workspace.make(folder)
+        except (workspace.Refused, OSError) as e:
+            return f"that folder can't be its workspace: {e}"
+
+    if str(check or "").strip():
+        fields["check_cmd"] = check
+        fields["check_ok"] = None
+
+    if fields:
+        projects.set_work(pid, **fields)
+
+    return ""
+
+
 @tool(
     "start_project",
     "Start tracking a piece of work you and the user are doing together that will "
@@ -582,12 +614,15 @@ def _projects_on():
     {
         "title": {"type": "string", "description": "Short name: 'fix the Mac audio'."},
         "goal": {"type": "string", "description": "What done looks like, one line."},
+        "folder": {"type": "string", "description": "For work on files: the folder it lives in, under ~. Optional."},
+        "check": {"type": "string", "description": "For work on files: a command that exits 0 when the work "
+                                                   "still runs (tests, a build, a syntax check). Optional."},
     },
     required=("title",),
     available=_projects_on,
     why=lambda: "projects are off (self.projects)",
 )
-def _start_project(title, goal=""):
+def _start_project(title, goal="", folder="", check=""):
     if not _private():
         return _NOT_HERE
 
@@ -601,11 +636,12 @@ def _start_project(title, goal=""):
                 "update_project first, or ask the user which to drop.")
 
     pid, new = projects.start(title, goal)
+    bad = _work_setup(pid, folder, check)
     _show(f"Project #{pid} {'started' if new else 'picked back up'}: {' '.join(str(title).split())}"
           f"\n  (/projects show {pid}, /projects drop {pid})")
 
     return (f"Project #{pid} {'started' if new else 'is active again'}. Record each step with "
-            "update_project as you go.")
+            "update_project as you go." + (f" Not set: {bad}." if bad else ""))
 
 
 @tool(
@@ -627,12 +663,12 @@ def _start_project(title, goal=""):
     why=lambda: "projects are off (self.projects)",
 )
 def _update_project(project, tried="", found="", decided="", next="", status=""):
-    if not _private():
-        return _NOT_HERE
-
     from mind import projects
 
     p = _find_project(project)
+
+    if not _private() and not _own_work(p):
+        return _NOT_HERE
 
     if not p:
         names = ", ".join(f"#{x['id']} {x['title']}" for x in projects.projects()[:8]) or "none"
@@ -673,12 +709,12 @@ def _update_project(project, tried="", found="", decided="", next="", status="")
     why=lambda: "projects are off (self.projects)",
 )
 def _project_notes(project):
-    if not _private():
-        return _NOT_HERE
-
     from mind import projects
 
     p = _find_project(project)
+
+    if not _private() and not _own_work(p):
+        return _NOT_HERE
 
     if not p:
         return f"No project matches '{project}'."
@@ -691,6 +727,51 @@ def _project_notes(project):
         lines.append(f"next: {p['next']}")
 
     return "\n".join(lines) if log or p["next"] else lines[0] + "\n(nothing recorded yet)"
+
+
+@tool(
+    "work_on_project",
+    "Have a project worked on in the background while the user is away: a set number "
+    "of small steps, each one checked and saved with git, until its goal is met, it gets "
+    "stuck or the steps run out. For work on files in one folder: code, a website, a game. "
+    "Use it when the user asks for work to go on without them. stop true ends it.",
+    {
+        "project": {"type": "string", "description": "Its number or name."},
+        "steps": {"type": "integer", "description": "How many steps it may take. Default: self.work_steps."},
+        "folder": {"type": "string", "description": "The folder the work is in, under ~ (needed once)."},
+        "check": {"type": "string", "description": "A command that exits 0 when the work still runs: "
+                                                  "tests, a build, a syntax check. Strongly advised."},
+        "stop": {"type": "boolean", "description": "true to stop the background work."},
+    },
+    required=("project",),
+    available=_projects_on,
+    why=lambda: "projects are off (self.projects)",
+)
+def _work_on_project(project, steps=None, folder="", check="", stop=False):
+    if not _private():
+        return _NOT_HERE
+
+    from mind import projects, worker
+
+    p = _find_project(project)
+
+    if not p:
+        names = ", ".join(f"#{x['id']} {x['title']}" for x in projects.projects()[:8]) or "none"
+        return f"No project matches '{project}'. Projects: {names}."
+
+    if str(stop).lower() in ("true", "1", "yes"):
+        projects.set_work(p["id"], steps_left=0)
+        _show(f"Project #{p['id']}: background work stopped.")
+        return f"Background work on #{p['id']} stopped."
+
+    bad = _work_setup(p["id"], folder, check)
+
+    if bad:
+        return f"Not started: {bad}."
+
+    said = worker.begin(p["id"], steps)
+    _show(said)
+    return said
 
 
 # ---------------------------------------------------------------------------

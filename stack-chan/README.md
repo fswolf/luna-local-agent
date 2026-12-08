@@ -1,5 +1,7 @@
 # Terminal Luna on a Stack-chan (M5Stack CoreS3)
 
+The user guide is [docs/stack-chan.md](../docs/stack-chan.md); this page is the build notes.
+
 Firmware for the M5Stack Stack-chan (CoreS3, K151) that makes it a relay
 station: the Terminal Luna line face on its screen, driven by the
 station's portrait stream, and push-to-talk through its mic and speaker.

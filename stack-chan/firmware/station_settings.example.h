@@ -2,7 +2,7 @@
 // Copy to station_settings.h for live mode (no station_settings.h: the offline demo).
 // 1: touch push-to-talk and replies on the speaker. 0: the face only.
 #define ENABLE_ROBOT_VOICE 1
-// 1: the camera, for pictures the PC switches on per device (Relay stations). 0: never used.
+// 1: the camera, for who's talking and look_at_camera pictures. 0: never used.
 #define ENABLE_CAMERA 1
 #define WIFI_SSID "your-wifi"
 #define WIFI_PASSWORD "your-wifi-password"

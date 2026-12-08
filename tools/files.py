@@ -207,6 +207,14 @@ def _job_may_write(full):
     return any(full.startswith(folder + os.sep) for folder in job_write_dirs())
 
 
+def _in_workspace(full):
+    """A project's work turn touching its own folder (mind/workspace.py):
+    the folder it was given to work in, with nobody there to ask."""
+    from mind import workspace
+
+    return workspace.may_write(full)
+
+
 _session = {"allow_all": False}
 
 
@@ -296,6 +304,12 @@ def _ask(action, full, body_lines, note=""):
 
     if _job_may_write(full):
         logbook.info("files", "job %s: %s %s - job_write_dirs, not asked",
+                     turnctx.current().job, action, full)
+
+        return True
+
+    if _in_workspace(full):
+        logbook.info("files", "%s: %s %s - its workspace, not asked",
                      turnctx.current().job, action, full)
 
         return True
@@ -522,6 +536,9 @@ def _tainted_read(full):
             full.startswith(folder + os.sep) for folder in job_write_dirs()):
         return ""
 
+    if _in_workspace(full):
+        return ""
+
     return f"this turn has read outside content ({seen})"
 
 
@@ -533,7 +550,7 @@ def _ask_read(action, full):
 
     tainted = _tainted_read(full)
 
-    if _mode("read") != "ask" and not tainted:
+    if (_mode("read") != "ask" or _in_workspace(full)) and not tainted:
         turnctx.current().read_local = True
 
         return True
@@ -607,6 +624,121 @@ def _list_files(path):
     more = f"\n... and {len(names) - 200} more" if len(names) > 200 else ""
 
     return f"{_display(full)}:\n" + "\n".join(shown) + more
+
+
+SEARCH_HITS = 60          # matching lines handed back, at most
+_SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".cache"}
+
+
+def _search_rg(rg, pattern, full, glob, literal):
+    """(path, line number, text) from ripgrep: hidden files and what
+    .gitignore ignores are skipped, binary files too."""
+    argv = [rg, "--no-heading", "--with-filename", "--line-number", "--color", "never",
+            "--max-columns", "300", "--max-count", "20", "--max-filesize", "2M", "-i"]
+    argv += ["--fixed-strings"] if literal else []
+    argv += ["--glob", glob] if glob else []
+    argv += ["-e", pattern, "--", full]
+    try:
+        done = subprocess.run(argv, capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode not in (0, 1):
+        return None
+    out = []
+    for line in done.stdout.decode("utf-8", "replace").splitlines():
+        path, _, rest = line.partition(":")
+        num, _, text = rest.partition(":")
+        if num.isdigit():
+            out.append((path, int(num), text))
+        if len(out) > SEARCH_HITS * 4:
+            break
+    return out
+
+
+def _search_py(pattern, full, glob, literal):
+    """The same without ripgrep: a walk, skipping hidden folders and the
+    usual build and dependency folders."""
+    import fnmatch
+
+    try:
+        rx = re.compile(re.escape(pattern) if literal else pattern, re.IGNORECASE)
+    except re.error:
+        rx = re.compile(re.escape(pattern), re.IGNORECASE)
+    out = []
+    for root, dirs, names in os.walk(full):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in _SKIP_DIRS)
+        for name in sorted(names):
+            if name.startswith(".") or (glob and not fnmatch.fnmatch(name, glob)):
+                continue
+            path = os.path.join(root, name)
+            try:
+                if os.path.getsize(path) > 2 * 1024 * 1024:
+                    continue
+                with open(path, "rb") as f:
+                    data = f.read()
+            except OSError:
+                continue
+            if not _is_text(data):
+                continue
+            for n, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
+                if rx.search(line):
+                    out.append((path, n, line[:300]))
+            if len(out) > SEARCH_HITS * 4:
+                return out
+    return out
+
+
+@tool(
+    "search_files",
+    "Search the text of the files in a folder under the user's home for a word, "
+    "a name or a pattern, and get back each matching line with its file and line "
+    "number. Use it to find where something is defined or used before reading or "
+    "editing, instead of reading every file.",
+    {
+        "text": {"type": "string", "description": "What to look for. Plain text unless regex is true."},
+        "path": {"type": "string", "description": "Folder to search (or one file). ~ means home."},
+        "files": {"type": "string", "description": "Only file names like this, e.g. '*.js'. Optional."},
+        "regex": {"type": "boolean", "description": "true if text is a regular expression. Default false."},
+    },
+    required=("text", "path"),
+    available=_can_read,
+    why=_why_read,
+)
+def _search_files(text, path, files="", regex=False):
+    text = str(text or "")
+    if not text.strip():
+        return "Nothing to search for."
+    try:
+        full = resolve(path)
+    except Refused as e:
+        return f"Refused: {e}"
+    if not os.path.exists(full):
+        return f"{_display(full)} doesn't exist."
+    if full == HOME:
+        return "That's the whole home folder - pick the folder the files are in."
+    if not _ask_read("search", full):
+        return "The user didn't allow that - not searched. Don't retry."
+
+    literal = str(regex).lower() not in ("true", "1", "yes")
+    glob = str(files or "").strip()
+    rg = shutil.which("rg")
+    hits = _search_rg(rg, text, full, glob, literal) if rg else None
+    if hits is None:
+        hits = _search_py(text, full, glob, literal) if os.path.isdir(full) else []
+        if not hits and os.path.isfile(full):
+            hits = _search_py(text, os.path.dirname(full), os.path.basename(full), literal)
+
+    kept = []
+    for where, num, line in hits:
+        try:
+            resolve(where)          # the deny list has its say on every file
+        except Refused:
+            continue
+        kept.append(f"{_display(os.path.realpath(where))}:{num}: {line.strip()}")
+    if not kept:
+        return f"No match for {text!r} in {_display(full)}" + (f" ({glob})" if glob else "") + "."
+    more = f"\n... more matches left out - narrow the folder or the files" if len(kept) > SEARCH_HITS else ""
+    return "\n".join(kept[:SEARCH_HITS]) + more
 
 
 @tool(

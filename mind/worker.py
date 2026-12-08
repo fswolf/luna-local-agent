@@ -1,0 +1,568 @@
+"""Projects worked on in the background, a small step at a time.
+
+A project with a folder (its workspace, mind/workspace.py) can be given a
+number of work steps: /projects work <n> [steps], or the work_on_project
+tool when you ask for it. While you're away (nothing typed or said for
+self.work_idle_seconds) the worker takes one step at a time:
+
+    1. A fresh, short prompt: the goal, the folder, the check command and
+       its last result, the project's recent log and planned next step,
+       the files there and what has changed so far. No chat history: a
+       small model works as well on step 40 as on step 1.
+    2. One turn (assistant.respond_to_job) with the file tools, search,
+       run_command and update_project, up to self.work_rounds tool rounds.
+       Inside the folder nothing asks (mind/workspace.py); commands run
+       boxed in to it.
+    3. The check command (tests, a build, a syntax check) runs.
+    4. Passed: the step is committed to git. Failed after passing before:
+       the step is undone (git reset), and the log says why. A step that
+       changes nothing counts as stuck too.
+    5. It stops, and says so on screen and in the hello when you're back,
+       when the goal is met (marked done with the check passing), after
+       self.work_stuck stuck steps in a row, or when its steps run out.
+
+Git: a folder that is already a git repository gets a branch of its own,
+work/project-<n>, and uncommitted changes there are committed on that
+branch first ("before project #n"); your own branch isn't touched. A
+folder that isn't one becomes one. Without git, steps still run and
+are checked, but nothing is committed or undone.
+
+You talking or typing cuts the running step off (core/assistant.py);
+the work picks up after you've been quiet again.
+"""
+import os
+import re
+import shutil
+import threading
+import time
+
+import config
+from core import logbook
+from core import safe
+
+from . import projects
+from . import workspace
+
+POLL = 15                  # seconds between looks for work to do
+TREE_MAX = 60              # entries of the file list in the prompt
+LOG_RECENT = 8             # log entries in the prompt
+
+WORK_TOOLS = ["list_files", "search_files", "read_file", "write_file", "edit_file", "run_command",
+              "update_project", "project_notes", "web_search", "read_page", "get_datetime", "calculate"]
+
+_state = {"model": None, "thread": None, "stop": threading.Event(), "step_end": None,
+          "running": None, "lock": threading.Lock()}
+
+
+# ---------------------------------------------------------------------------
+# Settings
+# ---------------------------------------------------------------------------
+def default_steps():
+    return safe.whole(getattr(config, "SELF_WORK_STEPS", 20), 20, lo=1, hi=1000)
+
+
+def _rounds():
+    return safe.whole(getattr(config, "SELF_WORK_ROUNDS", 15), 15, lo=1, hi=200)
+
+
+def _idle_needed():
+    return safe.seconds(getattr(config, "SELF_WORK_IDLE_SECONDS", 120), 120, lo=0)
+
+
+def _stuck_limit():
+    return safe.whole(getattr(config, "SELF_WORK_STUCK", 3), 3, lo=1, hi=100)
+
+
+def _check_timeout():
+    return safe.seconds(getattr(config, "SELF_WORK_CHECK_TIMEOUT", 300), 300, lo=1)
+
+
+def _step_seconds():
+    return safe.seconds(getattr(config, "SELF_WORK_STEP_MINUTES", 15), 15, lo=1) * 60
+
+
+# ---------------------------------------------------------------------------
+# Starting and reporting
+# ---------------------------------------------------------------------------
+def begin(project_id, steps=None):
+    """Give a project work steps. Returns the line to show."""
+    p = projects.get(project_id)
+
+    if not p or p["retired"]:
+        return f"No project {project_id}."
+
+    if not p["workspace"]:
+        return (f"Project #{p['id']} has no folder to work in yet: /projects folder {p['id']} <path> "
+                "(or the folder argument).")
+
+    try:
+        workspace.make(p["workspace"])
+    except (workspace.Refused, OSError) as e:
+        return f"Project #{p['id']}'s folder can't be worked in: {e}."
+
+    try:
+        n = int(steps) if steps not in (None, "") else default_steps()
+    except (TypeError, ValueError):
+        n = default_steps()
+    n = max(1, min(n, 1000))
+
+    projects.set_status(p["id"], "active")
+    projects.set_work(p["id"], steps_left=n, stuck=0)
+    _ensure_thread()
+
+    notes = []
+    if not p["check_cmd"]:
+        notes.append(f"no check command, so a step that breaks it isn't caught or undone "
+                     f"(/projects check {p['id']} <command>)")
+    ok, why = workspace.sandbox_ok()
+    if not ok:
+        notes.append(f"commands there will ask, since {why}")
+    if not shutil.which("git"):
+        notes.append("git isn't installed, so steps aren't committed or undone")
+    if not _state["model"]:
+        notes.append("the worker starts with the app")
+
+    idle = _idle_needed()
+    when = f"once nothing has been said or typed for {idle / 60:g} min" if idle else "now"
+    return (f"Project #{p['id']} {p['title']}: up to {n} work steps, {when}."
+            + "".join(f"\n  Note: {x}." for x in notes))
+
+
+def stop_all():
+    """Every project's background work stopped (its steps set to 0)."""
+    for p in projects.working():
+        projects.set_work(p["id"], steps_left=0)
+
+
+def _report(p, text):
+    """On screen now, and in the hello when you're back (life/away.py)."""
+    line = f"Project #{p['id']} {p['title']}: {text}"
+    logbook.info("worker", "%s", line)
+
+    try:
+        import ui
+        ui.add_message("system", line)
+    except Exception:
+        pass
+
+    try:
+        from life import away
+        away.note("project", line)
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------------------
+# Git, inside the workspace (boxed in like the commands: a hook or a config
+# line written there runs in the box too)
+# ---------------------------------------------------------------------------
+def _git(ws, *commands, timeout=60):
+    """(ok, output) for `git <command>` in the workspace, each command in
+    turn, stopping at the first that fails. Hooks are off and the author
+    is set on every one: the box has no ~/.gitconfig."""
+    name = re.sub(r"[^\w .-]", "", str(getattr(config, "AGENT_NAME", "agent"))) or "agent"
+    prefix = ("git -c core.hooksPath=/dev/null -c commit.gpgsign=false -c core.fsmonitor=false "
+              f"-c user.name='{name}' -c user.email=agent@localhost ")
+    line = " && ".join(prefix + c for c in commands)
+    code, out, _status = workspace.run(line, ws, timeout=timeout, limit=4000)
+    return code == 0, out
+
+
+def _branch(p):
+    return p["branch"] or f"work/project-{p['id']}"
+
+
+def _git_ready(p, ws):
+    """Put the workspace on the project's branch. ('' , branch) when it's
+    ready, (why not, '') when the work should stop, ('', '') without git."""
+    if not shutil.which("git"):
+        return "", ""
+
+    branch = _branch(p)
+    ok, top = _git(ws, "rev-parse --show-toplevel")
+    top = top.strip()
+
+    if not ok or os.path.realpath(top or "/") != os.path.realpath(ws):
+        # not a repository of its own (or only a folder inside a bigger one): make it one
+        ok, out = _git(ws, "init -q", f"checkout -q -b {branch}")
+        if not ok:
+            return f"git init failed: {out.strip()[-200:]}", ""
+        _git(ws, "add -A", f"commit -q --allow-empty --no-verify -m 'before project #{p['id']}'")
+        projects.set_work(p["id"], branch=branch)
+        return "", branch
+
+    ok, now = _git(ws, "rev-parse --abbrev-ref HEAD")
+    now = now.strip()
+
+    if now == branch:
+        _ok, dirty = _git(ws, "status --porcelain")
+        if dirty.strip():   # changed between steps (by you, most likely): kept, so an undo can't lose it
+            _git(ws, "add -A", f"commit -q --no-verify -m 'changes between steps of project #{p['id']}'")
+        projects.set_work(p["id"], branch=branch)
+        return "", branch
+
+    _ok, dirty = _git(ws, "status --porcelain")
+    _ok, exists = _git(ws, f"rev-parse --verify --quiet refs/heads/{branch}")
+
+    if exists.strip():
+        if dirty.strip():
+            return (f"the folder is on branch {now} with uncommitted changes; the work is on {branch}. "
+                    f"Commit or stash them, then /projects work {p['id']}"), ""
+        ok, out = _git(ws, f"checkout -q {branch}")
+        if not ok:
+            return f"couldn't switch to {branch}: {out.strip()[-200:]}", ""
+    else:
+        ok, out = _git(ws, f"checkout -q -b {branch}")
+        if not ok:
+            return f"couldn't make branch {branch}: {out.strip()[-200:]}", ""
+        if dirty.strip():
+            was = re.sub(r"[^\w./-]", "", now)
+            _git(ws, "add -A", f"commit -q --no-verify -m 'before project #{p['id']} (uncommitted on {was})'")
+
+    projects.set_work(p["id"], branch=branch)
+    return "", branch
+
+
+def _git_guard(ws):
+    """What's in .git that git runs later (its config and hooks): kept
+    before a step so a step can't leave anything there."""
+    keep = {}
+    root = os.path.join(ws, ".git")
+    for rel in ["config"] + [os.path.join("hooks", n) for n in _list(os.path.join(root, "hooks"))]:
+        try:
+            with open(os.path.join(root, rel), "rb") as f:
+                keep[rel] = f.read()
+        except OSError:
+            pass
+    return keep
+
+
+def _list(folder):
+    try:
+        return sorted(os.listdir(folder))
+    except OSError:
+        return []
+
+
+def _git_restore(ws, keep):
+    """Put .git's config and hooks back as they were; True if anything had changed."""
+    root = os.path.join(ws, ".git")
+    if not os.path.isdir(root):
+        return False
+    changed = False
+    now = _git_guard(ws)
+    for rel in set(now) | set(keep):
+        if now.get(rel) == keep.get(rel):
+            continue
+        changed = True
+        full = os.path.join(root, rel)
+        try:
+            if rel in keep:
+                with open(full, "wb") as f:
+                    f.write(keep[rel])
+            else:
+                os.remove(full)
+        except OSError as e:
+            logbook.warn("worker", "couldn't restore .git/%s: %s", rel, e)
+    return changed
+
+
+# ---------------------------------------------------------------------------
+# One step
+# ---------------------------------------------------------------------------
+def _check(p, ws):
+    """(passed: True/False/None without a check, the end of its output)."""
+    if not p["check_cmd"]:
+        return None, ""
+
+    code, out, status = workspace.run(p["check_cmd"], ws, timeout=_check_timeout(), limit=3000)
+    return code == 0, f"({status})\n{out}".strip()
+
+
+def _tree(ws):
+    """The files in the workspace, two levels down, for the prompt."""
+    lines = []
+    for root, dirs, names in os.walk(ws):
+        depth = os.path.relpath(root, ws).count(os.sep) + (0 if root == ws else 1)
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in
+                         ("node_modules", "__pycache__", "venv", ".venv", "dist", "build"))
+        if depth >= 2:
+            dirs[:] = []
+        rel = "" if root == ws else os.path.relpath(root, ws) + "/"
+        for d in dirs:
+            lines.append(f"  {rel}{d}/")
+        for n in sorted(names):
+            if not n.startswith("."):
+                try:
+                    size = os.path.getsize(os.path.join(root, n))
+                except OSError:
+                    size = 0
+                lines.append(f"  {rel}{n} ({size} bytes)")
+        if len(lines) > TREE_MAX:
+            break
+    if not lines:
+        return "  (empty)"
+    more = f"\n  ... and more" if len(lines) > TREE_MAX else ""
+    return "\n".join(sorted(lines)[:TREE_MAX]) + more
+
+
+def _show(ws):
+    return ws.replace(os.path.expanduser("~"), "~", 1)
+
+
+def prompt(p, ws, changes=""):
+    """The whole of what a work step is told. Plain words: it has to work
+    on whatever model is loaded."""
+    check = p["check_cmd"]
+    if check:
+        state = {1: "it passed last time", 0: "it FAILED last time"}.get(p["check_ok"], "it hasn't run yet")
+        check_line = (f"Check command: {check} ({state}). It runs after your step. If it passed before "
+                      "your step and fails after it, your step is undone.")
+    else:
+        check_line = "There is no check command, so test your change yourself if you can."
+
+    log = [e for e in projects.entries(p["id"]) if e["kind"] not in ("wrong", "next")][-LOG_RECENT:]
+    lines = [
+        "You are working on a project by yourself while the user is away. Nobody is watching "
+        "and nobody will answer questions, so don't ask any.",
+        f"Work steps left after this one: {max(0, p['steps_left'] - 1)}.",
+        "",
+        f"Project #{p['id']}: {p['title']}",
+        f"Goal: {p['goal'] or p['title']}",
+        f"Folder: {_show(ws)} (the file tools and run_command work here without asking)",
+        check_line,
+    ]
+    if p["check_ok"] == 0 and p["last_check"]:
+        lines += ["", "Last check output (the end of it):", p["last_check"][-1200:]]
+    lines += ["", "Notes so far, oldest first:"]
+    lines += [f"  {e['kind']}: {e['text']}" for e in log] or ["  (none yet: this is the first step)"]
+    if p["next"]:
+        lines += ["", f"Planned next step: {p['next']}"]
+    lines += ["", "Files in the folder:", _tree(ws)]
+    if changes:
+        lines += ["", "Changed since the work started:", changes]
+    lines += [
+        "",
+        "Do ONE small step toward the goal, then stop:",
+        "1. Look before you change anything: search_files, list_files, read_file. Don't guess "
+        "what a file says.",
+        "2. Change files with edit_file for small changes and write_file for new files. Keep what "
+        "already works. Don't rewrite or replace a working file unless the goal needs it.",
+        "3. If you can, run the check or a quick test with run_command.",
+        f"4. Last, call update_project for project {p['id']} with tried (what you changed and "
+        "what happened), found (anything you learned) and next (the next small step). If the "
+        "whole goal is met and the check passes, also give status done.",
+        "Then reply with one short line saying what you did.",
+    ]
+    return "\n".join(lines)
+
+
+def _respond(text, p, ws):
+    """The step's turn. Returns (answer, outcome)."""
+    from core import assistant
+
+    outcome = {}
+    answer = assistant.respond_to_job(
+        text, _state["model"] or "", job=f"project #{p['id']}", tools_allowed=WORK_TOOLS,
+        speak=False, max_rounds=_rounds(), project_id=p["id"], time_limit=_step_seconds(),
+        workspace=ws, outcome=outcome)
+    return answer, outcome
+
+
+def step(project_id, respond=None):
+    """Take one work step on a project. Returns what happened, one word:
+    'committed', 'undone', 'kept', 'nothing', 'skipped', 'stopped'."""
+    respond = respond or _respond
+    p = projects.get(project_id)
+
+    if not p or p["retired"] or p["status"] != "active" or p["steps_left"] <= 0:
+        return "stopped"
+
+    try:
+        ws = workspace.make(p["workspace"])
+    except (workspace.Refused, OSError) as e:
+        projects.set_work(p["id"], steps_left=0)
+        _report(p, f"stopped: its folder can't be worked in ({e}).")
+        return "stopped"
+
+    why, branch = _git_ready(p, ws)
+    if why:
+        projects.set_work(p["id"], steps_left=0)
+        _report(p, f"stopped: {why}.")
+        return "stopped"
+
+    p = projects.get(project_id)
+
+    # A check that has never run: run it first, so a step is judged
+    # against how things stood before it, not against nothing.
+    if p["check_cmd"] and p["check_ok"] is None:
+        ok, out = _check(p, ws)
+        projects.set_work(p["id"], check_ok=int(bool(ok)), last_check=out)
+        p = projects.get(project_id)
+
+    before_ok = p["check_ok"]
+    changes = ""
+    if branch:
+        _ok, changes = _git(ws, f"diff --stat {_first_commit(ws)} HEAD")
+        changes = changes.strip()[-1500:]
+    logged_before = len(projects.entries(p["id"]))
+    keep = _git_guard(ws) if branch else {}
+
+    started = time.monotonic()
+    answer, outcome = respond(prompt(p, ws, changes), p, ws)
+    took = time.monotonic() - started
+    _state["step_end"] = time.monotonic()
+
+    if not outcome.get("ran", True):
+        return "skipped"                    # nothing ran (walked away): try again later
+
+    if branch and _git_restore(ws, keep):
+        projects.log(p["id"], "found", "the step changed .git/config or .git/hooks; put back as it was")
+
+    cut = bool(outcome.get("cut")) and took < _step_seconds() - 1     # you came back mid-step
+    p = projects.get(project_id)
+    dirty = True
+    if branch:
+        _ok, status = _git(ws, "status --porcelain")
+        dirty = bool(status.strip())
+    logged = len(projects.entries(p["id"])) > logged_before
+
+    ok, out = _check(p, ws)
+    result = "kept"
+    stuck = p["stuck"]
+
+    if not dirty and not logged:
+        result = "nothing"
+        stuck += 0 if cut else 1
+    elif ok is False and before_ok == 1 and branch:
+        _git(ws, "reset -q --hard HEAD", "clean -q -fd")
+        projects.log(p["id"], "tried", "step undone: the check passed before it and failed after it: "
+                     + _last_line(out))
+        ok, result = True, "undone"
+        out = p["last_check"]
+        stuck += 0 if cut else 1
+    elif ok is False:
+        stuck += 0 if cut else 1           # still failing: kept, to build on
+        if branch and dirty:
+            _commit(ws, p, answer, "work in progress, check failing")
+    else:
+        if branch and dirty:
+            _commit(ws, p, answer, "")
+            result = "committed"
+        stuck = 0
+
+    left = p["steps_left"] - (0 if cut and result == "nothing" else 1)
+    fields = {"steps_left": max(0, left), "stuck": stuck}
+    if ok is not None:
+        fields.update(check_ok=int(bool(ok)), last_check=out)
+    projects.set_work(p["id"], **fields)
+    p = projects.get(project_id)
+
+    if p["status"] == "done":
+        if p["check_cmd"] and not p["check_ok"]:
+            projects.set_status(p["id"], "active")
+            projects.log(p["id"], "found", "marked done, but the check fails: " + _last_line(p["last_check"]))
+        else:
+            projects.set_work(p["id"], steps_left=0)
+            _report(p, "done" + (f" - the work is on git branch {branch}" if branch else "") + ".")
+            return result
+
+    if stuck >= _stuck_limit():
+        projects.set_work(p["id"], steps_left=0)
+        _report(p, f"stopped after {stuck} steps in a row that got nowhere. "
+                + (f"Last check: {_last_line(p['last_check'])}. " if p["check_ok"] == 0 else "")
+                + f"/projects show {p['id']} for its notes.")
+    elif p["steps_left"] <= 0:
+        state = (f"the check is {'passing' if p['check_ok'] else 'failing'}" if p["check_cmd"]
+                 else "no check command")
+        _report(p, f"its work steps ran out ({state}). /projects work {p['id']} gives it more.")
+
+    return result
+
+
+def _first_commit(ws):
+    _ok, out = _git(ws, "rev-list --max-parents=0 HEAD")
+    first = out.split()
+    return first[0] if first and re.fullmatch(r"[0-9a-f]{7,64}", first[0]) else "HEAD"
+
+
+def _last_line(text):
+    lines = [ln.strip() for ln in str(text or "").splitlines() if ln.strip()]
+    return lines[-1][:200] if lines else "(no output)"
+
+
+def _commit(ws, p, answer, note):
+    said = " ".join(str(answer or "").split())[:60] or "a step"
+    said = re.sub(r"[^\w .,:;()#/+-]", "", said)
+    msg = f"project #{p['id']}: {said}" + (f" ({note})" if note else "")
+    ok, out = _git(ws, "add -A", f"commit -q --no-verify -m '{msg}'")
+    if not ok:
+        logbook.warn("worker", "commit failed: %s", out.strip()[-200:])
+
+
+# ---------------------------------------------------------------------------
+# The loop
+# ---------------------------------------------------------------------------
+def _user_idle():
+    """Has nobody talked or typed for long enough? A work step marks the
+    harness busy too (mind/reflect.py), so time since the last step that
+    started already idle counts as idle."""
+    from mind import reflect
+
+    idle = reflect.idle_seconds()
+    end = _state["step_end"]
+    if end is not None and time.monotonic() - idle <= end + 2:
+        return True                     # nothing since the last step ended
+    return idle >= _idle_needed()
+
+
+def _due():
+    from core import assistant
+
+    if not projects.enabled() or assistant.busy() or not _user_idle():
+        return None
+    try:
+        from mind import mood
+        if mood.away():
+            return None
+    except Exception:
+        pass
+    work = projects.working()
+    return work[0] if work else None
+
+
+def _loop():
+    while not _state["stop"].wait(POLL):
+        try:
+            p = _due()
+            if not p:
+                _state["step_end"] = None if not projects.working() else _state["step_end"]
+                continue
+            _state["running"] = p["id"]
+            try:
+                step(p["id"])
+            finally:
+                _state["running"] = None
+        except Exception as e:
+            logbook.warn("worker", "work step failed: %s", e)
+
+
+def _ensure_thread():
+    with _state["lock"]:
+        if _state["thread"] is None or not _state["thread"].is_alive():
+            if _state["model"] is None:
+                return
+            _state["thread"] = threading.Thread(target=_loop, daemon=True, name="project-work")
+            _state["thread"].start()
+
+
+def start(model):
+    """Called once at startup."""
+    _state["model"] = model
+    if projects.working():
+        _ensure_thread()
+
+
+def running():
+    """The project a step is running for, or None."""
+    return _state["running"]

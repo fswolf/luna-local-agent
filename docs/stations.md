@@ -187,7 +187,7 @@ mode. The protocol is in [Station API](station-api.md#chat-sync).
 
 ## The camera
 
-A device with a camera (the Android app, a Stack-chan) can use it two
+A device with a camera (the Android app, a [Stack-chan](stack-chan.md)) can use it two
 ways. Whether it does is the device's own setting: in the app, per mode;
 on a Stack-chan, `ENABLE_CAMERA` in its settings. Nothing on the PC
 switches it.

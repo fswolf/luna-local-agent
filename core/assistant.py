@@ -164,7 +164,8 @@ def respond(text, model, source="typed", speaker=None, sink=None, approver=None,
 
         if _turn.locked() and running is not None:
             logbook.info("turn", "new message while speaking - cutting the last one short")
-            running.stop(speaking=True)
+            # a project's background work step stops altogether: you come first
+            running.stop(speaking=True, generating=running.kind == "work")
 
         with _turn:
             _hold(stop)
@@ -281,7 +282,8 @@ def respond_to_chat(prompt, model, source, who, said,
 
 
 def respond_to_job(prompt, model, job, tools_allowed, speak=True, max_rounds=None,
-                   project_id=None, exchanges=None, time_limit=None, clock=False):
+                   project_id=None, exchanges=None, time_limit=None, clock=False,
+                   workspace=None, outcome=None):
     """A scheduled job firing (plugins/cron.py).
 
     clock: the time goes in her note - a scheduled job's (cron passes it),
@@ -293,13 +295,23 @@ def respond_to_job(prompt, model, job, tools_allowed, speak=True, max_rounds=Non
     job's tool output never lands in history. The turn is begun here and
     only here with the job's name (turnctx) - that's what lets files.py
     tell a job's write from yours, and it ends with the turn.
+
+    workspace: a project's background work step (mind/worker.py) - changes
+    and commands inside that folder don't ask, and a message from you cuts
+    the step off rather than waiting for it. outcome: a dict the caller
+    keeps, told whether the turn ran ("ran") and was cut off ("cut").
     """
-    with _turn, interrupts.using(kind="job") as stop:
+    outcome = outcome if outcome is not None else {}
+    outcome.update(ran=False, cut=False)
+
+    with _turn, interrupts.using(kind="work" if workspace else "job") as stop:
         _hold(stop)
 
         if _gone() is not None:
             _hold(None)
             return ""       # walked away: jobs and games wait
+
+        outcome["ran"] = True
 
         if speak:
             from senses import presence
@@ -339,7 +351,7 @@ def respond_to_job(prompt, model, job, tools_allowed, speak=True, max_rounds=Non
             # exchanges: a list the caller keeps, filled with this turn's tool
             # calls - a game's record of what it did, whatever runs next.
             with turnctx.begin(source=f"job:{job}", private=False, job=job, clock=bool(clock),
-                               max_rounds=max_rounds, project_id=project_id,
+                               max_rounds=max_rounds, project_id=project_id, workspace=workspace,
                                exchanges=exchanges if exchanges is not None else []):
                 answer = ask(prompt, model, on_text=ui.extend_message,
                              on_sentence=on_sentence if speak else None,
@@ -358,6 +370,7 @@ def respond_to_job(prompt, model, job, tools_allowed, speak=True, max_rounds=Non
         finally:
             if timer:
                 timer.cancel()
+            outcome["cut"] = stop.generating.is_set()
             _hold(None)
             ui.set_status("Idle")
 

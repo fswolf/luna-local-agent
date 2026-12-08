@@ -36,6 +36,7 @@ blurred here). Click a long one to read all of it.
 | `system_health` | Is anything wrong: load, RAM and swap, every disk, temperatures, failed services, errors since boot ([Sysadmin](sysadmin.md#health-and-crashes)) |
 | `last_boot` | How the last session ended: normal shutdown or a freeze, and the likely cause from the log ([Sysadmin](sysadmin.md#health-and-crashes)) |
 | `list_files` / `read_file` | Look around and read, anywhere under `~` minus the deny list. Reads office documents too: .docx .odt .xlsx .ods .pptx .odp .pdf ([Files](files.md#office-documents)) |
+| `search_files` | Find a word or pattern in a folder's files: each matching line with its file and line number (ripgrep when installed). Same rules as reading |
 | `write_document` | Create a .docx .odt .xlsx .ods .csv or .pdf from text or rows, or fill a `{{field}}` template; approved like `write_file` ([Files](files.md#office-documents)) |
 | `write_file` / `edit_file` | Create or change a file: **you approve each one on screen**. Stopping her while she's still writing a call (a whole page into `write_file`) runs nothing |
 | `run_command` | Run a shell command: **you approve every one, no allow-all** |

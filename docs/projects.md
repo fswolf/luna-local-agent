@@ -40,6 +40,10 @@ saying so is the sure way.
 | `start_project` | starts tracking a piece of work: a short name and a goal (what done looks like) |
 | `update_project` | adds to the log: what was **tried** and how it went, what was **found** (a cause, a fact), a **decision**, the **next** step (replacing the old one), or a new status: `paused` or `done` |
 | `project_notes` | the whole log, so she doesn't suggest what already failed |
+| `work_on_project` | has a project worked on in the background, a step at a time (below) |
+
+`start_project` also takes a `folder` and a `check` command, for work on
+files.
 
 ## What she sees
 
@@ -63,6 +67,10 @@ saying so is the sure way.
 /projects wrong <note>    a note that's wrong: kept, but never shown to her again
 /projects right <note>    undoes that
 /projects unplan <n>      clears her next step, so she makes a new one
+/projects folder <n> <path>     the folder the work is in (its workspace)
+/projects check <n> <command>   the command that says it still works; "off" removes it
+/projects work <n> [steps]      worked on in the background while you're away
+/projects stop <n>              ends that; /projects stop ends it for every project
 ```
 
 The memory page's **Her projects** tab (`/memory/#projects`) does all of
@@ -76,6 +84,120 @@ start over.
 There's no popup: a project is a work log built from your own
 conversation, not an instruction to her, so it doesn't ask first. You
 can see and change all of it. Stored in `agent/projects.db` (gitignored).
+
+## Background work
+
+A project with a folder can be worked on while you're away, a small step
+at a time, for as many steps as you give it:
+
+```
+/projects folder 3 ~/luna-sandbox/site
+/projects check 3 node --check game.js
+/projects work 3 30
+```
+
+Or ask in chat ("work on the site game while I'm out: turn it into a
+platformer with three levels, check it with node --check game.js") and
+the agent calls `work_on_project`.
+
+Once nothing has been said or typed for `self.work_idle_seconds` (2
+minutes), the worker (`mind/worker.py`) runs one step at a time:
+
+1. **A fresh, short prompt.** The goal, the folder, the check command and
+   how it went last time, the project's last few notes and planned next
+   step, the files in the folder and what has changed since the work
+   started. No chat history, so step 40 gets the same small, focused
+   prompt as step 1. That is what keeps a small model on track, the same
+   way her games do.
+2. **One turn** with the file tools, `search_files`, `run_command` and
+   `update_project`, up to `self.work_rounds` tool rounds. The step is
+   told to read before it changes anything, keep what already works, and
+   log what it tried and the next step.
+3. **The check runs.** Any command that exits 0 when the work is still
+   fine: tests, a build, `node --check game.js`, `python -m py_compile
+   *.py`.
+4. **Passed:** the step is committed to git. **Failed, after passing
+   before:** the step is undone (`git reset --hard`, `git clean -fd`) and
+   the log says why, so the next step sees it. Already failing: the change
+   is kept to build on.
+5. **It stops** when the project is marked done with the check passing
+   (done with the check failing is put back to active), after
+   `self.work_stuck` (3) steps in a row that changed nothing or broke the
+   check, or when its steps run out. The reason shows on screen and in
+   the hello when you're back.
+
+Typing or talking cuts the running step off; you come first. The work
+picks up again once you've been quiet for `self.work_idle_seconds`.
+
+**Without a check command** nothing is caught or undone: every step is
+committed as it is. Give it one, even a simple one.
+
+### The workspace
+
+Inside the project's folder, file changes and commands don't ask: nobody
+is there to answer. Everything outside it asks as usual (and with nobody
+there, that's a no).
+
+- The folder has to be under `~`, not `~` itself, not overlapping the
+  harness's own folder, and not `~/.config`, `~/.local`, `~/bin` or the
+  other places where a file is code that runs later.
+- Commands run boxed in with **bubblewrap** (`bwrap`, Linux): the system
+  is read-only, the home folder is empty except the workspace, `/tmp` is
+  its own, and nothing in `/run` is reachable but name lookup. The
+  network is on, so installing packages and reading docs work. Tools
+  installed under `~` (`~/.local/bin`, a venv in `~`, `~/.cargo`) aren't
+  there; system-wide ones are. Fedora: `sudo dnf install bubblewrap` if
+  it's missing.
+- Without bubblewrap, commands ask like any other, and the check command
+  runs unboxed. File changes in the folder still don't ask. See
+  [Platforms](#platforms) below.
+- `.git/config` and `.git/hooks` can't be written by the file tools, and
+  a step that changes them with a command has them put back.
+
+### Platforms
+
+Bubblewrap is a small Linux tool that runs a command in a box built from
+Linux namespaces: the command sees only the folders it's given, has its
+own `/tmp`, and can't see other processes. It needs no root and costs
+nothing noticeable. Flatpak uses it for its apps, so most desktop Linux
+systems have it already. The harness checks for it the first time a
+workspace command runs, and logs what it found.
+
+| System | Commands in the workspace |
+|---|---|
+| Linux with bubblewrap | Boxed in, no asking. `which bwrap` to check; `sudo dnf install bubblewrap`, `sudo apt install bubblewrap` or `sudo pacman -S bubblewrap` if it's missing |
+| Linux without it, or where it can't make its box (some containers, user namespaces switched off) | Ask, like any command. With nobody there that's a no, so steps are limited to file changes |
+| macOS | Ask. macOS has its own sandbox (`sandbox-exec`) that could do the same job; it isn't wired in yet |
+| Windows | Ask. Windows has no simple built-in equivalent. Run Luna inside WSL (Windows Subsystem for Linux) instead and install bubblewrap there: it's Linux, so you get the same box |
+
+On every system, file changes inside the workspace don't ask, and the
+check command runs: it's a command you chose. Without the box, a check
+like `npm test` runs code the step wrote, unboxed, so on those systems
+pick a check that only reads (`node --check`, `python -m py_compile`), or
+watch the first few steps.
+
+### Git
+
+- A folder that is already a git repository gets a branch of its own,
+  `work/project-<n>`. Uncommitted changes there are committed on that
+  branch first, so your own branch is left as it was. Review with
+  `git log work/project-<n>`, and merge it when you're happy.
+- A folder that isn't a repository becomes one, on that branch.
+- If you switch the folder to another branch with uncommitted changes,
+  the work stops and says so, rather than touching them.
+- Without git, steps still run and are checked; nothing is committed or
+  undone.
+
+### Sizing it to the model
+
+| Model | Try |
+|---|---|
+| small (7-14B) | `self.work_rounds` 8 to 12, a narrow goal, a check that runs fast |
+| mid (20-35B) | the defaults |
+| large (64B+), long jobs (decompiling, a big refactor) | `self.work_rounds` 25 to 40, `self.work_step_minutes` 30, more steps |
+
+A goal it can be checked against works best: "three levels, each with an
+exit; the check is `node test.js`", not "make it better".
 
 ## Getting work done with a small model
 
@@ -99,7 +221,7 @@ log flags it: "promised a tool"). What helps:
 
 In her games a loop drives her one move per turn, which is what keeps a
 small model on track. For your own projects you're the loop, one step
-at a time.
+at a time, or [background work](#background-work) is.
 
 ## Settings
 
@@ -107,6 +229,12 @@ at a time.
 |---|---|---|
 | `self.projects` | `true` | Projects on or off (her three tools come and go with it) |
 | `self.projects_in_prompt` | `3` | Most projects in her prompt at once |
+| `self.work_steps` | `20` | Steps a project gets from `/projects work <n>` with no number |
+| `self.work_rounds` | `15` | Tool rounds in one background step |
+| `self.work_idle_seconds` | `120` | Quiet time before background work starts |
+| `self.work_stuck` | `3` | Steps in a row that get nowhere before the work stops |
+| `self.work_check_timeout` | `300` | Seconds the check command may run |
+| `self.work_step_minutes` | `15` | Longest one step may run |
 
 The overview of everything she learns from herself is in
 [Learning from herself](learning.md).

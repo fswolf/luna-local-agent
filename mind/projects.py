@@ -52,7 +52,14 @@ CREATE TABLE IF NOT EXISTS projects (
     goal     TEXT NOT NULL DEFAULT '',
     status   TEXT NOT NULL DEFAULT 'active',   -- active | paused | done
     next     TEXT NOT NULL DEFAULT '',
-    retired  TEXT
+    retired  TEXT,
+    workspace  TEXT NOT NULL DEFAULT '',     -- the folder it works in (mind/workspace.py)
+    check_cmd  TEXT NOT NULL DEFAULT '',     -- the command that says it still works
+    steps_left INTEGER NOT NULL DEFAULT 0,   -- work steps it may still take on its own
+    stuck      INTEGER NOT NULL DEFAULT 0,   -- steps in a row that got nowhere
+    branch     TEXT NOT NULL DEFAULT '',     -- the git branch its work goes on
+    check_ok   INTEGER,                      -- the last check: 1 passed, 0 failed, NULL not run
+    last_check TEXT NOT NULL DEFAULT ''      -- the last check's output, the end of it
 );
 CREATE TABLE IF NOT EXISTS entries (
     id         INTEGER PRIMARY KEY,
@@ -68,13 +75,24 @@ CREATE TABLE IF NOT EXISTS entries (
 _migrated = set()          # the database files already checked, this run
 
 
+_WORK_COLS = (("workspace", "TEXT NOT NULL DEFAULT ''"), ("check_cmd", "TEXT NOT NULL DEFAULT ''"),
+              ("steps_left", "INTEGER NOT NULL DEFAULT 0"), ("stuck", "INTEGER NOT NULL DEFAULT 0"),
+              ("branch", "TEXT NOT NULL DEFAULT ''"), ("check_ok", "INTEGER"),
+              ("last_check", "TEXT NOT NULL DEFAULT ''"))
+
+
 def _migrate(conn):
-    """Databases from before the undo for a wrong note get its column
-    (checked once a run per file, not on every game turn's query)."""
+    """Databases from before the undo for a wrong note, or before projects
+    could work on their own, get those columns (checked once a run per
+    file, not on every game turn's query)."""
     if DB_FILE in _migrated:
         return
     if "was" not in [r[1] for r in conn.execute("PRAGMA table_info(entries)")]:
         conn.execute("ALTER TABLE entries ADD COLUMN was TEXT")
+    have = [r[1] for r in conn.execute("PRAGMA table_info(projects)")]
+    for name, kind in _WORK_COLS:
+        if name not in have:
+            conn.execute(f"ALTER TABLE projects ADD COLUMN {name} {kind}")
     _migrated.add(DB_FILE)
 
 
@@ -110,11 +128,13 @@ def enabled():
 
 
 # ---------------------------------------------------------------------------
-_COLS = "id, created, updated, title, goal, status, next, retired"
+_NAMES = ("id", "created", "updated", "title", "goal", "status", "next", "retired",
+          "workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check")
+_COLS = ", ".join(_NAMES)
 
 
 def _row(r):
-    return dict(zip(("id", "created", "updated", "title", "goal", "status", "next", "retired"), r))
+    return dict(zip(_NAMES, r))
 
 
 def projects(status=None, retired=False):
@@ -274,6 +294,35 @@ def restore(project_id):
                                     (int(project_id),)).rowcount, 0) > 0
 
 
+_WORK_FIELDS = {"workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check"}
+
+
+def set_work(project_id, **fields):
+    """Change how a project works on its own: any of workspace, check_cmd,
+    steps_left, stuck, branch, check_ok, last_check. True when it exists."""
+    fields = {k: v for k, v in fields.items() if k in _WORK_FIELDS}
+
+    if not fields:
+        return bool(get(project_id))
+
+    if "check_cmd" in fields:
+        fields["check_cmd"] = " ".join(str(fields["check_cmd"] or "").split("\n")).strip()[:500]
+    if "last_check" in fields:
+        fields["last_check"] = str(fields["last_check"] or "")[-2000:]
+    if "steps_left" in fields:
+        fields["steps_left"] = max(0, int(fields["steps_left"] or 0))
+
+    sets = ", ".join(f"{k}=?" for k in fields)
+    return _run(lambda c: c.execute(f"UPDATE projects SET {sets} WHERE id=?",
+                                    (*fields.values(), int(project_id))).rowcount, 0) > 0
+
+
+def working():
+    """Projects with work steps left, a folder to work in, active and not
+    dropped: the ones mind/worker.py takes turns on. Longest-waiting first."""
+    return [p for p in reversed(projects("active")) if p["workspace"] and p["steps_left"] > 0]
+
+
 def _touch(project_id):
     _run(lambda c: c.execute("UPDATE projects SET updated=? WHERE id=?", (_now(), int(project_id))))
 
@@ -300,6 +349,14 @@ def render(project, recent=3):
         head += f" [{project['status']}]"
 
     lines = [head + f" - last touched {_when(project['updated'])}"]
+
+    if project.get("workspace"):
+        where = project["workspace"].replace(os.path.expanduser("~"), "~", 1)
+        lines.append(f"   folder: {where}" + (f"; check: {project['check_cmd']}" if project["check_cmd"] else "")
+                     + (" (passing)" if project["check_ok"] == 1 else " (failing)" if project["check_ok"] == 0 else ""))
+        if project["steps_left"] > 0 and project["status"] == "active":
+            lines.append(f"   worked on in the background while the user is away: {project['steps_left']} "
+                         f"step{'s' if project['steps_left'] != 1 else ''} left")
 
     # a note marked wrong is never shown to her again (it used to come along here as "wrong: ...")
     for e in ([e for e in entries(project["id"]) if e["kind"] != "wrong"][-recent:] if recent else []):

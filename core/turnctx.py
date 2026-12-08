@@ -5,7 +5,8 @@ state.job, state.remote, state.untrusted, llm's `turn` dict and the
 tool router's thread-local:
 
     who started it     source, private (his own conversation or not)
-    standing passes    job (job_write_dirs), remote + approver (Discord)
+    standing passes    job (job_write_dirs), remote + approver (Discord),
+                       workspace (a project working on its own)
     what it has seen   seen (outside content), read_local (one of his files)
     bookkeeping        lessons and skills shown, max_rounds, project_id,
                        the tool router's choices for this turn, the tool
@@ -50,6 +51,8 @@ class Turn:
     attachment: Any = None             # one file sent with the message (core/attachments.py)
     clock: bool = True                 # the time in her note; off for a game's turns (respond_to_job)
     retry: bool = False                # the same message again (llm/retry.py): no second extraction
+    workspace: Optional[str] = None    # a project's own work turn (mind/worker.py): changes and commands
+                                       # inside this folder don't ask (mind/workspace.py)
 
 
 _current = contextvars.ContextVar("luna_turn", default=None)

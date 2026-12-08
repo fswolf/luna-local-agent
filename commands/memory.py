@@ -290,6 +290,11 @@ def handle(text):
                            else f"No note {words[2]} marked wrong.")
             return True
 
+        # background work on a project's folder (mind/worker.py)
+        if len(words) >= 2 and words[1] in ("work", "stop", "folder", "check"):
+            _project_work(text, words)
+            return True
+
         if len(words) == 3 and words[1] in verbs and words[2].lstrip("#").isdigit():
             n = _id(words[2])
             p = projects.get(n) if n is not None else None
@@ -338,9 +343,11 @@ def handle(text):
         ui.add_message("system", "\n".join(
             [f"Projects ({len(rows)}):"]
             + [f"{p['id']:>3}. [{p['status']}] {p['title']}"
+               + (f"  (working: {p['steps_left']} step{'s' if p['steps_left'] != 1 else ''} left)" if p["steps_left"] and p["status"] == "active" else "")
                + (f"  - next: {p['next']}" if p["next"] and p["status"] != "done" else "") for p in rows]
             + ["/projects show <n> for the log; done|pause|resume|drop|unplan <n> to steer; "
-               "wrong <note> hides a wrong note (right <note> undoes it)."]))
+               "wrong <note> hides a wrong note (right <note> undoes it); "
+               "folder|check|work|stop <n> for work in the background."]))
         return True
 
     if text == "/knowledge" or text.startswith("/knowledge "):
@@ -519,3 +526,57 @@ def _conclusions(word):
                  "concludes about them: said (you told her) or inferred (her read). /conclusions <name> (or me) "
                  "lists them; why <n>, wrong <n>, restore <n>.")
     return "\n".join(lines)
+
+
+_WORK_HELP = ("/projects folder <n> <path> gives a project a folder to work in; "
+              "/projects check <n> <command> the command that says it still works (tests, a build); "
+              "/projects work <n> [steps] has it worked on while you're away; "
+              "/projects stop <n> (or just /projects stop) ends that.")
+
+
+def _project_work(text, words):
+    """/projects work|stop|folder|check."""
+    from mind import projects, worker, workspace
+
+    if words[1] == "stop" and len(words) == 2:
+        n = len(projects.working())
+        worker.stop_all()
+        ui.add_message("system", f"Background work stopped ({n} project{'s' if n != 1 else ''}).")
+        return
+
+    if len(words) < 3 or not words[2].lstrip("#").isdigit():
+        ui.add_message("system", _WORK_HELP)
+        return
+
+    n = _id(words[2])
+    p = projects.get(n) if n is not None else None
+
+    if not p or p["retired"]:
+        ui.add_message("system", f"No project {words[2]}.")
+        return
+
+    rest = text.split(None, 3)[3].strip() if len(words) > 3 else ""
+
+    if words[1] == "work":
+        ui.add_message("system", worker.begin(n, rest or None))
+    elif words[1] == "stop":
+        projects.set_work(n, steps_left=0)
+        ui.add_message("system", f"Project {n}: background work stopped.")
+    elif words[1] == "folder":
+        if not rest:
+            ui.add_message("system", f"Project {n}'s folder: {p['workspace'] or '(none)'}.")
+            return
+        try:
+            folder = workspace.make(rest)
+        except (workspace.Refused, OSError) as e:
+            ui.add_message("system", f"Not set: {e}.")
+            return
+        projects.set_work(n, workspace=folder, branch="", check_ok=None)
+        ui.add_message("system", f"Project {n} works in {folder}.")
+    else:
+        if not rest:
+            ui.add_message("system", f"Project {n}'s check: {p['check_cmd'] or '(none)'}. "
+                           f"/projects check {n} off removes it.")
+            return
+        projects.set_work(n, check_cmd="" if rest.lower() == "off" else rest, check_ok=None, last_check="")
+        ui.add_message("system", f"Project {n}'s check: {'none' if rest.lower() == 'off' else rest}.")

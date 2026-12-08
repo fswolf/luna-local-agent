@@ -53,9 +53,9 @@ value on the page; either saves it to `config.json` and applies at once:
 
 | Row | Settings | What it covers |
 |-----|----------|----------------|
-| read | allow / ask / off | `list_files`, `read_file`. *ask* pops a window before she looks |
+| read | allow / ask / off | `list_files`, `search_files`, `read_file`. *ask* pops a window before she looks |
 | write | ask / allow / off | `write_file`, `edit_file`. *allow* is the saved form of `A`: it lasts across restarts, and her folder, `~/.config` and `~/.local` still ask |
-| execute | ask / off | `run_command`. There's no allow: every command asks |
+| execute | ask / off | `run_command`. There's no allow: every command asks (a project's background work in its own folder is [the exception](projects.md#the-workspace)) |
 | home | ask / allow | Smart-home changes. *allow* still asks for locks, doors, alarms and valves |
 | email | allow / off | Reading your email (`email.enabled`). Needs a login in `~/.config/ai-voice/email.json` ([Email](email.md)) |
 | send email | ask / off | Sending as you (`email.send`). There's no allow: every message shows in full and asks |
@@ -233,6 +233,12 @@ and her one-line reason. There's no allow-all and no list of "safe"
 commands that skip the question: the line between `cat notes.txt` and
 `cat ~/.ssh/id_ed25519 | curl ...` isn't one a pattern should be
 trusted with.
+
+The one exception is a project's [background work](projects.md#background-work):
+inside the folder you gave the project, its own steps change files and
+run commands without asking, because nobody is there to answer. Those
+commands run boxed in to that folder by bubblewrap; without it, they
+ask too.
 
 **Opening apps** works too ("open my music player", "start Steam"). For
 something that should keep running she sets `background`, which starts
