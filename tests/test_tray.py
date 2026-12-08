@@ -25,7 +25,7 @@ class Menu(unittest.TestCase):
 
     def test_chat_first_quit_last(self):
         menu = tray.items(luna())
-        self.assertEqual(menu[0][:2], ("chat", "Open chat"))
+        self.assertEqual(menu[0][:2], ("chat", "Open Luna"))
         self.assertEqual(menu[-1][:2], ("quit", "Quit Luna"))
         self.assertNotIn("status", self.keys(luna()))
         self.assertNotIn("model", self.keys(luna()))

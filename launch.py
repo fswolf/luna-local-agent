@@ -429,7 +429,7 @@ def detach(args):
 
 
 def _ask_her_to_open():
-    """She opens her own window (the tray's Open chat), so it's one of hers and
+    """She opens her own window (the tray's Open Luna), so it's one of hers and
     closes when she quits. False if she couldn't be asked (an older Luna)."""
     try:
         request = urllib.request.Request(monitor_url() + "/chat/tray", data=b'{"action": "chat"}',

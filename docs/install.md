@@ -139,9 +139,10 @@ opens in a window of its own with no address bar, the way her portrait
 does, and everything happens there: talking, /commands, a tool asking
 first. She runs on her own, so the terminal you started her from can
 close; her output goes to `~/.cache/ai-voice/web.log`. Her icon sits in
-the system tray: a left click opens her chat, a right click has the portrait,
-settings, her voice on or off, push to talk, Stop and Quit, and hovering
-shows her status and model. If her window is already open, Open chat (and
+the system tray: a right click has Open Luna (her window), the portrait,
+settings, her voice on or off, push to talk, Stop and Quit, a left click
+does nothing, and hovering shows her status and model. If her window is
+already open, Open Luna (and
 starting Luna again) brings it to the front instead of opening a second
 one. That works on Hyprland, Sway, X11 (with `xdotool` or `wmctrl`) and
 Windows; GNOME and KDE on Wayland don't let an app raise a window, so

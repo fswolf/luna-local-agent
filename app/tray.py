@@ -1,5 +1,6 @@
-"""Luna's icon in the system tray, beside the clock: open her chat, the
-portrait or the settings, switch her voice, push to talk, quit.
+"""Luna's icon in the system tray, beside the clock. A left click does
+nothing; the right-click menu opens her window, the portrait or the
+settings, switches her voice, pushes to talk, stops her, and quits.
 
 Started by her web UI (ui/headless.py, monitor.tray) as a process of its
 own, and it talks to her the way her pages do: over her own pages' port on
@@ -87,7 +88,7 @@ def items(luna):
     """The menu as it should look now: [(id, label, kind, enabled, checked)].
     kind: "item", "check" or "sep". Status and model are in the tooltip."""
     name = luna.get("name") or "Luna"
-    out = [("chat", "Open chat", "item", True, False),
+    out = [("chat", f"Open {name}", "item", True, False),
            ("portrait", "Portrait", "item", True, False),
            ("settings", "Settings", "item", True, False),
            ("sep2", "", "sep", True, False)]
@@ -371,7 +372,7 @@ def run_sni(luna):
 
         @dbus_property(access=PropertyAccess.READ)
         def ItemIsMenu(self) -> "b":
-            return False             # a left click opens her chat; the menu is a right click
+            return False             # a left click does nothing; everything is on the right-click menu
 
         @dbus_property(access=PropertyAccess.READ)
         def Menu(self) -> "o":
@@ -379,7 +380,7 @@ def run_sni(luna):
 
         @method()
         def Activate(self, x: "i", y: "i"):
-            later(luna.open_chat)
+            pass                     # a left click: nothing (Open Luna is on the menu)
 
         @method()
         def SecondaryActivate(self, x: "i", y: "i"):
@@ -496,7 +497,7 @@ def run_pystray(luna):
         return pystray.MenuItem(text, lambda _i, _m: threading.Thread(target=run_action, args=(luna, key),
                                                                       daemon=True).start(),
                                 checked=checked if key == "voice" else None, enabled=enabled,
-                                visible=shown, default=(key == "chat"))
+                                visible=shown)          # no default item: a left click does nothing
 
     menu = pystray.Menu(entry("chat"), entry("portrait"), entry("settings"), pystray.Menu.SEPARATOR,
                         entry("talk"), entry("stop"), entry("voice"), pystray.Menu.SEPARATOR, entry("quit"))
