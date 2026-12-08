@@ -94,10 +94,30 @@ class NotAlwaysTheSame(Base):
         self.assertGreater(len(firsts), 1)
         self.assertNotIn("rest", examples)
 
-    def test_the_choice_runs_warm_the_writing_cool(self):
+    def test_the_choice_and_the_journal_run_warm_reading_notes_cool(self):
         self.replies = ["journal - a", "Note."]
         freetime.spend("m")
-        self.assertEqual(self.temps, [0.9, 0.3])
+        self.assertEqual(self.temps, [0.9, freetime.JOURNAL_WARMTH])
+        self.replies = ["read - b", "A note on the book."]
+        freetime.spend("m")
+        self.assertEqual(self.temps[2:], [0.9, 0.3])
+
+    def test_the_journal_knows_who_she_is_and_what_she_did(self):
+        self.thinks = []
+        real = self.ask
+        def ask(model, prompt, think=0, **kw):
+            self.thinks.append(think)
+            return real(model, prompt, think=think, **kw)
+        with mock.patch.object(reflect, "_ask", ask), mock.patch("config.PERSONALITY", "A sleepy cat girl."), \
+                mock.patch("config.AGENT_NAME", "Luna"):
+            freetime.add_entry("read", "curious", "The Moonlit Library", "A note.")
+            self.replies = ["journal - a", "Dear diary."]
+            freetime.spend("m")
+        prompt = self.asked[-1]
+        self.assertIn("You are Luna. A sleepy cat girl.", prompt)
+        self.assertIn("- read: The Moonlit Library", prompt)
+        self.assertIn("private journal", prompt)
+        self.assertEqual(self.thinks[-1], freetime.JOURNAL_THINK)
 
 
 class Doing(Base):

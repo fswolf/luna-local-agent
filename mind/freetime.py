@@ -329,11 +329,37 @@ def _do_look_up(ask):
     return {"title": topic, "note": note}
 
 
+JOURNAL_THINK = 300     # tokens of thinking for an entry (llama-server; LM Studio thinks as it's set)
+JOURNAL_WARMTH = 0.8    # temperature: writing, not bookkeeping (the chores run at 0.3)
+
+
+def _today():
+    """What she did with her free time today, for the journal to draw on."""
+    day = datetime.now().date().isoformat()
+    out = []
+    for e in reversed(recent_entries(12)):
+        if not str(e.get("at") or "").startswith(day) or e["what"] in ("rest", "journal"):
+            continue
+        out.append(f"- {e['what'].replace('_', ' ')}" + (f": {e['title']}" if e.get("title") else ""))
+    return "\n".join(out)
+
+
 def _do_journal(ask):
+    """Her journal: who she is, what's been going on, how she feels, and
+    the entry left to her. What happened is there to draw on if she wants,
+    not a list she has to get through."""
     mood = _mood()
-    note = ask("Your notes on recent conversations:\n" + (_lately() or "(none)") + "\n\n"
-               + (f"You're feeling {mood}. " if mood else "")
-               + _NOTE.format(what="how your day's going and how you feel"), 200)
+    persona = " ".join(str(getattr(config, "PERSONALITY", "") or "").split())[:_PERSONA]
+    parts = [f"You are {config.AGENT_NAME}." + (f" {persona}" if persona else "")]
+    lately, today = _lately(), _today()
+    if lately:
+        parts.append("Your notes on recent conversations:\n" + lately)
+    if today:
+        parts.append("What you did with your own time today:\n" + today)
+    parts.append((f"You're feeling {mood}. " if mood else "")
+                 + "This is your private journal: write whatever's on your mind, about anything above "
+                 "or nothing in it. " + _NOTE.format(what="whatever you want to put down today"))
+    note = ask("\n\n".join(parts), 200, temperature=JOURNAL_WARMTH, think=JOURNAL_THINK)
     return {"title": "", "note": note}
 
 
@@ -402,9 +428,9 @@ def spend(model, show=None):
     if not _now_running.acquire(blocking=False):
         return None
     try:
-        def ask(prompt, tokens, temperature=0.3):
+        def ask(prompt, tokens, temperature=0.3, think=0):
             reflect._yield()
-            return reflect._ask(reflect._model(model), prompt, think=0, max_tokens=tokens,
+            return reflect._ask(reflect._model(model), prompt, think=think, max_tokens=tokens,
                                 temperature=temperature)
 
         notebook.put("free_time_at", datetime.now().isoformat(timespec="seconds"))

@@ -159,7 +159,7 @@ she did last time, and asked what she feels like doing:
 |---|---|
 | `read` | The next few pages of something in her knowledge folders, picking up where she left off, and a few lines on it. Files marked as spoilers are left alone |
 | `look_up` | Something she got curious about in a recent conversation, searched on the web (only with `web_search.enabled`), and a few lines on what she found |
-| `journal` | A few lines on how her day's going |
+| `journal` | A private journal entry, two or three sentences on whatever's on her mind. She's given her personality, her notes on your recent conversations, what she did with her own time today and her mood, to draw on or not as she likes. It runs warmer than her other chores (temperature 0.8) with a little thinking (300 tokens on llama-server) |
 | `wear` | Which underwear set to have on, a new one or keeping the one she has on (the set she names in her reason is the one she gets): only on a model with sets (`outfits.json`, see [Companion](companion.md#her-clothes)) and while her portrait is open. The set's pictures on the bra and panties, and the pieces themselves back on if they were off; nothing comes off. Picked while the portrait was closed, it's put on when the portrait opens |
 | `dress` | Put her clothes back on: only while some are off and her portrait is open. Left undressed after a scene, she gets dressed when she feels like it, or doesn't: it's her pick like the rest, not a timer |
 | `rest` | Nothing |
