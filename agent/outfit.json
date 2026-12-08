@@ -1,0 +1,21 @@
+{
+ "models/luna/human.vrm": {
+  "wearing": "dressed",
+  "off": [],
+  "pieces": [
+   "top",
+   "tie",
+   "bottoms",
+   "bra",
+   "panties"
+  ],
+  "set": "white",
+  "sets": [
+   "white",
+   "midnight",
+   "sakura",
+   "mint",
+   "lavender"
+  ]
+ }
+}

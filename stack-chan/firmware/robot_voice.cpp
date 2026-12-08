@@ -176,9 +176,10 @@ static Picture takePicture(Picture& slot) {
     return p;
 }
 // A requested picture goes out as soon as the worker gets to it, in or out of a turn.
+// No data: the camera is off, and an empty POST says so (the PC stops waiting).
 static void sendRequested() {
     Picture p=takePicture(requested);
-    if (!p.data) return;
+    if (!*p.id) return;
     size_t ignored=0;
     request(String("/look?for=")+p.id,"POST","image/jpeg",p.data,p.length,nullptr,0,ignored);
     free(p.data);
@@ -189,7 +190,7 @@ static void sendPresence() {
     if (!p.data) return;
     size_t ignored=0;
     if (request("/look","POST","image/jpeg",p.data,p.length,nullptr,0,ignored)==403)
-        presenceOffUntil.store(millis()+300000);     // switched off on the PC: ask again in five minutes
+        presenceOffUntil.store(millis()+300000);     // an older Luna with it switched off on the PC: again in five minutes
     free(p.data);
 }
 static void converse(uint8_t* audio,size_t length,uint8_t* json,uint8_t* clipBytes) {

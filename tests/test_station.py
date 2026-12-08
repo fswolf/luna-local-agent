@@ -339,7 +339,7 @@ class Stations(_Server):
         with mock.patch("core.attachments.sees_images", return_value=None):
             status, _, body = self._open("/info", cookie=cookie)
         info = json.loads(body)
-        self.assertEqual((status, info["api"], info["attachments"]["max_files"]), (200, 4, 1))
+        self.assertEqual((status, info["api"], info["attachments"]["max_files"]), (200, 5, 1))
         self.assertIn("camera", info["features"])
         self.assertIn("attachments", info["features"])
         self.assertIn("image/jpeg", info["attachments"]["images"]["types"])
@@ -538,13 +538,11 @@ class Cameras(_Server):
     def _key(self, name="kitchen"):
         return station.find_device(name)
 
-    def test_presence_needs_its_switch_and_counts_for_the_next_turn(self):
+    def test_presence_counts_for_the_next_turn(self):
         from senses import people
 
         _, cookie = self._pair("kitchen")
         key = self._key()
-        self.assertEqual(self._open("/look", self.JPEG, cookie, "image/jpeg")[0], 403)    # off at pairing
-        self.assertTrue(station.set_camera(key, "presence", True))
         self.assertEqual(self._open("/look", b"GIF89a", cookie, "image/gif")[0], 400)
         with mock.patch("senses.facecheck.match_jpeg", return_value={"name": "Shannon", "score": 0.6,
                                                                      "what": "Shannon (0.60)"}) as match:
@@ -564,9 +562,8 @@ class Cameras(_Server):
         _, cookie = self._pair("kitchen")
         _, other = self._pair("bedroom")
         key = self._key()
-        self.assertEqual(station.picture(key)[0], None)              # off
-        station.set_camera(key, "look", True)
         self.assertIn("isn't connected", station.picture(key)[1])
+        self.assertEqual(station.cameras(), [])                     # not connected: not offered
         q = queue.Queue()
         station._streams[key] = {q}
         self.addCleanup(station._streams.pop, key, None)
@@ -581,16 +578,33 @@ class Cameras(_Server):
         self.assertEqual(got["r"], (self.JPEG, ""))
         self.assertEqual(station.cameras(), [(key, "kitchen")])
 
-    def test_settings_switch(self):
-        from web import settings_web
+    def test_a_device_with_its_camera_off_says_so(self):
+        import queue
+        import threading
 
-        self._pair("kitchen")
+        _, cookie = self._pair("kitchen")
         key = self._key()
-        out = settings_web._station_action("station_camera", {"device": key, "use": "look", "on": True})
-        self.assertTrue(out["ok"])
-        self.assertEqual(next(d for d in out["station"]["devices"] if d["key"] == key)["camera"],
-                         {"presence": False, "look": True})
-        self.assertFalse(settings_web._station_action("station_camera", {"device": key, "use": "x", "on": True})["ok"])
+        q = queue.Queue()
+        station._streams[key] = {q}
+        self.addCleanup(station._streams.pop, key, None)
+        self.addCleanup(station._no_camera.discard, key)
+        got = {}
+        worker = threading.Thread(target=lambda: got.update(r=station.picture(key, wait=5)))
+        worker.start()
+        rid = json.loads(q.get(timeout=5)[len(b"data: "):])["id"]
+        self.assertEqual(self._open(f"/look?for={rid}", b"", cookie, "image/jpeg")[0], 200)   # an empty answer
+        worker.join(5)
+        self.assertEqual(got["r"][0], None)
+        self.assertIn("camera is off", got["r"][1])
+        self.assertEqual(station.cameras(), [])                     # not offered again...
+        self._open("/look", self.JPEG, cookie, "image/jpeg")
+        self.assertEqual(station.cameras(), [(key, "kitchen")])     # ...until it sends a picture
+
+    def test_no_switches_on_the_settings_page(self):
+        self._pair("kitchen")
+        device = station.panel()["devices"][0]
+        self.assertNotIn("camera", device)
+        self.assertNotIn("chat", device)
 
 
 class Decide(unittest.TestCase):
@@ -627,7 +641,7 @@ class LookAtCamera(unittest.TestCase):
         from core import turnctx
         from senses import vision
 
-        devices = {"k1": {"name": "kitchen", "camera": {"look": True}}}
+        devices = {"k1": {"name": "kitchen"}}
         with mock.patch.object(station, "devices", return_value=devices), \
                 mock.patch.object(station, "picture", return_value=(b"\xff\xd8pic", "")) as pic, \
                 mock.patch.object(vision, "stash") as stash:
@@ -646,20 +660,15 @@ class LookAtCamera(unittest.TestCase):
 
 
 class Chat(_Server):
-    """Chat sync: GET /chat and /chat/events behind each device's Chat switch."""
+    """Chat sync: GET /chat and /chat/events for any paired device (the app decides)."""
 
-    def test_switch_messages_and_events(self):
+    def test_messages_and_events(self):
         import http.client
         import threading
 
         from core import chatlog
 
         _, cookie = self._pair("phone")
-        key = station.find_device("phone")
-        status, _, body = self._open("/chat", cookie=cookie)
-        self.assertEqual((status, json.loads(body)["code"]), (403, "chat_off"))
-        self.assertEqual(self._open("/chat/events", cookie=cookie)[0], 403)
-        self.assertTrue(station.set_chat(key, True))
         with mock.patch.object(config, "AGENT_NAME", "Luna"), mock.patch.object(chatlog, "_log", []), \
                 mock.patch.object(chatlog, "_next", {"id": 1}):
             chatlog.added("user", "hello")
@@ -668,7 +677,7 @@ class Chat(_Server):
             self.assertEqual([m["text"] for m in json.loads(body)["messages"]], ["hi there"])
             self.assertEqual(json.loads(self._open("/chat?before=2", cookie=cookie)[2])["messages"][0]["text"], "hello")
             info = json.loads(self._open("/info", cookie=cookie)[2])
-            self.assertTrue(info["chat"])
+            self.assertTrue(info["chat"])                         # always: an app written for API 4 checks it
             self.assertIn("chat", info["features"])
             conn = http.client.HTTPSConnection("127.0.0.1", self.port, context=self.ctx, timeout=10)
             conn.request("GET", "/chat/events", headers={"Cookie": cookie})

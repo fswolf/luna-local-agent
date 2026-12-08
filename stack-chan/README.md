@@ -25,12 +25,12 @@ What it does:
   screen with ALLOW and DENY buttons. No answer before the server's
   approval timeout counts as no.
 
-- **Camera:** the CoreS3's GC0308, for the two uses switched on per
-  device on the PC (settings page, Relay stations): a picture of who's
-  talking, taken when TAP TO SEND is tapped and matched on the PC (never
+- **Camera:** the CoreS3's GC0308, on by default, for two uses: a picture
+  of who's talking, taken when TAP TO SEND is tapped and matched on the PC (never
   shown to the model), and a picture when `look_at_camera` asks this
   device for one. A red CAM mark shows on the screen while the camera is
-  on. `ENABLE_CAMERA 0` in `station_settings.h` leaves it off entirely.
+  on. `ENABLE_CAMERA 0` in `station_settings.h` leaves it off entirely; a
+  picture request then gets an empty answer, so the PC stops asking.
 
 Not used yet: the servos. M5Stack's `M5StackChan` library drives them
 (pan -128 to 128 degrees, tilt 5 to 85); that's the next piece.

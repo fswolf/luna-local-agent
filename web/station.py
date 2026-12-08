@@ -24,8 +24,10 @@ What keeps it safe:
   - her permission questions (writing a file, running a command) are
     asked on the station that asked, never answered for you
 
-Cameras: a device with a camera can send pictures, each use switched on
-per device on the settings page (both off at pairing):
+Cameras: a device with a camera can send pictures. Whether it does is the
+device's own setting (the phone app's, per mode; a Stack-chan with
+ENABLE_CAMERA): a picture that arrives is used, and a device that answers a
+request with nothing has its camera off.
   - presence ("who's here"): one picture when someone starts talking to
     it (POST /look). The face check matches it against the face prints
     (senses/facecheck.py match_jpeg) and the picture is dropped; the match
@@ -34,11 +36,14 @@ per device on the settings page (both off at pairing):
   - on request: look_at_camera on a turn from that device, or naming it,
     sends {"t": "camera", "id": ...} down the device's portrait stream; the
     device answers with POST /look?for=<id>, and that picture goes to the
-    model like the desk camera's.
+    model like the desk camera's. An empty POST /look?for=<id> means its
+    camera is off: the request ends at once, and the device isn't offered
+    to look_at_camera again until it sends a picture.
 
-Chat sync: a device with its "Chat" switch on (off at pairing) can read the
-owner's conversation as the PC shows it (core/chatlog.py): GET /chat for
-messages, GET /chat/events for new ones as they're written.
+Chat sync: a paired device can read the owner's conversation as the PC
+shows it (core/chatlog.py): GET /chat for messages, GET /chat/events for
+new ones as they're written. Whether it does is the app's setting (phone
+mode shows the conversation; station mode needn't).
 
 Her portrait is here too, at /portrait/, for paired devices only: the same
 page the PC shows (web/portrait_serve.py), read-only (no pose studio
@@ -75,7 +80,8 @@ PAIR_MINUTES = 15
 MAX_AUDIO = 6 * 1024 * 1024        # about 3 minutes of 16 kHz mono
 MAX_TYPED = 2000                   # characters typed in the station's box
 MAX_BODY = 11 * 1024 * 1024        # the biggest request: a 10 MB picture and its words
-API_VERSION = 4                    # GET /info: 2 attachments (core/attachments.py), 3 cameras (POST /look), 4 chat sync
+API_VERSION = 5                    # GET /info: 2 attachments (core/attachments.py), 3 cameras (POST /look), 4 chat sync,
+                                   # 5 no switches on the PC: the device decides (an empty POST /look?for= declines)
 TURN_KEEP = 300                    # finished turns are forgotten after this
 MAX_PICTURE = 4 * 1024 * 1024      # one camera picture (JPEG)
 SEEN_FOR = 120                     # seconds a presence picture counts for that device's turns
@@ -95,6 +101,7 @@ _turns = {}                        # id -> Turn
 _streams = {}                      # device key -> {queue}: its open portrait streams
 _seen = {}                         # device key -> {"at", "name", "what", "ok", "done": Event}
 _wanted = {}                       # picture request id -> {"device", "done": Event, "data"}
+_no_camera = set()                 # devices that declined a picture request: not offered until one sends a picture
 _lock = threading.Lock()
 
 
@@ -270,44 +277,6 @@ def _use_code(code):
     _save_devices(data)
     logbook.info("station", "paired a station: %s", entry["name"])
     return token, entry["name"]
-
-
-CAMERA_USES = ("presence", "look")
-
-
-def camera_allowed(key, use):
-    """Is this device's camera switched on for use (presence or look)?"""
-    return bool(((devices().get(key) or {}).get("camera") or {}).get(use))
-
-
-def set_camera(key, use, on):
-    """Switch a device's camera use (presence or look) on or off."""
-    if use not in CAMERA_USES:
-        return False
-    data = devices()
-    if key not in data:
-        return False
-    cam = dict(data[key].get("camera") or {})
-    cam[use] = bool(on)
-    data[key]["camera"] = cam
-    _save_devices(data)
-    logbook.info("station", "%s: camera %s %s", data[key].get("name", "?"), use, "on" if on else "off")
-    return True
-
-
-def chat_allowed(key):
-    """Can this device read the owner's conversation (chat sync)?"""
-    return bool((devices().get(key) or {}).get("chat"))
-
-
-def set_chat(key, on):
-    data = devices()
-    if key not in data:
-        return False
-    data[key]["chat"] = bool(on)
-    _save_devices(data)
-    logbook.info("station", "%s: chat sync %s", data[key].get("name", "?"), "on" if on else "off")
-    return True
 
 
 def forget(key):
@@ -613,8 +582,11 @@ def connected(key):
 
 
 def cameras():
-    """[(key, name)] for devices with the camera on for look_at_camera."""
-    return [(k, v.get("name", "")) for k, v in devices().items() if (v.get("camera") or {}).get("look")]
+    """[(key, name)] for devices look_at_camera can ask: connected, and not
+    having said their camera is off."""
+    with _lock:
+        off = set(_no_camera)
+    return [(k, v.get("name", "")) for k, v in devices().items() if k not in off and connected(k)]
 
 
 def find_device(name):
@@ -631,8 +603,6 @@ def picture(key, wait=PICTURE_WAIT):
     (JPEG bytes, "") or (None, why not)."""
     from web import livefeed
 
-    if not camera_allowed(key, "look"):
-        return None, "that device's camera is off for pictures (settings page, Relay stations)"
     with _lock:
         queues = list(_streams.get(key, ()))
     if not queues:
@@ -650,6 +620,8 @@ def picture(key, wait=PICTURE_WAIT):
                 pass
         if not entry["done"].wait(wait):
             return None, f"no picture came back within {wait:g} seconds"
+        if not entry["data"]:
+            return None, "that device's camera is off (its own settings)"
         return entry["data"], ""
     finally:
         with _lock:
@@ -884,7 +856,7 @@ class _Station(_Base):
                     break
                 if quiet >= 10:
                     quiet = 0
-                    if not chat_allowed(key) or not running():
+                    if key not in devices() or not running():      # unpaired, or stopped
                         break
                     self.wfile.write(b": ping\n\n")
                     self.wfile.flush()
@@ -973,13 +945,12 @@ class _Station(_Base):
             # what this Luna's station server can do, so an app shows only what works
             from core import attachments
 
+            # camera and chat: always on since API 5 (the device decides); still sent, because an
+            # app written for 3 or 4 hides chat sync and the camera when they're missing or false
             return self._json(200, {"api": API_VERSION, "features": ["attachments", "camera", "chat"],
-                                    "camera": {u: camera_allowed(device["key"], u) for u in CAMERA_USES},
-                                    "chat": chat_allowed(device["key"]),
+                                    "camera": {"presence": True, "look": True}, "chat": True,
                                     "attachments": attachments.info(), "max_typed": MAX_TYPED})
         if url.path in ("/chat", "/chat/events"):
-            if not chat_allowed(device["key"]):
-                return self._json(403, {"error": "chat sync is off for this device", "code": "chat_off"})
             if url.path == "/chat/events":
                 return self._chat_stream(device["key"])
             from core import chatlog
@@ -1086,12 +1057,23 @@ class _Station(_Base):
             return self._json(200, {"turn": turn.id})
         if url.path == "/look":
             # a camera picture: for a picture request (?for=id) or, with no id, presence
+            rid = (parse_qs(url.query).get("for") or [""])[0]
+            if rid and not body:
+                # nothing: its camera is off (the device's own setting)
+                with _lock:
+                    entry = _wanted.get(rid)
+                    if not entry or entry["device"] != device["key"]:
+                        return self._json(404, {"error": "no such request"})
+                    _no_camera.add(device["key"])
+                entry["done"].set()
+                return self._json(200, {"ok": True})
             kind = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
             if kind not in ("image/jpeg", "image/jpg") or not body.startswith(b"\xff\xd8"):
                 return self._json(400, {"error": "send one JPEG", "code": "not_jpeg"})
             if len(body) > MAX_PICTURE:
                 return self._json(413, {"error": "that picture is too big", "code": "too_big"})
-            rid = (parse_qs(url.query).get("for") or [""])[0]
+            with _lock:
+                _no_camera.discard(device["key"])      # a picture: its camera is on
             if rid:
                 with _lock:
                     entry = _wanted.get(rid)
@@ -1100,8 +1082,6 @@ class _Station(_Base):
                 entry["data"] = body
                 entry["done"].set()
                 return self._json(200, {"ok": True})
-            if not camera_allowed(device["key"], "presence"):
-                return self._json(403, {"error": "this device's camera is off for presence", "code": "camera_off"})
             _presence(device["key"], body)
             return self._json(200, {"ok": True})
         if url.path == "/portrait/outfit":
@@ -1229,8 +1209,6 @@ def panel():
             "error": _state["error"], "available": available(), "ip": _state["ip"] or lan_ip(),
             "port": port, "firewall": firewall,
             "devices": [{"key": k, "name": v.get("name", ""), "paired": v.get("paired", ""),
-                         "camera": {u: bool((v.get("camera") or {}).get(u)) for u in CAMERA_USES},
-                         "chat": bool(v.get("chat")),
                          "connected": connected(k)}
                         for k, v in devices().items()],
             "satellites": _satellites()}

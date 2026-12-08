@@ -179,8 +179,8 @@ it.
 
 ## Chat sync
 
-A device with its **Chat** switch on (Relay stations on the settings page,
-off when it's paired) can show the whole conversation, the same one the
+A paired device can show the whole conversation (whether it does is the
+app's setting), the same one the
 PC shows: what you typed or said at the desk, every station's turns, and
 the replies as they're written. The Luna Station app uses it in Phone
 mode. The protocol is in [Station API](station-api.md#chat-sync).
@@ -188,16 +188,18 @@ mode. The protocol is in [Station API](station-api.md#chat-sync).
 ## The camera
 
 A device with a camera (the Android app, a Stack-chan) can use it two
-ways. Each is a switch for that device under Relay stations on the
-settings page, both off when it's paired:
+ways. Whether it does is the device's own setting: in the app, per mode;
+on a Stack-chan, `ENABLE_CAMERA` in its settings. Nothing on the PC
+switches it.
 
-| Switch | What it does |
+| Use | What it does |
 |---|---|
-| Camera, who's here | One picture when someone starts talking to the device. It's matched against the face prints ([people](people.md#the-face-check)) and dropped; the match decides who's talking on that device's turns for two minutes, as the desk camera does at the PC. The picture never reaches the model |
-| Camera, pictures | `look_at_camera` on a turn from that device takes the picture there instead of at the desk. "Look at the kitchen" from anywhere names it. The device needs its portrait stream open (the app in front) |
+| Who's here | One picture when someone starts talking to the device. It's matched against the face prints ([people](people.md#the-face-check)) and dropped; the match decides who's talking on that device's turns for two minutes, as the desk camera does at the PC. The picture never reaches the model |
+| Pictures on request | `look_at_camera` on a turn from that device takes the picture there instead of at the desk. "Look at the kitchen" from anywhere names it. The device needs its portrait stream open (the app in front) |
 
-`look_at_camera` is still an opt-in tool (tools pane, Camera group): the
-station switches decide which devices it can use. The device shows a mark
+`look_at_camera` is still an opt-in tool (tools pane, Camera group). It can
+ask any connected station; one whose camera is off answers that it's off,
+and isn't asked again until it sends a picture. The device shows a mark
 while its camera is in use. The protocol is in [Station API](station-api.md#cameras).
 
 ## The device

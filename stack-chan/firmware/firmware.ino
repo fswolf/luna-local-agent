@@ -376,14 +376,24 @@ uint8_t* picture(size_t& length) {
     lcd.pushSprite(0, 0);
     return station_camera::snap(length);
 }
-// A picture the PC asked for (look_at_camera), sent by the voice worker.
+#endif
+
+#if LIVE_PORTRAIT && ENABLE_ROBOT_VOICE
+// A picture the PC asked for (look_at_camera), sent by the voice worker. No
+// camera (built without ENABLE_CAMERA, or the shot failed): an empty answer,
+// so the PC isn't left waiting and stops asking this device.
 void pictureRequests() {
     if (!*pictureFor) return;
     char id[sizeof pictureFor];
     memcpy(id, pictureFor, sizeof id);
     *pictureFor = 0;
     size_t length = 0;
-    if (uint8_t* jpeg = picture(length)) robot_voice::requestedPicture(id, jpeg, length);
+#if CAMERA_ON
+    uint8_t* jpeg = picture(length);
+#else
+    uint8_t* jpeg = nullptr;
+#endif
+    robot_voice::requestedPicture(id, jpeg, jpeg ? length : 0);
 }
 #endif
 
@@ -420,7 +430,7 @@ void loop() {
 #if ENABLE_ROBOT_VOICE
     touch();
 #endif
-#if CAMERA_ON
+#if ENABLE_ROBOT_VOICE
     pictureRequests();
 #endif
     now=millis();

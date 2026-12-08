@@ -68,7 +68,7 @@ def _look_at_screen(window=None, whole_screen=False, region=None):
 
 
 def _camera_available():
-    """The desk camera, or a station's camera switched on for pictures."""
+    """The desk camera, or a connected station whose camera is on (its own setting)."""
     if camera.available():
         return True
     if camera._remote_or_job():
@@ -110,7 +110,7 @@ def _look_at_camera(where=""):
         device = station.find_device(where)
         if device is None:
             names = ", ".join(n for _k, n in station.cameras()) or "none"
-            return f"No station called {where!r}. Stations with a camera on for pictures: {names}."
+            return f"No station called {where!r}. Stations that can send a picture now: {names}."
     elif not where or where == "here":
         device = turnctx.current().station       # talking through a station: its camera, not the desk's
     if device:

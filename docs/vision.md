@@ -97,7 +97,7 @@ camera existed, it stays off.
 A relay station with a camera (the Android app, a Stack-chan) can take
 the picture instead: on a turn from that station it's that station's
 camera, and `where` names one from anywhere ("look at the kitchen"), when
-its "Camera, pictures" switch is on ([Stations](stations.md#the-camera)).
+its camera is on in its own settings ([Stations](stations.md#the-camera)).
 
 Once it's on:
 

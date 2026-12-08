@@ -13,10 +13,10 @@ connecting, and again after reconnecting (the PC may have changed models).
 
 ```json
 {
-  "api": 4,
+  "api": 5,
   "features": ["attachments", "camera", "chat"],
-  "camera": {"presence": false, "look": false},
-  "chat": false,
+  "camera": {"presence": true, "look": true},
+  "chat": true,
   "max_typed": 2000,
   "attachments": {
     "max_files": 1,
@@ -29,13 +29,16 @@ connecting, and again after reconnecting (the PC may have changed models).
 ```
 
 - **api:** 2 is the first version with attachments, 3 the first with
-  cameras, 4 the first with chat sync. A Luna older than 2 answers 404 here: treat it as words and voice
-  only, no attach button.
-- **camera:** which camera uses this device is switched on for, on the PC's
-  settings page (Relay stations; both off when it's paired). Ask again after
-  reconnecting: they can change any time.
-- **chat:** whether this device can read the owner's conversation (chat
-  sync), switched on per device the same way (off when it's paired).
+  cameras, 4 the first with chat sync, 5 the first where the device decides
+  about its camera and chat sync (no switches on the PC). A Luna older than 2
+  answers 404 here: treat it as words and voice only, no attach button.
+- **camera, chat:** always true from 5. In 3 and 4 they were per-device
+  switches on the PC, off at pairing; they're still sent so an app written
+  for those versions doesn't hide chat sync or the camera.
+- **features:** what the PC accepts. Whether this device uses its camera or
+  chat sync is the device's own setting: the app's, per mode (Phone mode
+  shows the conversation; a room station needn't). Pairing is the PC's
+  only gate.
 - **can_see:** `true` the model takes pictures, `false` it can't (grey out
   pictures and say why), `null` the server didn't say (allow it; a refusal
   comes back as a turn error).
@@ -68,10 +71,11 @@ always: poll `GET /turn/<id>` for `state`, `reply`, `clips`, `ask` and
 
 ## Cameras
 
-A device with a camera can send two kinds of picture, each switched on for
-that device on the PC (`camera` in `GET /info`). Both are one JPEG at a
-time, at most 4 MB; 640 pixels wide is plenty. Show a visible mark on the
-device whenever the camera is in use.
+A device with a camera can send two kinds of picture. Whether it does is
+the device's own setting (in the app, per mode; on a Stack-chan,
+`ENABLE_CAMERA`): the PC uses what arrives. Both are one JPEG at a time, at
+most 4 MB; 640 pixels wide is plenty. Show a visible mark on the device
+whenever the camera is in use.
 
 ### Who's here: `POST /look`
 
@@ -87,8 +91,8 @@ Content-Type: image/jpeg
 `200 {"ok": true}`. The PC matches the face against its face prints and
 drops the picture; the match counts for who's talking on this device's
 turns for the next two minutes, the same way the desk camera does at the
-PC. The picture never reaches the model. A device with presence off gets
-`403 {"code": "camera_off"}`: stop sending until `/info` says it's on.
+PC. The picture never reaches the model. A device with its camera off
+simply doesn't send one.
 
 ### A picture on request
 
@@ -108,7 +112,10 @@ Content-Type: image/jpeg
 ```
 
 `200 {"ok": true}`; `404` when the request is unknown, expired or for
-another device. That picture goes to the model, like the desk camera's.
+another device. With the camera off, answer at once with an empty body
+(`POST /look?for=<request id>`, no content): the request ends there instead
+of waiting 12 seconds, and the PC stops offering this device's camera to
+the model until it sends a picture again. That picture goes to the model, like the desk camera's.
 Only a device with its portrait stream open can be asked, so keep the
 stream open while the app is in the foreground (or the room-station mode
 is on).
@@ -118,9 +125,8 @@ is on).
 The owner's conversation as the PC shows it: lines typed or spoken at the
 desk, turns from every station, and the agent's replies. System and tool
 lines are left out, and a reply never includes the model's thinking
-(`<think>...</think>`), the same cut as the portrait stream. Needs the
-device's Chat switch (`chat` in `GET /info`); with it off, both calls below
-answer `403 {"code": "chat_off"}`.
+(`<think>...</think>`), the same cut as the portrait stream. Any paired
+device can use it; whether it does is the app's setting.
 
 A message:
 
@@ -166,8 +172,8 @@ An SSE stream of what changes:
 
 The closing `message` event of a reply always carries its complete text,
 so a missed delta is fixed by it. After a reconnect, catch up with
-`GET /chat?after=<last id>`. The stream ends when the Chat switch is turned
-off or the device is unpaired.
+`GET /chat?after=<last id>`. The stream ends when the device is unpaired
+or relay stations are switched off.
 
 ## Errors
 
@@ -181,8 +187,6 @@ Show `error` to the person; use `code` to decide what to do.
 | 400 | (none) | Nothing to say: no words and no file |
 | 401 | (none) | Not paired: pair again |
 | 400 | `not_jpeg` | `POST /look` with something that isn't a JPEG |
-| 403 | `camera_off` | `POST /look` for presence, and this device's camera is off for it |
-| 403 | `chat_off` | `GET /chat` or `/chat/events`, and this device's Chat switch is off |
 | 404 | (none) | `POST /look?for=` with an unknown or expired request |
 | 409 | (none) | She's still answering the last message |
 | 413 | `too_big` | Over the size limit, or a picture over 50 megapixels (`error` says which); a camera picture over 4 MB |
@@ -218,6 +222,6 @@ Show `error` to the person; use `code` to decide what to do.
   know") is kept, for two minutes.
 - A picture on request is held for its one turn, like a desk camera
   picture, and never written to disk.
-- Chat sync sends the conversation only to devices with their Chat switch
-  on. Nothing of it is stored on the PC beyond what the conversation view
+- Chat sync sends the conversation only to paired devices that ask for it.
+  Nothing of it is stored on the PC beyond what the conversation view
   already holds.
