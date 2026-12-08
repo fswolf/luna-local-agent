@@ -14,6 +14,27 @@ from life import reading
 import ui
 
 
+def _bar(value, half=10):
+    """-1..1 as a bar either side of a centre line: put off [####|     ] aroused."""
+    n = round(max(-1.0, min(1.0, value)) * half)
+    left = " " * (half - max(0, -n)) + "#" * max(0, -n)
+    right = "#" * max(0, n) + " " * (half - max(0, n))
+    return f"put off [{left}|{right}] aroused"
+
+
+def _arousal_fade(extra):
+    """How arousal is moving on its own right now."""
+    from mind.mood import drift
+    if extra["arousal"] < 0:
+        return f"(wearing off, half every {drift.put_off_minutes():g} min)"
+    if extra["arousal"] > 0:
+        if extra["held"]:
+            return (f"(not fading while the scene goes on: {extra['held'] / 60:.0f} min without a flirty "
+                    "message, or 3 ordinary ones, ends it)")
+        return f"(fading, half every {drift.arousal_minutes():g} min)"
+    return ""
+
+
 def _mood_check(count):
     """/mood check [n]: the exchange reader's old prompt and new one over
     your last n exchanges (mind/mood/appraise.py check). Two model calls
@@ -116,21 +137,21 @@ def handle(text):
             )
             return True
 
-        name, energy, warmth, why = mood.state()
+        emotion, energy, warmth, why = mood.state()
         energy_word, warmth_word = mood.bands()
+        extra = mood.layers()
+        hidden = extra["arousal_band"] and not mood.arousal()[1]
         lines = [
-            f"She's {name}  "
-            f"(energy {energy:+.2f} {energy_word}, "
-            f"warmth {warmth:+.2f} {warmth_word})",
+            f"Emotion: {emotion}  (energy {energy:+.2f} {energy_word}, warmth {warmth:+.2f} {warmth_word})"
+            + (f" · holding a grudge, {extra['grudge'] / 60:.0f} min left" if extra["grudge"] else ""),
+            f"Arousal: {extra['arousal_band'] or 'neither'}  {_bar(extra['arousal'])} {extra['arousal']:+.2f}  "
+            + _arousal_fade(extra)
+            + (f" · shown as none while {', '.join(mood.tame())} is live" if mood.tame()
+               else " · shown as neither while she's cool" if hidden else ""),
         ]
 
         if why:
             lines.append("Lately: " + "; ".join(why))
-
-        extra = mood.layers()
-        lines.append(f"Desire {extra['desire']:.2f} (lewd from {mood._extra('lewd').get('enter', 0.6)} at very warm)"
-                     + (f" · holding a grudge, {extra['grudge'] / 60:.0f} min left" if extra["grudge"] else "")
-                     + (f" · lewd held back while {', '.join(mood.tame())} is live" if mood.tame() else ""))
 
         if config.MOOD_AFFECTION:
             rating = mood.last_rating()

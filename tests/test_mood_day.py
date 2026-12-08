@@ -1,11 +1,12 @@
 """A recorded day of her moods: the same events, the same answers, every time.
 
 A scripted day goes through everything that moves her - a cold morning,
-warming up, compliments, flirting into the lewd row, a stream that keeps
-it tame, spanks past the playful ones, desire fading while you're away,
+warming up, compliments, flirting into arousal, a stream that keeps
+it tame, spanks past the playful ones, something off-putting, arousal
+fading while you're away,
 hostility into a grudge, walking away and making up, errors, games, the
 machine busy while you're gone, the day of the week, a restart - and at
-every step writes down what she'd show: the label, the dials, desire and
+every step writes down what she'd show: the label, the dials, arousal and
 the grudge, her prompt line (private and public), voice, face, idles,
 emotes, the portrait's state and every event sent to the UI and the
 portrait. It runs at intensity 1, 2 and 0.
@@ -85,6 +86,7 @@ class _NoTimer:
 # it, and put back after so it can't colour later ones.
 FRESH = {"_energy": 0.0, "_warmth": 0.0, "_last_turn": None, "_recent": [], "_busy": [], "_chat_seen": 0,
          "_label": "", "_phrasing": {}, "_clean_run": 0, "_desire": 0.0, "_grudge_until": 0.0,
+         "_arousal_band": 0, "_intimate_until": 0.0, "_scene_quiet": 0, "_flirted_at": 0.0,
          "_affection_recent": 0.0, "_last_rating": None, "_last_feeling": None,
          "_spanks": {"n": 0.0, "at": 0.0}, "_tame": set(),
          "_away": {"until": 0.0, "said": False, "hostile": 0, "last": 0.0}}
@@ -186,7 +188,7 @@ def run_day(intensity):
         for _ in range(4):
             turn(15, 2, 1, 1, "happy", 0)
         turn(40, 3, 1, 1, "touched", 0, what="strong affection")
-        # very warm, then flirting builds desire into the lewd row
+        # very warm, then flirting builds arousal into the aroused looks
         mood.set_mood(warmth=0.85)
         snap("set very warm")
         for flirt in (1, 2, 2, 2, 1):
@@ -202,7 +204,13 @@ def run_day(intensity):
             cooling = mood.note_spank()
             if i in (0, 2, 3, 5):
                 snap(f"spank {i + 1} (cooling: {cooling})")
-        # away 25 minutes: desire halves
+        # something off-putting mid-scene: put off at once, easing back to neither
+        turn(20, 0, 0, 0, None, -1, what="something off-putting")
+        turn(30, 0, 0, 0, None, 0, what="an ordinary message while put off")
+        clock.advance(180)
+        snap("three minutes later")
+        turn(20, 2, 0, 1, None, 1, what="kind and flirty while still put off")
+        # away 25 minutes: arousal fades once the scene is over
         turn(1500, 0, 0, 0, None, 0, what="back after 25 minutes")
         # a bad patch: hostility, into a grudge, then she walks away
         turn(20, 0, -1, -1, "annoyed", 0, what="hostile 1")
@@ -265,10 +273,12 @@ def run_day(intensity):
         clock.advance(3600)
         restored = mood._restore()
         snap(f"restored after an hour: {restored}")
-        mood.set_mood(energy=-0.9, warmth=-0.9, desire=0.5)
+        mood.set_mood(energy=-0.9, warmth=-0.9, arousal=0.5)
         snap("set cold and tired")
-        mood.set_mood(energy=0.9, warmth=0.95, desire=0.95)
-        snap("set wired and very warm, desire high")
+        mood.set_mood(energy=0.9, warmth=0.95, arousal=0.95)
+        snap("set wired and very warm, arousal high")
+        mood.set_mood(arousal=-0.8)
+        snap("set very put off")
     finally:
         for p in reversed(patches):
             p.stop()

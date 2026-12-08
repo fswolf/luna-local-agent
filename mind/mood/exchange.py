@@ -1,6 +1,6 @@
 """What a turn did to her: the side question's answer turned into warmth and
-energy, desire (the lewd row's dial) and the grudge, a quick feeling on her
-face, a compliment's emote - and spanks.
+energy, arousal (its own track, -1 put off .. +1 aroused) and the grudge, a
+quick feeling on her face, a compliment's emote - and spanks.
 
 Part of mind/mood (see mind/mood/__init__.py).
 """
@@ -9,7 +9,7 @@ import time
 import config
 from core import logbook
 from core import safe
-from mind.mood.core import S, _extra, _grudging, _intensity, _lock, _settle, _warm_enough
+from mind.mood.core import S, _extra, _grudging, _intensity, _lock, _settle
 from mind.mood.files import moods
 from mind.mood import appraise, drift, show, walkaway
 
@@ -19,16 +19,32 @@ from mind.mood import appraise, drift, show, walkaway
 # is in mind/appraise.py. What it does to her dials is below.
 # ---------------------------------------------------------------------------
 
-# The lewd row's dial. Desire builds from flirting while she's warm,
-# fades a little every turn, and one hostile exchange wipes it: quick to
-# warm up, quicker to kill.
-# 0.12 / 0.22 until 2026-11-27: replayed, a whole evening's roleplay only
-# just reached the heated row at the very end, with every reading counted.
-DESIRE_FLIRT = {1: 0.15, 2: 0.28}   # per flirtatious message (field 5)
-DESIRE_AFFECTION = 0.04            # a clearly affectionate message adds a little
-DESIRE_FADE = 0.02                 # every turn
-HOSTILE_HIT = 0.27                 # warmth, on top of the exchange's own -0.08
+# Arousal, its own track beside the grid (-1 very put off .. +1 very
+# aroused). Flirting builds it, faster the warmer she is, with no gate: it
+# can start from a first suggestive line. It holds while the scene stays
+# intimate (INTIMATE_HOLD after each flirty message, until SCENE_MOVED
+# ordinary ones in a row) and time winds it down after that
+# (mood.arousal_minutes, drift._decay). Something off-putting, or real
+# hostility, drops it below zero at once from wherever it was: put off, which
+# wears off fast (mood.put_off_minutes) and is eased by ordinary and kind
+# messages. Coming back only reaches zero; aroused has to be built again.
+AROUSAL_FLIRT = {1: 0.15, 2: 0.28}  # per flirtatious message (field 5), before the warmth rate
+AROUSAL_AFFECTION = 0.04            # a clearly affectionate message adds a little
+OFF_PUTTING = 0.45                  # field 5 "-1": below zero by this much (put off)
+HOSTILE_PUT_OFF = 0.50              # a hostile message: below zero by this much
+PUT_OFF_EASE = 0.08                 # an ordinary message while put off, back toward zero
+PUT_OFF_KIND = 0.20                 # a kind one or an apology
+INTIMATE_HOLD = 10 * 60             # seconds after a flirty message that arousal doesn't fade
+SCENE_MOVED = 3                     # ordinary messages in a row that end the scene
+RECENT_FLIRT = 30 * 60              # seconds after a flirty message the "not aroused" line still shows
+HOSTILE_HIT = 0.27                  # warmth, on top of the exchange's own -0.08
 
+
+def _rate():
+    """How fast flirting builds arousal: warmer, faster. 1.25 at full warmth,
+    about 1 at her resting warmth, a quarter at the very bottom: cool still
+    counts. Caller holds _lock."""
+    return max(0.25, min(1.25, 0.75 + 0.5 * S.warmth))
 
 
 def _apply_exchange(said, answer, model):
@@ -90,13 +106,16 @@ def _apply(said, answer, model):
 
 
 def _layers(rating, warmth, flirt):
-    """Desire and the grudge, from one appraised exchange."""
+    """Arousal and the grudge, from one appraised exchange. flirt is field 5:
+    -1 off-putting, 0, 1 suggestive, 2 intimate."""
+    now = time.monotonic()
 
     if warmth < 0:
-        # Hostile: desire gone at once, a real dent in warmth, and if
-        # that leaves her cool, a grudge (another insult restarts it).
+        # Hostile: put off at once, a real dent in warmth, and if that
+        # leaves her cool, a grudge (another insult restarts it).
         with _lock:
-            S.desire = 0.0
+            S.arousal = max(-1.0, min(S.arousal, 0.0) - HOSTILE_PUT_OFF)
+            S.intimate_until, S.scene_quiet = 0.0, 0
         drift._nudge(warmth=-HOSTILE_HIT * drift._hurt(), why="that was hostile")
 
         with _lock:
@@ -116,24 +135,46 @@ def _layers(rating, warmth, flirt):
         return
 
     with _lock:
-        if _grudging():
-            # Making up: an apology or clear warmth ends it here and now.
-            if rating >= 2 or warmth > 0:
-                made_up = True          # _make_up clears it, outside the lock
-            else:
-                return
-        else:
-            made_up = False
-            gain = DESIRE_FLIRT.get(flirt, 0.0) + (DESIRE_AFFECTION if rating >= 2 else 0.0)
+        before = S.arousal
 
-            if gain and _warm_enough():
-                S.desire = min(1.0, S.desire + gain / (1.0 + S.affection_recent * 0.2))
-            else:
-                gain = 0.0
+        if flirt < 0:
+            # Off-putting: from wherever it was, below zero
+            S.arousal = max(-1.0, min(S.arousal, 0.0) - OFF_PUTTING)
+            S.intimate_until, S.scene_quiet = 0.0, 0
+            why = "that put her off"
+        elif S.arousal < 0:
+            # Put off: ordinary messages ease it, kind ones more; only back to zero
+            S.arousal = min(0.0, S.arousal + (PUT_OFF_KIND if rating >= 2 or warmth > 0 else PUT_OFF_EASE))
+            why = ""
+        else:
+            # Affection adds a little, but only to a scene already going:
+            # compliments alone don't make her aroused
+            scene = flirt > 0 or S.intimate_until > now
+            gain = AROUSAL_FLIRT.get(flirt, 0.0) + (AROUSAL_AFFECTION if rating >= 2 and scene else 0.0)
+            if gain and not _grudging():
+                S.arousal = min(1.0, S.arousal + gain * _rate())
+            why = "that turned her on" if S.arousal > before else ""
+
+        # The scene: held while it's intimate, over after a few ordinary messages
+        if flirt > 0:
+            S.intimate_until, S.scene_quiet = now + INTIMATE_HOLD, 0
+            S.flirted_at = now
+        elif flirt == 0 and S.intimate_until:
+            S.scene_quiet += 1
+            if S.scene_quiet >= SCENE_MOVED:
+                S.intimate_until = min(S.intimate_until, now)
+        _settle()
+
+        made_up = bool(_grudging() and (rating >= 2 or warmth > 0))
+        moved = S.arousal != before
+        if why:
+            S.recent.append((why, time.time()))
+            del S.recent[:-6]
 
     if made_up:
+        # Making up: an apology or clear warmth ends it here and now.
         _make_up("you made up")
-    elif gain:
+    elif moved:
         show._announce()
 
 
@@ -230,14 +271,14 @@ def last_feeling():
 
 # Spanks (the portrait, from warm up): playful, then cooling. The first
 # SPANK_FREE in a burst are teasing and move nothing (touches.py keeps them
-# out of the flirt reading too); every one after that takes desire and a
-# little warmth off, so keeping at it takes her out of the mood and, below
+# out of the flirt reading too); every one after that takes arousal (never
+# below zero) and a little warmth off, so keeping at it takes her out of the mood and, below
 # warm, the spanking stops. A burst ends after SPANK_RESET quiet seconds.
 # It used to be a notch down every 60 at a forgotten-one-per-10s rate, which
-# no clicking reaches, while each spank read as flirting and added desire.
+# no clicking reaches, while each spank read as flirting and added to her arousal.
 SPANK_FREE = 3
 SPANK_RESET = 30.0
-SPANK_DESIRE = -0.15
+SPANK_AROUSAL = -0.15
 SPANK_WARMTH = -0.05
 
 
@@ -256,8 +297,8 @@ def note_spank():
         S.spanks.update(n=S.spanks["n"] + 1.0, at=now)
         n = int(S.spanks["n"])
         cooling = n > SPANK_FREE
-        if cooling:
-            S.desire = max(0.0, S.desire + SPANK_DESIRE * min(1.0, _intensity()))
+        if cooling and S.arousal > 0:
+            S.arousal = max(0.0, S.arousal + SPANK_AROUSAL * min(1.0, _intensity()))
 
     if cooling:
         logbook.info("mood", "spank %d in a row: cooling off", n)

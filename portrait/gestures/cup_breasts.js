@@ -84,9 +84,9 @@ export default {
     "presents her chest", "pushes them together",
   ],
   about: "lewd, teasing: hands flat on her chest, blushing and panting",
-  idle: ['heated'],   // that mood's own idle moves (studio: Details)
+  idle: ['very aroused'],   // that mood's own idle moves (studio: Details)
   private: false,
-  lewd: true,         // held back on a stream where lewd is off (twitch/youtube "lewd": false)
+  lewd: true,         // only while aroused (moods.json "lewd" bands); never on a stream with lewd off
   sound: 'moan-breasts',   // portrait/sounds/moan-breasts.mp3, 8.5 s, as long as the gesture
   lights: [[0, 0], [2, 0.3], [6.5, 0.5], [8.5, 0.3]],   // her light strips throb with it (build, peak, fade)
   dur: DUR, fade: [0.6, 0.8],

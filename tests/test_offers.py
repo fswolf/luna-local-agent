@@ -30,6 +30,7 @@ class Offers(unittest.TestCase):
             mock.patch.object(offers, "settings", lambda: dict(offers.DEFAULTS)),
             mock.patch("mind.mood.walkaway.away", lambda: False),
             mock.patch("mind.mood.heavy.level", lambda now=None: 0),
+            mock.patch("mind.mood.lewd", lambda: False),
         ]
         for p in self.patches:
             p.start()
@@ -62,10 +63,10 @@ class Offers(unittest.TestCase):
             self.assertEqual(self.turn(**kw), "", kw)
         self.assertEqual(self.book, {})                     # nothing was marked asked
 
-    def test_held_back_in_a_heavy_moment_or_the_lewd_row(self):
+    def test_held_back_in_a_heavy_moment_or_while_lewd(self):
         with mock.patch("mind.mood.heavy.level", lambda now=None: 2):
             self.assertEqual(self.turn(), "")
-        with mock.patch("mind.mood.core.S.label", "heated"):
+        with mock.patch("mind.mood.lewd", lambda: True):
             self.assertEqual(self.turn(), "")
 
     def test_gap_and_daily_limit(self):
@@ -211,9 +212,8 @@ class OnSave(unittest.TestCase):
         offers.stop()
         self.assertEqual(self.save("Shannon's birthday is March 3"), "")
 
-    def test_asked_in_the_lewd_row_but_not_a_heavy_moment(self):
-        from mind.mood import core
-        with mock.patch.object(core.S, "label", core._extra("lewd")["row"][0]):
+    def test_asked_while_lewd_but_not_in_a_heavy_moment(self):
+        with mock.patch("mind.mood.lewd", lambda: True):
             self.assertTrue(self.save("Shannon's birthday is March 3"))
         with mock.patch("mind.mood.heavy.level", lambda now=None: 2):
             self.assertEqual(self.save("the car is in for service on November 4th"), "")

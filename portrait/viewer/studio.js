@@ -29,7 +29,9 @@ import { makeWindow } from './windows.js';
 const ADDED = new Set(['hips', 'spine', 'chest', 'upperChest', 'neck', 'head']);
 const FACE = ['blush', 'happy', 'relaxed', 'sad', 'angry', 'surprised', 'aa', 'ou', 'blink', 'drool', 'tears'];
 const ZONES = ['head', 'nose', 'mouth', 'neck', 'chest', 'arms', 'tummy', 'back', 'groin', 'butt', 'legs', 'tail'];
-const BANDS = ['cool', 'neutral', 'warm', 'loving', 'lewd', 'grudge'];
+const BANDS = ['cool', 'neutral', 'warm', 'loving', 'grudge'];
+// arousal's bands (agent/moods.json): each matches that band and stronger
+const AROUSAL = ['slightly aroused', 'aroused', 'very aroused', 'slightly put off', 'put off', 'very put off'];
 const EMOTES = ['hearts', 'sweat', 'anger', 'question'];
 // what the studio's own form edits; any other field in a file is carried through a save untouched
 const FORM_FIELDS = new Set(['about', 'keywords', 'fade', 'private', 'lewd', 'full', 'idle', 'offer', 'touch', 'moods',
@@ -216,24 +218,25 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
   const fadeOut = el('input', { type: 'number', step: 0.05, min: 0, value: 0.5, style: 'width:62px' });
   const flagBoxes = {};
   const flags = el('div', { className: 'chips' });
-  for (const [f, label] of [['private', '🔒 never from chat'], ['lewd', '🔥 lewd'], ['full', '🧍 full body only']]) {
+  for (const [f, label] of [['private', '🔒 never from chat'], ['lewd', '🔥 lewd (only while aroused)'], ['full', '🧍 full body only']]) {
     flagBoxes[f] = el('input', { type: 'checkbox' });
     flags.append(el('label', {}, flagBoxes[f], ' ' + label));
   }
   const zoneBoxes = {}, zones = el('div', { className: 'chips' });
   for (const z of ZONES) { zoneBoxes[z] = el('input', { type: 'checkbox' }); zones.append(el('label', {}, zoneBoxes[z], ' ' + z)); }
   // idle: she drifts into it on her own, in the moods ticked (all = any mood)
-  const IDLE_BANDS = ['grudge', 'cool', 'neutral', 'warm', 'loving', 'lewd'];
+  const IDLE_BANDS = ['grudge', 'cool', 'neutral', 'warm', 'loving'];     // all ticked: any mood
+  const TICKS = [...IDLE_BANDS, ...AROUSAL];
   const idleBoxes = {}, idles = el('div', { className: 'chips' });
-  for (const b of IDLE_BANDS) { idleBoxes[b] = el('input', { type: 'checkbox' }); idles.append(el('label', {}, idleBoxes[b], ' ' + b)); }
-  const idleMoodIn = el('input', { type: 'text', placeholder: 'and moods by name: happy, heated…', style: 'width:200px' });
+  for (const b of TICKS) { idleBoxes[b] = el('input', { type: 'checkbox' }); idles.append(el('label', {}, idleBoxes[b], ' ' + b)); }
+  const idleMoodIn = el('input', { type: 'text', placeholder: 'and moods by name: happy, sleepy…', style: 'width:200px' });
   // offer: the moods she's offered it as a [tag] in (tags mode)
   const offerBoxes = {}, offers = el('div', { className: 'chips' });
-  for (const b of IDLE_BANDS) { offerBoxes[b] = el('input', { type: 'checkbox' }); offers.append(el('label', {}, offerBoxes[b], ' ' + b)); }
+  for (const b of TICKS) { offerBoxes[b] = el('input', { type: 'checkbox' }); offers.append(el('label', {}, offerBoxes[b], ' ' + b)); }
   const offerMoodIn = el('input', { type: 'text', placeholder: 'and moods by name: sad, hurt…', style: 'width:200px' });
   const bandBoxes = {}, bands = el('div', { className: 'chips' });
-  for (const b of BANDS) { bandBoxes[b] = el('input', { type: 'checkbox' }); bands.append(el('label', {}, bandBoxes[b], ' ' + b)); }
-  const moodIn = el('input', { type: 'text', placeholder: 'or mood names: flirty, heated…', style: 'width:200px' });
+  for (const b of [...BANDS, ...AROUSAL]) { bandBoxes[b] = el('input', { type: 'checkbox' }); bands.append(el('label', {}, bandBoxes[b], ' ' + b)); }
+  const moodIn = el('input', { type: 'text', placeholder: 'or mood names: flirty, furious…', style: 'width:200px' });
   const soundSel = el('select');
   const soundFrom = el('input', { type: 'text', placeholder: 'from: random or seconds', style: 'width:120px' });
   const soundLen = el('input', { type: 'number', step: 0.5, min: 0, placeholder: 'length', style: 'width:62px' });
@@ -1123,10 +1126,10 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     A.name = nameIn.value.trim(); A.about = aboutIn.value.trim(); A.keywords = kwIn.value;
     A.fade = [Math.max(0, +fadeIn.value || 0), Math.max(0, +fadeOut.value || 0)];
     for (const f of Object.keys(flagBoxes)) A[f] = flagBoxes[f].checked;
-    A.idle = [...IDLE_BANDS.filter(b => idleBoxes[b].checked), ...words(idleMoodIn.value)];
-    A.offer = [...IDLE_BANDS.filter(b => offerBoxes[b].checked), ...words(offerMoodIn.value)];
+    A.idle = [...TICKS.filter(b => idleBoxes[b].checked), ...words(idleMoodIn.value)];
+    A.offer = [...TICKS.filter(b => offerBoxes[b].checked), ...words(offerMoodIn.value)];
     A.touch = ZONES.filter(z => zoneBoxes[z].checked);
-    A.moods = [...BANDS.filter(b => bandBoxes[b].checked), ...moodIn.value.split(',').map(s => s.trim()).filter(Boolean)];
+    A.moods = [...[...BANDS, ...AROUSAL].filter(b => bandBoxes[b].checked), ...moodIn.value.split(',').map(s => s.trim()).filter(Boolean)];
     A.sound = { name: soundSel.value, from: soundFrom.value.trim(), len: soundLen.value };
     A.tail = tailSel.value; A.tailLevel = +tailLvl.value;
   }
@@ -1136,13 +1139,13 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     for (const f of Object.keys(flagBoxes)) flagBoxes[f].checked = !!A[f];
     if (!Array.isArray(A.idle)) A.idle = A.idle ? IDLE_BANDS.slice() : [];   // a draft from before
     if (!Array.isArray(A.offer)) A.offer = [];
-    for (const b of IDLE_BANDS) idleBoxes[b].checked = A.idle.includes(b);
-    idleMoodIn.value = A.idle.filter(m => !IDLE_BANDS.includes(m)).join(', ');
-    for (const b of IDLE_BANDS) offerBoxes[b].checked = A.offer.includes(b);
-    offerMoodIn.value = A.offer.filter(m => !IDLE_BANDS.includes(m)).join(', ');
+    for (const b of TICKS) idleBoxes[b].checked = A.idle.includes(b);
+    idleMoodIn.value = A.idle.filter(m => !TICKS.includes(m)).join(', ');
+    for (const b of TICKS) offerBoxes[b].checked = A.offer.includes(b);
+    offerMoodIn.value = A.offer.filter(m => !TICKS.includes(m)).join(', ');
     for (const z of ZONES) zoneBoxes[z].checked = A.touch.includes(z);
-    for (const b of BANDS) bandBoxes[b].checked = A.moods.includes(b);
-    moodIn.value = A.moods.filter(m => !BANDS.includes(m)).join(', ');
+    for (const b of [...BANDS, ...AROUSAL]) bandBoxes[b].checked = A.moods.includes(b);
+    moodIn.value = A.moods.filter(m => !BANDS.includes(m) && !AROUSAL.includes(m)).join(', ');
     fillSounds(); soundSel.value = A.sound.name || ''; soundFrom.value = A.sound.from ?? ''; soundLen.value = A.sound.len ?? '';
     tailSel.value = A.tail; tailLvl.value = A.tailLevel;
     durN.value = A.dur; time.max = A.dur;

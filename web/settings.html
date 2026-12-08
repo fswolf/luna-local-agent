@@ -67,6 +67,7 @@ section>h2 .after{color:var(--warn);font-size:11.5px;font-weight:400;margin-left
 .stationbox{border-top:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .stationbox .st{color:var(--dim);font-size:13px}.stationbox .st b{color:var(--text)}
 .stationbox .st.bad b{color:var(--warn)}
+.stationbox button.cam.on{border-color:var(--accent);color:var(--accent)}
 .stationbox code{font-family:ui-monospace,monospace;font-size:12px;background:#0e0a16;border:1px solid var(--line);border-radius:5px;padding:2px 6px;word-break:break-all}
 .stationbox .add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .stationbox input{background:#0e0a16;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 9px;font:inherit;width:160px}
@@ -445,7 +446,14 @@ function stationBox() {
   const need = s.available === false ? `<div class="st">Needs the stations extra: <code>python3 installer/install.py --extras stations</code></div>` : "";
   const fw = s.on && s.firewall ? `<div class="st">Fedora's firewall blocks other devices until the ports are open, once: <code>${esc(s.firewall)}</code></div>` : "";
   const qr = pairing ? `<div class="qr">${pairing.qr || ""}<div class="st">Scan with the phone or tablet's camera, or open<br><code>${esc(pairing.url)}</code><br>Works once, for 15 minutes.</div></div>` : "";
-  const list = (s.devices || []).length ? `<ul>${s.devices.map(d => `<li><b>${esc(d.name)}</b> <span>paired ${esc(d.paired)}</span> <button data-unpair="${esc(d.key)}">Unpair</button></li>`).join("")}</ul>`
+  // each camera use is its own switch: who's here (matched, never shown to the model) and pictures on request
+  const cam = (d, use, label) => {
+    const on = !!(d.camera || {})[use];
+    return `<button class="cam${on ? " on" : ""}" data-cam="${esc(d.key)}" data-use="${use}" data-to="${on ? 0 : 1}">${label}: ${on ? "on" : "off"}</button>`;
+  };
+  const list = (s.devices || []).length ? `<ul>${s.devices.map(d => `<li><b>${esc(d.name)}</b> <span>paired ${esc(d.paired)}${d.connected ? " · connected" : ""}</span>
+    <button class="cam${d.chat ? " on" : ""}" data-chat="${esc(d.key)}" data-to="${d.chat ? 0 : 1}">Chat: ${d.chat ? "on" : "off"}</button>
+    ${cam(d, "presence", "Camera, who's here")} ${cam(d, "look", "Camera, pictures")} <button data-unpair="${esc(d.key)}">Unpair</button></li>`).join("")}</ul>`
     : `<div class="st">No devices paired yet.</div>`;
   const sats = (s.satellites || []).length ? `<div class="st"><b>Satellites (experimental, untested):</b></div><ul>${s.satellites.map(d =>
     `<li><b>${esc(d.name)}</b> <span>${esc(d.host)} · ${esc(d.status)}</span></li>`).join("")}</ul>` : "";
@@ -781,6 +789,17 @@ $("#list").addEventListener("click", async e => {
     const out = await send({action: "station_pair", name: ($("#stname").value || "station").trim()});
     if (!out.ok) return toast(out.message, true);
     pairing = out; data.station = out.station; render(); toast(out.message);
+    return;
+  }
+  if (e.target.dataset.chat) {
+    const out = await send({action: "station_chat", device: e.target.dataset.chat, on: e.target.dataset.to === "1"});
+    data.station = out.station || data.station; render(); toast(out.message, !out.ok);
+    return;
+  }
+  if (e.target.dataset.cam) {
+    const t = e.target.dataset;
+    const out = await send({action: "station_camera", device: t.cam, use: t.use, on: t.to === "1"});
+    data.station = out.station || data.station; render(); toast(out.message, !out.ok);
     return;
   }
   if (e.target.dataset.unpair) {

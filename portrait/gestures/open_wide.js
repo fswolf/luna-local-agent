@@ -1,7 +1,7 @@
 // open_wide: Ryan's face from the pose studio (2026-10-27) - blushing, eyes half
 // closed, mouth falling open and held there. Innocent on its face, not so much
-// in the lewd row. Face only, no arms: a touch on her mouth answers with it in
-// teasing, frisky and heated alike, mixed in with blow_kiss.
+// while aroused. Face only, no arms: a touch on her mouth answers with it in
+// aroused and very aroused alike, mixed in with blow_kiss.
 export default {
   dur: 4.0, fade: [0.6, 0.8],
   keys: [
@@ -19,5 +19,5 @@ export default {
   about: "lewd, teasing: blushing, eyes half closed, mouth opened wide and held",
   private: true,
   lewd: true,
-  touch: ['mouth'], moods: ['lewd'],
+  touch: ['mouth'], moods: ['aroused'],
 };

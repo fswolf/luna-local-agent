@@ -1,5 +1,5 @@
 """Her state, in one place (S), the locks around it, and the small rules every other
-piece leans on: the grudge's ceiling, desire only living at warm and up, which
+piece leans on: the grudge's ceiling, no arousal while holding a grudge, which
 row a mood belongs to.
 
 Part of mind/mood (see mind/mood/__init__.py).
@@ -25,7 +25,11 @@ class State:
         self.label = ""             # the current label, kept sticky
         self.phrasing = {}          # per state, which wording to use next time she's in it
         self.clean_run = 0          # turns since the last thing went wrong
-        self.desire = 0.0           # 0..1, the lewd row's dial: builds only while she's warm
+        self.arousal = 0.0          # -1 (very put off) .. 0 .. +1 (very aroused): its own track
+        self.arousal_band = 0       # the band it's showing, signed, kept sticky (show._arousal_band)
+        self.intimate_until = 0.0   # monotonic: arousal doesn't fade before this (exchange._layers)
+        self.scene_quiet = 0        # messages since the last flirty one
+        self.flirted_at = 0.0       # monotonic: the last flirty message (show.line's "not aroused" line)
         self.grudge_until = 0.0     # time.time() a grudge ends, or 0
         self.affection_recent = 0.0
         self.last_rating = None     # what the last message scored, for /mood
@@ -68,10 +72,15 @@ def _state(name):
 
 
 def _extra(name):
-    """moods.json lewd / grudge, falling back to the built-in names."""
+    """moods.json grudge, falling back to the built-in names."""
     spec = dict(_FALLBACK[name])
     spec.update(moods().get(name) or {})
     return spec
+
+
+def _arousal_spec():
+    """moods.json arousal: edges, and the aroused and put_off bands."""
+    return moods().get("arousal") or _FALLBACK["arousal"]
 
 
 def _grudging():
@@ -86,31 +95,25 @@ def _ceiling():
 
 
 def _row_of(name):
-    """'lewd' or 'grudge' if the mood is in one of those rows, else ''."""
-    for row in ("lewd", "grudge"):
-        if name in _extra(row)["row"]:
-            return row
+    """'grudge' for the grudge row, else ''. (Arousal is its own track, not a
+    row: show.lewd(), show.tags().)"""
+    if name in _extra("grudge")["row"]:
+        return "grudge"
     return ""
 
 
-def _warm_enough():
-    """Desire only lives at warm and above."""
-    edges = moods()["warmth"]["edges"]
-    return S.warmth >= edges[-2] if len(edges) >= 2 else S.warmth > 0
-
-
 def _settle():
-    """After any change: the grudge's ceiling, and desire dies below warm.
-    Caller holds _lock."""
+    """After any change: the grudge's ceiling, and no arousal while holding a
+    grudge (put off stays). Caller holds _lock."""
 
     if S.grudge_until and not _grudging():
         S.grudge_until = 0.0
 
     if S.grudge_until:
         S.warmth = min(S.warmth, _ceiling())
-        S.desire = 0.0
-    elif not _warm_enough():
-        S.desire = 0.0
+        S.arousal = min(S.arousal, 0.0)
+
+    S.arousal = max(-1.0, min(1.0, S.arousal))
 
 
 # Walking away's switch and lines; walkaway.py has the rest (and why).

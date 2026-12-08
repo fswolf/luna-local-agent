@@ -1,15 +1,19 @@
 """What sort of shape she's in today.
 
 The persona in agent.json is who she is; this is how she happens to be
-feeling right now. It reaches the model as one line in the system
+feeling right now. It reaches the model as a line or two in the system
 prompt and tints her voice slightly, and that is all. No rules about
 how to behave: telling a 9B model to "act tired" gets you a
 performance of tiredness in every sentence.
 
-Two dials, both -1..+1:
+Two dials for the emotion, both -1..+1:
 
     energy   tired ......... wired
     warmth   cross ......... fond
+
+and arousal, its own track beside them:
+
+    arousal  put off ...... neither ...... aroused
 
 Two is enough for twelve distinguishable moods and few enough that every
 signal has an obvious place to push. One dial can't tell "tired and
@@ -62,20 +66,25 @@ ship's-computer end; 1 = as designed; 2 = wears her heart on her
 sleeve) and mood.recovery (how fast she settles). mood.prompt,
 mood.voice, mood.face and mood.gestures say where it shows.
 
-## Past the edges of the grid
+## Arousal, beside the grid
 
-Two rows sit outside the warmth bands, each with its own way in and out:
+Arousal (-1..+1) is a track of its own, not a row of the grid, so the
+emotion and arousal never overwrite each other: sleepy and aroused,
+annoyed and neither. Flirting builds it, faster the warmer she is. It holds
+while the scene stays intimate and winds down slowly once it has moved on
+(mood.arousal_minutes). Something off-putting or hostile drops it below
+zero - put off - which wears off fast (mood.put_off_minutes) and only
+back to neither. Its band words, lines, face and portrait looks are in
+moods.json "arousal"; it reaches the model as a second line.
 
-    lewd     very warm AND desire past moods.json lewd.enter. Desire
-             (0..1) only builds while she's warm - flirting, intimacy,
-             touch - fades turn by turn and while you're away, and is
-             wiped by hostility or by warmth falling below warm.
+## The grudge, below the grid
+
     grudge   real hostility while she's already cool. Holds for
              grudge.minutes (another insult restarts it); warmth can't
              climb out until you make up (an apology, clear warmth) or
-             the time runs out.
+             the time runs out. No arousal while it lasts.
 
-Both are rows of three like the grid, picked by energy.
+A row of three like the grid, picked by energy.
 
 ## What it never does
 
@@ -89,7 +98,7 @@ never alarms, reminders, safety or anything urgent - and the walk-away
 
     core.py      her state (one object, S), its locks, the shared rules
     drift.py     the dials moving: baselines, drift, the session's shape
-    exchange.py  what a turn did: warmth, desire, the grudge, feelings, spanks
+    exchange.py  what a turn did: warmth, arousal, the grudge, feelings, spanks
     appraise.py  the one side question that reads how a turn landed
     walkaway.py  walking away and coming back
     show.py      reading it back: label, prompt line, voice, face, portrait
@@ -108,6 +117,7 @@ from mind.mood.core import (  # noqa: F401
     State,
     _away_lock,
     _ceiling,
+    _arousal_spec,
     _clamp,
     _extra,
     _grudging,
@@ -117,7 +127,6 @@ from mind.mood.core import (  # noqa: F401
     _settle,
     _state,
     _walk,
-    _warm_enough,
     walk_away_on,
 )
 from mind.mood.files import (  # noqa: F401
@@ -158,18 +167,24 @@ from mind.mood.drift import (  # noqa: F401
     note_play,
     note_thanks,
     note_turn,
-    desire_minutes,
+    arousal_minutes,
+    put_off_minutes,
     reset,
     set_mood,
     settle_minutes,
     start,
 )
 from mind.mood.exchange import (  # noqa: F401
-    DESIRE_AFFECTION,
-    DESIRE_FADE,
-    DESIRE_FLIRT,
+    AROUSAL_AFFECTION,
+    AROUSAL_FLIRT,
     HOSTILE_HIT,
-    SPANK_DESIRE,
+    HOSTILE_PUT_OFF,
+    INTIMATE_HOLD,
+    OFF_PUTTING,
+    PUT_OFF_EASE,
+    PUT_OFF_KIND,
+    SCENE_MOVED,
+    SPANK_AROUSAL,
     SPANK_FREE,
     SPANK_RESET,
     SPANK_WARMTH,
@@ -195,6 +210,8 @@ from mind.mood.walkaway import (  # noqa: F401
 from mind.mood.show import (  # noqa: F401
     _STICK,
     _announce,
+    _arousal,
+    _arousal_band,
     _band,
     _cell,
     _emote,
@@ -202,11 +219,16 @@ from mind.mood.show import (  # noqa: F401
     _view,
     bands,
     emote,
+    arousal,
     face,
+    header,
     idle,
+    lewd_allowed,
     label,
     last_rating,
     layers,
+    lewd,
+    tags,
     line,
     portrait_state,
     preview_list,
@@ -230,7 +252,12 @@ _OLD = {
     '_label': 'label',
     '_phrasing': 'phrasing',
     '_clean_run': 'clean_run',
-    '_desire': 'desire',
+    '_desire': 'arousal',         # arousal's positive side was "desire" before it had its own track
+    '_arousal': 'arousal',
+    '_arousal_band': 'arousal_band',
+    '_intimate_until': 'intimate_until',
+    '_scene_quiet': 'scene_quiet',
+    '_flirted_at': 'flirted_at',
     '_grudge_until': 'grudge_until',
     '_affection_recent': 'affection_recent',
     '_last_rating': 'last_rating',

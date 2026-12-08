@@ -4,8 +4,8 @@ export default {
   chain: ['sultry_beckon', 'blow_kiss'],
   keywords: ["beckons and blows a kiss", "come here, mwah"],
   about: "flirty, teasing, wants you closer: beckons you over with a finger, winks, then blows you a kiss",
-  offer: ['loving', 'lewd'],   // offered to her as a [tag] in these moods (tags mode)
+  offer: ['loving', 'aroused'],   // offered to her as a [tag] in these moods (tags mode)
   idle: ['flirty'],   // that mood's own idle moves (studio: Details)
   private: true,      // never from stream chat
-  touch: ['mouth', 'chest'], moods: ['loving'],      // the very warm row: the lead-up to lewd
+  touch: ['mouth', 'chest'], moods: ['loving'],      // the very warm row: the lead-up to arousal
 };

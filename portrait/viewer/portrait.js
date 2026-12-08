@@ -29,7 +29,7 @@ import { createLights } from './lights.js';
 import { createAmbient } from './ambient.js';
 import { turnAsked } from './turns.js';
 import { clothesAsked, clothesActed } from './clothes_talk.js';
-import { createGestures, GESTURES, IDLE, NAMES as GESTURE_NAMES, FAILED as GESTURE_FAILED, KEYWORDS as GESTURE_KEYWORDS } from './gestures.js';
+import { createGestures, GESTURES, IDLE, NAMES as GESTURE_NAMES, FAILED as GESTURE_FAILED, KEYWORDS as GESTURE_KEYWORDS, LEGACY_TAGS } from './gestures.js';
 import { bindFaceLayers, blush, drool, tears, updateBlush, updateBrows, updateTears } from './face_layers.js';
 import { bindDebugPanel, debugPanel } from './debug_panel.js';
 import { fingers } from './gestures/_pose.js';
@@ -279,7 +279,11 @@ if (params.get('debug')) {
 const mind = {
   stage: 'idle',              // idle listening thinking speaking waking
   label: '',                  // the mood's name (loving, mad...)
-  row: '',                    // 'lewd' or 'grudge' when she's past the grid's edges
+  row: '',                    // 'grudge' while she holds one (below the grid)
+  arousal: 0, arousalBand: '', // arousal's own track (-1 put off .. +1 aroused) and its band's word
+  lewd: false,                // arousal is in a band marked lewd (and no tame stream): hearts, pink lights
+  lewdOk: false,              // lewd moves may play (lewd, or moods switched off; never tame)
+  tags: [],                   // what gestures and touches match on, most specific first (mood.tags())
   energy: 0, warmth: 0,       // mood dials, about -1..1
   face: null,                 // the mood's face from agent/moods.json (null: work it out from the dials)
   idle: [],                   // gestures this mood drifts into
@@ -378,7 +382,7 @@ function handle(ev) {
         said.done.add(ev.name);
         if (ev.src === 'tag') said.tagged = true;
       }
-      gesture(ev.name);
+      gesture(ev.name, false, 1, !ev.src);      // no src: you asked for it (/portrait wave)
       break;
     case 'gesture_mode':   // switched in the settings pane or /portrait gestures
       gmode.mode = ev.mode; gmode.chat = ev.chat !== false;
@@ -396,6 +400,13 @@ function handle(ev) {
       mind.label = typeof ev.label === 'string' ? ev.label : '';
       mind.row = typeof ev.row === 'string' ? ev.row : '';
       mind.tame = !!ev.tame;      // live on a stream with lewd off: no lewd moves
+      mind.arousal = +ev.arousal || 0;
+      mind.arousalBand = typeof ev.arousal_band === 'string' ? ev.arousal_band : '';
+      // an older Luna sent the lewd row as row: 'lewd'
+      mind.lewd = !mind.tame && (typeof ev.lewd === 'boolean' ? ev.lewd : mind.row === 'lewd');
+      mind.lewdOk = !mind.tame && (typeof ev.lewd_ok === 'boolean' ? ev.lewd_ok : mind.lewd);
+      if (mind.row === 'lewd') mind.row = '';
+      mind.tags = Array.isArray(ev.tags) ? ev.tags.map(t => String(t).toLowerCase()) : [];
       if (mind.tame && outfits?.has) { if (undressPlaying()) stopUndressing(); else undressing.token++; outfits.wear('dressed'); }   // and nothing comes off while it's on
       mind.face = ev.face && typeof ev.face === 'object' ? ev.face : null;
       mind.idle = Array.isArray(ev.idle) ? ev.idle : [];
@@ -586,7 +597,13 @@ function busyHands(name) {
   return !name.startsWith(own) && movesArms(name);
 }
 
-function gesture(name, publicOnly = false, speed = 1) {
+// A gesture marked lewd plays only while arousal is in a lewd band (or with
+// moods off), unless you asked for it by name - and never while a stream with
+// lewd off is live.
+function lewdBlocked(name, asked = false) {
+  return !!GESTURES[name.replace(/_left$/, '')]?.lewd && (mind.tame || (!asked && !mind.lewdOk));
+}
+function gesture(name, publicOnly = false, speed = 1, asked = false) {
   if (!moves) return false;
   if (GESTURES[name] && GESTURES[name].view != null) {
     const deg = +GESTURES[name].view || 0;
@@ -595,7 +612,7 @@ function gesture(name, publicOnly = false, speed = 1) {
   }
   if (moves.playing().some(n => n.replace('_left', '') === name)) return false;   // already doing it
   if (busyHands(name)) return false;
-  if (mind.tame && GESTURES[name]?.lewd) return false;
+  if (lewdBlocked(name, asked)) return false;
   // one that takes clothes off (tie_off...): only on a model with them still on, never in tame mode
   const takes = [].concat(...[].concat(GESTURES[name]?.clothes || []).map(e => [].concat(e.off || [])));
   if (takes.length && !name.startsWith('__') && (mind.tame || !outfits?.has || !takes.some(isOn))) return false;   // (the studio's own preview always plays)
@@ -658,20 +675,27 @@ function wireOutfits(o) {
   const tell = () => {
     const off = o.pieces().filter(p => !p.on);
     fetch('outfit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ wearing: o.has ? o.state() : 'none', off: off.map(p => p.label),
+      body: JSON.stringify({ model: cfg.model, wearing: o.has ? o.state() : 'none', off: off.map(p => p.label),
                              pieces: o.pieces().map(p => p.label), set: o.wearing, sets: o.sets() }) }).catch(() => {});
   };
   // the underwear set she's in (outfits.json "sets"): kept like the pieces, per model
   const setKey = 'luna.outfitset.' + (cfg.model || '');
-  try { const was = localStorage.getItem(setKey); if (was && was !== o.wearing) o.wearSet(was); } catch (e) {}
+  // the harness's record (agent/outfit.json) wins: every page, PC or station, shows the same state.
+  // This browser's copy only for a harness that has no record for this model yet.
+  const saved = cfg.outfit;
+  let was = '';
+  try { was = saved ? saved.set : localStorage.getItem(setKey) || ''; } catch (e) {}
+  // the set's pictures load first; reported before then, the record would say the old set
+  const loading = was && was !== o.wearing ? o.wearSet(was) : null;
   o.onSet(name => { try { localStorage.setItem(setKey, name); } catch (e) {} tell(); });
   if (o.has && !mind.tame) {
-    try { for (const id of JSON.parse(localStorage.getItem(key) || '[]')) o.set(id, false); } catch (e) {}
+    if (saved) for (const p of o.pieces()) o.set(p.id, !saved.off.includes(p.label.toLowerCase()));
+    else try { for (const id of JSON.parse(localStorage.getItem(key) || '[]')) o.set(id, false); } catch (e) {}
   }
   let timer = 0;
   o.onChange(() => { keep(); clearTimeout(timer); timer = setTimeout(tell, 300); });   // kept at once, told a moment later
   tellOutfit = tell;
-  tell();
+  if (loading) loading.then(ok => { if (!ok) tell(); }); else tell();   // a set that loads reports through onSet
 }
 
 // Her clothes (outfits.js, on a human model whose clothes come off):
@@ -863,8 +887,8 @@ function heldPose(g) {
 // Music (life/music.py): energetic music and she dances to it, matched to its
 // tempo, with breaks where she just bobs her head on the beat; a calm song,
 // only the bob. Rave styles sometimes bring out the rave set, which goes again
-// when the music stops. Only while she's idle, awake, not cross or in the lewd
-// row, and her hands are free (the glow sticks don't count).
+// when the music stops. Only while she's idle, awake, not cross or lewd, and
+// her hands are free (the glow sticks don't count).
 // ---------------------------------------------------------------------------
 const music = { on: false, bpm: 0, beatAt: 0, energetic: false, rave: false, next: 0, run: 0, raved: false, raveTried: false };
 const DANCES = ['dance', 'peace_dance'];        // open hands and peace signs: without the glow sticks
@@ -874,7 +898,7 @@ function handsFull() {                              // her coffee, book or plush
 }
 function musicFree() {                              // can she move to it right now?
   if (!music.on || doze.on || mind.hold || mind.stage !== 'idle') return false;
-  if (mind.row === 'lewd' || mind.row === 'grudge' || warmthBand() === 'cool') return false;
+  if (mind.lewd || mind.row === 'grudge' || warmthBand() === 'cool') return false;
   return !handsFull();
 }
 function musicEvent(ev) {
@@ -1010,10 +1034,11 @@ function propEvent(ev) {
 }
 
 // What she can drift into right now: her mood's own idles, and the everyday
-// ones (gestures with idle: true, or idle: ['warm', 'lewd', ...] for only
-// those mood bands; clips marked "idle" join in). Legs-only moves wait for
-// full body (or a fan).
-// (a mood by name in the list is the mood's own: the server sends those in mind.idle)
+// ones (gestures with idle: true, or idle: ['warm', 'cool', ...] for only
+// those warmth bands, or 'grudge'; clips marked "idle" join in). Legs-only
+// moves wait for full body (or a fan), lewd ones for arousal.
+// (a mood or arousal word in the list is that one's own: the server sends
+// those in mind.idle)
 function idleFits(v) {
   if (v === true) return true;
   const list = [].concat(v || []).map(s => String(s).toLowerCase());
@@ -1021,7 +1046,7 @@ function idleFits(v) {
 }
 function idlePool() {
   if (!moves) return { mood: [], everyday: [] };
-  const seen = n => !(GESTURES[n]?.full && framing !== 'full' && !fan?.status().connected);
+  const seen = n => !(GESTURES[n]?.full && framing !== 'full' && !fan?.status().connected) && !lewdBlocked(n);
   const mood = mind.idle.filter(n => moves.names.includes(n) || moves.hasClip(n)).filter(seen);
   const everyday = IDLE.filter(n => idleFits(GESTURES[n].idle)).concat(moves.clipsWhere('idle', idleFits)).filter(seen);
   return { mood, everyday };
@@ -1392,7 +1417,7 @@ function animate() {
     vrm.update(dt);
     closeMouth(talking);
     updateEars(now, dt);   // after update: spring bones won't overwrite a twitch
-    lights?.update(dt, { stage: mind.stage, energy: mind.energy, warmth: mind.warmth, row: mind.row,
+    lights?.update(dt, { stage: mind.stage, energy: mind.energy, warmth: mind.warmth, row: mind.row, lewd: mind.lewd,
                          tame: mind.tame, talking, glow: Math.max(moves?.glow?.() || 0, throbTest(now)) });
   }
 
@@ -1563,7 +1588,15 @@ async function loadClips() {
 // works out where (a ray from the cursor, the nearest bone); what she does
 // is portrait/touch.json, by zone and by how warm her mood is.
 // ---------------------------------------------------------------------------
-const touchCfg = await fetch('touch.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+const touchCfg = legacyTouch(await fetch('touch.json').then(r => r.ok ? r.json() : {}).catch(() => ({})));
+// A touch.json from before arousal was its own track keyed reactions by the
+// lewd row (lewd, teasing, frisky, heated): read as the arousal words they meant.
+function legacyTouch(cfg) {
+  const fix = t => { if (t && typeof t === 'object') for (const [old, now] of Object.entries(LEGACY_TAGS)) if (t[old] && !t[now]) t[now] = t[old]; };
+  for (const t of Object.values(cfg.zones || {})) fix(t);
+  fix(cfg.too_much_reaction);
+  return cfg;
+}
 const toucher = createTouch(THREE, camera, renderer.domElement);
 const touched = { last: -99, recent: [], build: {} };
 
@@ -1574,7 +1607,7 @@ const touched = { last: -99, recent: [], build: {} };
 // she hasn't been touched on for build_seconds starts over, and so does one
 // that's just had its full reaction. build and soft can be one value or
 // { tired, even, wired } (her energy, the same edges as moods.json).
-// her mood's place in its row (teasing / frisky / heated) when the server says,
+// her mood's place in its row (tired / even / wired) when the server says,
 // else the dial with moods.json's default edges
 function energyBand() {
   if (mind.energyStep != null) return ['tired', 'even', 'wired'][Math.max(0, Math.min(2, mind.energyStep))];
@@ -1593,11 +1626,15 @@ function warmthBand() {        // the same edges as moods.json's warmth
   const w = mind.warmth;
   return w < -0.2 ? 'cool' : w < 0.35 ? 'neutral' : w < 0.66 ? 'warm' : 'loving';
 }
-function moodBand() { return mind.row || warmthBand(); }
-// What can answer now, most specific first: her mood by name (heated),
-// its row (lewd, grudge), then the warmth band - so a table without a
-// lewd entry falls back to loving, and without a grudge one to cool.
-function moodKeys() { return [mind.label, mind.row, warmthBand()].filter(Boolean); }
+function moodBand() { return mind.row === 'grudge' ? 'grudge' : warmthBand(); }
+// What can answer now, most specific first (the server's mood.tags()):
+// arousal's words (very aroused, then aroused, then slightly aroused), her
+// mood by name (loving), grudge, then the warmth band - so a table without a
+// "very aroused" entry falls back to "aroused", and without a grudge one to
+// cool.
+function moodKeys() {
+  return mind.tags.length ? mind.tags : [mind.label, mind.row, warmthBand()].filter(Boolean);
+}
 function reactionKey(table) {
   if (!table) return '';
   return moodKeys().find(k => table[k]) || '';
@@ -1607,20 +1644,21 @@ function pickReaction(table) {
   return key ? table[key] : null;
 }
 // Gesture files can say which touches they answer: touch: ['legs'],
-// moods: ['warm', 'loving'], or a row ('lewd', 'grudge') or a mood name
-// (no moods: any). Drop one in and it joins.
+// moods: ['warm', 'loving'], an arousal word ('aroused'), 'grudge' or a mood
+// name (no moods: any). Drop one in and it joins; a lewd one only while lewd.
 function taggedFor(zone, only) {
   const keys = only ? [only] : moodKeys();
   return Object.keys(GESTURES).filter(n => {
     const g = GESTURES[n];
     if (n.endsWith('_left') || n.startsWith('__') || !Array.isArray(g.touch) || !g.touch.includes(zone)) return false;
+    if (lewdBlocked(n)) return false;
     return !Array.isArray(g.moods) || keys.some(k => g.moods.includes(k));
   });
 }
 // The one mood a touch answers from: the table's own (most specific first), else
 // the most specific one a tagged gesture has. Tagged gestures only join for that
-// mood: heated answers the chest from "lewd", so a gesture tagged "loving" stays
-// out, though heated is loving-warm too.
+// mood: very aroused answers the chest from "aroused", so a gesture tagged
+// "loving" stays out, though she may be loving too.
 function touchKey(zone) {
   return reactionKey(touchCfg.zones?.[zone]) || moodKeys().find(k => taggedFor(zone, k).length) || '';
 }
@@ -1638,7 +1676,7 @@ function react(r, zone, side) {
   if (r.emote) emote(r.emote);
   if (r.ears) twitch(0, 1);
 }
-// Spanks. From warm up (warm, very warm, lewd) a click on her bum is a
+// Spanks. From warm up (warm, very warm, or lewd) a click on her bum is a
 // spank: she flinches (spank_flinch), and her bum reddens - a glow painted
 // over her cheeks, a step redder each spank, fading slowly as they're forgotten
 // (one every SPANK_FORGET seconds). Not while a tame stream is live.
@@ -1648,7 +1686,7 @@ function react(r, zone, side) {
 // mind/mood/exchange.py, so the emote turns when her mood does.
 const SPANK_FORGET = 45, SPANK_FREE = 3, SPANK_RESET = 30;   // FORGET: the glow only; her mood counts by RESET
 const spank = { n: 0, flash: 0, layers: [], built: false, burst: 0, at: -1e9 };
-function spankMode() { return !mind.tame && (mind.row === 'lewd' || ['warm', 'loving'].includes(warmthBand())); }
+function spankMode() { return !mind.tame && (mind.lewd || ['warm', 'loving'].includes(warmthBand())); }
 function buildBumBlush() {
   spank.built = true;
   // which vertices are her cheeks: in the hips bone's own frame at rest (from
@@ -1721,9 +1759,9 @@ function spankHit() {
   if (moves.playing().includes('spank_flinch')) moves.stop();
   gesture('spank_flinch');
   twitch(0, 1);
-  // the first of a burst is play (hearts in the lewd row); the first one past
+  // the first of a burst is play (hearts while lewd); the first one past
   // the playful few is where it starts cooling her off, and she shows it
-  if (spank.burst === 1) { emoteLast = -99; emote(mind.row === 'lewd' ? 'hearts' : 'sweat'); }
+  if (spank.burst === 1) { emoteLast = -99; emote(mind.lewd ? 'hearts' : 'sweat'); }
   else if (spank.burst === SPANK_FREE + 1) { emoteLast = -99; emote('anger'); }
 }
 // The debug panel's preview: drag to any number of spanks and the glow holds

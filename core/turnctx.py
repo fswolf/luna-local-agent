@@ -45,6 +45,7 @@ class Turn:
     routing: SimpleNamespace = field(default_factory=SimpleNamespace)  # tools/routing.py
     exchanges: list = field(default_factory=list)  # {name, arguments, result} per tool call, in order
     speaker: Optional[str] = None      # someone other than the owner talking (senses/people.py); None: the owner
+    station: Optional[str] = None      # the paired device a relay station's turn came through (web/station.py)
     recording: Optional[bytes] = None  # what was said, as WAV, for a model that can hear (voice/hearing.py)
     attachment: Any = None             # one file sent with the message (core/attachments.py)
     clock: bool = True                 # the time in her note; off for a game's turns (respond_to_job)

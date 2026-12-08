@@ -23,7 +23,7 @@ def _save():
         os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)
         state = {"energy": round(S.energy, 3),
                  "warmth": round(S.warmth, 3),
-                 "desire": round(S.desire, 3),
+                 "arousal": round(S.arousal, 3),
                  "grudge_until": round(min(S.grudge_until, time.time() + GRUDGE_MAX)),
                  "at": time.time()}
 
@@ -52,13 +52,16 @@ def _restore():
 
         away = max(0.0, time.time() - float(saved["at"]))
         energy, warmth = float(saved["energy"]), float(saved["warmth"])
-        desire, grudge = float(saved.get("desire", 0)), float(saved.get("grudge_until", 0))
+        # "desire" (0..1) was arousal's positive side before it had its own track
+        arousal = float(saved.get("arousal", saved.get("desire", 0)))
+        grudge = float(saved.get("grudge_until", 0))
     except (OSError, ValueError, KeyError, TypeError):
         return False
 
     with _lock:
         S.energy, S.warmth = _clamp(energy), _clamp(warmth)
-        S.desire = max(0.0, min(1.0, desire))
+        S.arousal = max(-1.0, min(1.0, arousal)) if arousal == arousal else 0.0
+        S.intimate_until = 0.0          # a restart is stepping away: no scene to hold it
         # "Infinity" in the file would otherwise be a grudge for ever
         S.grudge_until = min(grudge, time.time() + GRUDGE_MAX) if grudge > time.time() else 0.0
         _settle()

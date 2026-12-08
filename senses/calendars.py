@@ -1,5 +1,7 @@
-"""Your calendars, read-only: Google Calendar (its secret iCal link), calcurse,
-and anything else that publishes iCal.
+"""Your calendars: Google Calendar (its secret iCal link, or its API once
+connected), CalDAV, calcurse, and anything else that publishes iCal. This
+module reads them; senses/calendar_write.py adds, changes and deletes events
+in the Google (API), CalDAV and calcurse ones.
 
     "calendar": {
         "enabled": false,
@@ -27,8 +29,7 @@ What she does with it:
     offers            an event in the next two days with no reminder from you and
                       none of its own gets offered a reminder (life/offers.py)
 
-Read-only, for good: nothing here writes to a calendar. And yours alone: a
-guest's turn, stream chat, Discord and jobs never see it.
+Yours alone: a guest's turn, stream chat, Discord and jobs never see it.
 
     /calendar           the next seven days, and where each calendar stands
     /calendar refresh   read them again now
@@ -37,6 +38,7 @@ A Google secret link is a password to your calendar: it lives in your
 config.json (never in git), and it's never logged or shown; status names
 a link by its host.
 """
+import json
 import os
 import re
 import shutil
@@ -56,7 +58,7 @@ WAIT_FIRST = 25               # seconds the tool waits for a first read
 
 _lock = threading.Lock()
 _cache = {}                   # source key -> {"cal": Calendar or None, "at": time, "error": str, "name": str}
-_reading = {"busy": False, "at": 0.0}
+_reading = {"busy": False, "at": 0.0, "started": 0.0}
 
 
 def settings():
@@ -86,14 +88,23 @@ def available():
 # Where the calendars are
 # ---------------------------------------------------------------------------
 def sources():
-    """[(key, kind, where)]: ("ics", link) for Google and each "ics" entry,
-    and ("calcurse", "") when calcurse is on."""
+    """[(key, kind, where)]: ("google_api", "") once Google's API is connected
+    (its secret link is then left out: the API has the same events, with no
+    lag), ("caldav", url), ("ics", link) for Google's secret link and each "ics"
+    entry, and ("calcurse", "") when calcurse is on."""
+    from senses import calendar_write
+
     s = settings()
     ics = s["ics"]
     if isinstance(ics, str):
         ics = [ics]
     out = []
-    for item in [s["google"]] + (ics if isinstance(ics, list) else []):
+    api = calendar_write.google_ready()
+    if api:
+        out.append(("google_api", "google_api", ""))
+    if calendar_write.caldav_ready():
+        out.append(("caldav", "caldav", str(config.current("calendar.caldav.url")).strip()))
+    for item in ([] if api else [s["google"]]) + (ics if isinstance(ics, list) else []):
         where = str(item or "").strip()
         if where:
             out.append((f"ics:{where}", "ics", where))
@@ -106,6 +117,10 @@ def shown(kind, where):
     """A calendar's name for status lines: never a secret link itself."""
     if kind == "calcurse":
         return "calcurse"
+    if kind == "google_api":
+        return "Google Calendar"
+    if kind == "caldav":
+        return urlparse(where).hostname or "CalDAV"
     if re.match(r"(?i)^(https?|webcal)://", where):
         host = urlparse(where).hostname or "a link"
         return "Google Calendar" if host.endswith("google.com") else host
@@ -162,10 +177,14 @@ def _parse(text):
 
 def _read_one(key, kind, where):
     try:
-        text = _fetch_calcurse() if kind == "calcurse" else _fetch_ics(where)
-        cal = _parse(text)
+        if kind in ("google_api", "caldav"):
+            from senses import calendar_write
+
+            cal = calendar_write.google_read() if kind == "google_api" else calendar_write.caldav_read()
+        else:
+            cal = _parse(_fetch_calcurse() if kind == "calcurse" else _fetch_ics(where))
         name = str(cal.get("X-WR-CALNAME") or "").strip() or shown(kind, where)
-        entry = {"cal": cal, "at": time.time(), "error": "", "name": name[:60]}
+        entry = {"cal": cal, "at": time.time(), "error": "", "name": name[:60], "kind": kind}
     except Exception as e:
         # the reason, never the link: a Google link is a password
         # any link in it goes (an error can carry the link re-encoded: %40 for @)
@@ -175,22 +194,28 @@ def _read_one(key, kind, where):
             old = _cache.get(key) or {}
         # keep the last good copy: a server down for a minute isn't an empty week
         entry = {"cal": old.get("cal"), "at": time.time(), "error": why[:200] or type(e).__name__,
-                 "name": old.get("name") or shown(kind, where)}
+                 "name": old.get("name") or shown(kind, where), "kind": kind}
     with _lock:
         _cache[key] = entry
 
 
-def refresh(wait=False):
-    """Read every calendar again, in the background (wait=True: here, now)."""
+def refresh(wait=False, since=None):
+    """Read every calendar again, in the background (wait=True: here, now).
+    since: a time a read must have started after to count (a change was just
+    written); one already under way from before it is waited out, then read again."""
     with _lock:
         if _reading["busy"]:
             busy = True
         else:
             busy = False
-            _reading["busy"] = True
+            _reading.update(busy=True, started=time.time())
     if busy:
         if wait:
             _wait_idle(WAIT_FIRST)
+            with _lock:
+                again = since is not None and _reading.get("started", 0) < since and not _reading["busy"]
+            if again:
+                refresh(wait=True, since=since)
         return
 
     def run():
@@ -210,6 +235,15 @@ def refresh(wait=False):
         run()
     else:
         threading.Thread(target=run, daemon=True, name="calendar").start()
+
+
+def read_within(seconds):
+    """Read again now unless the last read started under `seconds` ago: before
+    a change, so the event found is the one on the server."""
+    with _lock:
+        last = _reading.get("started", 0.0)
+    if time.time() - last > seconds:
+        refresh(wait=True, since=time.time() - seconds)
 
 
 def _wait_idle(seconds):
@@ -253,7 +287,7 @@ def _local(value):
     return value
 
 
-def _event(component, calendar):
+def _event(component, calendar, kind=""):
     start = component.get("DTSTART")
     if start is None:
         return None
@@ -266,11 +300,27 @@ def _event(component, calendar):
     else:
         end = start + (timedelta(days=1) if not isinstance(start, datetime) else timedelta(0))
     all_day = not isinstance(start, datetime)
+    try:
+        ref = json.loads(str(component.get("X-LUNA-REF") or "")) or {}
+    except ValueError:
+        ref = {}
     return {"title": " ".join(str(component.get("SUMMARY") or "(no title)").split())[:160],
             "where": " ".join(str(component.get("LOCATION") or "").split())[:120],
             "start": start, "end": end, "all_day": all_day, "calendar": calendar,
             "uid": str(component.get("UID") or ""),
-            "alarm": any(sub.name == "VALARM" for sub in component.subcomponents)}
+            "alarm": any(sub.name == "VALARM" for sub in component.subcomponents),
+            # where to change it (senses/calendar_write.py); an iCal link's events have none
+            "ref": ref or ({"kind": "calcurse"} if kind == "calcurse" else {}),
+            # the time of its series this is (RECURRENCE-ID): what to leave out to drop just this one
+            "occurrence": _local(component.get("RECURRENCE-ID").dt) if component.get("RECURRENCE-ID") is not None else start,
+            "repeats": bool(ref.get("series"))}
+
+
+def _series(component):
+    """Which event a time belongs to: its UID, or its title where there's none
+    (calcurse's export has no UIDs)."""
+    uid = str(component.get("UID") or "")
+    return uid or "title:" + " ".join(str(component.get("SUMMARY") or "").split())
 
 
 def _sort_key(e):
@@ -289,9 +339,13 @@ def events(start, end, wait=False):
     # the last day asked for (Google writes times in UTC) fell out of the range
     start, end = (t.astimezone() if isinstance(t, datetime) and t.tzinfo is None else t for t in (start, end))
     with _lock:
-        cals = [(c["cal"], c["name"]) for c in _cache.values() if c.get("cal") is not None]
+        cals = [(c["cal"], c["name"], c.get("kind", "")) for c in _cache.values() if c.get("cal") is not None]
     out, seen = [], set()
-    for cal, name in cals:
+    for cal, name, kind in cals:
+        # an expanded time carries neither the rule nor anything that tells it
+        # from a one-off, so which events repeat is read off the calendar itself
+        repeating = {_series(c) for c in cal.walk("VEVENT")
+                     if c.get("RRULE") or c.get("RDATE") or c.get("RECURRENCE-ID")}
         try:
             found = recurring_ical_events.of(cal).between(start, end)
         except Exception as e:
@@ -300,9 +354,10 @@ def events(start, end, wait=False):
         for component in found:
             if component.name != "VEVENT" or str(component.get("STATUS") or "").upper() == "CANCELLED":
                 continue
-            e = _event(component, name)
+            e = _event(component, name, kind)
             if not e:
                 continue
+            e["repeats"] = e["repeats"] or _series(component) in repeating
             same = (e["title"].lower(), str(e["start"]))      # one event in two calendars: once
             if same in seen:
                 continue
@@ -430,4 +485,9 @@ def status():
         state = "not read yet" if not c else (f"error: {c['error']}" if c["error"] else
                                               f"read {time.strftime('%H:%M', time.localtime(c['at']))}")
         lines.append(f"  {(c or {}).get('name') or shown(kind, where)}: {state}")
+    from senses import calendar_write
+
+    can = calendar_write.writable()
+    lines.append("  writing: " + (f"{', '.join(can)} ({calendar_write.mode()})" if can else
+                                  "none connected (calendar.google_api + /calendar connect, calendar.caldav, calcurse)"))
     return "\n".join(lines)

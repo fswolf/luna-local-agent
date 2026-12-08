@@ -67,7 +67,7 @@
   <div class="row">
     <h1>Luna, live</h1>
     <span id="stage" class="pill">idle</span>
-    <span id="mood" class="pill" title="energy · warmth">mood</span>
+    <span id="mood" class="pill" title="emotion · energy / warmth · arousal (-1 put off .. +1 aroused)">mood</span>
     <span id="model" class="pill">model</span>
     <span class="ctx"><span>context</span><span class="bar"><i id="ctxbar"></i></span><span id="ctxtext">-</span></span>
     <span id="conn" class="pill">connecting…</span>
@@ -134,7 +134,10 @@ const handlers = {
     $("stage").textContent = s.toLowerCase();
     $("stage").className = "pill " + s.toLowerCase().split(/[ (]/)[0];
   },
-  mood(ev) { $("mood").textContent = ev.label ? `${ev.label} · ${ev.energy} / ${ev.warmth}` : "mood off"; },
+  mood(ev) {
+    const arousal = ev.arousal_band ? ` · ${ev.arousal_band} ${ev.arousal > 0 ? "+" : ""}${ev.arousal}` : "";
+    $("mood").textContent = ev.label ? `${ev.label} · ${ev.energy} / ${ev.warmth}${arousal}` : "mood off";
+  },
   context(ev) {
     const f = ev.window ? ev.used / ev.window : 0, bar = $("ctxbar");
     bar.style.width = Math.min(100, f * 100) + "%";

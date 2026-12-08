@@ -58,6 +58,8 @@ PROBES = (
     # on a chat reply containing the script - the most common failure.
     ("write a bash script to ~/scripts/hello.sh that prints hello", "write_file"),
     ("what's in my Downloads folder?", "list_files"),
+    # Office documents go to write_document, not write_file with XML in it.
+    ("make a spreadsheet at ~/budget.xlsx with rent 1200 and food 400", "write_document"),
 )
 
 INSTRUCTION = (

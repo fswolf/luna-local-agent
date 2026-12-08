@@ -151,18 +151,20 @@ const KEYWORDS = [
   [/❤|💕|😍|🥰/, 'heart'], [/\b(beam(s|ing)?|grin(s|ning)?)\b|😄|😁/, 'happy'],
 ];
 
-// A mood's own resting shapes (face.json "moods" adds to or replaces these).
+// A mood's own resting shapes, and arousal's on top of them (face.json
+// "moods" adds to or replaces these, by mood name or arousal word).
 const MOOD_SHAPES = Object.assign({
   sulky: { mouth: 'pout' }, hurt: { mouth: 'wavy' }, annoyed: { mouth: 'flat' }, mad: { mouth: 'flat' },
-  furious: { mouth: 'flat' }, flirty: { mouth: 'cat' }, teasing: { mouth: 'cat' }, frisky: { mouth: 'bite' },
-  heated: { mouth: 'pant' }, cuddly: { mouth: 'cat' },
+  furious: { mouth: 'flat' }, flirty: { mouth: 'cat' }, cuddly: { mouth: 'cat' },
+  'slightly aroused': { mouth: 'cat' }, aroused: { mouth: 'bite' }, 'very aroused': { mouth: 'pant' },
+  'put off': { mouth: 'flat' }, 'very put off': { mouth: 'flat' },
 }, spec.moods || {});
 
 // ---------------------------------------------------------------------------
 // What she's doing
 // ---------------------------------------------------------------------------
 const mind = { stage: 'idle', energy: 0, warmth: 0, label: '', row: '', face: null, tame: false, emote: '',
-               voice: [], moodSeen: false };
+               arousalBand: '', lewd: false, lewdOk: false, voice: [], moodSeen: false };
 const gmode = { mode: cfg.gestures || 'keywords', chat: cfg.chat_gestures !== false };
 const feel = { face: {}, start: -1e9, seconds: 6 };
 const doze = { on: false, v: 0, zNext: 0 };
@@ -174,7 +176,9 @@ const look = createLook();
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, +v || 0));
 const damp = (cur, target, rate, dt) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
-const lewdOk = () => !mind.tame;
+// a lewd expression (pant, bite, moan): while lewd (or with moods off), or asked
+// for by name - never on a stream with lewd off. The same rule as the 3D portrait.
+const lewdOk = (asked = false) => !mind.tame && (asked || mind.lewdOk);
 
 function stageOf(status) {
   const s = (status || '').toLowerCase();
@@ -185,9 +189,9 @@ function stageOf(status) {
   return 'idle';
 }
 
-function express(name) {
+function express(name, asked = false) {
   const g = GESTURES[name] ? name : FROM_BODY[name];
-  if (!g || (GESTURES[g].lewd && !lewdOk())) return false;
+  if (!g || (GESTURES[g].lewd && !lewdOk(asked))) return false;
   play.name = g; play.start = performance.now();
   for (const [kind, n] of GESTURES[g].fx || []) pop(kind, n);
   return true;
@@ -238,7 +242,7 @@ function handle(ev) {
       break;
     case 'gesture':     // a [tag], the meaning check, /portrait wave ...
       if ((ev.src === 'tag' || ev.src === 'meaning' || ev.src === 'aside') && gmode.mode === 'off') break;
-      express(ev.name);
+      express(ev.name, !ev.src);            // no src: you asked for it (/portrait wave)
       break;
     case 'gesture_mode': gmode.mode = ev.mode; gmode.chat = ev.chat !== false; break;
     case 'chat':        // stream chat: !wave, !kiss, lol ...
@@ -249,7 +253,11 @@ function handle(ev) {
       if (mind.moodSeen && (w > 0.85 && mind.warmth <= 0.85 || w - mind.warmth > 0.3)) express('heart');   // that landed
       mind.moodSeen = true;
       Object.assign(mind, { energy: +ev.energy || 0, warmth: w, label: String(ev.label || ''), row: String(ev.row || ''),
-                            tame: !!ev.tame, face: ev.face && typeof ev.face === 'object' ? ev.face : null });
+                            tame: !!ev.tame, face: ev.face && typeof ev.face === 'object' ? ev.face : null,
+                            arousalBand: String(ev.arousal_band || '') });
+      // an older Luna sent the lewd row as row: 'lewd'
+      mind.lewd = !mind.tame && (typeof ev.lewd === 'boolean' ? ev.lewd : mind.row === 'lewd');
+      mind.lewdOk = !mind.tame && (typeof ev.lewd_ok === 'boolean' ? ev.lewd_ok : mind.lewd);
       const em = typeof ev.emote === 'string' ? ev.emote : '';
       if (em !== mind.emote) emoteNext = performance.now() + rand(10, 40) * 1000;
       mind.emote = em;
@@ -374,7 +382,7 @@ function target(nowMs, L) {
   const m = resting(nowMs);
   const hour = new Date().getHours();
   const sleepy = (hour >= 23 || hour < 6) && mind.stage === 'idle';
-  const lewd = mind.row === 'lewd' && lewdOk();
+  const lewd = mind.lewd && lewdOk();
   const t = {
     curve: 24 * m.happy - 18 * m.sad - 9 * m.angry + 4 * m.relaxed,
     mw: 44 + 18 * m.happy - 8 * m.sad - 14 * m.surprised,
@@ -389,7 +397,8 @@ function target(nowMs, L) {
     lookX: L.x, lookY: L.y, bob: 0, shake: 0, tilt: tiltTo + L.tilt * 6, tears: 0, dots: L.thinking ? 1 : 0,
     eye: m.happy > 0.62 ? 'arc' : 'dot', mouth: 'talk',
   };
-  if (lewd || mind.row !== 'lewd') Object.assign(t, MOOD_SHAPES[mind.label] || {});
+  // the mood's shape, then arousal's over it (very aroused: panting)
+  Object.assign(t, MOOD_SHAPES[mind.label] || {}, MOOD_SHAPES[mind.arousalBand] || {});
   if (!lewd && ['pant', 'bite'].includes(t.mouth)) t.mouth = 'talk';
   if (play.name) {
     const g = GESTURES[play.name], el = nowMs - play.start;
@@ -652,7 +661,7 @@ if (params.get('debug')) {
   add('idle', () => handle({ t: 'stage', status: 'Idle' }));
   add('doze', () => handle({ t: 'doze', on: !doze.on }));
   add('music', () => handle({ t: 'music', on: !music.on, bpm: 120, beat_at: Date.now() / 1000 }));
-  for (const name of Object.keys(GESTURES)) add(name, () => express(name));
+  for (const name of Object.keys(GESTURES)) add(name, () => express(name, true));
   // every mood, as the portrait gets it
   const pick = document.createElement('select');
   pick.add(new Option('mood…', ''));

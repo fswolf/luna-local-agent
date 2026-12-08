@@ -143,11 +143,17 @@ mood band, from how warm she's feeling:
 
 - `cool` (warmth below -0.2), `neutral`, `warm` (above 0.35), `loving`
   (above 0.66), the same edges as `agent/moods.json`.
-- `lewd` and `grudge`, her two rows past the grid
-  ([Moods](moods.md#lewd-and-grudge)). A zone without them falls back
-  to `loving` and `cool`.
-- A zone can also name one of her moods (`"flirty": {...}`, `"heated"`,
-  `"mad"`), and that wins over its row and band.
+- `grudge`, while she holds one. A zone without it falls back to `cool`.
+- Arousal's bands, `slightly aroused`, `aroused`, `very aroused` and
+  the put off ones ([Moods](moods.md#arousal)). Each also answers for
+  the stronger bands on its side, so an `aroused` reaction covers very
+  aroused too. While she's aroused they come first.
+- A zone can also name one of her moods (`"flirty": {...}`, `"mad"`),
+  and that wins over its band.
+- The order a touch looks in is the mood's tags, most specific first:
+  arousal (very aroused, aroused, slightly aroused), her mood by name,
+  grudge, then the warmth band. The debug viewer's hover shows which one
+  answered.
 - A reaction has `gestures` (one picked at random, any gesture from
   `portrait/gestures/`), `face` (a quick expression for a few seconds:
   `happy`, `relaxed`, `sad`, `angry`, `surprised`, `blush`, `lids`, 0 to
@@ -161,13 +167,14 @@ lines in the gesture say which touches it answers:
 
 ```js
 touch: ['legs'],             // the zones
-moods: ['warm', 'loving'],   // bands, rows (lewd, grudge) or mood names; leave it out for any mood
+moods: ['warm', 'loving'],   // bands, grudge, arousal words or mood names; leave it out for any mood
 ```
 
 Those gestures are added to whatever the zone already lists, and one is
-picked at random. They join for the mood the zone answers from: in heated,
-a chest touch answers from `lewd` (heated is in the lewd row), so a gesture
-tagged `loving` stays out even though heated is loving-warm too. A zone
+picked at random. They join for the tag the zone answers from: very
+aroused, a chest touch answers from `aroused`, so a gesture tagged
+`loving` stays out even though she may be loving too. Gestures marked
+`lewd: true` only join while she's lewd. A zone
 with no entry for her mood answers from the most specific mood a tagged
 gesture has. A gesture with a left-handed copy (`left: true`) plays
 on the side you touched. The leg gestures work this way:
@@ -190,8 +197,8 @@ value or one per energy (`tired`, `even`, `wired`, her energy dial with the
 same edges as moods.json). The soft gesture plays on the first touch only;
 after that it's just the face, so not every touch is a big move. A part of
 her that's had its full reaction, or hasn't been touched for
-`build_seconds` (15), starts over. The lewd row uses it on the chest,
-tummy, groin, back and legs:
+`build_seconds` (15), starts over. The `aroused` reactions use it on the
+chest, tummy, groin, back and legs:
 
 ```json
 "build": { "tired": 3, "even": 2, "wired": 1 },
@@ -201,10 +208,9 @@ tummy, groin, back and legs:
 }
 ```
 
-So tired (teasing), she settles into it first (`sleepy_lean`, or
-`hand_over` on her chest: her hand over yours), and only the third touch
-gets the full reaction; even (frisky), the second; wired (heated), every
-touch, like before. A reaction without `build` answers every touch. The
+So tired, she settles into it first (`sleepy_lean`, or `hand_over` on
+her chest: her hand over yours), and only the third touch gets the full
+reaction; even, the second; wired, every touch. A reaction without `build` answers every touch. The
 debug viewer's hover shows how far along a part of her is (`2/3 (tired)`).
 With touch talk on, her line knows she's tired too.
 
@@ -452,8 +458,10 @@ She gets the same events as the other models:
 
 - **Her mood** sets the face she rests on, from the same `face` numbers in
   `agent/moods.json` the 3D model uses (happy, sad, angry, surprised,
-  blush, lids). A few moods also rest on a mouth of their own: sulky
-  pouts, flirty and teasing make a :3, heated pants.
+  blush, lids), with arousal's band laid over it. A few moods also rest
+  on a mouth of their own: sulky pouts, flirty makes a :3; arousal's go
+  over those, slightly aroused a :3, aroused biting her lip, very aroused
+  panting.
 - **Feelings** read off the exchange (laughing, embarrassed, playful...)
   play a matching expression, and her emotes show as hearts, a sweat drop,
   an anger mark or a question mark beside her face.
@@ -463,8 +471,8 @@ She gets the same events as the other models:
   as faces too.
 - **Her voice** moves the mouth: louder opens it, and each syllable picks
   its own shape (wide for ee and s, round for oh, open for ah).
-- **Lewd moods** (teasing, frisky, heated) turn her blush red, with a soft
-  glow behind it. Never while she's tame on a stream.
+- **Lewd** (arousal in a band marked lewd: aroused and up) turns her
+  blush red, with a soft glow behind it. Never while she's tame on a stream.
 - Blinks, glances, breathing, listening nods, thinking dots, a zzz when she
   dozes off, and notes floating by when music is playing, all on her own.
 
@@ -580,12 +588,12 @@ and does small things on her own:
 | Tail wag | With the happy ones, and when her mood warms up |
 | Blow a kiss, shy | Affectionate ones, for people who role-play with her: fingers to her lips then blown your way; hands together at her chest, looking away, then a peek. Only in your own conversations: never from stream chat, and never offered to her in a chat room's turn |
 | Cry | She writes `[cry]`, or she stays deeply sad for several seconds: tears well on her lower lids, streak down her cheeks with drops running along them, and the cry gesture adds a lowered head and shoulders hitching with sobs. They dry slowly. `"vrm": {"tears": {"left": [u, v], "right": [u, v], "length": 0.3}}` in luna.json moves them for a non-VRoid face |
-| Morning coffee | Once a day in the morning, the first time you're around, she picks up her mug, takes a sip every few minutes (each one wakes her up a little) and puts it down when it's finished. Not in the lewd row: the morning cup waits until she's out of it, and goes down if she gets there mid-cup. It also waits while she's reading. `/coffee` pours one now (that one stays), `/coffee off` puts it down. Settings: `portrait.coffee.*` |
-| Reading | When nobody has talked to her for 10 minutes and her portrait is open, she brings up a book (*The Moonlit Library*; up close you can read the page) and reads, turning a page or looking up at you over it every minute or so. When you talk to her, or presence sees you come back, she looks up and puts it down. Not in the lewd or grudge row, not with her coffee in hand (one thing in her hands at a time). She knows what she's reading (`life/reading.py` BOOK, the story drawn on the pages), so you can ask her about it. `/read` starts it now, `/read off` stops, `/read page` and `/read look` for the moves. Settings: `portrait.reading.*` (`after` minutes of quiet, at most `minutes` of reading) |
+| Morning coffee | Once a day in the morning, the first time you're around, she picks up her mug, takes a sip every few minutes (each one wakes her up a little) and puts it down when it's finished. Not while she's lewd (aroused): the morning cup waits until that's over, and goes down if she gets there mid-cup. It also waits while she's reading. `/coffee` pours one now (that one stays), `/coffee off` puts it down. Settings: `portrait.coffee.*` |
+| Reading | When nobody has talked to her for 10 minutes and her portrait is open, she brings up a book (*The Moonlit Library*; up close you can read the page) and reads, turning a page or looking up at you over it every minute or so. When you talk to her, or presence sees you come back, she looks up and puts it down. Not while she's lewd (aroused) or holding a grudge, not with her coffee in hand (one thing in her hands at a time). She knows what she's reading (`life/reading.py` BOOK, the story drawn on the pages), so you can ask her about it. `/read` starts it now, `/read off` stops, `/read page` and `/read look` for the moves. Settings: `portrait.reading.*` (`after` minutes of quiet, at most `minutes` of reading) |
 | Music | With her listening service set up ([music.md](music.md)), energetic music gets her dancing in time with it, calm songs get a nod on every beat, and rave styles sometimes bring out the rave set, glow sticks pulsing on the beat. `/music` shows what she heard |
 | Sticky notes | When she sets a reminder for you she scribbles it on a little yellow sticky note, and when it comes due she holds the note up beside her face, your words written on it, while she tells you. Alarms ring instead. Skipped while her hands are full or she's asleep. Setting: `portrait.sticky_notes` |
 | Her plushie | When her mood has been sad, hurt or sulky for a minute and her portrait is open, she picks up Mochi, a little lavender moon-cat plushie with pink ears and paw beans, and holds him close, giving him a squeeze every minute or so. Once she's felt better for a bit she sets him down (or after 30 minutes), and doesn't reach for him again for 20 minutes. Not with her coffee or book in hand; if she dozes off holding him she keeps him. She knows she's holding him. `/plushie` now, `/plushie off`, `/plushie squeeze`. Settings: `portrait.plushie.*` (`moods`, `after` seconds, at most `minutes`). The model is `portrait/props/plush.glb`, made in `portrait/source/props/plush/plush.blend` |
-| Dozing off | Late at night (22:00 to 6:00) when nobody has talked to her for 20 minutes and her portrait is open, she settles, pulls her blanket round her shoulders and drifts off: eyes shut, head down, slow deep breaths, a nod now and then and a little zzz off her head. When you talk to her, or presence sees you come back, she wakes with a start, stretches, and the blanket comes off. If she was reading, she falls asleep over the book (it goes down without her looking up). She knows she was asleep, so she can say so. After 90 minutes she wakes on her own. Not in the lewd or grudge row. `/doze` puts her to sleep now, `/doze off` wakes her. Settings: `portrait.dozing.*` (`from` and `to` hours, `after` minutes of quiet, at most `minutes` asleep) |
+| Dozing off | Late at night (22:00 to 6:00) when nobody has talked to her for 20 minutes and her portrait is open, she settles, pulls her blanket round her shoulders and drifts off: eyes shut, head down, slow deep breaths, a nod now and then and a little zzz off her head. When you talk to her, or presence sees you come back, she wakes with a start, stretches, and the blanket comes off. If she was reading, she falls asleep over the book (it goes down without her looking up). She knows she was asleep, so she can say so. After 90 minutes she wakes on her own. Not while she's lewd (aroused) or holding a grudge. `/doze` puts her to sleep now, `/doze off` wakes her. Settings: `portrait.dozing.*` (`from` and `to` hours, `after` minutes of quiet, at most `minutes` asleep) |
 | Blush | Rises with a hug, a kiss or shy, when her warmth jumps (flustered, then fading over a few seconds), and a little while warmth stays high |
 
 ### The pose studio: making gestures without code
@@ -737,7 +745,8 @@ Other keys: `idle: true` (she does it on her own), `left: true` (also a
 left-handed `<name>_left`), `private: true` (never from stream chat),
 `view: 180` (no keys: swings the camera round her instead - `turn_around`,
 `turn_side`, `face_me`; Luna turns when asked, back to the front after 120 s),
-`lewd: true` (held back while a stream with lewd off is live - see
+`lewd: true` (plays only while she's lewd - arousal in a band marked lewd -
+unless you ask for it by name, and never while a stream with lewd off is live - see
 [Moods](moods.md#streams-where-lewd-isnt-allowed)), `chain: [...]` (other
 gestures in turn, instead of keys),
 `osc` (a wobble), `hips` (lift her, metres). The header of

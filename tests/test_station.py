@@ -44,7 +44,9 @@ def _wav(seconds=1.5):
 
 
 @unittest.skipUnless(station.available(), "needs the stations extra (cryptography)")
-class Stations(unittest.TestCase):
+class _Server(unittest.TestCase):
+    """A running station server on a free port, with its own folder."""
+
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         port = _free_port()
@@ -102,6 +104,8 @@ class Stations(unittest.TestCase):
         self.assertIn("HttpOnly", headers["Set-Cookie"])
         return code, cookie
 
+
+class Stations(_Server):
     def test_certificate_is_trusted_by_its_authority(self):
         # the verifying context above would have refused the handshake otherwise
         status, _h, body = self._open("/")
@@ -173,7 +177,7 @@ class Stations(unittest.TestCase):
         _code, cookie = self._pair()
         import numpy as np
 
-        def respond(text, model, source, speaker, sink, approver, recording=None, attachment=None):
+        def respond(text, model, source, speaker, sink, approver, recording=None, attachment=None, station=None):
             self.assertEqual((text, source), ("what's the weather", "station"))
             sink("It's sunny.")
             self.assertTrue(approver("write", "write notes.txt", ["hello"], False))
@@ -230,7 +234,7 @@ class Stations(unittest.TestCase):
         _c, hall = self._pair("hall")
         release = __import__("threading").Event()
 
-        def respond(text, model, source, speaker, sink, approver, recording=None, attachment=None):
+        def respond(text, model, source, speaker, sink, approver, recording=None, attachment=None, station=None):
             release.wait(5)
 
         with mock.patch("voice.speech.transcribe", return_value="hi"), \
@@ -256,7 +260,7 @@ class Stations(unittest.TestCase):
 
         seen = {}
 
-        def respond(text, model, source, speaker, sink, approver, recording=None, attachment=None):
+        def respond(text, model, source, speaker, sink, approver, recording=None, attachment=None, station=None):
             seen.update(text=text, source=source, speaker=speaker)
             sink("Sunny all day.")
 
@@ -289,7 +293,7 @@ class Stations(unittest.TestCase):
         im.save(raw, "JPEG", exif=exif)
         seen = {}
 
-        def respond(text, model, source, speaker, sink, approver, recording=None, attachment=None):
+        def respond(text, model, source, speaker, sink, approver, recording=None, attachment=None, station=None):
             seen.update(text=text, attachment=attachment)
             sink("A blue rectangle.")
 
@@ -335,7 +339,8 @@ class Stations(unittest.TestCase):
         with mock.patch("core.attachments.sees_images", return_value=None):
             status, _, body = self._open("/info", cookie=cookie)
         info = json.loads(body)
-        self.assertEqual((status, info["api"], info["attachments"]["max_files"]), (200, 2, 1))
+        self.assertEqual((status, info["api"], info["attachments"]["max_files"]), (200, 4, 1))
+        self.assertIn("camera", info["features"])
         self.assertIn("attachments", info["features"])
         self.assertIn("image/jpeg", info["attachments"]["images"]["types"])
 
@@ -355,7 +360,7 @@ class Stations(unittest.TestCase):
 
         stopped = threading.Event()
 
-        def respond(text, model, source, speaker, sink, approver, recording=None, attachment=None):
+        def respond(text, model, source, speaker, sink, approver, recording=None, attachment=None, station=None):
             stop = interrupts.current()        # the station turn's own Stop
             sink("First.")
             for _ in range(200):               # "generating" until told to stop
@@ -391,13 +396,13 @@ class Stations(unittest.TestCase):
         self.assertIsInstance(json.loads(body), dict)
         self.assertEqual(self._open("/portrait/../config/server.py", cookie=cookie)[0], 404)
         self.assertEqual(self._open("/portrait", cookie=cookie)[1]["Location"], "/portrait/")
-        # read-only: no pose studio saves; taps and clothes reports are dropped quietly
+        # no pose studio saves; taps dropped; clothes reports count like the PC page's
         self.assertEqual(self._open("/portrait/gestures/save", b"{}", cookie, "application/json")[0], 404)
-        with mock.patch("life.touches.note") as note, mock.patch("life.clothes.note") as worn:
+        with mock.patch("life.touches.note") as note, mock.patch("life.clothes.note", return_value=True) as worn:
             self.assertEqual(self._open("/portrait/touch", b'{"zone": "head"}', cookie, "application/json")[0], 204)
             self.assertEqual(self._open("/portrait/outfit", b'{"wearing": "none"}', cookie, "application/json")[0], 204)
         note.assert_not_called()
-        worn.assert_not_called()
+        worn.assert_called_once()
         # a tablet never casts to the PC's hologram fan
         with mock.patch.object(config, "PORTRAIT_FAN_CAST", True, create=True):
             body = self._open("/portrait/config.json", cookie=cookie)[2]
@@ -523,3 +528,154 @@ class HomeNetworkOnly(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Cameras(_Server):
+    """A station's camera: presence pictures (matched, dropped) and pictures on request."""
+
+    JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+
+    def _key(self, name="kitchen"):
+        return station.find_device(name)
+
+    def test_presence_needs_its_switch_and_counts_for_the_next_turn(self):
+        from senses import people
+
+        _, cookie = self._pair("kitchen")
+        key = self._key()
+        self.assertEqual(self._open("/look", self.JPEG, cookie, "image/jpeg")[0], 403)    # off at pairing
+        self.assertTrue(station.set_camera(key, "presence", True))
+        self.assertEqual(self._open("/look", b"GIF89a", cookie, "image/gif")[0], 400)
+        with mock.patch("senses.facecheck.match_jpeg", return_value={"name": "Shannon", "score": 0.6,
+                                                                     "what": "Shannon (0.60)"}) as match:
+            self.assertEqual(self._open("/look", self.JPEG, cookie, "image/jpeg")[0], 200)
+            self.assertEqual(station.seen(key), "Shannon")
+        match.assert_called_once_with(self.JPEG)
+        station._seen[key]["at"] -= station.SEEN_FOR + 1          # too old to count
+        self.assertIs(station.seen(key), people._NO_LOOK)
+        with mock.patch("senses.facecheck.match_jpeg", return_value={"error": "OpenCV isn't installed"}):
+            self._open("/look", self.JPEG, cookie, "image/jpeg")
+            self.assertIs(station.seen(key), people._NO_LOOK)       # a failed look says nothing
+
+    def test_a_picture_on_request(self):
+        import queue
+        import threading
+
+        _, cookie = self._pair("kitchen")
+        _, other = self._pair("bedroom")
+        key = self._key()
+        self.assertEqual(station.picture(key)[0], None)              # off
+        station.set_camera(key, "look", True)
+        self.assertIn("isn't connected", station.picture(key)[1])
+        q = queue.Queue()
+        station._streams[key] = {q}
+        self.addCleanup(station._streams.pop, key, None)
+        got = {}
+        worker = threading.Thread(target=lambda: got.update(r=station.picture(key, wait=5)))
+        worker.start()
+        line = q.get(timeout=5)
+        rid = json.loads(line[len(b"data: "):])["id"]
+        self.assertEqual(self._open(f"/look?for={rid}", self.JPEG, other, "image/jpeg")[0], 404)   # not its request
+        self.assertEqual(self._open(f"/look?for={rid}", self.JPEG, cookie, "image/jpeg")[0], 200)
+        worker.join(5)
+        self.assertEqual(got["r"], (self.JPEG, ""))
+        self.assertEqual(station.cameras(), [(key, "kitchen")])
+
+    def test_settings_switch(self):
+        from web import settings_web
+
+        self._pair("kitchen")
+        key = self._key()
+        out = settings_web._station_action("station_camera", {"device": key, "use": "look", "on": True})
+        self.assertTrue(out["ok"])
+        self.assertEqual(next(d for d in out["station"]["devices"] if d["key"] == key)["camera"],
+                         {"presence": False, "look": True})
+        self.assertFalse(settings_web._station_action("station_camera", {"device": key, "use": "x", "on": True})["ok"])
+
+
+class Decide(unittest.TestCase):
+    """people.decide with a station's own camera."""
+
+    def test_seen(self):
+        from senses import people
+
+        with mock.patch.object(config, "USER_NAME", "Ryan", create=True):
+            self.assertEqual(people.decide(None, voice_checked=False, at_desk=False, seen="Shannon"), "Shannon")
+            self.assertIsNone(people.decide(None, voice_checked=False, at_desk=False, seen="Ryan"))
+            self.assertIsNone(people.decide(None, voice_checked=False, at_desk=False))
+            self.assertEqual(people.decide(people.STRANGER, voice_checked=True, at_desk=False),
+                             people.STRANGER)
+            # the voice says someone new, the room's camera sees the owner: the face wins, as at the desk
+            self.assertIsNone(people.decide(people.STRANGER, voice_checked=True, at_desk=False, seen="Ryan"))
+            # a voice it recognises wins over the picture
+            self.assertEqual(people.decide("Shannon", voice_checked=True, at_desk=False, seen="Ryan"), "Shannon")
+
+
+class LookAtCamera(unittest.TestCase):
+    """look_at_camera on a station's turn uses that station's camera; a name picks one."""
+
+    def setUp(self):
+        from tools import desktop
+
+        self.desktop = desktop
+        for p in (mock.patch.object(desktop.camera, "_remote_or_job", return_value=False),
+                  mock.patch.object(desktop.camera, "capture", return_value=("url", "the desk"))):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_where(self):
+        from core import turnctx
+        from senses import vision
+
+        devices = {"k1": {"name": "kitchen", "camera": {"look": True}}}
+        with mock.patch.object(station, "devices", return_value=devices), \
+                mock.patch.object(station, "picture", return_value=(b"\xff\xd8pic", "")) as pic, \
+                mock.patch.object(vision, "stash") as stash:
+            with turnctx.begin(source="station", station="k1"):
+                self.assertIn("kitchen's camera", self.desktop._look_at_camera())
+            pic.assert_called_once_with("k1")
+            self.assertIn("from kitchen", stash.call_args[0][1])
+            self.assertIn("the desk", self.desktop._look_at_camera())                 # a desk turn
+            self.assertIn("kitchen's camera", self.desktop._look_at_camera("Kitchen"))
+            self.assertIn("No station called", self.desktop._look_at_camera("garage"))
+            with turnctx.begin(source="station", station="k1"):
+                self.assertIn("the desk", self.desktop._look_at_camera("desk"))
+        with mock.patch.object(station, "devices", return_value=devices), \
+                mock.patch.object(station, "picture", return_value=(None, "that device isn't connected right now")):
+            self.assertIn("isn't connected", self.desktop._look_at_camera("kitchen"))
+
+
+class Chat(_Server):
+    """Chat sync: GET /chat and /chat/events behind each device's Chat switch."""
+
+    def test_switch_messages_and_events(self):
+        import http.client
+        import threading
+
+        from core import chatlog
+
+        _, cookie = self._pair("phone")
+        key = station.find_device("phone")
+        status, _, body = self._open("/chat", cookie=cookie)
+        self.assertEqual((status, json.loads(body)["code"]), (403, "chat_off"))
+        self.assertEqual(self._open("/chat/events", cookie=cookie)[0], 403)
+        self.assertTrue(station.set_chat(key, True))
+        with mock.patch.object(config, "AGENT_NAME", "Luna"), mock.patch.object(chatlog, "_log", []), \
+                mock.patch.object(chatlog, "_next", {"id": 1}):
+            chatlog.added("user", "hello")
+            chatlog.added("luna", "hi there")
+            status, _, body = self._open("/chat?limit=1", cookie=cookie)
+            self.assertEqual([m["text"] for m in json.loads(body)["messages"]], ["hi there"])
+            self.assertEqual(json.loads(self._open("/chat?before=2", cookie=cookie)[2])["messages"][0]["text"], "hello")
+            info = json.loads(self._open("/info", cookie=cookie)[2])
+            self.assertTrue(info["chat"])
+            self.assertIn("chat", info["features"])
+            conn = http.client.HTTPSConnection("127.0.0.1", self.port, context=self.ctx, timeout=10)
+            conn.request("GET", "/chat/events", headers={"Cookie": cookie})
+            r = conn.getresponse()
+            self.assertEqual(r.getheader("Content-Type"), "text/event-stream")
+            threading.Timer(0.5, chatlog.added, ("user", "are you there?")).start()
+            line = r.fp.readline()
+            conn.close()
+        event = json.loads(line[len(b"data: "):])
+        self.assertEqual((event["t"], event["text"], event["done"]), ("message", "are you there?", True))

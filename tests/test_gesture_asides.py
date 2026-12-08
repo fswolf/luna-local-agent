@@ -72,27 +72,27 @@ class Asides(unittest.TestCase):
     # each gesture's own offer, as the files have it
     OFFER = {"huff": ["grudge", "cool"], "shrug": ["grudge", "cool", "neutral", "warm"], "wave": ["cool", "neutral", "warm", "loving"],
              "hug": ["warm", "loving"], "giggle": ["neutral", "warm", "loving"], "bounce": ["neutral", "warm", "loving"],
-             "shy": ["neutral", "warm", "loving", "lewd"], "wink": ["warm", "loving", "lewd"], "blow_kiss": ["loving", "lewd"],
-             "surprise": ["neutral", "warm"], "explain": ["cool", "neutral"], "bend_over": ["lewd"], "touch_self": ["lewd"],
+             "shy": ["neutral", "warm", "loving", "aroused"], "wink": ["warm", "loving", "aroused"], "blow_kiss": ["loving", "aroused"],
+             "surprise": ["neutral", "warm"], "explain": ["cool", "neutral"], "bend_over": ["aroused"], "touch_self": ["aroused"],
              "cry": ["sad", "hurt"]}
 
     def _builtin(self, names):
         return {n: {"about": "x", "private": False, "lewd": n in ("bend_over", "touch_self"), "full": False,
                     "offer": self.OFFER.get(n, [])} for n in names}
 
-    def _line(self, band, label="", names=None):
+    def _line(self, *tags, names=None):
         names = names or ["wave", "hug", "shrug", "huff", "sulk", "giggle", "bend_over", "touch_self",
                           "blow_kiss", "wink", "shy", "bounce", "explain", "surprise", "cry"]
         with mock.patch.object(gestures, "mode", return_value="tags"), \
                 mock.patch.object(gestures, "_three_d", return_value=True), \
                 mock.patch.object(gestures, "builtin", return_value=self._builtin(names)), \
                 mock.patch.object(gestures, "clips", return_value=[]), \
-                mock.patch.object(gestures, "_band", return_value=(band, label)), \
-                mock.patch("mind.mood.tame", return_value=False):
+                mock.patch.object(gestures, "_tags", return_value=list(tags)), \
+                mock.patch.object(gestures, "_lewd_ok", return_value="aroused" in tags):
             return gestures.prompt_line()
 
     def test_a_short_list_of_names_only(self):
-        line = self._line("warm")
+        line = self._line("happy", "warm")
         self.assertIn("[wave]", line)
         self.assertIn("[hug]", line)
         self.assertNotIn("(x", line)                  # no descriptions to copy
@@ -101,17 +101,17 @@ class Asides(unittest.TestCase):
         self.assertNotIn("asterisks", line)           # no advice on how to write
 
     def test_it_fits_her_mood(self):
-        self.assertIn("[huff]", self._line("grudge"))
-        self.assertNotIn("[hug]", self._line("grudge"))
-        self.assertNotIn("[bend_over]", self._line("warm"))
-        self.assertIn("[bend_over]", self._line("lewd"))
+        self.assertIn("[huff]", self._line("furious", "grudge"))
+        self.assertNotIn("[hug]", self._line("furious", "grudge"))
+        self.assertNotIn("[bend_over]", self._line("happy", "warm"))
+        self.assertIn("[bend_over]", self._line("aroused", "slightly aroused", "loving"))
         import re
 
-        self.assertEqual(re.search(r"\[(\w+)\]", self._line("neutral", "sad")).group(1), "cry")
+        self.assertEqual(re.search(r"\[(\w+)\]", self._line("sad", "neutral")).group(1), "cry")
 
     def test_the_limit_is_a_setting(self):
         with mock.patch.object(gestures.config, "PORTRAIT_GESTURES_OFFERED", 3, create=True):
-            self.assertEqual(self._line("warm").count("["), 3)
+            self.assertEqual(self._line("happy", "warm").count("["), 3)
 
 if __name__ == "__main__":
     unittest.main()

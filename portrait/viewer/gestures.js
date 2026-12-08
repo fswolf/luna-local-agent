@@ -27,8 +27,9 @@
 //              Taking a piece off plays the gesture that has it (portrait.js undress)
 //   wag        0-1: her tail swishes while it plays
 //   tail_up    0-1: her tail lifts and holds up, still, while it plays
-//   lewd       true: never plays while a stream with lewd off is live
-//              (twitch/youtube "lewd": false) - she shows the row below instead
+//   lewd       true: plays only while arousal is in a band marked lewd
+//              (agent/moods.json: aroused and up), unless you ask for it by name;
+//              never while a stream with lewd off is live (twitch/youtube "lewd": false)
 //   face       'away' or 'me': she turns (at the hips) so her back, or her front,
 //              is square to the camera, from wherever you're looking. Worked out
 //              once as it starts, so you can still walk the camera round her
@@ -42,22 +43,26 @@
 //              what the meaning mode compares the conversation with
 //   keywords   ["beckon", "come hither", "🤫"]: plays it when she writes one
 //              inside an *action*, or the emoji anywhere (keyword fallback)
-//   idle       one of the things she does on her own: true (any mood), or bands
-//              and moods it fits, ['warm', 'loving', 'happy']. A band (grudge cool
-//              neutral warm loving lewd) makes it an everyday idle in that band; a
-//              mood by name makes it one of that mood's own (as agent/moods.json's
-//              "idle"), played half the time she drifts into something. 'loving'
-//              is both; here it's the band
-//   offer      the moods she's offered it as a [tag] in (tags mode): bands or mood
-//              names, ['warm', 'loving'], ['sad']; none: only when a mood has too
-//              few (and never a lewd one outside lewd). life/gestures.py offered()
+//   idle       one of the things she does on her own: true (any mood), or the
+//              tags it fits, ['warm', 'happy', 'aroused']. A warmth band (cool
+//              neutral warm loving) or grudge makes it an everyday idle there; a
+//              mood by name or an arousal word makes it that one's own (as
+//              agent/moods.json's "idle"), played half the time she drifts into
+//              something. 'loving' is both a band and a mood; here it's the band
+//   offer      the tags she's offered it as a [tag] in (tags mode): ['warm',
+//              'loving'], ['sad'], ['aroused']; none: only when a mood has too
+//              few. life/gestures.py offered()
+//              Tags: a warmth band (cool neutral warm loving), grudge, a mood by
+//              name (moods.json), or an arousal word (slightly aroused, aroused,
+//              very aroused, slightly put off, put off, very put off), which
+//              matches that band and stronger: 'aroused' plays at very aroused too
 //   private    never from stream chat; only offered in your own turns
 //   left       also make a left-handed copy, <name>_left
 //   full       only reads with all of her on screen (her legs): offered to
 //              her and played on her own only in full-body framing
 //   touch      zones it answers when you click her: ['legs'] (touch.js)
-//   moods      ...touches answer with it in these bands or moods: ['warm', 'loving'];
-//              none: any (only touches: idle and offer have their own)
+//   moods      ...touches answer with it for these tags: ['warm', 'loving'],
+//              ['aroused']; none: any (only touches: idle and offer have their own)
 //
 // Animation clips (.vrma, portrait/animations/) can stand in for any of
 // these or add new ones: addClip() below.
@@ -74,12 +79,26 @@ const list = await fetch('gestures/index.json').then(r => r.ok ? r.json() : null
 if (!list || !list.length) FAILED['(the list)'] = "the server didn't list any gesture files, so only the built-ins loaded - "
   + 'restart Luna or ./studio.sh (an older copy is still running)';
 
+// Tags from before arousal was its own track, read as the arousal word they
+// meant (the same as mind/mood/files.py LEGACY_TAGS).
+export const LEGACY_TAGS = { lewd: 'aroused', teasing: 'aroused', frisky: 'aroused', heated: 'very aroused' };
+function tagList(v) {
+  if (v === true || v == null) return v;
+  const out = [];
+  for (const t of [].concat(v)) {
+    const n = LEGACY_TAGS[String(t).trim().toLowerCase()] || String(t).trim().toLowerCase();
+    if (n && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
 export const GESTURES = {};
 export const ABOUT = {};
 export const KEYWORDS = {};    // name -> ["hug", "cuddle", "🤗"]: the keyword fallback
 for (const name of (list && list.length ? list : BUILT_IN)) {
   try {
     const g = (await import(`./gestures/${name}.js`)).default;
+    for (const f of ['idle', 'offer', 'moods']) if (g[f] != null) g[f] = tagList(g[f]);
     GESTURES[name] = g;
     if (g.about) ABOUT[name] = g.about;
     if (Array.isArray(g.keywords) && g.keywords.length) KEYWORDS[name] = g.keywords;

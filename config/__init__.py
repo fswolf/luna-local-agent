@@ -190,7 +190,8 @@ SETTINGS = {
     "mood.hurt":                  ("MOOD_HURT",                    True),
     "mood.forgive":               ("MOOD_FORGIVE",                 True),
     "mood.settle_minutes":        ("MOOD_SETTLE_MINUTES",          True),
-    "mood.desire_minutes":        ("MOOD_DESIRE_MINUTES",          True),
+    "mood.arousal_minutes":       ("MOOD_AROUSAL_MINUTES",         True),
+    "mood.put_off_minutes":       ("MOOD_PUT_OFF_MINUTES",         True),
     "mood.prompt":                ("MOOD_PROMPT",                  True),
     "mood.face":                  ("MOOD_FACE",                    True),
     "mood.gestures":              ("MOOD_GESTURES",                True),
@@ -207,6 +208,8 @@ SETTINGS = {
     "files.read":                 ("FILES_READ",                   True),
     "files.write":                ("FILES_WRITE",                  True),
     "files.approval_timeout":     ("FILES_APPROVAL_TIMEOUT",       True),
+    "files.office_folder":        ("FILES_OFFICE_FOLDER",          True),
+    "calendar.write":             ("CALENDAR_WRITE",               True),
 
     # Shared by every chat plugin. A plugin's own keys - channels,
     # account ids - are edited in config.json; these are the ones worth
@@ -620,6 +623,7 @@ PERMISSIONS = (
     ("write", "files.write", ("ask", "allow", "off"), "create and edit files"),
     ("execute", "shell.enabled", ("ask", "off"), "run commands - each one asks"),
     ("home", "plugins.home.ask_all", ("ask", "allow"), "smart-home changes - locks and doors always ask"),
+    ("calendar", "calendar.write", ("ask", "allow", "off"), "add, change and delete calendar events"),
     ("email", "email.enabled", ("allow", "off"), "read your email"),
     ("send email", "email.send", ("ask", "off"), "send email as you - each one asks, showing all of it"),
 )

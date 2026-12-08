@@ -62,7 +62,7 @@ What she does:
 - **Knows who's talking:** tells the people in your house apart by voice or face, uses their name and pronouns, and keeps each person's memories to themselves ([below](#she-knows-who-shes-talking-to))
 - **Talk from another room:** a phone or tablet becomes a relay station, paired by QR code. On Android, the [Luna Station app](https://github.com/fswolf/luna-station-android) makes it a room device: her portrait full screen, a mic and a speaker. Any other device works in its browser. Dedicated voice devices (ESPHome satellites) are experimental ([details](docs/stations.md))
 - **Reminders and real alarms:** she wakes you up, and nags until you're up
-- **Your calendar:** Google Calendar, calcurse or any iCal feed, read-only: she knows what's on and offers reminders
+- **Your calendar:** Google Calendar, CalDAV, calcurse or any iCal feed: what's on, reminder offers, and adding, changing and deleting events
 - **Email:** checks, reads and searches your inbox; sends only with your OK ([details](docs/email.md))
 - **Files and commands:** writes and edits files and runs commands, every one shown and approved first, with read/write/execute permissions you set in the tools pane. A fresh install starts with the everyday tools on and the far-reaching ones (shell, network scans, email, desktop control) off until you switch them on
 - **Hard to steer:** a web page, an email or a stranger in chat can't quietly get her to read your files, send things out or switch something on

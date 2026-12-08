@@ -8,6 +8,7 @@ model told it can see will describe a screen it never looked at.
 from senses import camera
 import config
 from senses import desktop
+from core import logbook
 from core import machine
 from senses import vision
 
@@ -66,19 +67,54 @@ def _look_at_screen(window=None, whole_screen=False, region=None):
     )
 
 
+def _camera_available():
+    """The desk camera, or a station's camera switched on for pictures."""
+    if camera.available():
+        return True
+    if camera._remote_or_job():
+        return False
+    try:
+        from senses import vision
+        from web import station
+
+        return bool(station.cameras()) and not vision._model_is_blind()
+    except Exception:
+        return False
+
+
 @tool(
     "look_at_camera",
-    "Take one picture with the user's webcam and see it. Use this when "
-    "they hold something up or ask about something in the room - 'what am "
-    "I holding', 'read this label', 'look at this'. Not for their screen; "
-    "that's look_at_screen. The picture arrives in the next message.",
-    {},
-    available=camera.available,
+    "Take one picture with a camera and see it. Use this when they hold "
+    "something up or ask about something in the room - 'what am I holding', "
+    "'read this label', 'look at this', 'who's in the kitchen'. Not for their "
+    "screen; that's look_at_screen. The picture arrives in the next message.",
+    {
+        "where": {"type": "string",
+                  "description": "Which camera. Leave it out for the one where the user is talking from "
+                                 "(the desk, or the station they're using); 'desk', or a station's name "
+                                 "('kitchen')."},
+    },
+    available=_camera_available,
     why=camera.why_unavailable,
 )
-def _look_at_camera():
+def _look_at_camera(where=""):
     if camera._remote_or_job():
-        return "The camera only works for the user at the desk. Say so."
+        return "The camera only works for the user's own turns. Say so."
+    from core import turnctx
+
+    where = " ".join(str(where or "").lower().split())
+    device = None
+    if where and where not in ("desk", "pc", "computer", "webcam", "here"):
+        from web import station
+
+        device = station.find_device(where)
+        if device is None:
+            names = ", ".join(n for _k, n in station.cameras()) or "none"
+            return f"No station called {where!r}. Stations with a camera on for pictures: {names}."
+    elif not where or where == "here":
+        device = turnctx.current().station       # talking through a station: its camera, not the desk's
+    if device:
+        return _station_picture(device)
 
     image, detail = camera.capture()
 
@@ -87,6 +123,29 @@ def _look_at_camera():
                 "describe anything you have not seen.")
 
     return (f"Picture taken ({detail}) - it is attached to the next message. "
+            "Describe what you actually see; if it's dark or blurry, say so.")
+
+
+def _station_picture(device):
+    """One picture from a paired station's camera, stashed for the next message like the desk's."""
+    import base64
+
+    from web import station
+
+    name = (station.devices().get(device) or {}).get("name", "the station")
+    data, why = station.picture(device)
+    if data is None:
+        return (f"Couldn't take a picture on {name}: {why}. Tell the user this - do not "
+                "describe anything you have not seen.")
+    vision.stash("data:image/jpeg;base64," + base64.b64encode(data).decode(), f"the camera picture from {name}")
+    try:
+        import ui
+
+        ui.add_message("system", f"Camera: one picture from {name} ({len(data) // 1024}KB), not saved")
+    except Exception:
+        pass
+    logbook.info("camera", "a picture from station %s, %d KB", name, len(data) // 1024)
+    return (f"Picture taken on {name}'s camera - it is attached to the next message. "
             "Describe what you actually see; if it's dark or blurry, say so.")
 
 

@@ -14,7 +14,7 @@ _GNAME = re.compile(r"^[a-z][a-z0-9_]{0,40}$")
 _BONE = re.compile(r"^\+?[A-Za-z][A-Za-z0-9]{0,40}$")
 _WORD = re.compile(r"^[A-Za-z0-9_\- ]{1,40}$")
 _PIECE = re.compile(r"^[a-z][a-z0-9 _-]{0,23}$")      # a piece of clothing's label (outfits.js)
-_IDLE_BANDS = {"grudge", "cool", "neutral", "warm", "loving", "lewd"}
+_IDLE_BANDS = {"grudge", "cool", "neutral", "warm", "loving"}
 _ZONES = {"head", "nose", "mouth", "chest", "tummy", "groin", "legs", "neck", "arms", "back", "butt", "tail"}
 
 
@@ -39,8 +39,8 @@ def _text(v, limit=200):
 
 
 def _mood_names():
-    """Every word a gesture's idle or offer list can hold: her mood bands,
-    'any', and her moods by name (agent/moods.json)."""
+    """Every word a gesture's idle or offer list can hold: the warmth bands,
+    grudge, 'any', her moods by name and arousal's words (agent/moods.json)."""
     names = set(_IDLE_BANDS) | {"any"}
     try:
         from mind import mood
@@ -59,10 +59,17 @@ def _moods_list(v):
     if not isinstance(v, list):
         return None, False
     known = _mood_names()
-    out = list(dict.fromkeys(w.lower() for w in _words(v, 30) if w.lower() in known))
+    out = list(dict.fromkeys(w for w in _legacy(_words(v, 30)) if w in known))
     if "any" in out:
         return True, True
     return out, bool(out)
+
+
+def _legacy(words):
+    """Lowercase, with tags from before arousal was its own track (lewd,
+    heated...) as the arousal word they meant."""
+    from mind.mood.files import LEGACY_TAGS
+    return [LEGACY_TAGS.get(w.lower(), w.lower()) for w in words]
 
 
 def dropped_moods(data):
@@ -73,7 +80,7 @@ def dropped_moods(data):
     for field in ("idle", "offer"):
         v = data.get(field) if isinstance(data, dict) else None
         if isinstance(v, list):
-            out += [str(w).strip().lower() for w in v if str(w).strip() and str(w).strip().lower() not in known]
+            out += [w for w in _legacy([str(w).strip() for w in v if str(w).strip()]) if w not in known]
     return list(dict.fromkeys(out))
 
 
@@ -131,7 +138,7 @@ def gesture_file(data):
     if data.get("touch"):
         g["touch"] = [z for z in _words(data["touch"], 12) if z in _ZONES]
     if data.get("moods"):
-        g["moods"] = _words(data["moods"], 20)
+        g["moods"] = list(dict.fromkeys(_legacy(_words(data["moods"], 20))))
     snd = data.get("sound")
     if isinstance(snd, str) and snd.strip():
         g["sound"] = _words([snd.strip()], 1)[0]

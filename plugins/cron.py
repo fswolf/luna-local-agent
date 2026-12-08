@@ -66,7 +66,7 @@ MAX_SCRIPT_BYTES = 64 * 1024    # a script you can read in a popup
 MAX_SCRIPT_OUTPUT = 6000        # characters of its output she gets (the end, where summaries are)
 _SCRIPT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
 DEFAULT_TOOLS = ["get_datetime", "time_until", "system_status", "system_health", "last_boot", "web_search",
-                 "list_files", "read_file", "write_file", "edit_file"]
+                 "list_files", "read_file", "write_file", "edit_file", "write_document"]
 OWN_TOOLS = {"schedule_job", "list_jobs", "cancel_job", "approve_job_script"}  # a job never schedules jobs, or approves one
 
 _lock = threading.Lock()

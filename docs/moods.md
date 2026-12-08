@@ -1,28 +1,38 @@
 # Moods
 
-Off the clock and the shape of the session, she runs a little warmer or
-flatter, and it reaches the model as exactly one line of the system
-prompt:
+The mood is two tracks of stored values that select lines in the system
+prompt, a voice tint and the portrait's face. The first is the
+**emotion**; the second, separate from it, is **arousal**:
 
 ```
 Right now you feel sleepy and glad of the company. Let that colour how
 you sound - length, warmth, how playful you are - and nothing else.
+You're slightly aroused: it colours how you talk, but you don't push it.
 ```
 
-Two dials, `energy` and `warmth`, each −1 to +1. Energy has three
-bands and warmth four, giving twelve distinguishable states:
+The emotion is two dials, `energy` and `warmth`, each −1 to +1. Energy
+has three bands and warmth four, giving twelve states:
 
 |                | tired | even | wired |
 |----------------|-------|------|-------|
-| *lewd*         | teasing | frisky | heated |
 | **very warm**  | cuddly | loving | flirty |
 | **warm**       | sleepy | happy | excited |
 | **neutral**    | tired | calm | focused |
 | **cool**       | sad | annoyed | mad |
 | *grudge*       | sulky | hurt | furious |
 
-The two rows in italics sit outside the warmth dial, each with its own
-way in and out: see [Lewd and grudge](#lewd-and-grudge).
+The grudge row sits outside the warmth dial, with its own way in and
+out: see [Grudge](#grudge).
+
+Arousal is one value from −1 to +1, with three bands each side of zero:
+
+| −1 .. −0.65 | −0.65 .. −0.35 | −0.35 .. −0.10 | −0.10 .. 0.10 | 0.10 .. 0.35 | 0.35 .. 0.65 | 0.65 .. 1 |
+|---|---|---|---|---|---|---|
+| very put off | put off | slightly put off | neither | slightly aroused | aroused | very aroused |
+
+The two tracks don't overwrite each other: sleepy and aroused, annoyed
+and neither, loving and put off are all possible. See
+[Arousal](#arousal).
 
 Two dials rather than one, because a single dial can't tell "tired and
 happy" from "awake and fed up", which are the two that actually turn up
@@ -74,8 +84,8 @@ that step.
 
 **Time winds her down too, talking or not.** Every minute, anything
 above her resting warmth and any energy away from the hour's eases back
-by half every `settle_minutes` (45), and desire by half every
-`desire_minutes` (20). Left alone she cools off; a hurt Luna comes back
+by half every `settle_minutes` (45). Arousal has its own timing: see
+[Arousal](#arousal). Left alone she cools off; a hurt Luna comes back
 up the same way, slower by `forgive`. Neutral turns don't add anything,
 so in a plain conversation the clock wins.
 
@@ -129,8 +139,9 @@ Small enough to read as mood rather than as a broken setting.
 | `warmth` | Where she settles when nothing's pushing |
 | `recovery` | How hard each turn pulls her home: 0 means turns never pull her back, 1 means nothing survives a single turn |
 | `settle_minutes` | Minutes for half of any extra warmth or energy to wear off on its own (45) |
-| `desire_minutes` | Minutes for half of desire to wear off on its own (20) |
-| `prompt` | The one line in her system prompt |
+| `arousal_minutes` | Minutes for half of the arousal to wear off once the scene has moved on (45) |
+| `put_off_minutes` | Minutes for half of being put off to wear off (3) |
+| `prompt` | The mood lines in the system prompt |
 | `voice` | The speed and pitch tint |
 | `face` | Her face on the portrait, and the quick feelings |
 | `gestures` | Idle moves that suit the mood, and gestures that go with a feeling |
@@ -141,26 +152,83 @@ dry, steady assistant sets `intensity` low and turns `face` and
 `gestures` off; someone who wants her visibly emotional turns
 `intensity` up. Same engine, same rules.
 
-## Lewd and grudge
+## Arousal
 
-Two rows past the edges of the grid. Energy still picks the column.
+Arousal is a separate value, not a row of the grid. After each turn the
+exchange reading scores the user's message for field 5: `0` ordinary,
+`1` flirting or suggestive, `2` openly intimate or sexual, `-1` something
+off-putting (gross, creepy or jarring).
 
-**Lewd** is above very warm. A third dial, **desire** (0 to 1), only
-moves while she's warm or very warm. The exchange reading gives each
-message a fifth score, how flirtatious or intimate it was, and that
-builds desire; a clearly affectionate message adds a little too. It
-fades a bit every turn and halves for every twenty minutes you're
-away. At very warm, with desire past `lewd.enter` (0.6), she's in the
-lewd row. Roughly 5 to 10 minutes of real flirting from warm gets
-there; repeating yourself counts for less each time.
+**Going up.** A `1` adds 0.15 and a `2` adds 0.28, multiplied by a
+warmth rate: 1.25 at full warmth, about 1 at the resting warmth, 0.25
+at the bottom. There is no warmth gate, so it can start from the first
+suggestive line. A clearly affectionate message adds 0.04 more, but only
+during a scene; compliments alone don't raise it. From zero at resting
+warmth, two openly intimate messages reach *aroused*.
 
-It's quick to kill: one hostile message wipes desire to 0 and takes a
-big bite out of warmth (at the default `mood.hurt` of 2, more than two
-"I love you"s are worth), and desire
-is also gone whenever warmth drops below warm. Below very warm, she's
-told that if you push for sex or intimate roleplay she isn't in the
-mood, and to say so in her own words with a hint of what would change
-that.
+**Holding.** Each flirty message holds the value for 10 minutes. Three
+ordinary messages in a row end the hold. While it holds, nothing takes
+the value down.
+
+**Going down.** Once the hold has ended, the value halves every
+`mood.arousal_minutes` (45). There is no per-turn fade.
+
+**Put off.** A `-1` message sets the value to 0.45 below zero (or 0.45
+further below, if it was already negative), from wherever it was:
+*very aroused* to *put off* in one message. A hostile message does the
+same with 0.5, and walking away sets it to at least 0.65 below zero.
+Below zero, the value halves toward zero every `mood.put_off_minutes`
+(3), so *very put off* is gone in about 9 minutes. Each ordinary
+message also adds 0.08 back toward zero, a kind message or an apology
+0.2. It only returns to zero; getting back above zero takes flirting
+again.
+
+**What reaches the model.** A second line after the emotion line:
+
+| Band | Line |
+|---|---|
+| aroused (any) | "You're *word*: *line*. Let that colour what you're in the mood for. Don't announce it unasked. Practical requests still get done." |
+| neither, after flirting in the last 30 minutes | "You're not aroused right now. Flirting can get you there; pushed straight into sex, you'd slow it down your own way. No lecture." |
+| neither, otherwise | no line: nothing about arousal in a conversation that has none |
+| put off (any) | "You're *word*: *line*. Pushed for sex or intimate roleplay now, you're not interested: say so your own way. No lecture." |
+
+The words and lines come from `arousal` in `agent/moods.json`.
+
+**The portrait.** The face is two layers: the emotion's, with the
+arousal band's `face` laid over it part by part (the stronger of the two;
+a negative number takes that much off the emotion's, so put off loses
+the smile and the blush). Sleepy and aroused is sleepy eyes with a blush.
+A band's `voice` and `emote` replace the emotion's while it lasts (`"emote":
+"none"` for none: put off shows no hearts), and its `idle` adds moves.
+
+**Lewd.** A band marked `"lewd": true` (aroused and very aroused, as
+shipped) is when gestures marked `lewd: true` play, `aroused` touch
+reactions answer, clothes can come off, the 2D face's blush turns red,
+and nothing private goes to an outside model. With moods switched off
+there's no arousal to go by, so lewd gestures and clothes are allowed
+(never on a tame stream). Asking for a gesture by name (`/portrait`, the
+debug viewer) plays it whatever her mood.
+
+**Tags.** What gestures, idles and touch reactions match on is the
+mood's tags, most specific first: arousal's words (very aroused, then
+aroused, then slightly aroused), the emotion by name, `grudge` while one
+is held, then the warmth band (`loving`, `warm`, `neutral`, `cool`). An
+arousal word in a gesture file or touch.json matches that band and
+stronger, so `aroused` covers very aroused too. They're the same words as
+the prompt line.
+
+**Exceptions.** While warmth is cool, the aroused bands show as
+neither (put off still shows). During a grudge the value can't go above
+zero. Spanks past the playful few take 0.15 off, never below zero.
+
+`/mood` shows both tracks: the emotion with its dials, and arousal as a
+bar either side of zero, with whether a scene is holding it or how fast
+it's fading. The live monitor's mood pill shows the arousal band too.
+Both survive a restart; a restart counts as stepping away, so the hold
+is dropped. A saved `desire` from before this change carries over as
+arousal.
+
+## Grudge
 
 **Grudge** is below cool. Real hostility that leaves her cool starts
 it (with the default `mood.hurt`, usually the second insult), for `grudge.minutes` (20); another insult restarts the
@@ -175,34 +243,59 @@ walks her away, as before: the grudge is the step before that.
 Blunt isn't hostile: "fuck this bug" scores nothing. The exchange
 reading only marks hostility aimed at her.
 
-Her touch reactions follow too: `portrait/touch.json` has `lewd` and
-`grudge` entries per zone (see [Portrait](portrait.md)), and gesture
-files can tag `moods: ['lewd']` to join in.
+Her touch reactions follow too: `portrait/touch.json` has `grudge`
+entries per zone (see [Portrait](portrait.md)), and gesture files can tag
+`moods: ['grudge']` to join in.
 
-`/mood` shows desire and any grudge with the time left. Both survive a
-restart (desire wound down by the time away).
+`/mood` shows any grudge with the time left. It survives a restart.
 
 ### Streams where lewd isn't allowed
 
 Twitch and YouTube each have a `"lewd"` setting, off by default. While
-either is live with it off, the lewd row shows as the row below it:
-teasing, frisky and heated show as cuddly, loving and flirty in her face,
-idles, voice, portrait and mood line, and gestures marked `lewd: true`
-never play. Desire keeps going underneath, so when the stream stops she's
-back where she was. Pomf, IRC and Discord don't hold anything back.
-`/mood` says when it's happening.
+either is live with it off, arousal shows as neither: no arousal line in
+the prompt, no arousal face or tags on the portrait, and gestures marked
+`lewd: true` never play. The value keeps going underneath, so when the
+stream stops it's where it was. Pomf, IRC and Discord don't hold anything
+back. `/mood` says when it's happening.
 
 ```json
 "twitch": { "lewd": true }
 ```
 
 ```json
-"lewd":   { "row": ["teasing", "frisky", "heated"], "enter": 0.6 },
+"arousal": {
+  "edges": [0.10, 0.35, 0.65],
+  "aroused": [
+    { "word": "slightly aroused", "lines": ["it colours how you talk, but you don't push it"],
+      "face": { "blush": 0.25 } },
+    { "word": "aroused", "lines": ["you're openly into it"],
+      "face": { "blush": 0.55, "lids": 0.5 }, "emote": "hearts", "lewd": true },
+    { "word": "very aroused", "lines": ["it's most of what you're thinking about"],
+      "face": { "blush": 0.85, "lids": 0.65 }, "voice": { "speed": 1.03, "pitch": 0.1 }, "emote": "hearts", "lewd": true }
+  ],
+  "put_off": [
+    { "word": "slightly put off", "lines": ["something cooled you off a little"],
+      "face": { "angry": 0.1, "happy": -0.1, "blush": -0.2 }, "emote": "none" },
+    { "word": "put off", "lines": ["you're not interested right now"],
+      "face": { "angry": 0.2, "sad": 0.1, "happy": -0.2, "blush": -0.5 }, "emote": "none" },
+    { "word": "very put off", "lines": ["that killed the mood completely"],
+      "face": { "angry": 0.3, "sad": 0.15, "happy": -0.3, "blush": -1 }, "emote": "none" }
+  ]
+},
 "grudge": { "row": ["sulky", "hurt", "furious"], "minutes": 20 }
 ```
 
+`edges` are where each band starts, the same on both sides. `lines` can
+hold several phrasings; a new one is used each time the band is entered.
+A moods file from before arousal had its own track has a `lewd` row
+instead; it still loads, with the built-in arousal bands. Old tags in
+gesture files and touch.json (`lewd`, `teasing`, `frisky`, `heated`) are
+read as `aroused` (`heated` as `very aroused`), and the pose studio saves
+them as the new words.
+
 The weights (how much a flirty message, an insult or a turn is worth)
-are the `DESIRE_*` and `HOSTILE_HIT` numbers at the top of
+are the `AROUSAL_*`, `PUT_OFF_*`, `OFF_PUTTING`, `HOSTILE_*` and
+`INTIMATE_HOLD` numbers at the top of
 `mind/mood/exchange.py` (the question itself is in
 `mind/mood/appraise.py`). To tune them without code: `mood.hurt` (how
 hard an insult lands, default 2) and `mood.forgive` (how fast she warms
@@ -245,7 +338,7 @@ and the next turn picks it up; a typo keeps the last good version and
   capped at ±7% and ±0.45.
 - **idle** is gestures she drifts into now and then in that mood, half
   the time instead of the everyday idle ones (gestures marked `idle`,
-  each for the mood bands it suits: no stretching while she's heated, no
+  each for the mood bands it suits: no stretching while she's very aroused, no
   bouncing while she's mad). Luna's own list is in the gesture files
   instead (`idle: ['sleepy', 'tired']` in `stretch.js`, the pose studio's
   Details tab), so everything about a gesture is sorted in one place; a
@@ -317,7 +410,7 @@ line, about being present: listen more than fix, no advice or lectures
 unless asked, follow your lead, it's fine to just keep you company. No
 helplines, no canned safety text, no checklist of questions.
 
-**Nothing else changes.** Her dials, the lewd row, the grudge and
+**Nothing else changes.** Her dials, arousal, the grudge and
 walking away all carry on as they are; the line only tells her what's
 going on, and she decides. Only your own messages count, not a
 guest's, it never shows while a guest is talking, and stream chat never

@@ -177,6 +177,29 @@ it.
   bookmark's address changes). Reserving the PC's address in the router
   avoids that.
 
+## Chat sync
+
+A device with its **Chat** switch on (Relay stations on the settings page,
+off when it's paired) can show the whole conversation, the same one the
+PC shows: what you typed or said at the desk, every station's turns, and
+the replies as they're written. The Luna Station app uses it in Phone
+mode. The protocol is in [Station API](station-api.md#chat-sync).
+
+## The camera
+
+A device with a camera (the Android app, a Stack-chan) can use it two
+ways. Each is a switch for that device under Relay stations on the
+settings page, both off when it's paired:
+
+| Switch | What it does |
+|---|---|
+| Camera, who's here | One picture when someone starts talking to the device. It's matched against the face prints ([people](people.md#the-face-check)) and dropped; the match decides who's talking on that device's turns for two minutes, as the desk camera does at the PC. The picture never reaches the model |
+| Camera, pictures | `look_at_camera` on a turn from that device takes the picture there instead of at the desk. "Look at the kitchen" from anywhere names it. The device needs its portrait stream open (the app in front) |
+
+`look_at_camera` is still an opt-in tool (tools pane, Camera group): the
+station switches decide which devices it can use. The device shows a mark
+while its camera is in use. The protocol is in [Station API](station-api.md#cameras).
+
 ## The device
 
 - **Android:** use Chrome. Firefox only trusts the certificate with its

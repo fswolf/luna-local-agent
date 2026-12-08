@@ -83,6 +83,7 @@ PICKERS = {
     "knowledge.folders": ("folder", ()),
     "music.folder": ("folder", ()),
     "files.job_write_dirs": ("folder", ()),
+    "files.office_folder": ("folder", ()),
     "alarms.tone": ("file", (".wav",)),
     "plugins.adventure.interpreter": ("file", ()),
     "plugins.gameboy.rom": ("file", (".gb", ".gbc")),
@@ -545,7 +546,7 @@ def handle(method, sub, body, key=None):
             ok, message = sampling_save(data.get("table"))
             return (200 if ok else 400), "application/json", json.dumps(
                 {"ok": ok, "message": message, "sampling": sampling_panel()})
-        elif action in ("station_pair", "station_forget"):
+        elif action in ("station_pair", "station_forget", "station_camera", "station_chat"):
             return 200, "application/json", json.dumps(_station_action(action, data))
         elif action == "agent_save":
             ok, message = agent_save(data.get("text"), str(data.get("stamp") or ""))
@@ -569,6 +570,17 @@ def _station_action(action, data):
     if action == "station_forget":
         ok = station.forget(str(data.get("device", "")))
         return {"ok": ok, "message": "unpaired" if ok else "no such device", "station": station.panel()}
+    if action == "station_chat":
+        on = bool(data.get("on"))
+        ok = station.set_chat(str(data.get("device", "")), on)
+        return {"ok": ok, "message": f"chat sync {'on' if on else 'off'}" if ok else "no such device",
+                "station": station.panel()}
+    if action == "station_camera":
+        use, on = str(data.get("use", "")), bool(data.get("on"))
+        ok = station.set_camera(str(data.get("device", "")), use, on)
+        what = {"presence": "who's here", "look": "pictures"}.get(use, use)
+        return {"ok": ok, "message": f"camera for {what} {'on' if on else 'off'}" if ok else "no such device",
+                "station": station.panel()}
     if not station.running():
         return {"ok": False, "message": "switch relay stations on first" if not getattr(config, "STATION_ENABLED", False)
                 else (station.panel().get("error") or "the stations aren't running")}

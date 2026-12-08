@@ -1,5 +1,7 @@
 # Reminders
 
+> Reminders, alarms, tasks and jobs side by side, and which to use: [Scheduling](scheduling.md).
+
 ```
 Ask in plain language:
 

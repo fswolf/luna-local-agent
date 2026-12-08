@@ -19,7 +19,7 @@ the things that happened while you weren't there: nobody in view when
 the camera's watching, else nobody had talked to her for QUIET. A
 reminder she just said to your face isn't news. What it told you stays to
 hand for FOLLOW_UP minutes after (her hello keeps it in history instead),
-so "what went wrong?" has an answer. In the lewd row, a heavy moment or
+so "what went wrong?" has an answer. While lewd (aroused), in a heavy moment or
 while she's walked away, the news waits (offers' same holds).
 
 An offer she's holding (life/offers.py) can ride along in the same
@@ -129,7 +129,7 @@ def _line(private):
     if turn.source not in SOURCES or not turn.private or turn.speaker or turn.remote or turn.job:
         return ""
     from life import offers
-    if offers._quiet_now():                     # lewd row, a heavy moment, walked away: it keeps
+    if offers._quiet_now():                     # lewd, a heavy moment, walked away: it keeps
         return ""
     now = time.time()
     with _lock:

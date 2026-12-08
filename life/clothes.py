@@ -24,6 +24,8 @@ Only a model whose clothes are separate pieces reports anything; the robot
 has none, and fully dressed is the normal state, so neither puts a line in
 her prompt.
 """
+import json
+import os
 import re
 import threading
 import time
@@ -101,7 +103,70 @@ def _follow_up(now_set, sets, off):
         _send(want["set"], still_off)
 
 
-def note(wearing, off=(), pieces=None, set_=None, sets=None):
+def _file():
+    return os.path.join(config.BASE_DIR, "agent", "outfit.json")
+
+
+def _model_ok(model):
+    """A model file under portrait/, as the page names it (cfg.model)."""
+    model = str(model or "")
+    if not 0 < len(model) <= 200:
+        return False
+    root = os.path.realpath(os.path.join(config.BASE_DIR, "portrait"))
+    full = os.path.realpath(os.path.join(root, model))
+    return full.startswith(root + os.sep) and os.path.isfile(full)
+
+
+def _all_labels(items, cap=64):
+    """Every valid label, not cut to the prompt's 8: the saved state has to be complete."""
+    out = [str(x).strip().lower() for x in (items or [])][:cap]
+    return [x for x in out if _LABEL.match(x)]
+
+
+def saved(model):
+    """The last report for this model, kept in agent/outfit.json across restarts
+    and shared by every page (PC and stations): {'wearing', 'off', 'set'} or None."""
+    try:
+        with open(_file(), encoding="utf-8") as f:
+            got = json.load(f).get(str(model or ""))
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(got, dict) or got.get("wearing") not in WEARING:
+        return None
+    set_ = str(got.get("set") or "").strip().lower()
+    return {"wearing": got["wearing"], "off": _all_labels(got.get("off")),
+            "pieces": _all_labels(got.get("pieces")), "set": set_ if _LABEL.match(set_) else "",
+            "sets": _labels(got.get("sets"))}
+
+
+def _save(model, record):
+    try:
+        with open(_file(), encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+    data[model] = record
+    tmp = _file() + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=1)
+        os.replace(tmp, _file())
+    except OSError:
+        pass
+
+
+def restore():
+    """At startup: the state from the last report for the current model."""
+    got = saved(getattr(config, "PORTRAIT_MODEL", ""))
+    if got:
+        with _lock:
+            _state.update(wearing=got["wearing"], off=got["off"][:8], pieces=got["pieces"],
+                          set=got["set"], sets=got["sets"])
+
+
+def note(wearing, off=(), pieces=None, set_=None, sets=None, model=None):
     """The page's report. wearing: dressed, underwear, bare (underwear off too,
     on a model whose underwear is its own pieces), partly, or none (a model
     without separate clothes). off: the labels of the pieces off.
@@ -110,6 +175,7 @@ def note(wearing, off=(), pieces=None, set_=None, sets=None):
     wearing = str(wearing or "").strip().lower()
     if wearing not in WEARING:
         return False
+    all_off = _all_labels(off)
     off = _labels(off)[:8]
     allp = _labels(pieces) if pieces is not None else list(dict.fromkeys(off))
     with _lock:
@@ -118,6 +184,11 @@ def note(wearing, off=(), pieces=None, set_=None, sets=None):
             now = str(set_ or "").strip().lower()
             _state.update(set=now if _LABEL.match(now) else "", sets=_labels(sets))
         now_set, now_sets = _state["set"], list(_state["sets"])
+    if _model_ok(model):
+        with _lock:
+            _save(str(model), {"wearing": wearing, "off": all_off,
+                               "pieces": _all_labels(pieces) if pieces is not None else list(_state["pieces"]),
+                               "set": _state["set"], "sets": list(_state["sets"])})
     if sets is not None:
         _follow_up(now_set, now_sets, off)
     return True
@@ -207,18 +278,17 @@ def tag_names():
 
 
 def _in_the_mood():
-    """Her mood is in the lewd row (teasing, frisky, heated): the same rule
-    the lewd gestures follow (life/gestures.py _band). Outside it the
+    """Arousal is in a lewd band (mood.lewd(): aroused and up, as shipped):
+    the same rule the lewd gestures follow. Outside it the
     taking-off tags aren't on her menu, so a small model doesn't read the
     list as something to do ("we're testing" and she strips). His own
     words and a tag she writes anyway still work: this only trims what's
     offered. With mood switched off there's no mood to go by: offered, as
     before."""
     try:
-        import config
-        from life import gestures
+        from mind import mood
 
-        return not config.MOOD_ENABLED or gestures._band()[0] == "lewd"
+        return mood.lewd_allowed()
     except Exception:
         return False
 

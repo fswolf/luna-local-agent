@@ -146,7 +146,7 @@ class MoodsFile(unittest.TestCase):
 
     def test_bad_numbers_fall_back_at_use(self):
         data = json.loads(json.dumps(mood_files._FALLBACK))
-        data["lewd"]["enter"] = "high"
+        data["grudge"]["minutes"] = "long"
         data["states"] = {"calm": {"voice": {"speed": "fast", "pitch": None}, "face": {"smile": "big"}}}
         with mock.patch.object(mood_files, "moods", return_value=data), \
                 mock.patch("mind.mood.show.moods", return_value=data), \

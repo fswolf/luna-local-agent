@@ -146,6 +146,14 @@ def lights_changed():
     livefeed.emit("lights", lights=lights_config())
 
 
+def _outfit(model):
+    try:
+        from life import clothes
+        return clothes.saved(model)
+    except Exception:
+        return None
+
+
 def portrait_config(preview=None):
     """What the portrait page needs from config.json: which model, and
     which nodes are her ears if their names don't say so. A model that
@@ -180,6 +188,7 @@ def portrait_config(preview=None):
             "vrm": dict(sidecar.get("vrm") or {}),
             "gestures": _gesture_mode(),
             "clothes": _clothes_mode(),
+            "outfit": _outfit(model),
             "chat_gestures": bool(getattr(config, "PORTRAIT_CHAT_GESTURES", True)),
             "sounds": bool(getattr(config, "PORTRAIT_SOUNDS", True)),
             "sound_volume": float(getattr(config, "PORTRAIT_SOUND_VOLUME", 0.8)),

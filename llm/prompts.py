@@ -228,7 +228,10 @@ and the user finds out later that it didn't.
   guessing -> introspect. It reports measured numbers about an earlier
   reply; say what they show, not what you'd like them to.
 {_SELF_NUDGE if private else ""}- Writing a script or file for them -> write_file; changing one ->
-  read_file first, then edit_file. They approve every write on screen.
+  read_file first, then edit_file. An office document (.docx .odt
+  .xlsx .ods .pdf) -> write_document; read_file reads them too. A
+  template's field names come back first: fill them with values you
+  were given, and ask for the rest. They approve every write on screen.
   If the result says denied, say so and stop - never retry a denied
   write.
 

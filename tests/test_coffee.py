@@ -107,7 +107,7 @@ class Coffee(unittest.TestCase):
     def test_not_while_lewd(self):
         with mock.patch.object(coffee, "_lewd", lambda: True):
             coffee.tick(now=100)
-            self.assertFalse(coffee.holding())           # no cup in the lewd row
+            self.assertFalse(coffee.holding())           # no cup while lewd
             self.assertFalse(coffee.had_today())         # still owed one
             coffee.begin(now=100)                        # /coffee still works
             coffee.tick(now=110)
@@ -117,7 +117,7 @@ class Coffee(unittest.TestCase):
         coffee.tick(now=200)                             # out of it: the morning cup
         self.assertTrue(coffee.holding())
         with mock.patch.object(coffee, "_lewd", lambda: True):
-            coffee.tick(now=210)                         # into the lewd row: it goes down
+            coffee.tick(now=210)                         # lewd (aroused): it goes down
         self.assertFalse(coffee.holding())
         self.assertEqual(self.events[-1], ("prop", {"name": "mug", "on": False}))
 
@@ -187,8 +187,8 @@ class PropPlacement(unittest.TestCase):
 
     def test_idle_moods(self):
         k = [[0, {"rightHand": [0, 0, 0]}]]
-        _n, text = livefeed.gesture_file({"name": "s", "keys": k, "idle": ["warm", "lewd", "nope"]})
-        self.assertIn('idle: ["warm", "lewd"]', text)    # only her mood bands
+        _n, text = livefeed.gesture_file({"name": "s", "keys": k, "idle": ["warm", "aroused", "nope"]})
+        self.assertIn('idle: ["warm", "aroused"]', text)    # only her mood's words
         _n, text = livefeed.gesture_file({"name": "s", "keys": k, "idle": True})
         self.assertIn("idle: true", text)
         _n, text = livefeed.gesture_file({"name": "s", "keys": k, "idle": []})

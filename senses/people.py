@@ -311,7 +311,10 @@ def is_owner(name):
     return bool(name) and bool(own) and str(name).strip().lower() == own
 
 
-def decide(voice_name=None, voice_checked=False, voice_score=None, at_desk=True):
+_NO_LOOK = object()
+
+
+def decide(voice_name=None, voice_checked=False, voice_score=None, at_desk=True, seen=_NO_LOOK):
     """Who's talking, from the voice (voices.identify: a name, STRANGER,
     or None) and, at the desk, the face. Returns a name for a registered
     person or a session guest, STRANGER for someone who clearly isn't the
@@ -321,13 +324,15 @@ def decide(voice_name=None, voice_checked=False, voice_score=None, at_desk=True)
     - the face at the desk is asked when voices couldn't be compared, when
       the voice said "not the owner" (a face can overrule that), and when
       the voice only just missed (facecheck.unsure)
-    - a relay station or satellite (at_desk False) has only the voice: the
-      face at the desk says nothing about who's in that room"""
+    - a relay station or satellite (at_desk False): the face at the desk says
+      nothing about who's in that room. seen is what that station's own camera
+      matched (a name, STRANGER or None), used where the desk face would be;
+      without it, only the voice counts"""
     try:
         voice = voice_name or None
         if voice and voice != STRANGER:
             return _not_owner(voice)
-        if at_desk:
+        if at_desk or seen is not _NO_LOOK:
             unsure = False
             if voice_checked and voice is None:
                 try:
@@ -341,7 +346,7 @@ def decide(voice_name=None, voice_checked=False, voice_score=None, at_desk=True)
                           else "voice says someone new" if voice == STRANGER else "voice not sure")
                 # a voice that's clearly someone else outweighs a cached
                 # "it's the owner": look again rather than reuse it
-                face = _face(reason, fresh=voice == STRANGER)
+                face = _face(reason, fresh=voice == STRANGER) if at_desk else seen
                 if face:
                     return _not_owner(face)
         return STRANGER if voice == STRANGER else None

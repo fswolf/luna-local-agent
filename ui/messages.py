@@ -94,7 +94,18 @@ def add_message(speaker: str, text: str):
             conversation.append((speaker, text))
 
         view.scrollback = 0  # a new message pulls you back to the bottom
+    _chatlog("added", speaker, text)
     _refresh()
+
+
+def _chatlog(hook, *args):
+    """The same change to core/chatlog.py (chat sync for stations); never in the way."""
+    try:
+        from core import chatlog
+
+        getattr(chatlog, hook)(*args)
+    except Exception:
+        pass
 
 
 def begin_message(speaker: str):
@@ -104,6 +115,7 @@ def begin_message(speaker: str):
         conversation.append((speaker, ""))
         view.streaming = len(conversation) - 1
         view.scrollback = 0
+    _chatlog("began", speaker)
     _refresh()
 
 
@@ -120,6 +132,7 @@ def extend_message(text: str):
         speaker, existing = conversation[view.streaming]
         conversation[view.streaming] = (speaker, existing + text)
         view.scrollback = 0
+    _chatlog("extended", text)
     _refresh()
 
 
@@ -142,6 +155,7 @@ def replace_message(text: str):
 
         conversation[view.streaming] = (speaker, text)
         view.scrollback = 0
+    _chatlog("replaced", text)
     _refresh()
 
 
@@ -156,6 +170,7 @@ def end_message():
 
         if not conversation[index][1].strip():
             conversation.pop(index)
+    _chatlog("ended")
     _refresh()
 
 
@@ -171,6 +186,7 @@ def clear():
         view.epoch += 1
         view.streaming = None
         view.scrollback = 0
+    _chatlog("cleared")
     _refresh()
 
 

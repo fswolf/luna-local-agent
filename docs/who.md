@@ -15,7 +15,7 @@ Setting people up (enrolling voices and faces) is on
 |---|---|
 | Typed at the desk | You. With the [face check](people.md#the-face-check) on, whoever the camera sees |
 | Spoken at the desk | The voice she recognises. Unsure, no voice prints, or clearly not you: the face at the desk has a say |
-| A relay station or satellite in another room | The voice she recognises, a stranger if it clearly isn't you, otherwise you. Never the desk camera |
+| A relay station or satellite in another room | The voice recognised, a stranger if it clearly isn't you, otherwise you. Never the desk camera; a station with its camera on for "who's here" uses its own picture where the desk uses the desk's ([Stations](stations.md#the-camera)) |
 | Discord | You, if your Discord account is in `owner_ids`. Everyone else is ignored |
 | Stream chat (Twitch, YouTube, IRC) | A viewer, by their chat name. Never you, never anyone she knows |
 | Scheduled jobs, reminders, greetings | Nobody: she's starting the turn herself |

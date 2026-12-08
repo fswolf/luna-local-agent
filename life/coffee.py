@@ -14,8 +14,8 @@ in the middle of a turn, so she never drinks over her own words. The day
 it happened is kept in agent/coffee.json, so a restart doesn't pour her
 a second cup.
 
-Not in the lewd row: she doesn't start a cup while she's teasing, frisky
-or heated (it waits until she's out of it, if it's still morning), and a
+Not while she's aroused into a lewd band (mood.lewd()): she doesn't start a
+cup then (it waits until that's over, if it's still morning), and a
 morning cup in her hand when she gets there goes down. One you asked for
 with /coffee stays.
 """
@@ -105,11 +105,11 @@ def _busy():
 
 
 def _lewd():
-    """In the lewd row (teasing, frisky, heated)?"""
+    """Arousal in a lewd band (mood.lewd())?"""
     try:
         from mind import mood
 
-        return mood._row_of(mood.label()) == "lewd"
+        return mood.lewd()
     except Exception:
         return False
 

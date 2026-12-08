@@ -109,7 +109,7 @@ class Reading(unittest.TestCase):
         reading.tick(now=1000)
         self.assertTrue(reading.holding())
         with mock.patch.object(reading, "_not_now", lambda: True):
-            reading.tick(now=1010)                   # into the lewd row: down
+            reading.tick(now=1010)                   # lewd (aroused): down
         self.assertFalse(reading.holding())
 
     def test_by_hand_and_coffee_swap(self):

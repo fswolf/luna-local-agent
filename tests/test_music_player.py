@@ -226,13 +226,26 @@ class Player(unittest.TestCase):
         import tools
         from tools import desktop
 
-        self.assertEqual(tools.group_of("music"), "Music")
-        run = tools._REGISTRY["music"]["run"] if "run" in tools._REGISTRY["music"] else None
+        self.assertEqual(tools.group_of("music_player"), "Music")
+        run = tools._REGISTRY["music_player"]["run"]
         out = (run or (lambda **k: mp.play(k.get("query", ""))))(action="play", query="tycho")
         self.assertIn("Tycho - Awake", out)
         self.assertIn("Paused", desktop._control_audio("pause"))      # "pause the music" either way
         self.assertIn("Tycho", mp.describe())
         self.assertIn("Paused", mp.describe())
+
+
+class NotAPlan(unittest.TestCase):
+    def test_music_in_her_notes_isnt_a_plan_to_call_the_player(self):
+        """2026-12-03: "Music is playing" in her thinking, on the 5pm email
+        reminder, and the follow-through made her call the player (then
+        named music) instead of anything to do with email."""
+        from llm import second_look
+
+        thinking = [{"text": "Music is playing - chill phonk. There's a reminder to check emails."}]
+        self.assertEqual(second_look._planned_not_called(thinking, "Hi~", {"music_player", "check_email"}, set()), "")
+        thinking = [{"text": "Let me call music_player to see what's on."}]
+        self.assertEqual(second_look._planned_not_called(thinking, "Hi~", {"music_player"}, set()), "music_player")
 
 
 if __name__ == "__main__":

@@ -24,6 +24,22 @@ What keeps it safe:
   - her permission questions (writing a file, running a command) are
     asked on the station that asked, never answered for you
 
+Cameras: a device with a camera can send pictures, each use switched on
+per device on the settings page (both off at pairing):
+  - presence ("who's here"): one picture when someone starts talking to
+    it (POST /look). The face check matches it against the face prints
+    (senses/facecheck.py match_jpeg) and the picture is dropped; the match
+    counts for who's talking on that device's next turn (people.decide).
+    It never reaches the model.
+  - on request: look_at_camera on a turn from that device, or naming it,
+    sends {"t": "camera", "id": ...} down the device's portrait stream; the
+    device answers with POST /look?for=<id>, and that picture goes to the
+    model like the desk camera's.
+
+Chat sync: a device with its "Chat" switch on (off at pairing) can read the
+owner's conversation as the PC shows it (core/chatlog.py): GET /chat for
+messages, GET /chat/events for new ones as they're written.
+
 Her portrait is here too, at /portrait/, for paired devices only: the same
 page the PC shows (web/portrait_serve.py), read-only (no pose studio
 saves, cards or touches from here), fed by a cut-down stream with only
@@ -59,8 +75,12 @@ PAIR_MINUTES = 15
 MAX_AUDIO = 6 * 1024 * 1024        # about 3 minutes of 16 kHz mono
 MAX_TYPED = 2000                   # characters typed in the station's box
 MAX_BODY = 11 * 1024 * 1024        # the biggest request: a 10 MB picture and its words
-API_VERSION = 2                    # GET /info: 2 added attachments (core/attachments.py)
+API_VERSION = 4                    # GET /info: 2 attachments (core/attachments.py), 3 cameras (POST /look), 4 chat sync
 TURN_KEEP = 300                    # finished turns are forgotten after this
+MAX_PICTURE = 4 * 1024 * 1024      # one camera picture (JPEG)
+SEEN_FOR = 120                     # seconds a presence picture counts for that device's turns
+LOOK_WAIT = 4.0                    # seconds a turn waits for a presence match still running
+PICTURE_WAIT = 12.0                # seconds look_at_camera waits for a device's picture
 
 # The portrait (/portrait/): her model and its scripts are all files of our
 # own, but three.js and the Live2D core need eval, blob: and wasm. Nothing
@@ -72,6 +92,9 @@ _PORTRAIT_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-
 
 _state = {"servers": [], "error": "", "ip": "", "codes": {}}
 _turns = {}                        # id -> Turn
+_streams = {}                      # device key -> {queue}: its open portrait streams
+_seen = {}                         # device key -> {"at", "name", "what", "ok", "done": Event}
+_wanted = {}                       # picture request id -> {"device", "done": Event, "data"}
 _lock = threading.Lock()
 
 
@@ -249,6 +272,44 @@ def _use_code(code):
     return token, entry["name"]
 
 
+CAMERA_USES = ("presence", "look")
+
+
+def camera_allowed(key, use):
+    """Is this device's camera switched on for use (presence or look)?"""
+    return bool(((devices().get(key) or {}).get("camera") or {}).get(use))
+
+
+def set_camera(key, use, on):
+    """Switch a device's camera use (presence or look) on or off."""
+    if use not in CAMERA_USES:
+        return False
+    data = devices()
+    if key not in data:
+        return False
+    cam = dict(data[key].get("camera") or {})
+    cam[use] = bool(on)
+    data[key]["camera"] = cam
+    _save_devices(data)
+    logbook.info("station", "%s: camera %s %s", data[key].get("name", "?"), use, "on" if on else "off")
+    return True
+
+
+def chat_allowed(key):
+    """Can this device read the owner's conversation (chat sync)?"""
+    return bool((devices().get(key) or {}).get("chat"))
+
+
+def set_chat(key, on):
+    data = devices()
+    if key not in data:
+        return False
+    data[key]["chat"] = bool(on)
+    _save_devices(data)
+    logbook.info("station", "%s: chat sync %s", data[key].get("name", "?"), "on" if on else "off")
+    return True
+
+
 def forget(key):
     """Unpair a device (its devices.json key)."""
     data = devices()
@@ -407,8 +468,19 @@ def _respond(turn, text, speaker, recording=None, attachment=None):
     logbook.info("turn", "station %s%s%s: %s%s", turn.room, " (typed)" if turn.typed else "",
                  f" ({speaker})" if speaker else "", text[:200],
                  f" {attachment.marker()}" if attachment else "")
+    from core import chatlog
+
     who = f"{speaker}, " if speaker else ""
-    ui.add_message("user", f"[{who}{turn.room}] {text}" + (f" {attachment.marker()}" if attachment else ""))
+    prefix = f"[{who}{turn.room}] "
+    # the turn's lines in the chat log carry its room and id (chat sync: one bubble on the device that sent it)
+    with chatlog.tagged(turn.room, turn.id, prefix):
+        ui.add_message("user", prefix + text + (f" {attachment.marker()}" if attachment else ""))
+        _answer(turn, text, speaker, recording, attachment)
+
+
+def _answer(turn, text, speaker, recording, attachment):
+    from core import assistant, interrupts
+
     # The turn's own Stop, held here so the station's Stop button can reach it
     # (respond() runs as it: interrupts.ensure).
     with interrupts.using(kind="station") as stop:
@@ -417,7 +489,7 @@ def _respond(turn, text, speaker, recording=None, attachment=None):
             stop.stop(speaking=True, generating=True)
         assistant.respond(text, _model(), source="station", speaker=speaker,
                           sink=turn.sentence, approver=turn.approver, recording=recording,
-                          attachment=attachment)
+                          attachment=attachment, station=turn.device)
 
 
 def _form(content_type, body):
@@ -461,7 +533,8 @@ def _run(turn, audio=None, text=None, attachment=None):
             # owner's, the same as typing at the desk.
             turn.typed = True
             turn.heard = text
-            _respond(turn, text, people.decide(None, voice_checked=False, at_desk=False), attachment=attachment)
+            _respond(turn, text, people.decide(None, voice_checked=False, at_desk=False, seen=seen(turn.device)),
+                     attachment=attachment)
             return
         fd, path = tempfile.mkstemp(suffix=".wav", prefix="luna-station-")
         with os.fdopen(fd, "wb") as f:
@@ -475,8 +548,9 @@ def _run(turn, audio=None, text=None, attachment=None):
         turn.heard = said
         if not said or turn.stopped:
             return
+        # another room: the desk camera can't tell, the device's own camera can
         speaker = people.decide(heard.get("name"), voice_checked=heard.get("score") is not None,
-                                at_desk=False)      # another room: the desk camera can't tell
+                                voice_score=heard.get("score"), at_desk=False, seen=seen(turn.device))
         _respond(turn, said, speaker, hearing.clip(path))
     except Exception as e:
         turn.error = str(e)[:300]
@@ -491,6 +565,95 @@ def _run(turn, audio=None, text=None, attachment=None):
                 os.remove(path)
             except OSError:
                 pass
+
+
+# ---------------------------------------------------------------------------
+# Cameras on stations
+# ---------------------------------------------------------------------------
+def _presence(key, data):
+    """A presence picture from a device: matched on a thread of its own; a
+    turn starting meanwhile waits for it (seen())."""
+    from senses import facecheck
+
+    entry = {"at": time.time(), "name": None, "what": "", "ok": False, "done": threading.Event()}
+    with _lock:
+        _seen[key] = entry
+
+    def run():
+        try:
+            got = facecheck.match_jpeg(data)
+            entry.update(name=got.get("name"), what=got.get("what") or got.get("error")
+                         or ("the face models are still loading" if got.get("loading") else ""),
+                         ok=not got.get("error") and not got.get("loading"))
+            logbook.info("station", "%s: camera saw %s", (devices().get(key) or {}).get("name", "?"), entry["what"])
+        finally:
+            entry["done"].set()
+
+    threading.Thread(target=run, daemon=True, name="station-look").start()
+
+
+def seen(key, wait=LOOK_WAIT):
+    """What this device's camera matched in the last SEEN_FOR seconds, for
+    people.decide: a name, people.STRANGER or None (nobody it knows, or the
+    owner); people._NO_LOOK when there's no usable picture."""
+    from senses import people
+
+    with _lock:
+        entry = _seen.get(key)
+    if not entry or time.time() - entry["at"] > SEEN_FOR:
+        return people._NO_LOOK
+    if not entry["done"].wait(wait) or not entry.get("ok"):
+        return people._NO_LOOK
+    return entry["name"]
+
+
+def connected(key):
+    with _lock:
+        return bool(_streams.get(key))
+
+
+def cameras():
+    """[(key, name)] for devices with the camera on for look_at_camera."""
+    return [(k, v.get("name", "")) for k, v in devices().items() if (v.get("camera") or {}).get("look")]
+
+
+def find_device(name):
+    """A paired device by its name (the room it's in), any case: its key, or None."""
+    want = " ".join(str(name or "").lower().split())
+    for k, v in devices().items():
+        if " ".join(str(v.get("name", "")).lower().split()) == want:
+            return k
+    return None
+
+
+def picture(key, wait=PICTURE_WAIT):
+    """One picture from a device's camera, asked for over its portrait stream:
+    (JPEG bytes, "") or (None, why not)."""
+    from web import livefeed
+
+    if not camera_allowed(key, "look"):
+        return None, "that device's camera is off for pictures (settings page, Relay stations)"
+    with _lock:
+        queues = list(_streams.get(key, ()))
+    if not queues:
+        return None, "that device isn't connected right now (its portrait or the app isn't open)"
+    rid = secrets.token_urlsafe(9)
+    entry = {"device": key, "done": threading.Event(), "data": None}
+    with _lock:
+        _wanted[rid] = entry
+    line = livefeed._line({"t": "camera", "id": rid})
+    try:
+        for q in queues:
+            try:
+                q.put_nowait(line)
+            except queue.Full:
+                pass
+        if not entry["done"].wait(wait):
+            return None, f"no picture came back within {wait:g} seconds"
+        return entry["data"], ""
+    finally:
+        with _lock:
+            _wanted.pop(rid, None)
 
 
 def _tidy():
@@ -664,6 +827,9 @@ class _Station(_Base):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         q = livefeed.subscribe(PortraitCut())
+        key = (_by_token(token) or {}).get("key")
+        with _lock:
+            _streams.setdefault(key, set()).add(q)        # where a picture request for it goes
         try:
             quiet = 0
             while True:
@@ -686,6 +852,46 @@ class _Station(_Base):
             pass
         finally:
             livefeed.unsubscribe(q)
+            with _lock:
+                _streams.get(key, set()).discard(q)
+                if not _streams.get(key):
+                    _streams.pop(key, None)
+
+    def _chat_stream(self, key):
+        """New messages, reply pieces, removals and /clear, as they happen
+        (core/chatlog.py). Ends when the device goes, or its Chat switch or
+        pairing is taken away."""
+        from core import chatlog
+        from web import livefeed
+
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        q = chatlog.subscribe()
+        try:
+            quiet = 0
+            while True:
+                try:
+                    self.wfile.write(livefeed._line(q.get(timeout=1)))
+                    self.wfile.flush()
+                    quiet = 0
+                    continue
+                except queue.Empty:
+                    quiet += 1
+                if self._gone():
+                    break
+                if quiet >= 10:
+                    quiet = 0
+                    if not chat_allowed(key) or not running():
+                        break
+                    self.wfile.write(b": ping\n\n")
+                    self.wfile.flush()
+        except OSError:
+            pass
+        finally:
+            chatlog.unsubscribe(q)
 
     def _gone(self):
         """The device closed its end (the app left her portrait): known
@@ -767,8 +973,25 @@ class _Station(_Base):
             # what this Luna's station server can do, so an app shows only what works
             from core import attachments
 
-            return self._json(200, {"api": API_VERSION, "features": ["attachments"],
+            return self._json(200, {"api": API_VERSION, "features": ["attachments", "camera", "chat"],
+                                    "camera": {u: camera_allowed(device["key"], u) for u in CAMERA_USES},
+                                    "chat": chat_allowed(device["key"]),
                                     "attachments": attachments.info(), "max_typed": MAX_TYPED})
+        if url.path in ("/chat", "/chat/events"):
+            if not chat_allowed(device["key"]):
+                return self._json(403, {"error": "chat sync is off for this device", "code": "chat_off"})
+            if url.path == "/chat/events":
+                return self._chat_stream(device["key"])
+            from core import chatlog
+
+            q = parse_qs(url.query)
+
+            def number(name):
+                raw = (q.get(name) or [""])[0]
+                return int(raw) if raw.isdigit() else None
+
+            msgs = chatlog.messages(before=number("before"), after=number("after"), limit=number("limit") or 50)
+            return self._json(200, {"messages": msgs})
         if url.path.startswith("/turn/"):
             turn = self._turn(url.path[6:], device)
             return self._json(200, turn.view()) if turn else self._json(404, {"error": "no such turn"})
@@ -861,9 +1084,39 @@ class _Station(_Base):
                 _turns[turn.id] = turn
             threading.Thread(target=_run, args=(turn,) + args, daemon=True, name="station-turn").start()
             return self._json(200, {"turn": turn.id})
-        if url.path in ("/portrait/outfit", "/portrait/touch"):
-            # the portrait page reporting her clothes or a tap: those count at
-            # the PC only, so a station's are taken and dropped, quietly
+        if url.path == "/look":
+            # a camera picture: for a picture request (?for=id) or, with no id, presence
+            kind = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            if kind not in ("image/jpeg", "image/jpg") or not body.startswith(b"\xff\xd8"):
+                return self._json(400, {"error": "send one JPEG", "code": "not_jpeg"})
+            if len(body) > MAX_PICTURE:
+                return self._json(413, {"error": "that picture is too big", "code": "too_big"})
+            rid = (parse_qs(url.query).get("for") or [""])[0]
+            if rid:
+                with _lock:
+                    entry = _wanted.get(rid)
+                if not entry or entry["device"] != device["key"]:
+                    return self._json(404, {"error": "no such request"})
+                entry["data"] = body
+                entry["done"].set()
+                return self._json(200, {"ok": True})
+            if not camera_allowed(device["key"], "presence"):
+                return self._json(403, {"error": "this device's camera is off for presence", "code": "camera_off"})
+            _presence(device["key"], body)
+            return self._json(200, {"ok": True})
+        if url.path == "/portrait/outfit":
+            # the same state as the PC's: a station's report counts like the PC page's
+            from life import clothes
+
+            try:
+                data = json.loads(body or b"{}")
+            except ValueError:
+                data = None
+            ok = isinstance(data, dict) and clothes.note(
+                data.get("wearing"), data.get("off") or [], data.get("pieces"), data.get("set"),
+                data.get("sets"), model=data.get("model"))
+            return self._send(204 if ok else 400, "")
+        if url.path == "/portrait/touch":
             return self._send(204, "")
         if url.path.startswith("/stop/"):
             turn = self._turn(url.path[6:], device)
@@ -975,7 +1228,10 @@ def panel():
     return {"on": bool(getattr(config, "STATION_ENABLED", False)), "running": running(),
             "error": _state["error"], "available": available(), "ip": _state["ip"] or lan_ip(),
             "port": port, "firewall": firewall,
-            "devices": [{"key": k, "name": v.get("name", ""), "paired": v.get("paired", "")}
+            "devices": [{"key": k, "name": v.get("name", ""), "paired": v.get("paired", ""),
+                         "camera": {u: bool((v.get("camera") or {}).get(u)) for u in CAMERA_USES},
+                         "chat": bool(v.get("chat")),
+                         "connected": connected(k)}
                         for k, v in devices().items()],
             "satellites": _satellites()}
 

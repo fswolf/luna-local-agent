@@ -10,7 +10,7 @@ after being away - she looks up and puts the book down. After
 portrait.reading.minutes she puts it down on her own, and waits for the
 next quiet stretch.
 
-Not while she's in the lewd or grudge row or has walked away, and not while
+Not while she's lewd (aroused) or holding a grudge or has walked away, and not while
 she's having her coffee (life/coffee.py waits for the book the same way). /read
 starts it by hand.
 """
@@ -97,11 +97,11 @@ def _walked_away():
 
 
 def _not_now():
-    """Her mood says no: the lewd or grudge row, or she's walked away."""
+    """Her mood says no: lewd (aroused), a grudge, or she's walked away."""
     try:
         from mind import mood
 
-        return mood.away() or mood._row_of(mood.label()) in ("lewd", "grudge")
+        return mood.away() or mood.lewd() or mood._row_of(mood.label()) == "grudge"
     except Exception:
         return False
 

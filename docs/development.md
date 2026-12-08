@@ -218,7 +218,7 @@ its constant, `BASE_DIR` is the repo, and `/set` and plugin switches change
 the value everyone reads (against a temporary config.json).
 
 `tests/test_mood_day.py` plays a recorded day of her moods (cold morning,
-compliments, flirting into the lewd row, a grudge, walking away, making
+compliments, flirting into arousal, something off-putting, a grudge, walking away, making
 up, a restart...) at three intensities and checks every label, dial,
 prompt line and portrait event against `tests/data/mood_day.json`. It's
 what lets `mind/mood/` be reorganised without changing who she is. When

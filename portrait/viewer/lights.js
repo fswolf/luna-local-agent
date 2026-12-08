@@ -201,7 +201,7 @@ export async function createLights(THREE, vrm, modelUrl, settings = {}) {
   set(settings);
 
   function moodColour(m) {
-    if (m.row === 'lewd') return pick.set(MOOD.lewd);
+    if (m.lewd) return pick.set(MOOD.lewd);       // arousal in a band marked lewd
     if (m.warmth < -0.35) return pick.set(MOOD.angry);
     if (m.energy < -0.45) return pick.set(m.warmth > 0.3 ? MOOD.tired : MOOD.sad);
     if (m.energy > 0.55 && m.warmth > 0.3) return pick.set(MOOD.excited);

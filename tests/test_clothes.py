@@ -58,16 +58,16 @@ class Report(unittest.TestCase):
         for p in tags:
             p.start()
         try:
-            for band, keen in (("neutral", False), ("warm", False), ("loving", False), ("lewd", True)):
-                with mock.patch("life.gestures._band", return_value=(band, "")):
+            for keen in (False, True):                       # mood.lewd_allowed(): aroused and up
+                with mock.patch("mind.mood.lewd_allowed", return_value=keen):
                     got = clothes.offered()
                 self.assertIn("dress", got)                    # putting things on is always there
                 self.assertIn("top_on", got)
-                self.assertEqual("undress" in got, keen, band)
-                self.assertEqual("tie_off" in got, keen, band)
-            with mock.patch("life.gestures._band", side_effect=RuntimeError):
+                self.assertEqual("undress" in got, keen)
+                self.assertEqual("tie_off" in got, keen)
+            with mock.patch("mind.mood.lewd_allowed", side_effect=RuntimeError):
                 self.assertNotIn("undress", clothes.offered())
-            with mock.patch("life.gestures._band", return_value=("neutral", "")), \
+            with mock.patch("mind.mood.lewd", return_value=False), \
                  mock.patch("config.MOOD_ENABLED", False):
                 self.assertIn("undress", clothes.offered())   # mood off: nothing to go by, offered
         finally:
@@ -260,7 +260,7 @@ class Tags(unittest.TestCase):
                         mock.patch.object(gestures, "_three_d", return_value=True),
                         mock.patch.object(gestures, "offered", return_value=["wave", "hug"]),
                         mock.patch.object(gestures, "clips", return_value=[]),
-                        mock.patch.object(gestures, "_band", return_value=("lewd", ""))]   # the full menu
+                        mock.patch("mind.mood.lewd_allowed", return_value=True)]   # the full menu
         for p in self.patches:
             p.start()
 
@@ -545,3 +545,38 @@ import(path).then(async m => {
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Saved(unittest.TestCase):
+    """The outfit is kept per model in agent/outfit.json, so every page shows the same state."""
+
+    def test_saved_per_model_and_restored(self):
+        import tempfile
+        import config
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "agent"))
+            os.makedirs(os.path.join(d, "portrait", "models", "x"))
+            open(os.path.join(d, "portrait", "models", "x", "x.vrm"), "w").close()
+            with mock.patch.object(config, "BASE_DIR", d), mock.patch("web.livefeed.watching", return_value=True), \
+                    mock.patch.object(config, "PORTRAIT_MODEL", "models/x/x.vrm", create=True):
+                self.assertTrue(clothes.note("underwear", ["top", "bottoms"], ["top", "bottoms", "bra"],
+                                             "mint", ["mint"], model="models/x/x.vrm"))
+                self.assertEqual(clothes.saved("models/x/x.vrm"),
+                                 {"wearing": "underwear", "off": ["top", "bottoms"], "pieces": ["top", "bottoms", "bra"],
+                                  "set": "mint", "sets": ["mint"]})
+                many = [f"piece {i}" for i in range(10)]
+                clothes.note("partly", many, many + ["bra"], model="models/x/x.vrm")
+                self.assertEqual(clothes.saved("models/x/x.vrm")["off"], many)   # all of them, not the prompt's 8
+                self.assertEqual(len(clothes.current()["off"]), 8)
+                clothes.note("underwear", ["top", "bottoms"], ["top", "bottoms", "bra"], "mint", ["mint"],
+                             model="models/x/x.vrm")
+                self.assertFalse(clothes._model_ok("models/x/../../agent/outfit.json"))
+                self.assertIsNone(clothes.saved("models/y/y.vrm"))
+                clothes.note("dressed", [], model="../../etc/passwd")      # not a model: not kept
+                self.assertEqual(clothes.saved("models/x/x.vrm")["wearing"], "underwear")
+                reset()
+                clothes.restore()
+                now = clothes.current()
+                self.assertEqual((now["wearing"], now["set"], now["pieces"]), ("underwear", "mint", ["top", "bottoms", "bra"]))
+        reset()
+        clothes._state.update(set="", sets=[])

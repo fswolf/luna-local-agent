@@ -611,21 +611,28 @@ def _list_files(path):
 
 @tool(
     "read_file",
-    "Read a text file under the user's home. Do this before editing "
-    "anything, and to answer questions about a file's contents.",
+    "Read a file under the user's home: text, or an office document "
+    "(.docx .odt .xlsx .ods .pptx .odp .pdf, and .doc .xls .ppt .rtf with "
+    "LibreOffice). Do this before editing anything, and to answer questions "
+    "about a file's contents.",
     {
         "path": {
             "type": "string",
             "description": "File path. ~ means home.",
+        },
+        "part": {
+            "type": "string",
+            "description": "Optional. A spreadsheet: a sheet name, a range (A1:F40) or both "
+                           "(Sheet2!A1:F40). A PDF or slides: pages like 3-5.",
         },
     },
     required=("path",),
     available=_can_read,
     why=_why_read,
     plans=r"\b(?:read|re-read|reread|open|look (?:at|over|through))\s+(?:the\s+|both\s+|all\s+|my\s+|your\s+|its\s+|that\s+|those\s+|these\s+)?"
-          r"(?:\w+\s+){0,4}(?:files?|html|css|scripts?|[\w./~-]+\.(?:html?|css|js|py|sh|md|json|txt|conf|ya?ml|toml))\b",
+          r"(?:\w+\s+){0,4}(?:files?|html|css|scripts?|documents?|spreadsheets?|pdfs?|[\w./~-]+\.(?:html?|css|js|py|sh|md|json|txt|conf|ya?ml|toml|csv|docx?|odt|xlsx?|ods|pptx?|odp|pdf|rtf))\b",
 )
-def _read_file(path):
+def _read_file(path, part=""):
     try:
         full = resolve(path)
     except Refused as e:
@@ -634,6 +641,23 @@ def _read_file(path):
     if not os.path.isfile(full):
         return f"{_display(full)} doesn't exist" if not os.path.exists(full) \
             else f"{_display(full)} isn't a regular file"
+
+    from . import documents
+
+    if full.lower().endswith(documents.READS):
+        if not _ask_read("read", full):
+            return "The user didn't allow that - not read. Don't retry."
+        try:
+            text = documents.read(full, part)
+        except documents.Failed as e:
+            return f"Couldn't read {_display(full)}: {e}"
+        except Exception as e:
+            logbook.warn("files", "reading %s failed: %s", full, e)
+            return f"Couldn't read {_display(full)}: {type(e).__name__}: {e}"
+        if len(text) > MAX_PROMPT_CHARS:
+            return (text[:MAX_PROMPT_CHARS] + f"\n... [{len(text) - MAX_PROMPT_CHARS} more characters "
+                    "not shown - read a part: a sheet, a range or pages]")
+        return text.strip() or "(no text in it)"
 
     size = os.path.getsize(full)
 

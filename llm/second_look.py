@@ -198,7 +198,7 @@ _WORKS = re.compile(r"\b(?:done|works|working|fixed|all set|ready|success(?:ful)
                     re.IGNORECASE)
 _OWNED_UP = re.compile(r"\b(?:fail(?:ed|s|ing)?|error|crash(?:ed|es)?|didn't work|doesn't work|"
                        r"broke|exit(?:ed)? (?:with )?code|traceback|couldn't|can't)\b", re.IGNORECASE)
-_FILE_TOOLS = {"write_file", "edit_file"}
+_FILE_TOOLS = {"write_file", "edit_file", "write_document"}
 _SHELL_WRITES = re.compile(r"\bsed\s+-i|\btee\b|>>?\s*[~/\w.]|\b(?:mv|cp|chmod|rm|touch|mkdir)\b")
 _EXIT_CODE = re.compile(r"\(exited straight away with code ([1-9]\d*)\)|\(exit code ([1-9]\d*) after")
 
@@ -221,7 +221,7 @@ def _changed(exchange):
     name = exchange.get("name", "")
     if _failed(exchange.get("result")):
         return False
-    if name in _FILE_TOOLS or name in ("send_email", "mark_email"):
+    if name in _FILE_TOOLS or name in ("send_email", "mark_email", "calendar_change"):
         return True
     if name == "run_command":
         try:

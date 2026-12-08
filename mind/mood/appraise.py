@@ -46,7 +46,7 @@ _RATING = {1: 0.08, 2: 0.18, 3: 0.30}
 #   energy  - = +                    did the exchange liven her up or wear her down
 #   warmth  - = +                    "-" only for real hostility: bluntness is not it
 #   a feeling from moods.json        shown on her face for a few seconds
-#   flirt 0-2                        the lewd row's desire
+#   flirt -1..2                      arousal: -1 put her off, 1-2 builds it
 #   heaviness normal/rough/heavy     heavy moments (mind/mood/heavy.py)
 #
 # Still one call, still off the turn's path, still off with
@@ -79,7 +79,8 @@ _APPRAISE_PROMPT = (
     "or an apology; = otherwise, which is most messages\n"
     "4. the one feeling her answer shows, from: none {feelings}\n"
     "5. how flirtatious or intimate {user}'s own words are, {their} *actions* included: "
-    "0 unless they flirt, 1 flirting or suggestive, 2 openly intimate or sexual\n"
+    "0 unless they flirt, 1 flirting or suggestive, 2 openly intimate or sexual, -1 if something "
+    "in them would put her off or kill the mood (gross, creepy or jarring)\n"
     "6. how heavy {user}'s message is: normal (everyday, even annoyed or joking), rough (a bad "
     "day, stress, feeling down), heavy (really not okay: despair, can't cope, wanting to hurt "
     "themselves). The heaviest thing in the message counts, even said in passing\n"
@@ -182,6 +183,7 @@ def _answer_line(reply):
     the heaviness word last and the flirt digit just before it. A reasoning
     model thinks first, so it's the last line that has the shape."""
     reply = re.sub(r"<think>.*?</think>", "", str(reply or ""), flags=re.DOTALL)
+    reply = reply.replace("\u2212", "-").replace("\u2013", "-")    # a typographic minus or dash: "−1"
     for line in reversed(reply.splitlines()):
         words = [w.strip(".,;:()[]{}\"'`*").lower() for w in line.split()]
         words = [w for w in words if w]
@@ -200,8 +202,11 @@ def _parse_heaviness(reply):
     return said[-1] if said else None
 
 
+_FLIRT = re.compile(r"-1|[0-2]")
+
+
 def _parse_appraisal(reply, feelings):
-    """(rating 0-3, energy -1/0/1, warmth -1/0/1, feeling or None, flirt 0-2)."""
+    """(rating 0-3, energy -1/0/1, warmth -1/0/1, feeling or None, flirt -1..2)."""
     words = _answer_line(reply)
 
     if not words:
@@ -209,7 +214,6 @@ def _parse_appraisal(reply, feelings):
         digits = re.findall(r"\b([0-3])\b", re.sub(r"<think>.*?</think>", "", str(reply or ""), flags=re.DOTALL))
         return (int(digits[-1]) if digits else 0), 0, 0, None, 0
 
-    signs = [_SIGNS[w] for w in words[1:] if w in _SIGNS]
     known = {f.lower() for f in feelings}
     feeling = next((w for w in words[1:] if w in known), None)
 
@@ -217,13 +221,24 @@ def _parse_appraisal(reply, feelings):
     # an answer without one ("2 + + playful 1"); never the rating itself.
     # When that isn't a score at all, field 5 where it should be: a
     # roleplay's most explicit turns came back as "3 + = 2 2 5 normal" (the
-    # feeling as a number, then a stray 5), scored 0, and her desire never
-    # reached the heated row however the scene went.
+    # feeling as a number, then a stray 5), scored 0, and her arousal never
+    # built however the scene went.
+    #
+    # "-1" (put off) is never a sign. A bare "-" in field 5's place, after
+    # the two signs and the feeling, is read as -1 too, and kept out of the
+    # signs so it can't turn into a hostile warmth.
     end = max((i for i, w in enumerate(words) if w in _HEAVINESS), default=len(words))
-    flirt = words[end - 1] if end - 1 > 0 else ""
-    if not re.fullmatch(r"[0-2]", flirt):
-        flirt = words[4] if len(words) > 4 and 4 < end - 1 else ""
-    flirt = int(flirt) if re.fullmatch(r"[0-2]", flirt) else 0
+    at = end - 1 if end - 1 > 0 else -1
+    flirt = words[at] if at > 0 else ""
+    if flirt == "-" and at >= 4:
+        flirt = "-1"
+    if not _FLIRT.fullmatch(flirt):
+        at = 4 if len(words) > 4 and 4 < end - 1 else -1
+        flirt = words[at] if at > 0 else ""
+    if not _FLIRT.fullmatch(flirt):
+        at, flirt = -1, ""
+    signs = [_SIGNS[w] for i, w in enumerate(words[1:], 1) if w in _SIGNS and i != at]
+    flirt = int(flirt) if flirt else 0
 
     # Two signs: energy then warmth. A third one makes warmth a guess; it
     # only counts when the extra signs agree, since warmth is what decides

@@ -152,45 +152,63 @@ def _three_d():
 # handful of names that fit the moment does the job. Every gesture still
 # plays from an aside she writes, the keyword fallback and meaning mode.
 #
-# Which ones is each gesture's own: offer: ['warm', 'loving'] in its file
-# (the studio's Details tab), a mood band (grudge cool neutral warm loving
-# lewd) or a mood by name ('sad', 'heated'); a clip's "offer" in clips.json
-# the same. Nothing here names a gesture.
-BANDS = ("grudge", "cool", "neutral", "warm", "loving", "lewd")
+# Which ones is each gesture's own: offer: ['warm', 'aroused'] in its file
+# (the studio's Details tab); a clip's "offer" in clips.json the same. The
+# words are the mood's own tags (mood.tags()): an arousal band (slightly
+# aroused, aroused, very aroused, and the put off ones - each matches that
+# band and stronger), a mood by name ('sad'), grudge, or a warmth band
+# (cool neutral warm loving). Nothing here names a gesture.
+BANDS = ("grudge", "cool", "neutral", "warm", "loving")
 
 
 def as_names(v):
-    """A gesture's or clip's offer/idle as it's written: True, 'warm',
-    ['warm', 'happy'] -> True or a lowercase list."""
+    """A gesture's or clip's offer/idle/moods as it's written: True, 'warm',
+    ['warm', 'happy'] -> True or a lowercase list. Tags from before arousal
+    was its own track (lewd, heated...) read as the arousal word they meant."""
     if v is True:
         return True
     if isinstance(v, str):
         v = [v]
-    return [str(n).strip().lower() for n in v or () if str(n).strip()] if isinstance(v, (list, tuple)) else []
+    if not isinstance(v, (list, tuple)):
+        return []
+    from mind.mood.files import LEGACY_TAGS
+    out = []
+    for n in v:
+        n = str(n).strip().lower()
+        n = LEGACY_TAGS.get(n, n)
+        if n and n not in out:
+            out.append(n)
+    return out
 
 
-def fits(names, band, label=""):
-    """How well a gesture's offer (or idle) list fits her mood now: 2 her
-    mood by name, 1 her band, 0 not at all. True (or 'any') fits every mood."""
+def fits(names, tags):
+    """How well a gesture's offer (or idle) list fits the mood's tags now
+    (mood.tags(), most specific first): 2 an arousal word or the mood by
+    name, 1 grudge or the warmth band, 0 not at all. True (or 'any') fits
+    every mood."""
     names = as_names(names)
     if names is True or "any" in names:
         return 1
-    # 'loving' is a band and a mood: as a mood it's no more its own than its band's
-    if label and label.lower() not in BANDS and label.lower() in names:
-        return 2
-    return 1 if band in names else 0
+    hit = [t for t in tags if t in names]
+    if not hit:
+        return 0
+    return 2 if any(t not in BANDS for t in hit) else 1
 
 
-def idles_for(mood_name):
-    """Gestures and clips whose idle names this mood (idle: ['happy',
-    'excited']): her mood's own idle moves, alongside the mood's "idle" in
-    agent/moods.json. A band in the list (warm, lewd) is the portrait's
+def idles_for(tag):
+    """Gestures and clips whose idle names this mood or arousal word (idle:
+    ['happy', 'aroused']): its own idle moves, alongside the "idle" in
+    agent/moods.json. A band in the list (warm, cool) is the portrait's
     everyday idles instead, worked out on the page - and 'loving', both a
     band and a mood, is the band."""
-    name = str(mood_name or "").strip().lower()
+    name = str(tag or "").strip().lower()
     if not name or name in BANDS:       # 'loving' is a band in these lists
         return []
-    out = [n for n, g in builtin().items() if isinstance(g.get("idle"), list) and name in g["idle"]]
+    out = []
+    for n, g in builtin().items():
+        found = as_names(g.get("idle"))
+        if isinstance(found, list) and name in found:
+            out.append(n)
     for c in clips():
         found = as_names(c.get("idle"))
         if isinstance(found, list) and name in found and c["name"] not in out:
@@ -198,27 +216,33 @@ def idles_for(mood_name):
     return out
 
 
-def _band():
-    """(band, mood name): the band the portrait uses, from the mood."""
+def _tags():
+    """The mood's tags now (mood.tags()), or neutral when there's no mood to ask."""
     try:
         from mind import mood
 
-        st = mood.portrait_state()
-        w = float(st.get("warmth") or 0.0)
-        band = st.get("row") or ("cool" if w < -0.2 else "neutral" if w < 0.35 else "warm" if w < 0.66 else "loving")
-        return band, str(st.get("label") or "")
+        return mood.tags()
     except Exception:
-        return "neutral", ""
+        return ["neutral"]
+
+
+def _lewd_ok():
+    """Gestures marked lewd may be offered (mood.lewd_allowed())."""
+    try:
+        from mind import mood
+
+        return mood.lewd_allowed()
+    except Exception:
+        return False
 
 
 def offered(private=True, limit=None):
     """The gesture names she's offered right now, at most limit
-    (portrait.gestures_offered), fitting her mood."""
-    from mind import mood
-
-    tame = bool(mood.tame())      # live on a stream with lewd off: don't offer the lewd ones
+    (portrait.gestures_offered), fitting her mood. Gestures marked lewd only
+    while arousal is in a lewd band (mood.lewd_allowed(): never while tame)."""
+    lewd = _lewd_ok()
     ok = {n for n, g in builtin().items()
-          if g["about"] and (private or not g["private"]) and not (tame and g.get("lewd")) and _shown(g)}
+          if g["about"] and (private or not g["private"]) and (lewd or not g.get("lewd")) and _shown(g)}
     ok |= {c["name"] for c in clips() if c.get("about") and (private or not c.get("private"))}
     if limit is None:
         try:
@@ -226,19 +250,20 @@ def offered(private=True, limit=None):
         except (TypeError, ValueError):
             limit = 8
     limit = max(0, limit)
-    band, label = _band()
+    tags = _tags()
     offer = {n: as_names(g.get("offer")) for n, g in builtin().items()}
     offer.update({c["name"]: as_names(c.get("offer")) for c in clips()})
-    lewd = {n for n, g in builtin().items() if g.get("lewd")}
-    # her mood by name first (sad: cry), then her band; within each, the ones
-    # offered in fewest moods first - the most this mood's own
+    # arousal or her mood by name first (sad: cry), then her band; within
+    # each, the one matching the most specific tag first (very aroused before
+    # aroused), then the ones offered in fewest moods - the most this mood's own
     spread = lambda n: len(offer[n]) if isinstance(offer[n], list) else len(BANDS)
-    ranked = sorted((n for n in ok if fits(offer.get(n), band, label)),
-                    key=lambda n: (-fits(offer[n], band, label), spread(n), n))
+    first = lambda n: min((i for i, t in enumerate(tags) if isinstance(offer[n], list) and t in offer[n]), default=len(tags))
+    ranked = sorted((n for n in ok if fits(offer.get(n), tags)),
+                    key=lambda n: (-fits(offer[n], tags), first(n), spread(n), n))
     out = ranked[:]
     # a mood with too few: gestures nobody has sorted yet (no offer) fill the
-    # gap - never a sorted one outside its moods, never a lewd one outside lewd
-    out += sorted(n for n in ok if n not in out and not offer.get(n) and (band == "lewd" or n not in lewd))
+    # gap - never a sorted one outside its moods
+    out += sorted(n for n in ok if n not in out and not offer.get(n))
     return out[:limit]
 
 
@@ -367,22 +392,17 @@ def _stems(text):
 
 def _offered_now():
     """{name: description} she could be offered on this turn: private ones
-    only in private turns, lewd ones not while tame, full-body ones only
-    when she's framed full."""
+    only in private turns, lewd ones only while aroused (mood.lewd()),
+    full-body ones only when she's framed full."""
     try:
         from core import turnctx
 
         private = turnctx.current().private
     except Exception:
         private = True
-    try:
-        from mind import mood
-
-        tame = bool(mood.tame())
-    except Exception:
-        tame = False
+    lewd = _lewd_ok()
     found = {n: g["about"] for n, g in builtin().items()
-             if g["about"] and (private or not g["private"]) and not (tame and g.get("lewd")) and _shown(g)}
+             if g["about"] and (private or not g["private"]) and (lewd or not g.get("lewd")) and _shown(g)}
     for c in clips():
         if c.get("about") and (private or not c.get("private")):
             found[c["name"]] = str(c["about"])

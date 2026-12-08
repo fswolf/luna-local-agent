@@ -45,9 +45,16 @@ FILES_AUTO_APPROVE_SOURCES = [str(s).strip().lower() for s in
                               _files_cfg.get("auto_approve_sources", []) if str(s).strip()]
 FILES_JOB_WRITE_DIRS = [os.path.expanduser(str(p)) for p in
                         _files_cfg.get("job_write_dirs", []) if str(p).strip()]
+# Where write_document saves a bare file name, and where its templates are
+# (<folder>/templates). Empty means ~/Documents/Luna.
+#   "files": { ..., "office_folder": "~/Documents/Luna" }
+FILES_OFFICE_FOLDER = str(_files_cfg.get("office_folder", "") or "").strip()
 # Separate from the rest, because reading the clipboard means whatever
 # you last copied - a password, an API key - can land in the model's
 # context and from there in history on disk. On by default, but it is
 # the one here worth knowing is a switch.
 DESKTOP_CLIPBOARD = flag(_desktop_cfg.get("clipboard", True))
 
+# Adding, changing and deleting calendar events (calendar_change,
+# senses/calendar_write.py): ask | allow | off. Reading is calendar.enabled.
+CALENDAR_WRITE = str((setting("calendar", {}) or {}).get("write", "ask") or "ask").lower()

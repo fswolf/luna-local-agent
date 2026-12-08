@@ -11,7 +11,7 @@ Only when you ask, on purpose. A small model either never calls a tool
 or calls it every turn, so the tool runs only on a turn where your own
 message said "ask Claude" (or Grok, ChatGPT, your big brother). Not a
 guest's or a stranger's turn, not stream chat, Discord, a job or a game,
-not while she's in the lewd row, and only so many a day.
+not while she's lewd (aroused), and only so many a day.
 
 Only the question leaves the machine: no prompt, memories, people files
 or conversation. Turns that call tools never become patch examples, so
@@ -22,7 +22,7 @@ script or sysadmin problem she has already tried to solve with her tools
 (an error she can't fix, a service that won't start), she may ask the default
 provider herself. Only on your own turns, only after she's used a tool
 that turn, once per turn, at most auto_daily a day (inside daily_cap),
-never in the lewd row. Every time, it shows on your screen what she
+never while lewd. Every time, it shows on your screen what she
 asked, and she tells you she did.
 
     /ask on | off               start or stop it (saved)
@@ -229,8 +229,8 @@ def ask(provider, question):
 # ---------------------------------------------------------------------------
 def _lewd():
     try:
-        from mind.mood import core
-        return core.S.label in core._extra("lewd")["row"]
+        from mind import mood
+        return mood.lewd()
     except Exception:
         return False
 

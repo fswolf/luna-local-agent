@@ -24,8 +24,9 @@ Everything the README only touches on, one subject per page.
 - [Who she's talking to](who.md): how every turn is matched to a person, and what changes for a guest
 - [Relay stations](stations.md): talk to her from another room on a phone or tablet, with the [Android app](https://github.com/fswolf/luna-station-android) or in the browser
 - [Station API](station-api.md): for app developers, what a station app sends and gets back
+- [Scheduling](scheduling.md): reminders, alarms, tasks and jobs side by side, and which to use
 - [Reminders and alarms](reminders.md)
-- [Calendar](calendar.md): your Google Calendar, calcurse or any iCal feed, read-only: what's on, in her day, and reminder offers
+- [Calendar](calendar.md): Google Calendar, CalDAV, calcurse or any iCal feed: what's on, adding, changing and deleting events, and reminder offers
 - [Offers](offers.md): things she notices on her own (a full disk, a date coming up) and offers to help with
 - [Knowledge](knowledge.md): your notes, manuals and PDFs as something she can look things up in
 - [Memory](memory.md): facts, recall by meaning, the memory manager, conversation history
@@ -36,7 +37,7 @@ Everything the README only touches on, one subject per page.
 - [Skills (recipes)](skills.md): jobs she saves the steps of, and a walkthrough turning a script of yours into "check vm health"
 - [Scheduled jobs](jobs.md): work she does on a timer, and a walkthrough copying a web server's backups to a NAS every week
 - [Patches](patches.md) (experimental): collecting examples, training a patch (LoRA) for her model, on her model server too, loading it, changing models
-- [The companion](companion.md): the whole companion side in one place - persona, every mood and the exact numbers, the lewd and grudge rows, touches, gestures, sounds, settings, recipes
+- [The companion](companion.md): the whole companion side in one place - persona, every mood and the exact numbers, arousal and the grudge row, touches, gestures, sounds, settings, recipes
 - [Moods](moods.md): the moods file, intensity, quick feelings she shows for a moment
 - [Portrait](portrait.md): Live2D and VRM, looking and thinking
 - [Cards](cards.md): her look as a picture, to switch looks or share one
@@ -99,7 +100,7 @@ Everything the README only touches on, one subject per page.
 - [Conclusions](memory.md#conclusions) she draws from reading back your conversations while idle, each marked said or inferred, with the exchanges behind it
 - Permanent SQLite fact store that retires what stops being true, with a browser editor
 - Reminders in plain language, with repeats, retry and DST-safe schedules
-- Your calendars (Google Calendar, calcurse, any iCal feed), read-only
+- Your calendars (Google Calendar, CalDAV, calcurse, any iCal feed): read, and written to once connected
 - Alarms that ring, nag and snooze until you're actually up
 - [Notices things on her own](offers.md), like a disk filling up or a birthday coming, and offers to help: only acts if you say yes
 - Writes and edits your files, with every change approved on screen first

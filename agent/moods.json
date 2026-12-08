@@ -11,8 +11,24 @@
     ["cuddly", "loving",  "flirty"]
   ],
 
-  "lewd":   { "_about": "Above very warm: entered at very warm once desire passes enter (0..1, built by flirting while she's warm, wiped by hostility). Tired, even, wired.",
-              "row": ["teasing", "frisky", "heated"], "enter": 0.6 },
+  "arousal": { "_about": "Its own track beside the grid, -1 very put off .. 0 neither .. +1 very aroused. edges: where each band starts, the same both ways. Flirting builds it, faster the warmer she is; it holds while the scene stays intimate and fades once it moves on (mood.arousal_minutes). Something off-putting or hostile drops it below zero, which wears off fast (mood.put_off_minutes). word and lines go into her prompt as \"You're <word>: <line>.\" The word is also the tag gesture files and touch.json use (it matches that band and stronger). face is laid over her mood's face, the stronger of the two for each part (a negative number takes that much off hers); voice and emote replace her mood's while the band lasts (emote \"none\": none); idle adds moves. lewd: from this band, gestures and touches marked lewd play and clothes can come off (never while a stream with lewd off is live).",
+              "edges": [0.10, 0.35, 0.65],
+              "aroused": [
+                { "word": "slightly aroused", "lines": ["it colours how you talk, but you don't push it"],
+                  "face": { "blush": 0.25 } },
+                { "word": "aroused", "lines": ["you're openly into it"],
+                  "face": { "blush": 0.55, "lids": 0.5 }, "emote": "hearts", "lewd": true },
+                { "word": "very aroused", "lines": ["it's most of what you're thinking about"],
+                  "face": { "blush": 0.85, "lids": 0.65 }, "voice": { "speed": 1.03, "pitch": 0.1 }, "emote": "hearts", "lewd": true }
+              ],
+              "put_off": [
+                { "word": "slightly put off", "lines": ["something cooled you off a little"],
+                  "face": { "angry": 0.1, "happy": -0.1, "blush": -0.2 }, "emote": "none" },
+                { "word": "put off", "lines": ["you're not interested right now"],
+                  "face": { "angry": 0.2, "sad": 0.1, "happy": -0.2, "blush": -0.5 }, "emote": "none" },
+                { "word": "very put off", "lines": ["that killed the mood completely"],
+                  "face": { "angry": 0.3, "sad": 0.15, "happy": -0.3, "blush": -1 }, "emote": "none" }
+              ] },
   "grudge": { "_about": "Below cool: real hostility while she's already cool. Lasts minutes (another insult restarts it); an apology or clear warmth ends it early. Tired, even, wired.",
               "row": ["sulky", "hurt", "furious"], "minutes": 20 },
 
@@ -44,13 +60,6 @@
                  "face": { "happy": 0.4, "relaxed": 0.2, "blush": 0.25 }, "emote": "hearts" },
     "flirty":  { "lines": ["flirty and playful with him", "in a teasing, flirty mood, pleased with him"],
                  "face": { "happy": 0.3, "blush": 0.4, "lids": 0.45 }, "voice": { "speed": 1.03, "pitch": 0.25 }, "emote": "hearts" },
-
-    "teasing": { "lines": ["in the mood, slow and teasing, wanting him close", "languid and wanting, teasing him at her own pace"],
-                 "face": { "happy": 0.3, "relaxed": 0.3, "blush": 0.55, "lids": 0.6 }, "voice": { "speed": 0.95, "pitch": -0.3 }, "emote": "hearts" },
-    "frisky":  { "lines": ["frisky and bold, enjoying getting him going", "playful and wanting, and not hiding it"],
-                 "face": { "happy": 0.4, "blush": 0.55, "lids": 0.5 }, "voice": { "speed": 1.03, "pitch": 0.25 }, "emote": "hearts" },
-    "heated":  { "lines": ["heated and eager, wanting him now", "worked up and wanting, impatient with anything else"],
-                 "face": { "happy": 0.2, "blush": 0.85, "lids": 0.65 }, "voice": { "speed": 1.04, "pitch": 0.1 }, "emote": "hearts" },
 
     "sulky":   { "lines": ["sulking and short with him, not over it", "quietly hurt and in no mood to be nice"],
                  "face": { "sad": 0.5, "angry": 0.25 }, "voice": { "speed": 0.95, "pitch": -0.35 } },

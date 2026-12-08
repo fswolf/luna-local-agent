@@ -24,7 +24,8 @@ def _moods_json():
 
 def _mood_names():
     m = _moods_json()
-    return set(m["states"]) | set(m["lewd"]["row"]) | set(m["grudge"]["row"])
+    arousal = {b["word"] for side in ("aroused", "put_off") for b in m["arousal"][side]}
+    return set(m["states"]) | arousal | set(m["grudge"]["row"])
 
 
 class Reading(unittest.TestCase):
@@ -42,16 +43,21 @@ class Reading(unittest.TestCase):
         self.assertEqual(gestures.as_names(["Sad", " ", "hurt"]), ["sad", "hurt"])
         self.assertEqual(gestures.as_names(None), [])
         self.assertEqual(gestures.as_names(3), [])
+        # from before arousal was its own track: the arousal word they meant
+        self.assertEqual(gestures.as_names(["lewd", "Frisky", "teasing", "heated"]), ["aroused", "very aroused"])
 
     def test_fits(self):
         f = gestures.fits
-        self.assertEqual(f(["sad", "hurt"], "cool", "sad"), 2)        # her mood by name
-        self.assertEqual(f(["warm", "loving"], "warm", "happy"), 1)   # her band
-        self.assertEqual(f(["warm"], "lewd", "heated"), 0)
-        self.assertEqual(f(True, "grudge", "furious"), 1)
-        self.assertEqual(f(["any"], "lewd", ""), 1)
-        self.assertEqual(f([], "warm", "happy"), 0)
-        self.assertEqual(f(["warm", "loving"], "loving", "loving"), 1)   # the loving mood is its band's, no more
+        self.assertEqual(f(["sad", "hurt"], ["sad", "cool"]), 2)                 # her mood by name
+        self.assertEqual(f(["warm", "loving"], ["happy", "warm"]), 1)            # her band
+        self.assertEqual(f(["aroused"], ["very aroused", "aroused", "slightly aroused", "loving"]), 2)
+        self.assertEqual(f(["very aroused"], ["aroused", "slightly aroused", "loving"]), 0)
+        self.assertEqual(f(["cool"], ["aroused", "slightly aroused", "loving"]), 0)
+        self.assertEqual(f(True, ["furious", "grudge"]), 1)
+        self.assertEqual(f(["any"], ["aroused"]), 1)
+        self.assertEqual(f([], ["happy", "warm"]), 0)
+        self.assertEqual(f(["warm", "loving"], ["loving"]), 1)   # the loving mood is its band's, no more
+        self.assertEqual(f(["lewd"], ["aroused", "loving"]), 2)  # an old tag
 
 
 class TheFiles(unittest.TestCase):
@@ -86,9 +92,11 @@ class TheFiles(unittest.TestCase):
         before = {"sad": ["hands_on_chest"], "annoyed": ["look_hand"], "mad": ["look_hand"], "tired": ["stretch"],
                   "calm": ["standing_split"], "focused": ["look_hand"], "sleepy": ["stretch"], "happy": ["tuck_hair", "bounce"],
                   "excited": ["bounce", "dance"], "cuddly": ["shy", "stretch"], "loving": [], "flirty": ["wink", "beckon_kiss"],
-                  "teasing": ["shy", "wink"], "frisky": ["wink", "bounce", "look_back", "leg_hold"],
-                  "heated": ["cup_breasts", "touch_self", "look_back"], "sulky": ["hands_on_chest"], "hurt": ["shrug"],
-                  "furious": ["hands_on_chest"]}
+                  "sulky": ["hands_on_chest"], "hurt": ["shrug"], "furious": ["hands_on_chest"],
+                  # the lewd row's moods are arousal's bands now: teasing and frisky
+                  # were aroused, heated very aroused (which is aroused too)
+                  "aroused": ["shy", "wink", "bounce", "look_back", "leg_hold", "tuck_hair"],
+                  "very aroused": ["cup_breasts", "touch_self"]}
         from mind.mood import show
 
         for mood, names in before.items():
@@ -104,7 +112,7 @@ class TheFiles(unittest.TestCase):
                   "neutral": ["wave", "shrug", "explain", "bounce", "surprise", "giggle", "shy", "bend_forward"],
                   "warm": ["wave", "hug", "giggle", "bounce", "shy", "wink", "bend_forward", "surprise", "shrug"],
                   "loving": ["hug", "blow_kiss", "giggle", "shy", "wink", "beckon_kiss", "bounce", "wave"],
-                  "lewd": ["sultry_beckon", "beckon_kiss", "blow_kiss", "look_back", "bend_over", "touch_self", "wink", "shy"],
+                  "aroused": ["sultry_beckon", "beckon_kiss", "blow_kiss", "look_back", "bend_over", "touch_self", "wink", "shy"],
                   "sad": ["cry", "hands_on_chest"], "hurt": ["cry", "hands_on_chest"]}
         for key, names in before.items():
             got = sorted(n for n, g in self.found.items() if key in g["offer"])
@@ -115,54 +123,57 @@ class TheFiles(unittest.TestCase):
 
 
 class Offered(unittest.TestCase):
-    def offered(self, band, label="", files=None, clips=(), limit=8, tame=False):
+    def offered(self, tags, files=None, clips=(), limit=8, lewd=False, private=True):
         files = files or {}
         found = {n: dict({"about": "x", "private": False, "lewd": False, "full": False, "offer": []}, **g)
                  for n, g in files.items()}
         with mock.patch.object(gestures, "builtin", return_value=found), \
                 mock.patch.object(gestures, "clips", return_value=list(clips)), \
-                mock.patch.object(gestures, "_band", return_value=(band, label)), \
-                mock.patch("mind.mood.tame", return_value=tame):
-            return gestures.offered(limit=limit)
+                mock.patch.object(gestures, "_tags", return_value=tags), \
+                mock.patch.object(gestures, "_lewd_ok", return_value=lewd):
+            return gestures.offered(private=private, limit=limit)
 
     def test_mood_by_name_first_then_the_most_specific(self):
         files = {"wave": {"offer": ["cool", "neutral", "warm", "loving"]}, "hug": {"offer": ["warm", "loving"]},
                  "cry": {"offer": ["sad"]}, "wink": {"offer": ["warm"]}}
-        self.assertEqual(self.offered("warm", "happy", files), ["wink", "hug", "wave"])
-        self.assertEqual(self.offered("cool", "sad", files), ["cry", "wave"])
+        self.assertEqual(self.offered(["happy", "warm"], files), ["wink", "hug", "wave"])
+        self.assertEqual(self.offered(["sad", "cool"], files), ["cry", "wave"])
+
+    def test_arousal_and_the_mood_by_name_come_first(self):
+        files = {"hug": {"offer": ["warm", "loving"]}, "kiss": {"offer": ["aroused"]},
+                 "pant": {"offer": ["very aroused"], "lewd": True}}
+        aroused = ["aroused", "slightly aroused", "loving"]
+        self.assertEqual(self.offered(aroused, files, lewd=True), ["kiss", "hug"])
+        very = ["very aroused", "aroused", "slightly aroused", "loving"]
+        self.assertEqual(self.offered(very, files, lewd=True), ["pant", "kiss", "hug"])
 
     def test_a_short_mood_is_topped_up_with_unsorted_ones_only(self):
         files = {"huff": {"offer": ["grudge"]}, "hug": {"offer": ["warm"]}, "boop": {}, "lick": {"lewd": True},
-                 "tease": {"lewd": True, "offer": ["lewd"]}}
-        self.assertEqual(self.offered("grudge", "", files), ["huff", "boop"])     # not hug, never a lewd one
-        self.assertEqual(self.offered("lewd", "", files), ["tease", "boop", "lick"])
+                 "tease": {"lewd": True, "offer": ["aroused"]}}
+        self.assertEqual(self.offered(["furious", "grudge"], files), ["huff", "boop"])     # not hug, never a lewd one
+        self.assertEqual(self.offered(["aroused", "loving"], files, lewd=True), ["tease", "boop", "lick"])
 
-    def test_tame_and_private_and_no_about(self):
-        files = {"tease": {"lewd": True, "offer": ["lewd"]}, "kiss": {"offer": ["lewd"], "private": True},
-                 "quiet": {"offer": ["lewd"], "about": ""}}
-        self.assertEqual(self.offered("lewd", "", files, tame=True), ["kiss"])
-        found = {n: dict({"about": "x", "private": False, "lewd": False, "full": False, "offer": []}, **g)
-                 for n, g in files.items()}
-        with mock.patch.object(gestures, "builtin", return_value=found), \
-                mock.patch.object(gestures, "clips", return_value=[]), \
-                mock.patch.object(gestures, "_band", return_value=("lewd", "")), \
-                mock.patch("mind.mood.tame", return_value=False):
-            self.assertEqual(gestures.offered(private=False), ["tease"])
+    def test_lewd_ones_only_while_lewd(self):
+        files = {"tease": {"lewd": True, "offer": ["aroused"]}, "kiss": {"offer": ["aroused"], "private": True},
+                 "quiet": {"offer": ["aroused"], "about": ""}}
+        # tame, or not in a lewd band: mood.lewd() is false
+        self.assertEqual(self.offered(["aroused", "loving"], files, lewd=False), ["kiss"])
+        self.assertEqual(self.offered(["aroused", "loving"], files, lewd=True, private=False), ["tease"])
 
     def test_true_and_any_fit_every_mood(self):
         files = {"nod": {"offer": True}, "hug": {"offer": ["warm"]}}
-        self.assertEqual(self.offered("warm", "", files), ["hug", "nod"])
-        self.assertEqual(self.offered("grudge", "", files), ["nod"])
+        self.assertEqual(self.offered(["happy", "warm"], files), ["hug", "nod"])
+        self.assertEqual(self.offered(["furious", "grudge"], files), ["nod"])
 
     def test_a_clips_offer(self):
         clips = [{"name": "twirl", "about": "x", "offer": "warm"}, {"name": "sway", "about": "x", "offer": ["sad"]}]
-        self.assertEqual(self.offered("warm", "", {}, clips), ["twirl"])
-        self.assertEqual(self.offered("cool", "sad", {}, clips), ["sway"])
+        self.assertEqual(self.offered(["happy", "warm"], {}, clips), ["twirl"])
+        self.assertEqual(self.offered(["sad", "cool"], {}, clips), ["sway"])
 
     def test_the_limit(self):
         files = {f"g{i}": {"offer": ["warm"]} for i in range(12)}
-        self.assertEqual(len(self.offered("warm", "", files, limit=8)), 8)
-        self.assertEqual(self.offered("warm", "", files, limit=0), [])
+        self.assertEqual(len(self.offered(["happy", "warm"], files, limit=8)), 8)
+        self.assertEqual(self.offered(["happy", "warm"], files, limit=0), [])
 
 
 class MoodIdles(unittest.TestCase):
@@ -188,11 +199,21 @@ class MoodIdles(unittest.TestCase):
         from mind.mood import show
 
         with mock.patch.object(show, "_view", return_value=("sleepy",)), \
+                mock.patch.object(show, "_arousal", return_value=(0, {})), \
                 mock.patch.object(show, "_intensity", return_value=1.0), \
                 mock.patch.object(show, "_state", return_value={"idle": ["nap"]}), \
                 mock.patch.object(gestures, "idles_for", return_value=["stretch"]), \
                 mock.patch("config.MOOD_ENABLED", True), mock.patch("config.MOOD_GESTURES", True, create=True):
             self.assertEqual(mood.idle(), ["nap", "stretch"])
+        # aroused: arousal's own first (the band's idle, files naming its words), then the mood's
+        with mock.patch.object(show, "_view", return_value=("sleepy",)), \
+                mock.patch.object(show, "_arousal", return_value=(2, {"idle": ["sway"]})), \
+                mock.patch.object(show, "_chain", return_value=["aroused", "slightly aroused"]), \
+                mock.patch.object(show, "_intensity", return_value=1.0), \
+                mock.patch.object(show, "_state", return_value={"idle": ["nap"]}), \
+                mock.patch.object(gestures, "idles_for", side_effect=lambda t: {"aroused": ["wink"], "sleepy": ["stretch"]}.get(t, [])), \
+                mock.patch("config.MOOD_ENABLED", True), mock.patch("config.MOOD_GESTURES", True, create=True):
+            self.assertEqual(mood.idle(), ["sway", "wink", "nap", "stretch"])
         with mock.patch("config.MOOD_GESTURES", False, create=True):
             self.assertEqual(mood.idle(), [])                                   # mood.gestures off: none
 
@@ -204,9 +225,12 @@ class StudioSave(unittest.TestCase):
         return gesture_files.gesture_file(dict({"name": "s", "keys": self.K}, **extra))[1]
 
     def test_offer_and_mood_names(self):
-        t = self.text(offer=["warm", "Sad", "nope"], idle=["lewd", "heated", "hapy"])
+        t = self.text(offer=["warm", "Sad", "nope"], idle=["aroused", "very aroused", "hapy"])
         self.assertIn('offer: ["warm", "sad"]', t)
-        self.assertIn('idle: ["lewd", "heated"]', t)
+        self.assertIn('idle: ["aroused", "very aroused"]', t)
+        # old tags are saved as the arousal words they meant
+        self.assertIn('idle: ["aroused", "very aroused"]', self.text(idle=["lewd", "heated"]))
+        self.assertIn('moods: ["aroused"]', self.text(moods=["lewd", "frisky"], touch=["legs"]))
         self.assertEqual(gesture_files.dropped_moods({"offer": ["warm", "Sad", "nope"], "idle": ["hapy"]}), ["hapy", "nope"])
         self.assertIn("offer: true", self.text(offer=["any"]))
         self.assertNotIn("offer", self.text(offer=[]))

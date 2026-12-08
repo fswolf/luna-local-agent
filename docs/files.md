@@ -140,6 +140,85 @@ learns from both.
 Stream-chat turns never see these tools: they aren't in the chat
 tool ceiling, so a viewer can't ask her to write anything.
 
+## Office documents
+
+```
+> "What does the lease in ~/Documents say about pets?"
+> "Total column D in ~/work/hours.xlsx."
+> "Make me an invoice for 3 hours at 40, from the invoice template."
+```
+
+### Reading
+
+`read_file` reads office documents as well as text:
+
+| Format | What the model gets |
+|---|---|
+| .docx .odt | The text in order: headings as `#`, list items as `-`, tables as `\| rows \|` |
+| .xlsx .ods | Each sheet as a table with row numbers and column letters, the formula beside a value that has one, dates as 2026-12-08. Up to 200 rows and 40 columns per sheet; the rest is named so a range can be asked for |
+| .pptx .odp | Each slide's text, with its speaker notes |
+| .pdf | The text page by page (needs `pypdf` or `pdftotext`). A long PDF stops after about 20,000 characters, naming the pages to ask for next |
+| .doc .xls .ppt .rtf | Converted with LibreOffice first, then read as above |
+
+`read_file` takes an optional `part`: a sheet (`Expenses`), a range
+(`A1:F40`), both (`Expenses!A1:F40`), or pages and slides (`3-5`).
+The same paths and deny list apply as for any other file. A file up to
+25 MB can be read; what goes into the prompt is cut at 12,000
+characters, with a note to ask for a part.
+
+### Writing: `write_document`
+
+| From | Makes |
+|---|---|
+| `content`: text with `#` headings, `-` and `1.` lists, `\| tables \|`, `**bold**`, `*italic*` | .docx, .odt, or .pdf |
+| `rows`: a list of rows, or `sheets` for several | .xlsx, .ods, .csv, or .pdf |
+| `template` and `fields` | the template's own format, or .pdf |
+
+In `rows`, numbers stay numbers and text starting with `=` is a
+formula, written in Excel's syntax (`=SUM(C2:C9)`); for .ods it's
+converted. The first row is bold when it's all text. Formulas are
+worked out when the file is opened.
+
+The .docx, .odt, .xlsx, .ods and .csv files are built by the harness
+itself. A .pdf is made by converting one of those with LibreOffice
+(`soffice`), so PDF output needs LibreOffice installed.
+
+A write shows the same permission window as `write_file`, with the
+text, the first rows of each sheet, or the template's fields.
+
+### Where documents go
+
+A bare file name (`invoice-42.pdf`) is saved in the office folder,
+`~/Documents/Luna` unless `files.office_folder` says otherwise. A path
+(`~/work/quote.docx`) is saved where it says.
+
+```json
+"files": {
+    "office_folder": "~/Documents/Luna"
+}
+```
+
+### Templates
+
+A template is a .docx, .odt, .xlsx or .ods file with `{{field}}`
+placeholders, made in any word processor or spreadsheet. Put it in
+the office folder's `templates/` subfolder and name it without the
+extension (`template: "invoice"`), or give its path.
+
+- `write_document` with a template and no fields returns the
+  template's field names and writes nothing, so the model can ask
+  for the values.
+- Field names match without regard to case, spaces or underscores
+  (`{{Client Name}}` is `client_name`).
+- A placeholder split across formatting runs by the editor is still
+  found.
+- A line break in a value becomes a line break in the document.
+- In a spreadsheet, a cell that is only `{{field}}` and gets a number
+  becomes a number, so formulas over it add up. Formula results stored
+  in the template are dropped and worked out again on opening.
+- The result lists placeholders left unfilled and fields the template
+  doesn't have. Unfilled placeholders stay in the file as `{{name}}`.
+
 ## Running commands
 
 ```

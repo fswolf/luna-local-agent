@@ -17,6 +17,7 @@ chess>=1.10             # the chess plugin
 pyspellchecker>=0.8     # spelling suggestions in the right-click menu (core/spelling.py)
 miniaudio>=1.59          # her music player: decodes and plays MP3/FLAC/OGG/WAV (life/musicplayer.py)
 mutagen>=1.47            # ...and reads the songs' artist, album and title
+pypdf>=4.0              # reading PDFs (read_file, search_docs)
 icalendar>=6.0          # your calendars, read-only (senses/calendars.py)
 recurring-ical-events>=3.3   # ...with repeating events expanded
 evdev>=1.7; sys_platform == "linux"

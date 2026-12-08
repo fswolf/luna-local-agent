@@ -263,33 +263,69 @@ def _look(out):
         if img is None:
             out["error"] = what or "no picture"
             return
-        if float(img.mean()) < DARK:
-            out.update(name=None, score=None, what="too dark to see anyone")
-            return
-        h, w = img.shape[:2]
-        if w > presence.WIDTH:
-            img = cv2.resize(img, (presence.WIDTH, int(h * presence.WIDTH / w)), interpolation=cv2.INTER_AREA)
-        found = faces.find(img)
-        if not found:
-            out.update(name=None, score=None, what="nobody in view")
-            return
-        vector = faces.print_of(img, found[0][4])
-        if vector is None:
-            out["loading"] = faces.name()
-            return
-        name, score = people.verdict("face", vector, float(getattr(config, "PRESENCE_MATCH", 0.36)))
-        if name == people.STRANGER:
-            what = f"someone who isn't {getattr(config, 'USER_NAME', '') or 'the owner'} ({score:.2f})"
-        elif name:
-            what = f"{name} ({score:.2f})"
-        else:
-            what = f"a face she can't place ({score:.2f})"
-        out.update(name=name, score=score, what=what)
+        _match(cv2, faces, img, out)
     except Exception as e:
         out["error"] = f"{type(e).__name__}: {e}"
     finally:
         _state.update(busy=False, inflight=None)
         out["done"].set()
+
+
+def _match(cv2, faces, img, out):
+    """The biggest face in img (a BGR array), its print, the best match:
+    name, score and what into out ("loading" when the models aren't ready)."""
+    from senses import people
+    from senses import presence
+
+    if float(img.mean()) < DARK:
+        out.update(name=None, score=None, what="too dark to see anyone")
+        return
+    h, w = img.shape[:2]
+    if w > presence.WIDTH:
+        img = cv2.resize(img, (presence.WIDTH, int(h * presence.WIDTH / w)), interpolation=cv2.INTER_AREA)
+    found = faces.find(img)
+    if not found:
+        out.update(name=None, score=None, what="nobody in view")
+        return
+    vector = faces.print_of(img, found[0][4])
+    if vector is None:
+        out["loading"] = faces.name()
+        return
+    name, score = people.verdict("face", vector, float(getattr(config, "PRESENCE_MATCH", 0.36)))
+    if name == people.STRANGER:
+        what = f"someone who isn't {getattr(config, 'USER_NAME', '') or 'the owner'} ({score:.2f})"
+    elif name:
+        what = f"{name} ({score:.2f})"
+    else:
+        what = f"a face that matches nobody enrolled ({score:.2f})"
+    out.update(name=name, score=score, what=what)
+
+
+def match_jpeg(data):
+    """Who's in a picture another device took (a relay station's camera):
+    {"name", "score", "what"}, or {"error"} / {"loading"}. Same models and
+    face prints as the desk; the picture is decoded, matched and dropped.
+    Never raises."""
+    out = {}
+    try:
+        from senses import camera
+        from senses import presence
+
+        cv2 = camera._cv2()
+        if cv2 is None:
+            return {"error": "OpenCV isn't installed"}
+        import numpy as np
+
+        img = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+        if img is None:
+            return {"error": "not a picture OpenCV can read"}
+        faces = presence._faces_for(cv2)
+        if faces.yunet is None or faces.sface is None:
+            return {"loading": faces.name()}
+        _match(cv2, faces, img, out)
+    except Exception as e:
+        out = {"error": f"{type(e).__name__}: {e}"}
+    return out
 
 
 def _failed(error):

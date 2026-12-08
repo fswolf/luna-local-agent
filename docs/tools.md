@@ -15,7 +15,8 @@ blurred here). Click a long one to read all of it.
 |------|--------------|
 | `get_datetime` | Date, time, weekday and timezone, so it stops guessing |
 | `time_until` | How far away a date is, without counting days in its head |
-| `calendar` | Your [calendar](calendar.md), read-only: a day, a week, or when something is. Yours alone |
+| `calendar` | Your [calendar](calendar.md): a day, a week, or when something is. Yours alone |
+| `calendar_change` | Add, change or delete an event in a calendar connected for writing (Google's API, CalDAV, calcurse); `calendar.write` decides if it asks ([Calendar](calendar.md#adding-changing-and-deleting-events)) |
 | `calculate` | Exact sums and unit conversions: "18% of 340", "340 + 15%", "160 F to C", "5 miles in km" |
 | `set_reminder` | Schedule anything: "tomorrow at 9", "every monday" |
 | `set_alarm` | A wake-up: rings and nags until dismissed |
@@ -26,15 +27,16 @@ blurred here). Click a long one to read all of it.
 | `confirm_fact` | Mark a fact she wasn't sure of as right, after you agree |
 | `meet_guest` | Put a name to someone new she just saw or heard, for this session only ([who she's talking to](who.md#the-ladder)) |
 | `look_at_screen` | Take a screenshot and actually see it (optional) |
-| `look_at_camera` | One webcam picture when you ask: **off until you switch it on** ([Vision](vision.md#the-camera)) |
+| `look_at_camera` | One camera picture when you ask: the desk webcam, or a relay station's camera on its own turns or by name. **Off until you switch it on** ([Vision](vision.md#the-camera), [Stations](stations.md#the-camera)) |
 | `control_audio` | Playback and volume: pause, skip, louder, mute |
-| `music` | Play songs from your music folder: a song, artist, album or folder by name, or everything shuffled; queue, skip, back, volume, what's playing ([Music](music.md#playing-your-music)) |
+| `music_player` | Play songs from your music folder: a song, artist, album or folder by name, or everything shuffled; queue, skip, back, volume, what's playing ([Music](music.md#playing-your-music)) |
 | `clipboard` | Read what you copied, or put something there to paste |
 | `focus_window` | Switch to a window, named the way you'd name it |
 | `system_status` | Free VRAM, GPU temp and load, RAM, disk, loaded model |
 | `system_health` | Is anything wrong: load, RAM and swap, every disk, temperatures, failed services, errors since boot ([Sysadmin](sysadmin.md#health-and-crashes)) |
 | `last_boot` | How the last session ended: normal shutdown or a freeze, and the likely cause from the log ([Sysadmin](sysadmin.md#health-and-crashes)) |
-| `list_files` / `read_file` | Look around and read, anywhere under `~` minus the deny list. |
+| `list_files` / `read_file` | Look around and read, anywhere under `~` minus the deny list. Reads office documents too: .docx .odt .xlsx .ods .pptx .odp .pdf ([Files](files.md#office-documents)) |
+| `write_document` | Create a .docx .odt .xlsx .ods .csv or .pdf from text or rows, or fill a `{{field}}` template; approved like `write_file` ([Files](files.md#office-documents)) |
 | `write_file` / `edit_file` | Create or change a file: **you approve each one on screen**. Stopping her while she's still writing a call (a whole page into `write_file`) runs nothing |
 | `run_command` | Run a shell command: **you approve every one, no allow-all** |
 | `find_device` / `scan_network` | A machine's IP on your network, by name or MAC, remembered by MAC ([Sysadmin](sysadmin.md#finding-machines-on-your-network)) |

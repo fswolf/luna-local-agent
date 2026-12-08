@@ -122,7 +122,7 @@ def _quiet_now():
 
 
 def _tired():
-    """Is she tired (teasing in the lewd row, or the tired column anywhere)? Her portrait
+    """Is she tired (the tired column of her mood)? Her portrait
     builds up slowly then, and her line should know why."""
     try:
         if not getattr(config, "MOOD_ENABLED", True):

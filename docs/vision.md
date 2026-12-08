@@ -94,6 +94,11 @@ find the **Camera** group and press Space on `look_at_camera`, or type
 `/camera on`. On a fresh install, and in any config written before the
 camera existed, it stays off.
 
+A relay station with a camera (the Android app, a Stack-chan) can take
+the picture instead: on a turn from that station it's that station's
+camera, and `where` names one from anywhere ("look at the kitchen"), when
+its "Camera, pictures" switch is on ([Stations](stations.md#the-camera)).
+
 Once it's on:
 
 - **One picture per request.** No live feed, nothing in the background
@@ -216,7 +221,7 @@ core and no GPU. With it on she:
   own turn instead, for things that happened while you weren't there
   (nobody in view, or nobody had talked to her for 10 minutes without the
   camera). Either way the details stay to hand for a while, so "what went
-  wrong?" gets a real answer. In the lewd row or a heavy moment the news
+  wrong?" gets a real answer. While she's lewd (aroused) or in a heavy moment the news
   waits for a better turn (life/away.py).
 - **Looks at you.** Her portrait's eyes follow your face instead of
   aiming at the terminal.

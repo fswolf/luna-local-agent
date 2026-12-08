@@ -30,7 +30,8 @@ class Base(unittest.TestCase):
                   mock.patch.object(config, "MOOD_WARMTH", 0.45, create=True),
                   mock.patch.object(config, "MOOD_FORGIVE", 0.5, create=True),
                   mock.patch.object(config, "MOOD_SETTLE_MINUTES", 45, create=True),
-                  mock.patch.object(config, "MOOD_DESIRE_MINUTES", 20, create=True),
+                  mock.patch.object(config, "MOOD_AROUSAL_MINUTES", 45, create=True),
+                  mock.patch.object(config, "MOOD_PUT_OFF_MINUTES", 3, create=True),
                   mock.patch("mind.mood.saving.STATE_FILE", os.path.join(self.tmp.name, "mood.json")),
                   mock.patch("mind.mood.show._announce", lambda: None),
                   mock.patch.object(drift, "_energy_baseline", lambda now=None: 0.2)):
@@ -45,12 +46,35 @@ class Base(unittest.TestCase):
 
 
 class WindsDown(Base):
-    def test_desire_halves_every_desire_minutes_with_nobody_talking(self):
-        mood.set_mood(warmth=0.9, desire=0.8)
-        self.idle(20)
-        self.assertAlmostEqual(S.desire, 0.4, places=3)
-        self.idle(40)
-        self.assertAlmostEqual(S.desire, 0.1, places=3)
+    def test_arousal_halves_every_arousal_minutes_once_the_scene_is_over(self):
+        mood.set_mood(warmth=0.9, arousal=0.8)
+        self.idle(45)
+        self.assertAlmostEqual(S.arousal, 0.4, places=3)
+        self.idle(90)
+        self.assertAlmostEqual(S.arousal, 0.1, places=3)
+
+    def test_not_while_the_scene_holds_it(self):
+        mood.set_mood(warmth=0.9, arousal=0.8)
+        S.intimate_until = S.decayed_at + 10 * 60
+        self.idle(10)
+        self.assertAlmostEqual(S.arousal, 0.8, places=3)
+        self.idle(45)                       # held no longer: all of this fades it
+        self.assertAlmostEqual(S.arousal, 0.4, places=3)
+
+    def test_held_part_of_the_way(self):
+        mood.set_mood(warmth=0.9, arousal=0.8)
+        S.intimate_until = S.decayed_at + 15 * 60
+        self.idle(60)                       # 15 held, 45 fading
+        self.assertAlmostEqual(S.arousal, 0.4, places=3)
+
+    def test_put_off_halves_every_put_off_minutes(self):
+        mood.set_mood(warmth=0.9, arousal=-0.8)
+        self.idle(3)
+        self.assertAlmostEqual(S.arousal, -0.4, places=3)
+        self.idle(6)
+        self.assertAlmostEqual(S.arousal, -0.1, places=3)
+        self.idle(30)
+        self.assertEqual(S.arousal, 0.0)    # gone, not a sliver below zero for ever
 
     def test_extra_warmth_and_energy_settle_by_half_every_settle_minutes(self):
         mood.set_mood(energy=0.9, warmth=0.95)
@@ -61,11 +85,11 @@ class WindsDown(Base):
         target = 0.2 + (0.70 - 0.45) * 0.5
         self.assertAlmostEqual(S.energy, target + (0.9 - target) * 0.5, places=3)
 
-    def test_the_lewd_row_ends_by_itself(self):
-        mood.set_mood(energy=0.5, warmth=0.9, desire=0.9)
-        self.assertIn(mood.label(), mood._extra("lewd")["row"])
-        self.idle(30)
-        self.assertNotIn(mood.label(), mood._extra("lewd")["row"])
+    def test_the_aroused_look_ends_by_itself(self):
+        mood.set_mood(energy=0.5, warmth=0.9, arousal=0.9)
+        self.assertTrue(mood.lewd())
+        self.idle(90)                       # 0.9 to under a quarter: slightly aroused, no look
+        self.assertFalse(mood.lewd())
 
     def test_hurt_heals_slower_than_warmth_fades(self):
         mood.set_mood(warmth=-0.55)       # 1.0 under rest; forgive 0.5: 90 minutes to halve
@@ -78,24 +102,24 @@ class WindsDown(Base):
         self.assertLessEqual(S.warmth, mood._ceiling())
 
     def test_it_only_counts_the_time_once(self):
-        mood.set_mood(warmth=0.9, desire=0.8)
-        now = S.decayed_at + 1200
+        mood.set_mood(warmth=0.9, arousal=0.8)
+        now = S.decayed_at + 45 * 60
         with mood._lock:
             drift._decay(now)
             drift._decay(now)
-        self.assertAlmostEqual(S.desire, 0.4, places=3)
+        self.assertAlmostEqual(S.arousal, 0.4, places=3)
 
     def test_the_minute_tick_shows_and_saves_what_moved(self):
-        mood.set_mood(warmth=0.9, desire=0.8)
+        mood.set_mood(warmth=0.9, arousal=0.8)
         S.decayed_at -= 600
         with mock.patch("mind.mood.show._announce") as shown:
             drift._tick()
         shown.assert_called_once()
         with open(saving.STATE_FILE) as f:
-            self.assertLess(json.load(f)["desire"], 0.8)
+            self.assertLess(json.load(f)["arousal"], 0.8)
 
     def test_a_restart_winds_down_the_same_as_staying_idle(self):
-        mood.set_mood(energy=0.9, warmth=0.95, desire=0.8)
+        mood.set_mood(energy=0.9, warmth=0.95, arousal=0.8)
         saving._save()
         with open(saving.STATE_FILE) as f:
             saved = json.load(f)
@@ -104,11 +128,19 @@ class WindsDown(Base):
             json.dump(saved, f)
         self.assertTrue(saving._restore())
         self.assertAlmostEqual(S.warmth, 0.70, places=2)
-        self.assertAlmostEqual(S.desire, 0.8 * 0.5 ** (45 / 20), places=2)
+        self.assertAlmostEqual(S.arousal, 0.4, places=2)
+
+    def test_an_old_saved_desire_carries_over(self):
+        with open(saving.STATE_FILE, "w") as f:
+            json.dump({"energy": 0, "warmth": 0.5, "desire": 0.6, "grudge_until": 0, "at": time.time()}, f)
+        self.assertTrue(saving._restore())
+        self.assertAlmostEqual(S.arousal, 0.6, places=2)
 
     def test_settings_under_a_minute_dont_divide_by_nothing(self):
-        with mock.patch.object(config, "MOOD_DESIRE_MINUTES", 0):
-            self.assertEqual(drift.desire_minutes(), 1.0)
+        with mock.patch.object(config, "MOOD_AROUSAL_MINUTES", 0):
+            self.assertEqual(drift.arousal_minutes(), 1.0)
+        with mock.patch.object(config, "MOOD_PUT_OFF_MINUTES", -5):
+            self.assertEqual(drift.put_off_minutes(), 1.0)
         with mock.patch.object(config, "MOOD_SETTLE_MINUTES", "lots"):
             self.assertEqual(drift.settle_minutes(), 45.0)
 
@@ -119,26 +151,27 @@ class SpankBursts(Base):
             return mood.note_spank()
 
     def test_three_playful_then_each_one_cools_her(self):
-        mood.set_mood(energy=0.5, warmth=0.9, desire=0.9)
+        mood.set_mood(energy=0.5, warmth=0.9, arousal=0.9)
         self.assertEqual([self.spank(1000 + i) for i in range(3)], [False] * 3)
-        self.assertAlmostEqual(S.desire, 0.9)
+        self.assertAlmostEqual(S.arousal, 0.9)
         self.assertTrue(self.spank(1003))
-        self.assertAlmostEqual(S.desire, 0.75)
+        self.assertAlmostEqual(S.arousal, 0.75)
         self.assertAlmostEqual(S.warmth, 0.85)
 
-    def test_keeping_at_it_takes_her_out_of_the_lewd_row(self):
-        mood.set_mood(energy=0.5, warmth=0.9, desire=0.9)
-        self.assertIn(mood.label(), mood._extra("lewd")["row"])
+    def test_keeping_at_it_takes_her_out_of_the_aroused_look(self):
+        mood.set_mood(energy=0.5, warmth=0.9, arousal=0.5)
+        self.assertTrue(mood.lewd())
         for i in range(6):
             self.spank(1000 + i)
-        self.assertNotIn(mood.label(), mood._extra("lewd")["row"])
+        self.assertFalse(mood.lewd())
+        self.assertGreaterEqual(S.arousal, 0.0)       # cooled off, not put off
 
     def test_thirty_quiet_seconds_start_a_new_burst(self):
-        mood.set_mood(warmth=0.9, desire=0.9)
+        mood.set_mood(warmth=0.9, arousal=0.9)
         for i in range(3):
             self.spank(1000 + i)
         self.assertFalse(self.spank(1002 + 31))
-        self.assertAlmostEqual(S.desire, 0.9)
+        self.assertAlmostEqual(S.arousal, 0.9)
         with mock.patch("mind.mood.exchange.time.time", return_value=1033 + 31):
             self.assertEqual(mood.spanking(), 0)
 
@@ -182,7 +215,7 @@ class HandWrittenSettings(unittest.TestCase):
             self.assertEqual(base.number({"x": float("nan")}, "x", 2), 2.0)
         self.assertEqual(said.call_count, 3)
         self.assertEqual(base.number({"forgive": 9}, "forgive", 0.5, 0.05, 1.0), 1.0)
-        self.assertEqual(base.number({}, "desire_minutes", 20, 1.0), 20.0)
+        self.assertEqual(base.number({}, "arousal_minutes", 45, 1.0), 45.0)
 
 
 class EveryTurnDrifts(unittest.TestCase):

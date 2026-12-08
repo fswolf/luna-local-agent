@@ -11,8 +11,8 @@ export default {
   ],
   expr: {"blush": [[0, 0.3], [1.2, 0.85], [5.5, 0.9], [7.0, 0.5]], "happy": [[0, 0], [1.4, 0.3], [5.5, 0.3], [7.0, 0.1]], "relaxed": [[0, 0], [1.4, 0.35], [5.5, 0.35], [7.0, 0.1]]},
   about: "lewd, teasing: turns around, bends over and looks back at you over her shoulder",
-  offer: ['lewd'],   // offered to her as a [tag] in these moods (tags mode)
-  idle: ['frisky', 'heated'],   // that mood's own idle moves (studio: Details)
+  offer: ['aroused'],   // offered to her as a [tag] in these moods (tags mode)
+  idle: ['aroused'],   // that mood's own idle moves (studio: Details)
   keywords: ["bends over", "turns around and bends", "looks back over her shoulder", "wiggles her butt"],
   private: true,
   lewd: true,

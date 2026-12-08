@@ -214,7 +214,8 @@ def handle(text):
 
 
 def _calendar(word):
-    """/calendar: the next seven days and how each calendar stands; /calendar refresh reads them again."""
+    """/calendar: the next seven days and how each calendar stands; /calendar refresh reads
+    them again; /calendar connect signs in to Google's API (senses/calendar_write.py)."""
     from datetime import date
 
     from senses import calendars
@@ -224,8 +225,16 @@ def _calendar(word):
             calendars.refresh(wait=True)
             ui.add_message("system", calendars.status())
             return
+        if word in ("connect", "connect google"):
+            from senses import calendar_write
+
+            if calendar_write.connect_google(lambda line: ui.add_message("system", line)):
+                calendars.refresh(wait=True)
+                ui.add_message("system", calendars.status())
+            return
         if word:
-            ui.add_message("system", "/calendar shows the next seven days; /calendar refresh reads them again.")
+            ui.add_message("system", "/calendar shows the next seven days; /calendar refresh reads them again; "
+                                     "/calendar connect signs in to Google Calendar for writing.")
             return
         if calendars.enabled() and calendars.available():
             ui.add_message("system", calendars.agenda(date.today(), 7) + "\n\n" + calendars.status())

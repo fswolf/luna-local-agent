@@ -1,9 +1,9 @@
 # Calendar
 
-Luna can read your calendars: Google Calendar, calcurse on your PC, and
-anything else that publishes iCal. Read-only, for good. She can tell you
-what's on and remind you about it, but she never adds, moves or deletes
-an event.
+Luna reads your calendars: Google Calendar, CalDAV (Nextcloud, Radicale,
+iCloud, Fastmail and others), calcurse on your PC, and anything else that
+publishes iCal. The ones connected for writing can also have events added,
+changed and deleted.
 
 ```
 > what's on tomorrow?
@@ -12,8 +12,8 @@ Tomorrow you've got the dentist at 15:00 on Main St, and the stream at 19:00.
 > am I free friday afternoon?
 Friday's clear after the 11:00 call.
 
-> when's the vet?
-Thursday December 3 at 10:30.
+> move the dentist to 4:30
+Changed: Friday 16:30-17:30: dentist (Main St)
 ```
 
 ## Setting it up
@@ -34,6 +34,9 @@ for her on the next read.
 **Anything else.** `calendar.ics` takes a list of iCal links or `.ics`
 files: a holidays feed, a shared family calendar, a work calendar's
 published link.
+
+Those are read-only. To add, change and delete events, connect a
+calendar for writing (below).
 
 Then switch `calendar.enabled` on. It needs two Python packages,
 `icalendar` and `recurring-ical-events`; `./update.sh` installs them.
@@ -69,6 +72,89 @@ Repeating events are expanded properly, every time comes out in your
 local time, an all-day event counts as a date, and a cancelled one is
 left out. The same event in two calendars shows once.
 
+## Adding, changing and deleting events
+
+The `calendar_change` tool adds an event (title, day, time or all day,
+length, place, repeat, alert), changes one (a new title, day, time,
+length, place or alert), or deletes one. A change or delete finds the
+event by words from its title, and its day when given; when several
+match, the tool lists them and asks which.
+
+A repeating event: a change or delete applies to the one time found,
+unless `all_repeats` is set, which applies it to every time. One time is
+left out of the series and, for a change, added back as an event of its
+own. Changing the time of every repeat keeps the series' first date.
+
+`calendar.write` decides whether a change asks first:
+
+| Value | What happens |
+|---|---|
+| `ask` (default) | The approval window shows the event before and after |
+| `allow` | The change is made straight away |
+| `off` | No `calendar_change` tool |
+
+It's also in the tools pane and on the settings page, under Permissions.
+`calendar.write_to` picks the calendar new events go in when several can
+be written (`google`, `caldav` or `calcurse`); empty means the first
+connected, in that order.
+
+### Writing: Google Calendar
+
+Google's secret iCal link can only be read, so writing uses Google's
+Calendar API, through an OAuth client of your own:
+
+1. In the Google Cloud console, create a project (any name).
+2. APIs and services, Library: enable the **Google Calendar API**.
+3. OAuth consent screen: External, add yourself as a test user.
+4. Credentials, Create credentials, OAuth client ID, type **Desktop app**.
+5. Put its client ID and secret in `calendar.google_api.client_id` and
+   `calendar.google_api.client_secret` (settings page, Calendar).
+6. Run `/calendar connect`. The browser opens Google's sign-in; after you
+   allow it, the refresh token is saved in `calendar.google_api.refresh_token`.
+
+Once connected, the calendar is read through the API too, and the secret
+iCal link is no longer read: the API has the same events without the
+link's delay of up to several hours. `calendar.google_api.calendar_id`
+picks a calendar other than your main one (its ID is under Integrate
+calendar in Google Calendar's settings).
+
+### Writing: CalDAV
+
+Put the calendar's own URL in `calendar.caldav.url` (the calendar, not
+the server's address), with `calendar.caldav.username` and
+`calendar.caldav.password`. For services with two-factor sign-in
+(iCloud, Fastmail), the password is an app password made in the
+service's account settings. A CalDAV calendar is read through the same
+connection.
+
+### Writing: calcurse
+
+With `calendar.calcurse` on, calcurse is written to as well: events are
+added with `calcurse --import` and deleted with `calcurse --purge`. A
+change imports the changed event and purges the old one.
+
+```json
+"calendar": {
+    "enabled": true,
+    "write": "ask",
+    "write_to": "",
+    "google_api": {
+        "client_id": "....apps.googleusercontent.com",
+        "client_secret": "...",
+        "refresh_token": "",
+        "calendar_id": ""
+    },
+    "caldav": {
+        "url": "https://cloud.example.com/remote.php/dav/calendars/ryan/personal/",
+        "username": "ryan",
+        "password": "..."
+    }
+}
+```
+
+The client secret, refresh token and CalDAV password are kept masked on
+the settings page and live only in `config.json`.
+
 ## Reading, and when it fails
 
 Each calendar is read at most every `calendar.refresh_minutes` (30) in
@@ -84,6 +170,7 @@ read, so a server that's down for a minute doesn't read as an empty week.
 ```
 /calendar           the next seven days, and how each calendar stands
 /calendar refresh   read them all again now
+/calendar connect   sign in to Google's Calendar API, for writing
 ```
 
 ## Whose calendar

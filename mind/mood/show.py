@@ -1,20 +1,22 @@
-"""Reading her mood back: the label (sticky, so it doesn't flicker), the line in
-her prompt, her voice, face, idles and emotes, what the portrait is sent, and
-the tame mode that steps the lewd row down while a stream is live.
+"""Reading her mood back: the emotion's label (sticky, so it doesn't flicker),
+arousal's band, the lines in her prompt (the emotion, then arousal), her voice,
+face, idles and emotes, the tags gestures and touches match on, what the
+portrait is sent, and the tame mode that shows arousal as none while a stream
+is live.
 
 Part of mind/mood (see mind/mood/__init__.py).
 """
 import config
 from core import safe
-from mind.mood.core import S, _extra, _grudging, _intensity, _lock, _row_of, _state, _walk
+from mind.mood.core import S, _arousal_spec, _extra, _grudging, _intensity, _lock, _row_of, _state, _walk
 from mind.mood.files import moods
 from mind.mood import walkaway
 
 
 def preview_list():
-    """Every mood, top to bottom (lewd, very warm ... cool, grudge), each with
-    dials in the middle of its cell and its face, idle moves and emote, as the
-    portrait gets them: for the debug viewer's mood menu."""
+    """Every mood, top to bottom (very warm ... cool, grudge), then every
+    arousal band, each as the portrait would get it - dials in the middle of
+    its cell, face, idle moves, emote, tags: for the debug viewer's menu."""
     m = moods()
     grid = m.get("grid") or []
     words = (m.get("warmth") or {}).get("words") or []
@@ -31,7 +33,7 @@ def preview_list():
     e_edges = (m.get("energy") or {}).get("edges") or [-0.2, 0.35]
     w_edges = (m.get("warmth") or {}).get("edges") or [-0.2, 0.35, 0.66]
     energies = [middle(e_edges, j, len(e_edges) + 1) for j in range(len(e_edges) + 1)]
-    rows = [("lewd", _extra("lewd")["row"], 0.95, "lewd")]
+    rows = []
     for i in range(len(grid) - 1, -1, -1):
         rows.append((words[i] if i < len(words) else f"row {i}", grid[i], middle(w_edges, i, len(grid)), ""))
     rows.append(("grudge", _extra("grudge")["row"], -0.6, "grudge"))
@@ -43,8 +45,34 @@ def preview_list():
             out.append({"name": name, "group": group, "row": row, "warmth": warmth,
                         "energy": energies[min(j, len(energies) - 1)], "energy_step": j,
                         "face": dict(spec.get("face") or {}), "idle": _idles(name, spec),
-                        "emote": str(spec.get("emote") or "")})
+                        "emote": str(spec.get("emote") or ""),
+                        "arousal": 0.0, "arousal_band": "", "lewd": False,
+                        "tags": [name] + (["grudge"] if row else [_warmth_tag(warmth)])})
+
+    # Arousal's bands, shown over the middle of the grid (happy, warm)
+    spec = _arousal_spec()
+    edges = spec["edges"] + [1.0]
+    middle_mood = str(grid[len(grid) // 2][len(grid[0]) // 2]) if grid else ""
+    base = _state(middle_mood)
+    for sign, side in ((1, "aroused"), (-1, "put_off")):
+        for i, band in enumerate(spec[side]):
+            word = str(band["word"])
+            value = sign * round((edges[i] + edges[i + 1]) / 2, 2)
+            face = _layer(base.get("face"), band.get("face"))
+            chain = _chain(sign * (i + 1))
+            out.append({"name": word, "label": middle_mood, "group": "arousal", "row": "", "warmth": 0.5,
+                        "energy": 0.0, "energy_step": 1, "face": face,
+                        "idle": _arousal_idles(chain), "emote": str(band.get("emote") or ""),
+                        "arousal": value, "arousal_band": word, "lewd": bool(band.get("lewd")) and sign > 0,
+                        "tags": [t for t in chain + [middle_mood.lower(), _warmth_tag(0.5)] if t]})
     return out
+
+
+def _warmth_tag(value):
+    """The warmth band as gestures and touches name it: cool, neutral, warm,
+    loving (very warm)."""
+    tags = ("cool", "neutral", "warm", "loving")
+    return tags[min(_band(value, moods()["warmth"]["edges"]), len(tags) - 1)]
 
 
 def _emote(name, sulking=False):
@@ -88,32 +116,23 @@ def _band(value, edges, current=None):
 
 
 def _cell():
-    """(label, phrasings) for where the dials are, sticky about changing."""
+    """(emotion, phrasing) for where the dials are, sticky about changing:
+    the grid, or the grudge row. Arousal is its own track (_arousal)."""
 
     data = moods()
     grid = data["grid"]
     current_row = next((i for i, row in enumerate(grid) if S.label in row), None)
 
-    lewd, grudge = _extra("lewd"), _extra("grudge")
-    if S.label in lewd["row"]:
-        current_row = len(grid) - 1        # lewd sits on very warm: keep that band sticky
-    elif S.label in grudge["row"]:
+    grudge = _extra("grudge")
+    if S.label in grudge["row"]:
         current_row = 0
 
     warmth_band = _band(S.warmth, data["warmth"]["edges"], current_row)
-    row = grid[warmth_band]
-
-    if _grudging():
-        row = list(grudge["row"])
-    elif warmth_band == len(grid) - 1:
-        enter = safe.number(lewd.get("enter"), 0.6)     # hand-edited: "high" mustn't break every turn
-        if S.desire >= enter or (S.label in lewd["row"] and S.desire >= enter - 0.1):
-            row = list(lewd["row"])
+    row = list(grudge["row"]) if _grudging() else grid[warmth_band]
 
     energy_band = _band(S.energy, data["energy"]["edges"],
                         row.index(S.label) if S.label in row else None)
     name = row[energy_band]
-    phrases = list(_state(name).get("lines") or []) or [name]
 
     if name != S.label:
         # Rotate on arrival, so a mood she returns to doesn't sound the
@@ -123,13 +142,57 @@ def _cell():
         S.label = name
         S.phrasing[name] = S.phrasing.get(name, -1) + 1
 
-    return name, phrases[S.phrasing.get(name, 0) % len(phrases)]
+    return name, _phrase(name, _state(name).get("lines"))
+
+
+def _phrase(name, lines):
+    phrases = [str(p) for p in lines or [] if str(p).strip()] or [name]
+    return phrases[S.phrasing.get(name, 0) % len(phrases)]
+
+
+# ---------------------------------------------------------------------------
+# Arousal: its own track, -1 very put off .. 0 neither .. +1 very aroused
+# ---------------------------------------------------------------------------
+def _arousal_band():
+    """The band arousal is showing, signed: 1..3 aroused, -1..-3 put off, 0
+    neither. Sticky like the label. Caller holds _lock."""
+    spec = _arousal_spec()
+    value, before = S.arousal, S.arousal_band
+    sign = 1 if value > 0 else -1 if value < 0 else 0
+    current = abs(before) if before == 0 or (before > 0) == (sign > 0) else 0
+    band = sign * _band(abs(value), spec["edges"], current)
+
+    if band != S.arousal_band:
+        S.arousal_band = band
+        word = _arousal_entry(band).get("word") if band else ""
+        if word:
+            S.phrasing[word] = S.phrasing.get(word, -1) + 1
+    return band
+
+
+def _arousal_entry(band):
+    """moods.json's entry for a signed band, or {} for 0."""
+    if not band:
+        return {}
+    spec = _arousal_spec()
+    side = spec["aroused"] if band > 0 else spec["put_off"]
+    return side[min(abs(band), len(side)) - 1]
+
+
+def _arousal():
+    """(signed band, its moods.json entry) as she shows it: none while a
+    stream with lewd off is live, and aroused shows as none while she's cool
+    with you (put off still shows). The value underneath is kept. Caller
+    holds _lock."""
+    band = _arousal_band()
+    if S.tamed_by or (band > 0 and S.warmth < moods()["warmth"]["edges"][0]):
+        return 0, {}
+    return band, _arousal_entry(band)
 
 
 # Plugins live somewhere lewd isn't allowed (twitch, youtube with
-# "lewd": false). While any is, the lewd row shows as the row below it -
-# teasing / frisky / heated as cuddly / loving / flirty - in her face,
-# idles, voice, portrait and mood line. The dials and desire keep going
+# "lewd": false). While any is, arousal shows as none - no line about it,
+# no aroused look on the portrait, no lewd gestures. The track keeps going
 # underneath, so she's back where she was when the stream ends.
 
 
@@ -142,20 +205,70 @@ def set_tame(source, on):
 
 
 def tame():
-    """The plugins holding the lewd row back right now, or an empty list."""
+    """The plugins holding arousal back right now, or an empty list."""
     return sorted(S.tamed_by)
 
 
 def _view():
-    """_cell(), as she shows it: the lewd row stepped down while tame."""
-    name, described = _cell()
-    lewd = _extra("lewd")["row"]
+    """(the emotion, its phrasing). Caller holds _lock."""
+    return _cell()
 
-    if S.tamed_by and name in lewd:
-        name = moods()["grid"][-1][lewd.index(name)]
-        described = (_state(name).get("lines") or [name])[0]
 
-    return name, described
+def _chain(band):
+    """An arousal band's words as tags, strongest first: very aroused is also
+    aroused and slightly aroused, so a gesture or touch tagged "aroused"
+    answers at very aroused too. The same on the put off side."""
+    if not band:
+        return []
+    spec = _arousal_spec()
+    side = spec["aroused"] if band > 0 else spec["put_off"]
+    return [str(side[i - 1]["word"]).lower() for i in range(min(abs(band), len(side)), 0, -1)]
+
+
+def lewd():
+    """Arousal is in a band marked "lewd" in moods.json (aroused and up as
+    shipped), not tame, not walked away: gestures and touch reactions marked
+    lewd may play, clothes may come off, and nothing private leaves the
+    machine (plugins/ask)."""
+    if not config.MOOD_ENABLED or walkaway.away():
+        return False
+    with _lock:
+        band, entry = _arousal()
+        return band > 0 and bool(entry.get("lewd"))
+
+
+def lewd_allowed():
+    """May something lewd play or be offered: lewd() - or, with moods
+    switched off, there's no arousal to go by, so yes - and never while a
+    stream with lewd off is live. Whether she IS lewd (the hearts, the pink
+    lights, the privacy rule) is lewd()."""
+    if S.tamed_by:
+        return False
+    return lewd() if config.MOOD_ENABLED else True
+
+
+def tags():
+    """What gestures, idles and touch reactions match on right now, most
+    specific first: arousal's words (very aroused, aroused...), the emotion
+    (loving), grudge while one is held, then the warmth band (loving, warm,
+    neutral, cool). The same list the portrait gets (portrait_state)."""
+    with _lock:
+        band, _entry = _arousal()
+        name = _cell()[0]
+        out = _chain(band) + [name.lower()]
+        out.append("grudge" if _grudging() else _warmth_tag(S.warmth))
+    seen = set()
+    return [t for t in out if not (t in seen or seen.add(t))]
+
+
+def arousal():
+    """(value -1..1, band word or "") as she shows it: (0.0, "") while it's
+    hidden (tame, or aroused while she's cool). layers() has the real value."""
+    with _lock:
+        band, entry = _arousal()
+        if not band and (S.tamed_by or _arousal_band()):
+            return 0.0, ""                  # there, but hidden
+        return round(S.arousal, 2), str(entry.get("word") or "") if band else ""
 
 
 def label():
@@ -168,6 +281,22 @@ def label():
 
     with _lock:
         return _view()[0]
+
+
+def header():
+    """The status row's word: the emotion, and arousal's when there is one
+    ("loving, aroused")."""
+    if not config.MOOD_ENABLED:
+        return ""
+
+    if walkaway.away():
+        return str(_walk().get("label") or "withdrawn")
+
+    with _lock:
+        name = _cell()[0]
+        band, entry = _arousal()
+    word = str(entry.get("word") or "") if band else ""
+    return f"{name}, {word}" if word else name
 
 
 def _public(name):
@@ -209,7 +338,10 @@ def line(private=True):
             return f"\n{said}\n"
 
     with _lock:
-        name, described = _view()
+        name, described = _cell()
+        band, entry = _arousal()
+        arousal_line = _phrase(str(entry.get("word") or ""), entry.get("lines")) if band else ""
+        flirted = _flirted_lately()
 
     if not private and _public(name) != name:
         lines = _state(_public(name)).get("lines") or [_public(name)]
@@ -217,9 +349,7 @@ def line(private=True):
 
     user = getattr(config, "USER", "the user")
 
-    row = _row_of(name)
-
-    if row == "grudge":
+    if _row_of(name) == "grudge":
         return (
             f"\nRight now you feel {described}: {user} was hostile and hasn't made up, and you're "
             "holding a grudge. Let it show - short, prickly, not warm. Grumble at requests; you "
@@ -227,23 +357,41 @@ def line(private=True):
             "and anything urgent always get done. A real apology ends it: let it go.\n"
         )
 
-    if row == "lewd":
-        return (
-            f"\nRight now you feel {described}. Let that colour how you sound and what you're "
-            f"in the mood for. Don't announce it unasked. Practical requests still get done.\n"
-        )
-
-    not_now = ("" if name in moods()["grid"][-1] else
-               " Pushed for sex or intimate roleplay now, you're not in the mood: say so your "
-               "own way and hint at what would change that. No lecture.")
-
-    return (
+    feel = (
         f"\nRight now you feel {described}. Let that colour how you "
         "sound - length, warmth, how playful you are - and nothing "
         f"else. Don't announce it or explain it unasked; if {user} asks how "
         "you are, answer honestly and briefly. Never let it make you "
-        f"less helpful or less careful.{not_now}\n"
+        "less helpful or less careful.\n"
     )
+
+    # Tame (a stream with lewd off): nothing about arousal at all
+    if S.tamed_by:
+        return feel
+
+    word = str(entry.get("word") or "")
+    if band > 0:
+        said = (f"You're {word}: {arousal_line}. Let that colour what you're in the mood for. "
+                "Don't announce it unasked. Practical requests still get done.")
+    elif band < 0:
+        said = (f"You're {word}: {arousal_line}. Pushed for sex or intimate roleplay now, you're "
+                "not interested: say so your own way. No lecture.")
+    elif flirted:
+        # Neither, with flirting lately: only then is it worth a line. On
+        # every turn it put sex in front of the model while it fixed a script.
+        said = ("You're not aroused right now. Flirting can get you there; pushed straight into sex, "
+                "you'd slow it down your own way. No lecture.")
+    else:
+        return feel
+
+    return f"{feel}{said}\n"
+
+
+def _flirted_lately():
+    """A flirty message in the last RECENT_FLIRT seconds. Caller holds _lock."""
+    import time
+    from mind.mood.exchange import RECENT_FLIRT
+    return bool(S.flirted_at) and time.monotonic() - S.flirted_at < RECENT_FLIRT
 
 
 def voice_tint():
@@ -259,10 +407,12 @@ def voice_tint():
     with _lock:
         energy = S.energy
         name = _view()[0]
+        band, entry = _arousal()
 
-    # The mood's own tint from moods.json if it has one, else a little
-    # slower when tired and quicker when wired, straight off the dial.
-    voice = _state(name).get("voice") or {}
+    # Arousal's tint if its band has one, else the mood's own from
+    # moods.json, else a little slower when tired and quicker when wired,
+    # straight off the dial.
+    voice = (entry.get("voice") if band else None) or _state(name).get("voice") or {}
     speed = safe.number(voice.get("speed"), 1.0 + 0.07 * energy) - 1.0
     pitch = safe.number(voice.get("pitch"), 0.45 * energy)
     k = _intensity()
@@ -277,21 +427,53 @@ def face():
 
     with _lock:
         name = _view()[0]
+        band, entry = _arousal()
 
     k = min(1.0, _intensity())
+    out = _layer(_state(name).get("face"), entry.get("face") if band else None)
+    return {f: round(v * k, 3) for f, v in out.items()}
 
-    return {f: round(safe.number(v, 0) * k, 3) for f, v in (_state(name).get("face") or {}).items()}
+
+def _layer(face, over):
+    """A mood's face with arousal's laid over it (moods.json arousal "face"):
+    for each part the stronger of the two, and a negative number takes that
+    much off the mood's own (put off: less happy, no blush)."""
+    out = {f: safe.number(v, 0) for f, v in (face or {}).items()}
+    for f, v in (over or {}).items():
+        v = safe.number(v, 0)
+        out[f] = max(0.0, out.get(f, 0.0) + v) if v < 0 else max(out.get(f, 0.0), v)
+    return {f: v for f, v in out.items() if v > 0}
 
 
 def idle():
-    """Gestures she drifts into now and then in this mood."""
+    """Gestures she drifts into now and then: the emotion's own, and
+    arousal's (gesture files whose idle names an arousal word, and the band's
+    "idle" in moods.json)."""
     if not (config.MOOD_ENABLED and getattr(config, "MOOD_GESTURES", True)) or _intensity() <= 0:
         return []
 
     with _lock:
         name = _view()[0]
+        band, entry = _arousal()
+        chain = _chain(band)
 
-    return _idles(name, _state(name))
+    out = _arousal_idles(chain, entry)
+    out += [g for g in _idles(name, _state(name)) if g not in out]
+    return out
+
+
+def _arousal_idles(chain, entry=None):
+    """Idle moves for arousal: the band's own "idle" list, and every gesture
+    file or clip whose idle names one of its words."""
+    out = [str(g) for g in (entry or {}).get("idle") or []]
+    try:
+        from life import gestures
+
+        for word in chain:
+            out += [g for g in gestures.idles_for(word) if g not in out]
+    except Exception:
+        pass
+    return out
 
 
 def _idles(name, spec):
@@ -308,10 +490,16 @@ def _idles(name, spec):
 
 
 def emote():
-    """An emote this mood shows now and then (loving, flirty: hearts)."""
+    """An emote this mood shows now and then: arousal's if its band says
+    (hearts; "none" for none), else the emotion's (loving: hearts, annoyed:
+    anger)."""
     with _lock:
         name = _view()[0]
+        band, entry = _arousal()
 
+    if band and "emote" in entry:           # the band's own, "none" for none (put off: no hearts)
+        own = str(entry.get("emote") or "")
+        return _emote("" if own.lower() == "none" else own)
     return _emote(_state(name).get("emote"))
 
 
@@ -327,9 +515,16 @@ def state():
 
 
 def layers():
-    """{"desire": 0..1, "grudge": seconds left} for /mood and tests."""
+    """{"arousal": -1..1, "arousal_band": word, "held": seconds the scene still
+    holds it, "grudge": seconds left} for /mood and tests. The real value,
+    tame or not."""
+    import time
     with _lock:
-        return {"desire": round(S.desire, 2), "grudge": round(_grudging())}
+        band = _arousal_band()
+        return {"arousal": round(S.arousal, 2),
+                "arousal_band": str(_arousal_entry(band).get("word") or "") if band else "",
+                "held": round(max(0.0, S.intimate_until - time.monotonic())) if S.intimate_until else 0,
+                "grudge": round(_grudging())}
 
 
 def last_rating():
@@ -357,17 +552,17 @@ def bands():
         return words[band] if band < len(words) else f"band {band + 1}"
 
     with _lock:
-        row = _row_of(_view()[0])
+        row = _row_of(_cell()[0])
         return word("energy", S.energy), row or word("warmth", S.warmth)
 
 
 def energy_step(name=None):
     """Her energy as a step, 0 (tired) .. 2 (wired): where her mood sits in its row
-    (teasing, frisky, heated), so it agrees with the name she's showing even while
+    (the grudge, the grid), so it agrees with the name she's showing even while
     the dial hovers near an edge; the dial's own band for anything not in a row."""
     data = moods()
     name = S.label if name is None else name
-    for row in [(data.get("lewd") or {}).get("row"), (data.get("grudge") or {}).get("row"), *data.get("grid", [])]:
+    for row in [(data.get("grudge") or {}).get("row"), *data.get("grid", [])]:
         if row and name in row:
             return row.index(name)
     return _band(S.energy, data["energy"]["edges"])
@@ -387,18 +582,23 @@ def portrait_state():
                 "warmth": warmth if show else 0.0,
                 "face": dict(spec.get("face") or {}) if show else {}, "idle": [],
                 "hold": str(spec.get("hold") or "") if moves else "",
-                "emote": _emote(spec.get("emote"), sulking=True), "energy_step": energy_step("")}
+                "emote": _emote(spec.get("emote"), sulking=True), "energy_step": energy_step(""),
+                "tame": bool(S.tamed_by), "arousal": 0.0, "arousal_band": "", "lewd": False, "lewd_ok": False,
+                "tags": tags()}
 
+    value, word = arousal()
     return {"label": name, "row": _row_of(name), "energy": energy if show else 0.0,
             "warmth": warmth if show else 0.0, "face": face() if show else {}, "idle": idle(),
-            "hold": "", "emote": emote(), "tame": bool(S.tamed_by), "energy_step": energy_step(name)}
+            "hold": "", "emote": emote(), "tame": bool(S.tamed_by), "energy_step": energy_step(name),
+            "arousal": value if show else 0.0, "arousal_band": word, "lewd": lewd(), "lewd_ok": lewd_allowed(),
+            "tags": tags()}
 
 
 def _announce():
     try:
         import ui
 
-        ui.set_mood(label())
+        ui.set_mood(header())
     except Exception:
         pass  # headless, or the UI isn't up yet
 

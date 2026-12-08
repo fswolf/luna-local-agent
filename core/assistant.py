@@ -120,7 +120,7 @@ def _say_away(said):
 
 
 def respond(text, model, source="typed", speaker=None, sink=None, approver=None, recording=None,
-            attachment=None, retry=False):
+            attachment=None, retry=False, station=None):
     """Send a turn to the model and speak the reply as it arrives.
 
     Nothing here waits for the whole answer. Text appears on screen as
@@ -179,7 +179,7 @@ def respond(text, model, source="typed", speaker=None, sink=None, approver=None,
                         return None
                     try:
                         return _respond(text, model, source, stop, speaker, sink, approver, recording,
-                                        attachment, retry=True)
+                                        attachment, retry=True, station=station)
                     except Exception as e:
                         retrying.put_back(undo, e)
                         logbook.exception("turn", "trying again failed")
@@ -194,7 +194,8 @@ def respond(text, model, source="typed", speaker=None, sink=None, approver=None,
                         _say_away(said)
                     return said
 
-                answer = _respond(text, model, source, stop, speaker, sink, approver, recording, attachment)
+                answer = _respond(text, model, source, stop, speaker, sink, approver, recording, attachment,
+                                  station=station)
                 _drift_mood()
                 return answer
             finally:
@@ -418,7 +419,7 @@ def respond_remote(text, model, source, who, tools_allowed=None,
 
 
 def _respond(text, model, source, stop, speaker=None, sink=None, approver=None, recording=None,
-             attachment=None, retry=False):
+             attachment=None, retry=False, station=None):
     # a relay station speaks the reply itself: no Player on the PC's speakers
     player = speech.Player() if sink is None else None
     say = sink or player.say
@@ -437,7 +438,7 @@ def _respond(text, model, source, stop, speaker=None, sink=None, approver=None, 
         # those (it's what turns on the second-look checks), so how it
         # reached her is set on the turn itself.
         with turnctx.begin(source=source, speaker=speaker, approver=approver, recording=recording,
-                           attachment=attachment, retry=retry):
+                           attachment=attachment, retry=retry, station=station):
             # a stranger or a session guest gets the short list (people.tools_for)
             answer = ask(
                 text, model, on_text=ui.extend_message, on_sentence=on_sentence,

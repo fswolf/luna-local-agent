@@ -40,7 +40,7 @@ the date's two asks, so after a no she brings it up at most once more,
 when it's close, and only if there's still no reminder. "Don't ask me
 about that again" mutes it for good, every year. Same rules as the
 rest, with one difference: your own turns only, never a guest's fact,
-never in a heavy moment or while she's walked away, but the lewd row
+never in a heavy moment or while she's walked away, but being lewd (aroused)
 doesn't hold it back (it's a follow-up to what you just said, not an
 interruption). `offers.dates` switches it off with the watcher.
 
@@ -49,7 +49,7 @@ interruption). `offers.dates` switches it off with the watcher.
 - One thing per turn, on your own turns only: typed, spoken, from a
   relay station, or her hello when you come back. Never to a guest
   (not even in a hello), in stream chat, Discord, a job or a game.
-- Never in the lewd row, during a [heavy moment](moods.md#heavy-moments),
+- Never while she's lewd (aroused), during a [heavy moment](moods.md#heavy-moments),
   or while she's walked away.
 - Only if it fits. If you're in the middle of something, she leaves it.
 - At most 3 a day and 2 hours apart. Each thing waits before she mentions

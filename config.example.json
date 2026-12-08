@@ -68,7 +68,20 @@
         "google": "",
         "ics": [],
         "calcurse": false,
-        "refresh_minutes": 30
+        "refresh_minutes": 30,
+        "write": "ask",
+        "write_to": "",
+        "google_api": {
+            "client_id": "",
+            "client_secret": "",
+            "refresh_token": "",
+            "calendar_id": ""
+        },
+        "caldav": {
+            "url": "",
+            "username": "",
+            "password": ""
+        }
     },
     "files": {
         "enabled": true,
@@ -78,7 +91,8 @@
         "job_write_dirs": [
             "~/luna-jobs"
         ],
-        "auto_approve_sources": []
+        "auto_approve_sources": [],
+        "office_folder": ""
     },
     "plugins": {
         "chat": {

@@ -77,7 +77,7 @@ The clip is sent once and thrown away. Nothing leaves your network.
 | Neither (game sounds, a crowd, effects) | Nothing |
 
 She doesn't dance while you're talking to her, while she's asleep or holding
-her coffee, book or plushie, or in the lewd or grudge moods.
+her coffee, book or plushie, or while she's lewd (aroused) or holding a grudge.
 
 ## Setting it up
 

@@ -196,7 +196,7 @@ and a NickServ message sent after JOIN is sent after it was refused.
 ```
 
 `lewd` is off by default on Twitch and YouTube: while she's live there,
-her lewd mood shows as the row below it and lewd moves don't play (see
+arousal shows as neither and lewd moves don't play (see
 [Moods](moods.md#streams-where-lewd-isnt-allowed)). Set it true if your
 channel allows it.
 

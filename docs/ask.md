@@ -18,7 +18,7 @@ works on a turn where your own message says "ask Claude", "ask Grok", "ask ChatG
 one follow-up. The one exception is asking on her own, below, which you switch on.
 
 It never runs for a guest or a stranger, stream chat, Discord, a scheduled job or a
-game, or while she's in the lewd row (her privacy rule: nothing from a private moment
+game, or while she's lewd - arousal in a band marked lewd (her privacy rule: nothing from a private moment
 goes to an outside model; she says so, and it works again once her mood cools). There's
 a daily limit too, 30 questions by default, for all providers together.
 
@@ -33,7 +33,7 @@ won't start. Web search stays her first stop for facts, news and docs; the bigge
 is for when she needs something explained or reasoned through, or searching didn't help.
 
 - Only on your own turns, with the same limits as above (no guests, chat, jobs, games
-  or lewd row).
+  or while lewd).
 - Only after she has already used one of her tools that turn. She tries first.
 - Once per turn, and 5 a day at most (`auto_daily`), inside the daily limit.
 - Every time, a line shows on your screen with the question she sent, and she tells

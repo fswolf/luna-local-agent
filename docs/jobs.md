@@ -1,5 +1,7 @@
 # Scheduled jobs
 
+> Not sure a job is what you want? Reminders, alarms, tasks and jobs side by side: [Scheduling](scheduling.md).
+
 Luna can do things on her own, on a timer: check something every
 morning, summarize something every week, run a script of yours every
 Sunday at 4am and tell you how it went. You set a job up once, approve

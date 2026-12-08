@@ -14,6 +14,7 @@
 - [Vision](vision.md)
 - [People in the house](people.md)
 - [Relay stations](stations.md)
+- [Scheduling: what to use when](scheduling.md)
 - [Reminders and alarms](reminders.md)
 - [Calendar](calendar.md)
 - [Offers](offers.md)

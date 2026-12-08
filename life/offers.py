@@ -17,7 +17,7 @@ else you ask for. "Don't bring that up again" mutes it for good
 (the stop_offering tool), and /offers shows what she's noticed.
 
 Held back: never to a guest, in stream chat, Discord, a job or a game,
-never in the lewd row or a heavy moment, never while she's walked away;
+never while lewd (aroused) or in a heavy moment, never while she's walked away;
 at most offers.per_day a day, offers.gap_minutes apart, and each thing
 waits a while before she mentions it again (a day for dates, twelve
 hours for the machine; a date at most twice).
@@ -25,7 +25,7 @@ hours for the machine; a date at most twice).
 A date is also offered the moment she saves it: remember_fact or
 update_fact with "Shannon's birthday is March 3" comes back with "it has
 a date: ask once whether they want a reminder" (on_save below). That
-counts as one of the date's two asks (and it's asked in the lewd row too,
+counts as one of the date's two asks (and it's asked while lewd too,
 since it answers what you just said), so if you say no she brings it up
 at most once more, when it's close, and only if there's still no
 reminder; "don't ask me about that again" mutes it for good.
@@ -304,7 +304,7 @@ def _muted(st, key):
 def _quiet_now(lewd_ok=False):
     """'' when an offer may ride along on this turn, else why not. lewd_ok: the
     question after a date you just told her (on_save) is part of the conversation,
-    not an interruption, and the lewd row is easy to drift into: only a heavy
+    not an interruption, and arousal is easy to drift into: only a heavy
     moment or her having walked away hold it back."""
     from core import turnctx
 
@@ -312,9 +312,10 @@ def _quiet_now(lewd_ok=False):
     if turn.source not in SOURCES or not turn.private or turn.speaker or turn.remote or turn.job:
         return "not your own turn"
     try:
-        from mind.mood import core, heavy, walkaway
-        if not lewd_ok and core.S.label in core._extra("lewd")["row"]:
-            return "lewd row"
+        from mind import mood
+        from mind.mood import heavy, walkaway
+        if not lewd_ok and mood.lewd():
+            return "lewd"
         if heavy.level():
             return "heavy moment"
         if walkaway.away():

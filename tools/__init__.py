@@ -206,7 +206,7 @@ def names():
 # isn't listed lands in "Other", which is visible rather than silent -
 # so the drift announces itself the first time you open the pane.
 _GROUPS = (
-    ("Time", ("get_datetime", "time_until", "calendar")),
+    ("Time", ("get_datetime", "time_until", "calendar", "calendar_change")),
     ("Math", ("calculate",)),
     ("Reminders", ("set_reminder", "set_alarm", "set_task", "list_reminders",
                    "cancel_reminder")),
@@ -217,10 +217,10 @@ _GROUPS = (
     ("Memory", ("remember_fact", "recall_facts", "forget_fact",
                 "update_fact", "confirm_fact", "pin_fact", "ask_memory", "search_history", "meet_guest", "stop_offering",
                 "note_lesson", "save_skill")),
-    ("Files", ("list_files", "read_file", "write_file", "edit_file")),
+    ("Files", ("list_files", "read_file", "write_file", "edit_file", "write_document")),
     ("Desktop", ("look_at_screen", "control_audio", "clipboard",
                  "focus_window")),
-    ("Music", ("music",)),
+    ("Music", ("music_player",)),
     ("System", ("system_status", "system_health", "last_boot")),
     ("Camera", ("look_at_camera",)),
     ("Web", ("web_search", "research", "read_page")),
@@ -492,6 +492,7 @@ from . import system    # noqa: E402,F401
 from . import reminders  # noqa: E402,F401
 from . import memory     # noqa: E402,F401
 from . import files      # noqa: E402,F401
+from . import documents  # noqa: E402,F401
 from . import desktop    # noqa: E402,F401
 from . import music      # noqa: E402,F401
 from . import web        # noqa: E402,F401

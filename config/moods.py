@@ -39,9 +39,11 @@ MOOD_HURT = number(_mood_cfg, "hurt", 2.0, 0.0, 4.0)
 MOOD_FORGIVE = number(_mood_cfg, "forgive", 0.5, 0.05, 1.0)
 # Winding down with time, talking or not (mind/mood/drift.py _decay), in
 # minutes for half of it to go: warmth above her resting point and energy
-# away from the hour's (settle), and desire.
+# away from the hour's (settle); arousal once the scene has moved on; being
+# put off, back toward neither (a moment, not a mood).
 MOOD_SETTLE_MINUTES = number(_mood_cfg, "settle_minutes", 45, 1.0)
-MOOD_DESIRE_MINUTES = number(_mood_cfg, "desire_minutes", 20, 1.0)
+MOOD_AROUSAL_MINUTES = number(_mood_cfg, "arousal_minutes", 45, 1.0)
+MOOD_PUT_OFF_MINUTES = number(_mood_cfg, "put_off_minutes", 3, 1.0)
 # Where the mood shows. voice (above) is one; these are the others.
 MOOD_PROMPT = flag(_mood_cfg.get("prompt", True))      # the line in her system prompt
 MOOD_FACE = flag(_mood_cfg.get("face", True))          # the portrait's face and quick feelings

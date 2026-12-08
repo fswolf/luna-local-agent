@@ -22,17 +22,19 @@ async function lightTour(toggle) {
   Object.assign(cap.style, { position: 'fixed', left: '50%', bottom: '18px', transform: 'translateX(-50%)', zIndex: 50,
     background: 'rgba(20,10,30,0.85)', color: '#ffd6ef', padding: '8px 14px', borderRadius: '8px', font: '14px sans-serif', pointerEvents: 'none' });
   const running = !!cap.dataset.on;
-  if (!running) tourWas = { on: !!ctx.lights?.enabled, e: ctx.mind.energy, w: ctx.mind.warmth, label: ctx.mind.label, row: ctx.mind.row };
+  if (!running) tourWas = { on: !!ctx.lights?.enabled, e: ctx.mind.energy, w: ctx.mind.warmth, label: ctx.mind.label, row: ctx.mind.row,
+                            lewd: ctx.mind.lewd, tags: ctx.mind.tags };
   const was = tourWas;
   const done = () => { cap.remove(); ctx.handle({ t: 'stage', status: 'Idle' }); ctx.throbAt = -99;
-    ctx.handle({ t: 'mood', energy: was.e, warmth: was.w, label: was.label, row: was.row });
+    ctx.handle({ t: 'mood', energy: was.e, warmth: was.w, label: was.label, row: was.row, lewd: was.lewd, tags: was.tags });
     if (!was.on && ctx.lights?.enabled) toggle(); };
   if (running) { tourRun++; done(); return; }                        // pressed while running: stop
   cap.dataset.on = '1';
   if (!ctx.lights?.enabled) toggle();
   const wait = s => new Promise(ok => setTimeout(ok, s * 1000));
   const step = async (text, s, fn) => { if (run !== tourRun) throw 0; cap.textContent = text; fn?.(); await wait(s); };
-  const mood = (energy, warmth, row = '') => ctx.handle({ t: 'mood', energy, warmth, row, label: row ? 'heated' : '' });
+  const mood = (energy, warmth, lewd = false) => ctx.handle({ t: 'mood', energy, warmth, lewd, label: '',
+    arousal: lewd ? 0.9 : 0, arousal_band: lewd ? 'very aroused' : '', tags: lewd ? ['very aroused', 'aroused', 'slightly aroused'] : [] });
   try {
     await step('light tour · at rest: dark', 2.5, () => { mood(0, 0.2); ctx.handle({ t: 'stage', status: 'Idle' }); });
     await step('listening: her ears glow', 3, () => ctx.handle({ t: 'stage', status: 'Listening...' }));
@@ -42,9 +44,9 @@ async function lightTour(toggle) {
     for (const z of ['head', 'chest', 'arms', 'tummy', 'legs', 'tail'])
       await step(`a touch lights that part: ${z}`, 1.3, () => ctx.lights?.touched(z));
     await step('a tool failed: flicker', 2, () => ctx.lights?.failed());
-    for (const [name, e, w, row] of [['sad: blue', -0.8, -0.1], ['mad: red', 0.2, -0.9], ['tired: violet', -0.8, 0.5], ['lewd: hot pink', 0.3, 0.9, 'lewd']])
+    for (const [name, e, w, row] of [['sad: blue', -0.8, -0.1], ['mad: red', 0.2, -0.9], ['tired: violet', -0.8, 0.5], ['aroused: hot pink', 0.3, 0.9, true]])
       await step(`her mood picks the colour · ${name}`, 3, () => { mood(e, w, row); ctx.handle({ t: 'stage', status: 'Speaking...' }); ctx.fakeVoice(2.6); });
-    await step('a lewd gesture: the throb builds, peaks, fades', 10.5, () => { ctx.handle({ t: 'stage', status: 'Idle' }); mood(0.3, 0.9, 'lewd'); ctx.throbAt = ctx.clock.elapsedTime; });
+    await step('a lewd gesture: the throb builds, peaks, fades', 10.5, () => { ctx.handle({ t: 'stage', status: 'Idle' }); mood(0.3, 0.9, true); ctx.throbAt = ctx.clock.elapsedTime; });
     await step('end of the tour', 1.5);
   } catch (_) { return; }
   if (run === tourRun) done();
@@ -72,12 +74,13 @@ export function debugPanel() {
     flirty: () => { ctx.handle({ t: 'mood', energy: 0.5, warmth: 1, face: { happy: 0.3, blush: 0.4, lids: 0.45 }, emote: 'hearts' });
                     ctx.emoteLast = -99; ctx.emote('hearts'); },
     playful: () => ctx.handle({ t: 'feeling', face: { happy: 0.4, blush: 0.4, lids: 0.5 }, gesture: 'wink', seconds: 6 }),
-    // the two rows past the grid, so touches answer from their lewd / grudge entries
-    lewd: () => { ctx.handle({ t: 'mood', energy: 0.3, warmth: 0.9, label: 'frisky', row: 'lewd',
-                           face: { happy: 0.4, blush: 0.55, lids: 0.5 }, emote: 'hearts' });
+    // aroused (loving underneath), and the grudge row, so touches answer from
+    // their aroused / grudge entries
+    aroused: () => { ctx.handle({ t: 'mood', energy: 0.3, warmth: 0.9, label: 'loving', arousal: 0.5, arousal_band: 'aroused', lewd: true,
+                           tags: ['aroused', 'slightly aroused', 'loving'], face: { happy: 0.4, relaxed: 0.2, blush: 0.55, lids: 0.5 }, emote: 'hearts' });
                   ctx.emoteLast = -99; ctx.emote('hearts'); },
     grudge: () => ctx.handle({ t: 'mood', energy: 0.8, warmth: -0.5, label: 'furious', row: 'grudge',
-                           face: { angry: 0.9 }, emote: 'anger' }),
+                           tags: ['furious', 'grudge'], face: { angry: 0.9 }, emote: 'anger' }),
     'you: left': () => ctx.handle({ t: 'gaze', x: -0.8, y: -0.1 }),
     'you: right': () => ctx.handle({ t: 'gaze', x: 0.8, y: -0.1 }),
     'you: ahead': () => ctx.handle({ t: 'gaze', none: true }),
@@ -137,7 +140,7 @@ export function debugPanel() {
     buttons[label] = () => {
       if (g.clothes && ctx.outfits?.has && !ctx.moves?.playing().includes(n))
         for (const e of [].concat(g.clothes)) for (const p of [].concat(e.off || [])) ctx.outfits.set(p, true);
-      ctx.gesture(n);
+      ctx.gesture(n, false, 1, true);       // asked for by name: a lewd one plays whatever her mood
     };
     tips[label] = [`${n}.js` + (g.lewd ? ' 🔥' : '') + (g.private ? ' 🔒' : '') + (g.full ? ' 🧍' : '') + (g.chain ? ` ⛓ ${g.chain.join(' → ')}` : ''),
                    g.about, g.offer && `offered in: ${[].concat(g.offer).join(', ')}`,
@@ -147,7 +150,7 @@ export function debugPanel() {
   // grouped, each group alphabetical; anything not listed is a gesture
   const GROUPS = [
     ['her state', ['idle', 'listen', 'talk', 'think']],
-    ['face and mood', ['blink', 'cross', 'flirty', 'fluster', 'grudge', 'happy', 'lewd', 'neutral', 'playful', 'sad', 'tears on/off']],
+    ['face and mood', ['aroused', 'blink', 'cross', 'flirty', 'fluster', 'grudge', 'happy', 'neutral', 'playful', 'sad', 'tears on/off']],
     ['looking', ['you: ahead', 'you: left', 'you: right']],
     ['body', ['left ear', 'twitch', 'wag tail']],
     ['effects', ['glitch', 'holo on/off']],
@@ -166,8 +169,9 @@ export function debugPanel() {
     h.textContent = title;
     box.appendChild(h);
     if (title === 'face and mood' && Array.isArray(ctx.cfg.moods) && ctx.cfg.moods.length) {
-      // every mood in moods.json, top (lewd) to bottom (grudge): her face, idle
-      // moves and emote as Luna would send them, so touches answer as in that mood
+      // every mood in moods.json, top (very warm) to bottom (grudge), then every
+      // arousal band: her face, idle moves, emote and tags as Luna would send
+      // them, so touches answer as in that mood
       const sel = document.createElement('select');
       sel.style.maxWidth = '100%';
       sel.add(new Option(`set her mood (${ctx.cfg.moods.length})`, ''));
@@ -179,8 +183,9 @@ export function debugPanel() {
       sel.onchange = () => {
         const m = ctx.cfg.moods[+sel.value];
         if (!m) return;
-        ctx.handle({ t: 'mood', label: m.name, row: m.row, energy: m.energy, energy_step: m.energy_step, warmth: m.warmth,
-                 face: m.face, idle: m.idle, emote: m.emote, hold: '', tame: false });
+        ctx.handle({ t: 'mood', label: m.label || m.name, row: m.row, energy: m.energy, energy_step: m.energy_step, warmth: m.warmth,
+                 face: m.face, idle: m.idle, emote: m.emote, hold: '', tame: false,
+                 arousal: m.arousal || 0, arousal_band: m.arousal_band || '', lewd: !!m.lewd, tags: m.tags || [] });
         if (m.emote) { ctx.emoteLast = -99; ctx.emote(m.emote); }
         drawPool();
       };

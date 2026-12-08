@@ -11,7 +11,7 @@ from datetime import datetime
 import config
 from core import safe
 from mind.mood.core import GRUDGE_MAX, S, _away_lock, _ceiling, _clamp, _grudging, _intensity, _lock, _settle
-from mind.mood import exchange, saving, show
+from mind.mood import saving, show
 
 
 # ---------------------------------------------------------------------------
@@ -96,8 +96,8 @@ def _nudge(energy=0.0, warmth=0.0, why=""):
 # Every other change happens in a turn. Without this, an idle Luna stayed
 # exactly as worked up as she was left, and the next turn's drift (a step
 # per turn) was smaller than what the turn added back. Time does it now:
-# desire and anything above her resting point halve every so many minutes,
-# whether or not anyone speaks. Checked every minute (_tick) and at the
+# arousal and anything above her resting point halve every so many minutes,
+# whether or not anyone speaks (arousal only once the scene has moved on). Checked every minute (_tick) and at the
 # start of every turn, by how long it actually was.
 # ---------------------------------------------------------------------------
 def _minutes(name, default):
@@ -114,9 +114,16 @@ def settle_minutes():
     return _minutes("MOOD_SETTLE_MINUTES", 45)
 
 
-def desire_minutes():
-    """mood.desire_minutes: desire halved this often, talking or not."""
-    return _minutes("MOOD_DESIRE_MINUTES", 20)
+def arousal_minutes():
+    """mood.arousal_minutes: arousal halved this often once the scene has
+    moved on (exchange._layers holds it while it's still intimate)."""
+    return _minutes("MOOD_AROUSAL_MINUTES", 45)
+
+
+def put_off_minutes():
+    """mood.put_off_minutes: being put off halved this often, back toward
+    neither. A moment, not a mood."""
+    return _minutes("MOOD_PUT_OFF_MINUTES", 3)
 
 
 SITTING_GAP = 1800        # seconds: a pause this long ends a sitting (_energy_target)
@@ -155,10 +162,17 @@ def _decay(now=None):
     S.decayed_at = now
     if not seconds:
         return 0.0
-    before = (S.energy, S.warmth, S.desire)
+    before = (S.energy, S.warmth, S.arousal)
     settle = 0.5 ** (seconds / 60.0 / settle_minutes())
 
-    S.desire *= 0.5 ** (seconds / 60.0 / desire_minutes())
+    if S.arousal < 0:
+        S.arousal *= 0.5 ** (seconds / 60.0 / put_off_minutes())
+    elif S.arousal > 0:
+        # Held while the scene is still intimate: only the time past that fades it
+        fading = seconds if not S.intimate_until else max(0.0, now - max(now - seconds, S.intimate_until))
+        S.arousal *= 0.5 ** (fading / 60.0 / arousal_minutes())
+    if abs(S.arousal) < 0.005:
+        S.arousal = 0.0
 
     home = min(_warmth_baseline(), _ceiling()) if _grudging() else _warmth_baseline()
     if S.warmth > home:
@@ -171,7 +185,7 @@ def _decay(now=None):
     S.energy = rest + (S.energy - rest) * settle
 
     _settle()
-    return sum(abs(a - b) for a, b in zip(before, (S.energy, S.warmth, S.desire)))
+    return sum(abs(a - b) for a, b in zip(before, (S.energy, S.warmth, S.arousal)))
 
 
 def _tick():
@@ -224,9 +238,8 @@ def note_turn():
         home = min(_warmth_baseline(), _ceiling()) if _grudging() else _warmth_baseline()
         S.warmth += (home - S.warmth) * (pull * 0.4 if S.warmth > home else pull * _forgive())
 
-        # Desire fades a little every turn too; time does the rest
-        # (_decay, mood.desire_minutes), gap or no gap.
-        S.desire = max(0.0, S.desire - exchange.DESIRE_FADE)
+        # Arousal has no per-turn fade: it holds while the scene is
+        # intimate and time winds it down after (_decay).
 
         # A long stretch where nothing broke is its own small signal.
         # Only counted in runs of ten so it can't outpace the drift.
@@ -454,8 +467,8 @@ def note_play(verdict, title="a game"):
         _nudge(energy=-0.08, warmth=-0.04, why=f"frustrated by {title}")
 
 
-def set_mood(energy=None, warmth=None, desire=None, grudge_minutes=None):
-    """Put her where you want her - /mood set, and tests."""
+def set_mood(energy=None, warmth=None, arousal=None, grudge_minutes=None):
+    """Put her where you want her - tests, and anything that needs a mood set."""
 
     with _lock:
         if energy is not None:
@@ -464,12 +477,14 @@ def set_mood(energy=None, warmth=None, desire=None, grudge_minutes=None):
         if warmth is not None:
             S.warmth = _clamp(float(warmth))
 
-        if desire is not None:
-            S.desire = max(0.0, min(1.0, float(desire)))
-
         if grudge_minutes is not None:
             minutes = safe.number(grudge_minutes, 0, lo=0, hi=GRUDGE_MAX / 60)
             S.grudge_until = time.time() + minutes * 60 if minutes else 0.0
+
+        if arousal is not None:
+            S.arousal = safe.number(arousal, 0.0, lo=-1.0, hi=1.0)
+
+        if grudge_minutes is not None or arousal is not None:
             _settle()
 
     show._announce()
@@ -481,7 +496,11 @@ def reset():
     with _lock:
         S.energy = _energy_baseline()
         S.warmth = _warmth_baseline()
-        S.desire = 0.0
+        S.arousal = 0.0
+        S.arousal_band = 0
+        S.intimate_until = 0.0
+        S.scene_quiet = 0
+        S.flirted_at = 0.0
         S.grudge_until = 0.0
         S.spanks = {"n": 0.0, "at": 0.0}
         S.started = S.decayed_at = time.monotonic()

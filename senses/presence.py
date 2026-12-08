@@ -518,7 +518,7 @@ def _greet_trigger(person, gap, report=""):
 
 def _while_away(start):
     """(prompt block, plain lines) of what happened since start, for your hello;
-    ("", "") when there's nothing, or when it should wait (the lewd row, a heavy
+    ("", "") when there's nothing, or when it should wait (lewd, a heavy
     moment: the same holds as offers'), and then it keeps for a better turn."""
     try:
         from life import away, offers

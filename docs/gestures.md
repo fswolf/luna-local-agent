@@ -133,10 +133,12 @@ offer: ['warm', 'loving'],     // offered in these mood bands
 offer: ['sad', 'hurt'],        // or in these moods by name
 ```
 
-A band is one of grudge, cool, neutral, warm, loving, lewd; a mood is any
-name from `agent/moods.json` (sad, flirty, heated...). Gestures offered in
-her mood by name come first (sad puts `cry` and `hands_on_chest` up
-front), then the ones for her band, the ones offered in fewest moods
+The words are the mood's tags: a warmth band (cool, neutral, warm,
+loving), `grudge`, a mood by name from `agent/moods.json` (sad,
+flirty...), or an arousal word (`slightly aroused`, `aroused`, `very aroused`, `slightly put off`, `put off`, `very put off`; each matches that band and stronger, so `aroused` covers very aroused too). Gestures offered for arousal or her mood by
+name come first (sad puts `cry` and `hands_on_chest` up front; at very
+aroused, a `very aroused` one before an `aroused` one), then the ones for
+her band, the ones offered in fewest moods
 first, since those are the most this mood's own. `portrait.gestures_offered`
 (8) sets how many. The pose studio's Details tab has a box for each band
 and a field for mood names, so the whole list is sorted in the studio,
@@ -144,8 +146,10 @@ not in code; a clip's `offer` goes in `clips.json` the same way.
 
 A mood with too few gets topped up with gestures that have an `about` but
 no `offer` yet (ones nobody has sorted), never with a sorted one outside
-its moods, and never with a lewd one outside the lewd band. Lewd ones are
-never offered while she's tame on stream either. Offering needs an
+its moods. Gestures marked `lewd: true` are only offered, and only play
+on their own, while she's lewd (arousal in a band marked lewd: aroused and
+up; with moods switched off, always), never while she's tame on stream.
+Asked for by name (`/portrait`), one plays whatever her mood. Offering needs an
 `about`: the studio says so if you tick moods for a gesture without one.
 
 It used to list every gesture with what it's for. With forty-odd gestures
@@ -350,7 +354,7 @@ export default {
 | `about: "..."` | When to use it. Offers it to her as a tag in tags mode, and is what meaning mode compares with. Without it she won't choose it herself, but it still plays from buttons, commands and idle |
 | `keywords: [...]` | Words that play it when she writes them inside an `*action*`, and emoji that play it anywhere |
 | `lights: [[0, 0], [8, 0.9], [10, 0.3]]` | Her light strips throb while it plays: seconds and how hard (0 to 2, about 1.4 at a peak), joined smoothly; the throb gets faster as it gets brighter. A chain's curve runs over the whole chain. Only shows with light strips on |
-| `idle: true` or `idle: ['warm', 'loving', 'happy']` | One of the things she does on her own when nothing's happening: `true` in any mood, a list only in those mood bands (`grudge`, `cool`, `neutral`, `warm`, `loving`, `lewd`) and moods by name (`happy`, `heated`, from `agent/moods.json`). A band makes it an everyday idle there; a mood by name makes it one of that mood's own, which she picks from half the time (the same as the mood's `idle` in `moods.json`, which still works). `loving` is both a band and a mood; in these lists it's the band (cuddly, loving and flirty). The pose studio's Details tab has a box for each band and a field for mood names. The control panel shows what she'd pick from in the mood you set, with **▶ play an idle** to try one |
+| `idle: true` or `idle: ['warm', 'loving', 'happy']` | One of the things she does on her own when nothing's happening: `true` in any mood, a list only for those tags: warmth bands (`cool`, `neutral`, `warm`, `loving`), `grudge`, moods by name (`happy`, from `agent/moods.json`) and arousal words (`aroused` matches aroused and very aroused). A band makes it an everyday idle there; a mood by name or an arousal word makes it that one's own, which she picks from half the time (the same as the mood's `idle` in `moods.json`, which still works). `loving` is both a band and a mood; in these lists it's the band (cuddly, loving and flirty). The pose studio's Details tab has a box for each band and arousal word, and a field for mood names. The control panel shows what she'd pick from in the mood you set, with **▶ play an idle** to try one |
 | `offer: ['warm', 'loving']` | The moods she's offered it as a `[tag]` in, in tags mode: bands or moods by name, as for `idle`. Needs an `about`. See *Tags: she decides* above |
 | `private: true` | Never triggered from stream chat, and only offered to her in your own conversations |
 | `left: true` | Also make a mirrored copy, `<name>_left` |

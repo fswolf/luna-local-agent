@@ -13,8 +13,11 @@ _ACTIONS = ("play", "queue", "pause", "resume", "next", "previous", "stop", "lou
             "set_volume", "repeat", "status", "library")
 
 
+# Named music_player, not music: the follow-through (llm/second_look.py)
+# reads a tool's name in her thinking as a plan to call it, and "music is
+# playing" in her notes made a reminder turn call it (2026-12-03).
 @tool(
-    "music",
+    "music_player",
     "Play music from the user's own music folder, and control it: play a song, an artist, an "
     "album or a folder by name, or anything at all (shuffled); add to the queue; pause, resume, "
     "skip, go back, stop; the music's volume; what's playing; what music they have. Use it "

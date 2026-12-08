@@ -127,9 +127,9 @@ class Heavy(unittest.TestCase):
         self.assertEqual(heavy.describe(), "")
 
     def test_nothing_else_moves(self):
-        before = (mood.S.energy, mood.S.warmth, mood.S.desire, mood.S.label)
+        before = (mood.S.energy, mood.S.warmth, mood.S.arousal, mood.S.label)
         heavy.note("heavy")
-        self.assertEqual((mood.S.energy, mood.S.warmth, mood.S.desire, mood.S.label), before)
+        self.assertEqual((mood.S.energy, mood.S.warmth, mood.S.arousal, mood.S.label), before)
 
 
 if __name__ == "__main__":

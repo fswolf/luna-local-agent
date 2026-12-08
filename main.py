@@ -273,6 +273,8 @@ music.start()                 # what's playing: style and beat, from her server 
 
 from life import musicplayer  # noqa: E402
 
+from life import clothes  # noqa: E402
+clothes.restore()             # the portrait outfit from agent/outfit.json (life/clothes.py)
 musicplayer.start()           # her music player lists your music folder in the background (life/musicplayer.py)
 
 from life import plushie  # noqa: E402

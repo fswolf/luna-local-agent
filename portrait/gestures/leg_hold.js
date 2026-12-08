@@ -18,11 +18,11 @@ const DOWN = { rightUpperLeg: [0, 0, 0], rightLowerLeg: [0, 0, 0], rightUpperArm
 export default {
   keywords: ["holds her leg up", "leg up against her shoulder", "flexible tease", "standing split"],
   about: "lewd, smug, teasing: holds one leg straight up against her shoulder, arm hooked round it",
-  idle: ['frisky'],   // that mood's own idle moves (studio: Details)
+  idle: ['aroused'],   // that mood's own idle moves (studio: Details)
   private: true,      // never from stream chat
-  lewd: true,         // held back on a stream where lewd is off (twitch/youtube "lewd": false)
+  lewd: true,         // only while aroused (moods.json "lewd" bands); never on a stream with lewd off
   full: true,         // her legs: full-body framing only
-  touch: ['legs'], moods: ['lewd'],
+  touch: ['legs'], moods: ['aroused'],
   dur: 7.2, fade: [0.6, 0.9],
   keys: [
     [0.0, { ...BASE, ...DOWN, ...FRONT }],

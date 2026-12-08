@@ -5,8 +5,8 @@
 export default {
   about: "lewd, teasing: looks up at you, lips parted, blushing",
   private: true,      // never from stream chat
-  lewd: true,         // held back on a stream where lewd is off (twitch/youtube "lewd": false)
-  touch: ['nose'], moods: ['lewd'],
+  lewd: true,         // only while aroused (moods.json "lewd" bands); never on a stream with lewd off
+  touch: ['nose'], moods: ['aroused'],
   dur: 4.2, fade: [0.5, 0.8],
   keys: [
     [0.0, { '+head': [0, 0, 0], '+spine': [0, 0, 0] }],

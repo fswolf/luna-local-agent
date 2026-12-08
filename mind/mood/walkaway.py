@@ -91,7 +91,8 @@ def _withdraw(minutes):
 
     with _lock:
         S.warmth = min(S.warmth, -0.35)    # and cool with you when she's back
-        S.desire = 0.0
+        S.arousal = min(S.arousal, -0.65)  # very put off; it wears off like any other
+        S.intimate_until = 0.0
 
     logbook.info("mood", "walked away for %.0f min", minutes)
     _stop_toys()
