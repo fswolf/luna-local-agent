@@ -7,7 +7,11 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 
 import threading
 
-import config
+from core import config_file
+
+config_file.update()      # config.json with every setting in it (core/config_file.py), before it's read
+
+import config  # noqa: E402
 from config import AGENT_NAME, VOICE, TTS_URL, LM_URL, LLM_BACKEND
 from voice.speech import load_models
 from input import start_keyboard
@@ -233,6 +237,8 @@ threading.Thread(target=reminders.run_scanner, args=(MODEL,), daemon=True).start
 # chat" should be answerable from the first screen rather than by
 # remembering whether you turned it on.
 for _line in plugins.start_enabled(MODEL):
+    ui.add_message("system", _line)
+for _line in config_file.NOTES:              # what filling in config.json did, before the screen was up
     ui.add_message("system", _line)
 
 # Tools from MCP servers in config.json. Connecting can take a few

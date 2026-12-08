@@ -30,13 +30,23 @@
         "barge_in_margin": 2.5,
         "barge_in_boost": 0.25,
         "send_audio": false,
-        "audio_max_seconds": 30
+        "audio_max_seconds": 30,
+        "live_text": true
     },
     "tts": {
         "url": "http://127.0.0.1:8899",
         "speed": 1.0,
         "volume": 1.0,
-        "pitch": 0.0
+        "pitch": 0.0,
+        "enabled": true,
+        "provider": "kokoro",
+        "elevenlabs": {
+            "voice_id": "",
+            "model": "eleven_flash_v2_5"
+        },
+        "player": "auto",
+        "latency": "high",
+        "strip_tilde": true
     },
     "vision": {
         "enabled": true,
@@ -52,7 +62,20 @@
         "warmth": 0.45,
         "recovery": 0.25,
         "voice": true,
-        "affection": true
+        "affection": true,
+        "intensity": 1.0,
+        "hurt": 2.0,
+        "forgive": 0.5,
+        "settle_minutes": 45,
+        "arousal_minutes": 45,
+        "put_off_minutes": 3,
+        "prompt": true,
+        "face": true,
+        "gestures": true,
+        "emotes": true,
+        "walk_away": true,
+        "walk_away_after": 3,
+        "walk_away_minutes": 10
     },
     "offers": {
         "enabled": true,
@@ -180,7 +203,29 @@
             "username": "Luna",
             "step_seconds": 20,
             "max_steps": 60,
-            "speak": true
+            "speak": true,
+            "web": true,
+            "guide": "minecraft",
+            "mc_tools": [
+                "get-position",
+                "move-to-position",
+                "look-at",
+                "find-blocks",
+                "dig-block",
+                "place-block",
+                "list-inventory",
+                "equip-item",
+                "craft-item",
+                "can-craft",
+                "find-entity",
+                "send-chat",
+                "read-chat",
+                "get-block-info",
+                "get-recipe",
+                "detect-gamemode",
+                "smelt-item"
+            ],
+            "command": ""
         },
         "adventure": {
             "enabled": false,
@@ -190,7 +235,10 @@
             "speak": true,
             "interpreter": "",
             "watch": false,
-            "terminal": ""
+            "terminal": "",
+            "web": true,
+            "guide": true,
+            "turn_seconds": 150
         },
         "gameboy": {
             "enabled": false,
@@ -205,7 +253,9 @@
             "guide": true,
             "window": false,
             "sound": false,
-            "turn_seconds": 150
+            "turn_seconds": 150,
+            "live": true,
+            "moves": 3
         },
         "vibecity": {
             "enabled": false,
@@ -215,7 +265,10 @@
             "max_steps": 60,
             "speak": true,
             "goal": "",
-            "skip_tools": []
+            "skip_tools": [],
+            "web": true,
+            "pause_game": true,
+            "guide": "vibe-city"
         },
         "home": {
             "enabled": false,
@@ -227,6 +280,17 @@
                 "alarm_control_panel",
                 "valve",
                 "siren"
+            ],
+            "skip_tools": [
+                "HassStartTimer",
+                "HassCancelTimer",
+                "HassCancelAllTimers",
+                "HassIncreaseTimer",
+                "HassDecreaseTimer",
+                "HassPauseTimer",
+                "HassUnpauseTimer",
+                "HassTimerStatus",
+                "HassBroadcast"
             ]
         },
         "discord": {
@@ -242,7 +306,22 @@
             "enabled": false,
             "host": "127.0.0.1",
             "port": 20010,
-            "use_https": false
+            "use_https": false,
+            "max_strength": 20,
+            "max_motion": 10,
+            "max_seconds": 3600,
+            "ramp_seconds": 3,
+            "stop_words": [
+                "stop",
+                "red",
+                "safeword",
+                "enough",
+                "too much",
+                "pause",
+                "ow",
+                "ouch"
+            ],
+            "stop_on_interrupt": true
         },
         "ask": {
             "enabled": false,
@@ -250,7 +329,8 @@
             "daily_cap": 30,
             "auto": false,
             "auto_daily": 5,
-            "max_tokens": 600
+            "max_tokens": 600,
+            "models": {}
         },
         "kiwix": {
             "enabled": false,
@@ -258,6 +338,47 @@
             "books": [],
             "results": 5,
             "max_chars": 6000
+        },
+        "buttplug": {
+            "enabled": false,
+            "url": "ws://127.0.0.1:12345",
+            "max_intensity": 100,
+            "max_motion": 50,
+            "max_seconds": 3600,
+            "ramp_seconds": 3,
+            "scan_on_start": true,
+            "stop_words": [
+                "stop",
+                "red",
+                "safeword",
+                "enough",
+                "too much",
+                "pause",
+                "ow",
+                "ouch"
+            ],
+            "stop_on_interrupt": true
+        },
+        "realiti": {
+            "enabled": false,
+            "path": "~/luna-realiti",
+            "step_seconds": 45,
+            "max_steps": 60,
+            "speak": true,
+            "resident": "luna",
+            "node": "",
+            "watch": false,
+            "terminal": "",
+            "guide": true,
+            "city": ""
+        },
+        "chess": {
+            "enabled": false,
+            "side": "white",
+            "speak": true,
+            "open": true,
+            "think_seconds": 1.5,
+            "turn_seconds": 90
         }
     },
     "wake_word": {
@@ -270,7 +391,20 @@
     "tools": {
         "enabled": true,
         "max_rounds": 4,
-        "notify_asks": true
+        "notify_asks": true,
+        "roleplay": false,
+        "opt_in": [],
+        "routing": true,
+        "core": [
+            "Time",
+            "Math",
+            "Reminders",
+            "Memory",
+            "Shell",
+            "Help"
+        ],
+        "route_groups": 3,
+        "sticky_turns": 3
     },
     "shell": {
         "enabled": true,
@@ -309,11 +443,19 @@
         "transcript": true,
         "transcript_max_mb": 20,
         "auto_scale": true,
-        "scale_cap": 60
+        "scale_cap": 60,
+        "scale_from": 32768,
+        "scale_prompt_reserve": 6000,
+        "scale_results_reserve": 4000,
+        "scale_use": 0.75,
+        "scale_summary_share": 0.2,
+        "scale_message_tokens": 150,
+        "scale_summary_cap": 8000
     },
     "long_term_memory": {
         "enabled": true,
-        "context_facts": 25
+        "context_facts": 25,
+        "pinned_max": 10
     },
     "logging": {
         "enabled": true,
@@ -324,11 +466,20 @@
     "llm": {
         "backend": "auto",
         "lmstudio_url": "http://localhost:1234/v1/chat/completions",
-        "llama_url": "http://127.0.0.1:8080/v1/chat/completions"
+        "llama_url": "http://127.0.0.1:8080/v1/chat/completions",
+        "model": "",
+        "stable_prompt": true,
+        "api_key": "",
+        "embed_url": "http://127.0.0.1:8081/v1/embeddings",
+        "embed_query_prefix": "Instruct: Given something the user just said, retrieve remembered facts about the user that are relevant to it\nQuery: ",
+        "embed_min_score": 0.35,
+        "rerank_url": "http://127.0.0.1:8082/v1/rerank",
+        "rerank_candidates": 24
     },
     "thoughts": {
         "enabled": true,
-        "max_records": 2000
+        "max_records": 2000,
+        "token_probs": true
     },
     "monitor": {
         "enabled": true,
@@ -342,7 +493,12 @@
         "rethink_below": 0.75,
         "min_gain": 0.05,
         "speak_corrections": true,
-        "hold_speech": true
+        "hold_speech": true,
+        "mode": "vote",
+        "votes": 2,
+        "job_budget": 1024,
+        "correction_prefix": "Hang on, let me correct that.",
+        "follow_through": true
     },
     "self": {
         "lessons": true,
@@ -357,7 +513,25 @@
         "calibration": true,
         "hedge_below": 0.6,
         "hedge_line": "I'm not totally sure about that one, though.",
-        "greet": true
+        "greet": true,
+        "pages": true,
+        "pages_in_prompt": 2,
+        "profiles": true,
+        "conclusions": true,
+        "free_time": true,
+        "free_time_every": 90,
+        "free_time_choices": "read, look_up, journal, wear, dress, rest",
+        "skills": true,
+        "skills_in_prompt": 2,
+        "max_skills": 60,
+        "projects": true,
+        "projects_in_prompt": 3,
+        "work_steps": 20,
+        "work_rounds": 15,
+        "work_idle_seconds": 120,
+        "work_stuck": 3,
+        "work_check_timeout": 300,
+        "work_step_minutes": 15
     },
     "portrait": {
         "model": "models/luna/robot_default.vrm",
@@ -372,16 +546,175 @@
             }
         },
         "hologram": {
-            "enabled": false
+            "enabled": false,
+            "tint": "#c37bff",
+            "mix": 0.8,
+            "intensity": 1.0,
+            "glitch": 1.0,
+            "base": true
         },
         "fan": {
             "cast": false,
             "framing": "full",
-            "fps": 15
+            "fps": 15,
+            "scale": 1,
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "mirror": false,
+            "ip": ""
+        },
+        "frame": "bust",
+        "background": "",
+        "match_light": 0.6,
+        "touch_talk": true,
+        "touch_talk_cooldown": 12,
+        "lights": {
+            "enabled": false,
+            "color": "",
+            "brightness": 1.0,
+            "voice": true,
+            "private": true,
+            "style": "neon"
+        },
+        "gestures": "keywords",
+        "gestures_offered": 8,
+        "clothes": "gestures",
+        "chat_gestures": true,
+        "meaning_margin": 0.04,
+        "sounds": true,
+        "sound_volume": 0.8,
+        "coffee": {
+            "enabled": true,
+            "from": 5,
+            "to": 11,
+            "minutes": 40,
+            "sip_minutes": 4,
+            "wake": 0.03
+        },
+        "reading": {
+            "enabled": true,
+            "after": 10,
+            "minutes": 60
+        },
+        "dozing": {
+            "enabled": true,
+            "from": 22,
+            "to": 6,
+            "after": 20,
+            "minutes": 90
+        },
+        "sticky_notes": true,
+        "plushie": {
+            "enabled": true,
+            "moods": [
+                "sad",
+                "hurt",
+                "sulky"
+            ],
+            "after": 60,
+            "minutes": 30
         }
     },
     "mcp": {
         "enabled": true,
         "servers": {}
+    },
+    "music": {
+        "url": "",
+        "after": 10,
+        "seconds": 8,
+        "dance": true,
+        "folder": "",
+        "volume": 60,
+        "duck": true,
+        "rave": true
+    },
+    "situation": {
+        "enabled": true,
+        "clock": "part of day",
+        "window": true,
+        "music": true,
+        "machine": true,
+        "plugins": true,
+        "reminders": true,
+        "calendar": true,
+        "hands": true,
+        "clothes": true
+    },
+    "ui": {
+        "mouse": false
+    },
+    "theme": {
+        "accent": "#ff87d7",
+        "border": "#b48cff",
+        "title": "#ffafd7",
+        "label": "#b48cff",
+        "text": "#ccd0ea",
+        "value": "#ccd0ea",
+        "agent": "#ff87d7",
+        "user": "#5fd7ff",
+        "system": "#d9b46a",
+        "ok": "#87ffaf",
+        "warn": "#ff5f87",
+        "footer": "#8787af",
+        "dim": "#5a5a78",
+        "prompt": "#ff87d7",
+        "link": "#b48cff"
+    },
+    "camera": {
+        "device": 0,
+        "width": 1280,
+        "warmup": 5,
+        "before": "",
+        "after": "",
+        "presence": {
+            "enabled": false,
+            "fps": 3,
+            "greet": true,
+            "greet_after_minutes": 20,
+            "look": true,
+            "quiet": true,
+            "quiet_after_minutes": 5,
+            "recognise": true,
+            "match": 0.36
+        }
+    },
+    "people": {
+        "voice": true,
+        "voice_match": 0.3,
+        "face_check": false,
+        "face_check_minutes": 10,
+        "face_check_seconds": 2
+    },
+    "station": {
+        "enabled": false,
+        "port": 8793,
+        "satellites": []
+    },
+    "comfyui": {
+        "url": "http://127.0.0.1:8188"
+    },
+    "email": {
+        "enabled": true,
+        "send": false,
+        "max": 20,
+        "no_ask_to": []
+    },
+    "knowledge": {
+        "enabled": true,
+        "folders": [
+            "agent/knowledge"
+        ],
+        "auto": true,
+        "auto_passages": 2,
+        "min_score": 0.55,
+        "summaries": true,
+        "rescan_minutes": 10
+    },
+    "grounding": {
+        "enabled": true,
+        "mode": "hedge",
+        "hedge_line": "I haven't checked those details, though, so take them with a grain of salt."
     }
 }

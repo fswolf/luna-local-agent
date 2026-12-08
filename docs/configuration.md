@@ -42,11 +42,36 @@ in the `config/` package (one file per area: `voice.py`, `listening.py`,
 an error.
 
 `config.json` is yours and never goes to GitHub (it's in `.gitignore`).
-What ships is `config.example.json`, the defaults written out
-explicitly, because you can't turn a dial that isn't there. The first
-start copies it to `config.json`; after that, updates never touch your
-copy. A setting added in a later version takes its default from the
-code until you set it, and `config.example.json` shows it so you can.
+What ships is `config.example.json`: every setting, written out at its
+default, because you can't turn a dial that isn't there. On every start
+(`core/config_file.py`):
+
+- **No `config.json`:** it's made from `config.example.json`, so a first
+  start has the whole file to read and change.
+- **Settings it doesn't have yet** (an older install, or one an update
+  added) are written in at their defaults, in the same order as
+  `config.example.json`. A value that's there is never changed by this,
+  and anything of your own stays, after the shipped ones.
+- **Changed defaults:** when an update changes a default that has to
+  reach everyone, the first start after it sets that setting to the new
+  default if it's still at the old one (you never changed it), or
+  whatever it is, for the rare one that was wrong. It happens once and
+  says on screen what it changed, with how to put yours back.
+
+A few settings are left out on purpose, because their absence means
+something: `name` lives in `agent.json`; `tools.disabled` missing is how
+the first start knows to pick the starter set of tools; the ElevenLabs
+`stability` and `similarity_boost` and `portrait.fan.gain` missing mean
+"the voice's own" and "the fan's own".
+
+The settings page marks a setting as changed (•) when it differs from
+the shipped default, not just because it's in the file.
+
+For developers: `config.example.json` is the list of shipped defaults.
+A new setting goes there (and in `config/schema.py`), and
+`tests/test_config_file.py` fails until it's in both. A default that
+has to change for existing installs too goes in `CHANGED` in
+`core/config_file.py`.
 
 ```json
 {

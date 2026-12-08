@@ -1,0 +1,174 @@
+"""config.json, complete: every setting written out with its value.
+
+Run once at startup by main.py, before config is imported (only the
+standard library here, for that reason).
+
+    1. No config.json: it's made from config.example.json, which holds
+       every setting at its shipped default.
+    2. A config.json without some of them (an older install, a setting
+       added by an update) gets them, at their defaults. A value that's
+       there is never changed by this. Blocks keep config.example.json's
+       order, with anything of your own after it.
+    3. Changed defaults: when an update changes a default that has to
+       reach everyone, it's listed in CHANGED below. On the first start
+       after that update, the setting is set to the new default: only if
+       it's still at the old one (you never changed it), or whatever it
+       is when the entry says force. Each runs once (agent/config_updates.json
+       remembers which have) and says what it changed.
+
+A few settings are left out on purpose, because leaving them out means
+something: "name" lives in agent.json; tools.disabled missing is what
+makes the first start pick the starter set of tools; the ElevenLabs
+voice settings and portrait.fan.gain missing mean "the voice's own" and
+"the fan's own".
+"""
+import json
+import os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIG = os.path.join(ROOT, "config.json")
+EXAMPLE = os.path.join(ROOT, "config.example.json")
+STATE = os.path.join(ROOT, "agent", "config_updates.json")
+
+# Settings whose value is a whole {...} of its own: taken as they are,
+# never filled in key by key (config/schema.py marks them "dict").
+WHOLE = {"generation.sampling", "mcp.servers", "plugins.ask.models", "portrait.live2d", "station.satellites"}
+
+# Not filled in while the old blocks are there: plugins/adventure.py
+# carries settings from the old /zork and /starcross plugins over once,
+# and only while there's no adventure block yet.
+WAIT_FOR = {"plugins.adventure": ("plugins.zork", "plugins.starcross")}
+
+# Defaults an update changed that have to reach everyone, oldest first:
+#   ("2027-01-15 settle", "mood.settle_minutes", 45, 30, False)
+#   (id, setting, old default, new default, force)
+# force False: changed only where it's still the old default. True: changed
+# whatever it is - for a default that was wrong or unsafe, not for tuning.
+CHANGED = [
+]
+
+NOTES = []          # what this start changed, for the screen once it's up (main.py)
+
+
+def _read(path):
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        raise ValueError("it should hold a {...} block")
+    return data
+
+
+def _write(path, data):
+    temp = path + ".tmp"
+    with open(temp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=4, ensure_ascii=False)
+        f.write("\n")
+    os.replace(temp, path)
+
+
+def _get(tree, path):
+    node = tree
+    for part in path.split("."):
+        if not isinstance(node, dict) or part not in node:
+            return None, False
+        node = node[part]
+    return node, True
+
+
+def complete(mine, example, prefix="", root=None):
+    """mine with every setting example has, in example's order; mine's own
+    values kept, mine's extra keys after. Returns (block, settings added)."""
+    root = mine if root is None else root
+    out, added = {}, 0
+    for key, default in example.items():
+        path = f"{prefix}.{key}" if prefix else key
+        if any(_get(root, w)[1] for w in WAIT_FOR.get(path, ())) and key not in mine:
+            continue
+        if key not in mine:
+            out[key] = json.loads(json.dumps(default))      # a copy, not the example's own lists
+            added += _count(default, path)
+        elif isinstance(default, dict) and isinstance(mine[key], dict) and path not in WHOLE:
+            out[key], n = complete(mine[key], default, path, root)
+            added += n
+        else:
+            out[key] = mine[key]        # yours, as it is (a block hand-set to something else included)
+    for key, value in mine.items():
+        if key not in out:
+            out[key] = value
+    return out, added
+
+
+def _count(value, path):
+    if isinstance(value, dict) and path not in WHOLE and value:
+        return sum(_count(v, f"{path}.{k}") for k, v in value.items())
+    return 1
+
+
+def _set(tree, path, value):
+    node = tree
+    parts = path.split(".")
+    for part in parts[:-1]:
+        if not isinstance(node.get(part), dict):
+            node[part] = {}
+        node = node[part]
+    node[parts[-1]] = value
+
+
+def _changed(data, applied, fresh):
+    """Apply CHANGED entries not applied yet. Returns the notes."""
+    notes = []
+    for entry_id, path, old, new, force in CHANGED:
+        if entry_id in applied:
+            continue
+        applied.append(entry_id)
+        if fresh:
+            continue                    # a new config.json already has the new default
+        now, there = _get(data, path)
+        if there and now == new:
+            continue
+        if force or not there or now == old:
+            _set(data, path, new)
+            notes.append(f"Updated {path}: {json.dumps(now) if there else 'unset'} -> {json.dumps(new)} "
+                         f"(a changed default). /set {path} puts yours back.")
+    return notes
+
+
+def update():
+    """config.json complete and its changed defaults applied. Returns the
+    lines to show; never raises (a config.json that can't be read is left
+    alone and said)."""
+    NOTES.clear()
+    try:
+        example = _read(EXAMPLE)
+    except (OSError, ValueError):
+        return NOTES                    # nothing to fill from: the code's own defaults stand
+    fresh = not os.path.exists(CONFIG)
+    try:
+        mine = {} if fresh else _read(CONFIG)
+    except (OSError, ValueError) as e:
+        NOTES.append(f"config.json can't be read ({e}), so it was left as it is. Fix it and restart.")
+        return NOTES
+    try:
+        state = _read(STATE)
+    except (OSError, ValueError):
+        state = {}
+    applied = list(state.get("applied") or [])
+
+    data, added = complete(mine, example)
+    changed = _changed(data, applied, fresh)
+    NOTES.extend(changed)
+    try:
+        if fresh or added or changed:
+            _write(CONFIG, data)
+        if applied != list(state.get("applied") or []):
+            os.makedirs(os.path.dirname(STATE), exist_ok=True)
+            _write(STATE, dict(state, applied=applied))
+    except OSError as e:
+        NOTES.append(f"config.json couldn't be written ({e}); the defaults still apply.")
+        return NOTES
+    if fresh:
+        NOTES.append("Made config.json with every setting at its default.")
+    elif added:
+        NOTES.append(f"config.json: {added} setting{'s' if added != 1 else ''} it didn't have yet "
+                     "written in at their defaults.")
+    return NOTES

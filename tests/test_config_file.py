@@ -1,0 +1,143 @@
+"""config.json written out whole (core/config_file.py): every setting from
+config.example.json filled in, yours never touched, changed defaults
+applied once.
+
+    python -m unittest discover tests        (from the repo folder)
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from tests.offline import FAKE  # noqa: E402,F401  (first: no real servers)
+
+import config  # noqa: E402
+from config.schema import SCHEMA  # noqa: E402
+from core import config_file  # noqa: E402
+
+# Left out of config.example.json on purpose (see core/config_file.py)
+LEFT_OUT = {"name", "tools.disabled", "tts.elevenlabs.stability", "tts.elevenlabs.similarity_boost",
+            "portrait.fan.gain"}
+
+
+def leaves(node, prefix=""):
+    for key, value in node.items():
+        path = f"{prefix}.{key}" if prefix else key
+        if isinstance(value, dict) and value and path not in config_file.WHOLE:
+            yield from leaves(value, path)
+        else:
+            yield path
+
+
+class TheExample(unittest.TestCase):
+    def test_it_has_every_setting(self):
+        with open(config_file.EXAMPLE, encoding="utf-8") as f:
+            have = set(leaves(json.load(f)))
+        self.assertEqual([k for k in SCHEMA if k not in have and k not in LEFT_OUT], [])
+        self.assertEqual([k for k in LEFT_OUT if k in have], [])
+
+    def test_whole_blocks_are_the_schemas(self):
+        self.assertEqual(config_file.WHOLE, {k for k, v in SCHEMA.items() if v[0] == "dict"})
+
+
+class Filling(unittest.TestCase):
+    EXAMPLE = {"voice": "af_bella", "mood": {"enabled": True, "warmth": 0.45, "forgive": 0.5},
+               "generation": {"sampling": {"qwen": {"temperature": 1.0}}},
+               "plugins": {"adventure": {"enabled": False}, "chess": {"enabled": False}}}
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.patches = [mock.patch.object(config_file, "CONFIG", os.path.join(self.dir, "config.json")),
+                        mock.patch.object(config_file, "EXAMPLE", os.path.join(self.dir, "example.json")),
+                        mock.patch.object(config_file, "STATE", os.path.join(self.dir, "agent", "state.json"))]
+        for p in self.patches:
+            p.start()
+        self.write(config_file.EXAMPLE, self.EXAMPLE)
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def write(self, path, data):
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+
+    def mine(self):
+        with open(config_file.CONFIG, encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_a_first_start_gets_everything(self):
+        notes = config_file.update()
+        self.assertEqual(self.mine(), self.EXAMPLE)
+        self.assertIn("every setting", notes[0])
+
+    def test_yours_kept_the_rest_filled_in_order(self):
+        self.write(config_file.CONFIG, {"mine": 1, "mood": {"warmth": 0.35, "extra": "x"}, "voice": "af_sky",
+                                        "generation": {"sampling": {"gemma": {"temperature": 0.7}}}})
+        notes = config_file.update()
+        got = self.mine()
+        self.assertEqual(got["mood"], {"enabled": True, "warmth": 0.35, "forgive": 0.5, "extra": "x"})
+        self.assertEqual(list(got["mood"]), ["enabled", "warmth", "forgive", "extra"])
+        self.assertEqual(got["voice"], "af_sky")
+        self.assertEqual(got["generation"]["sampling"], {"gemma": {"temperature": 0.7}})   # a whole setting: yours as is
+        self.assertEqual(list(got)[-1], "mine")
+        self.assertIn("written in", notes[0])
+        before = os.path.getmtime(config_file.CONFIG)
+        self.assertEqual(config_file.update(), [])               # nothing more to do: not written again
+        self.assertEqual(os.path.getmtime(config_file.CONFIG), before)
+
+    def test_the_old_game_blocks_get_carried_over_first(self):
+        self.write(config_file.CONFIG, {"plugins": {"zork": {"enabled": True}}})
+        config_file.update()
+        self.assertNotIn("adventure", self.mine()["plugins"])
+        self.assertIn("chess", self.mine()["plugins"])
+
+    def test_a_broken_file_is_left_alone(self):
+        with open(config_file.CONFIG, "w") as f:
+            f.write('{"voice": "af_sky",}')
+        notes = config_file.update()
+        with open(config_file.CONFIG) as f:
+            self.assertEqual(f.read(), '{"voice": "af_sky",}')
+        self.assertIn("can't be read", notes[0])
+
+    def test_changed_defaults_once_and_only_where_unchanged(self):
+        self.write(config_file.CONFIG, {"mood": {"warmth": 0.45, "forgive": 0.35}})
+        changes = [("a", "mood.warmth", 0.45, 0.4, False), ("b", "mood.forgive", 0.5, 0.6, False)]
+        with mock.patch.object(config_file, "CHANGED", changes):
+            notes = config_file.update()
+            self.assertEqual(self.mine()["mood"]["warmth"], 0.4)       # still the old default: moved
+            self.assertEqual(self.mine()["mood"]["forgive"], 0.35)     # yours: kept
+            self.assertTrue(any("mood.warmth" in n and "/set" in n for n in notes))
+            self.write(config_file.CONFIG, dict(self.mine(), mood={"warmth": 0.45}))
+            config_file.update()
+            self.assertEqual(self.mine()["mood"]["warmth"], 0.45)      # once only
+        with mock.patch.object(config_file, "CHANGED", changes + [("c", "mood.forgive", 0.5, 0.7, True)]):
+            config_file.update()
+            self.assertEqual(self.mine()["mood"]["forgive"], 0.7)      # force: whatever it was
+
+    def test_a_fresh_install_starts_with_them_applied(self):
+        with mock.patch.object(config_file, "CHANGED", [("a", "mood.warmth", 0.3, 0.45, True)]):
+            config_file.update()
+            self.assertEqual(self.mine()["mood"]["warmth"], 0.45)
+            with open(config_file.STATE) as f:
+                self.assertEqual(json.load(f)["applied"], ["a"])
+
+
+class SettingsPage(unittest.TestCase):
+    def test_set_means_different_from_the_default(self):
+        from ui import settings_pane
+
+        with mock.patch.object(config, "_stored", return_value=45):
+            self.assertEqual(settings_pane._value("mood.settle_minutes"), (45, False))
+        with mock.patch.object(config, "_stored", return_value=30):
+            self.assertEqual(settings_pane._value("mood.settle_minutes"), (30, True))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -157,7 +157,7 @@ section>h2 .live{font-size:12px;font-weight:400;margin-left:10px;color:var(--dim
 <body>
 <header><div class="top">
 <div class="search"><input id="q" type="search" placeholder="Search all settings: name or what it does" autocomplete="off"></div>
-<div class="seg"><button id="vb" class="on">Everyday</button><button id="va">All</button><button id="vc" title="Only what you've set in config.json">Changed</button></div>
+<div class="seg"><button id="vb" class="on">Everyday</button><button id="va">All</button><button id="vc" title="Only what differs from the shipped default">Changed</button></div>
 <select class="jump" id="jump" title="Jump to a section" hidden></select>
 </div></header>
 <main>
@@ -350,7 +350,7 @@ function hl(text) {
 function row(s) {
   const tag = s.live || allRestart.has(s.group) ? "" : '<span class="tag" title="takes effect after a restart">↻ restart</span>';
   return `<div class="row${s.set ? " isset" : ""}" data-row="${esc(s.path)}">
-    <div class="name" title="${esc(s.path)}">${hl(s.name)}${s.set ? '<i title="this value is written in config.json (↺ takes it out, back to the default)">saved</i>' : ""}${tag}</div>
+    <div class="name" title="${esc(s.path)}">${hl(s.name)}${s.set ? '<i title="changed from the shipped default (↺ puts the default back)">changed</i>' : ""}${tag}</div>
     <div class="ctl">${control(s)}</div>
     <button class="reset" data-reset="${esc(s.path)}" title="Back to the default">↺</button>
     ${s.help ? `<div class="help">${hl(s.help)}</div>` : ""}</div>`;
@@ -547,7 +547,7 @@ function render() {
     const changed = rows.filter(s => s.set).length;
     const after = allRestart.has(g.key) ? '<span class="after" title="every setting here takes effect after a restart">↻ after a restart</span>' : "";
     sections.push(g);
-    html += `<section class="${shut ? "closed" : ""}" data-group="${esc(g.key)}" id="s_${esc(g.key)}"><h2><div>${esc(g.title)}${liveTag(g.key)}${changed && view !== "changed" ? `<em title="values written in config.json">${changed} saved</em>` : ""}${after}</div> <span>${rows.length}</span></h2>
+    html += `<section class="${shut ? "closed" : ""}" data-group="${esc(g.key)}" id="s_${esc(g.key)}"><h2><div>${esc(g.title)}${liveTag(g.key)}${changed && view !== "changed" ? `<em title="values changed from the shipped default">${changed} changed</em>` : ""}${after}</div> <span>${rows.length}</span></h2>
              <div class="rows">${rows.map(row).join("")}</div>${g.key === "station" ? stationBox() : ""}${g.key === "generation" && !q && view !== "changed" ? samplingBox() : ""}${g.key === "history" && !q && view !== "changed" ? scaleBox() : ""}</section>`;
   }
   $("#list").innerHTML = html || `<div class="empty">${query ? `Nothing matches "${esc(query)}".` : "Nothing set in config.json yet: everything is at its default."}</div>`;

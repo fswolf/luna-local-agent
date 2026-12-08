@@ -31,6 +31,7 @@ from .text import _rendered_lines, _width, vwidth
 
 _HIDDEN = "••••"
 _example = None
+_NO_DEFAULT = object()
 
 
 def _example_values():
@@ -137,7 +138,10 @@ def _value(path):
     stored = config._stored(path)
 
     if stored is not None:
-        return stored, True
+        # config.json holds every setting now (core/config_file.py): one is
+        # "set" when it differs from the shipped default, not merely there
+        default = _example_values().get(path, _NO_DEFAULT)
+        return stored, default is _NO_DEFAULT or stored != default
 
     if path in config.SETTINGS:
         return config.current(path), False
@@ -310,7 +314,7 @@ def _fragments():
 
             fragments.append(("class:key" if here else "", " >" if here else "  "))
             # a switch is green when it's on, grey when it's off, wherever the
-            # value came from; a grey • marks one written in config.json (grey,
+            # value came from; a grey • marks one changed from its default (grey,
             # so it never reads as an "on" light next to a switch)
             fragments.append(("class:dim" if is_set else "", " • " if is_set else "   "))
             fragments.append(("class:value bold" if here else "class:value", f"{name:<24} "))
@@ -357,7 +361,7 @@ def _header():
 
     return [
         ("class:label", f" {count}"), ("class:dim", flt),
-        ("class:dim", "   • = set in config.json (no dot: default) · switches: green on, grey off · ↻ = after a restart\n"),
+        ("class:dim", "   • = changed from the default (no dot: the default) · switches: green on, grey off · ↻ = after a restart\n"),
         ("class:key", " space"), ("class:dim", " flip/step  "),
         ("class:key", "enter"), ("class:dim", " edit  "),
         ("class:key", "/"), ("class:dim", " filter  "),
