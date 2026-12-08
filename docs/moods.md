@@ -224,6 +224,8 @@ zero. Spanks past the playful few take 0.15 off, never below zero.
 `/mood` shows both tracks: the emotion with its dials, and arousal as a
 bar either side of zero, with whether a scene is holding it or how fast
 it's fading. The live monitor's mood pill shows the arousal band too.
+The header on her pages and the terminal's Status row show the emotion
+alone: they're on screen for anyone in the room.
 Both survive a restart; a restart counts as stepping away, so the hold
 is dropped. A saved `desire` from before this change carries over as
 arousal.

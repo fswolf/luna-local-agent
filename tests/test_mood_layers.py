@@ -59,9 +59,10 @@ class Layers(unittest.TestCase):
     def test_the_emotion_and_arousal_dont_overwrite_each_other(self):
         mood.set_mood(energy=-0.6, warmth=0.5, arousal=0.2)        # sleepy, slightly aroused
         self.assertEqual(mood.label(), "sleepy")
-        self.assertEqual(mood.header(), "sleepy, slightly aroused")
+        self.assertEqual(mood.layers()["arousal_band"], "slightly aroused")
+        self.assertEqual(mood.header(), "sleepy")       # the header on every page shows the emotion alone
         mood.set_mood(arousal=-0.5)
-        self.assertEqual(mood.header(), "sleepy, put off")
+        self.assertEqual((mood.label(), mood.layers()["arousal_band"]), ("sleepy", "put off"))
 
     def test_aroused_is_lewd_and_layered_on_the_emotion(self):
         mood.set_mood(energy=0.0, warmth=0.5, arousal=0.8)

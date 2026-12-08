@@ -284,8 +284,9 @@ def label():
 
 
 def header():
-    """The status row's word: the emotion, and arousal's when there is one
-    ("loving, aroused")."""
+    """The status row's word: the emotion alone. Arousal stays off it: the
+    header is on every page and in the terminal, where anyone at the screen
+    reads it. /mood and the live monitor show it."""
     if not config.MOOD_ENABLED:
         return ""
 
@@ -293,10 +294,7 @@ def header():
         return str(_walk().get("label") or "withdrawn")
 
     with _lock:
-        name = _cell()[0]
-        band, entry = _arousal()
-    word = str(entry.get("word") or "") if band else ""
-    return f"{name}, {word}" if word else name
+        return _cell()[0]
 
 
 def _public(name):
