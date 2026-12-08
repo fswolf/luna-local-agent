@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luna, projects</title>
+<style>
+:root{--bg:#0e0a16;--panel:#161021;--panel2:#1c1430;--line:#2c2140;--text:#e6dcff;--dim:#9a8dbb;--faint:#6f6390;--accent:#c49dff;
+  --pink:#ff8fd0;--ok:#7fe0a8;--warn:#ffcf7a;--bad:#ff8a8a;--field:#0f0a18}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:22px 20px 90px}
+.head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:22px;margin:0 0 4px;color:var(--pink)}
+.intro{color:var(--dim);font-size:13.5px;margin:0;max-width:640px}
+h2{font-size:12px;margin:28px 0 10px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;display:flex;align-items:center;gap:10px}
+h2::after{content:"";flex:1;border-top:1px solid var(--line)}
+.note{background:#2a1f12;border:1px solid #5a4422;color:var(--warn);border-radius:10px;padding:9px 13px;font-size:13px;margin:12px 0 0}
+code,.mono{font-family:ui-monospace,"Cascadia Code",monospace;font-size:12.5px}
+
+/* buttons */
+button{font:inherit;cursor:pointer}
+.b{background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:5px 12px;font-size:12.5px;white-space:nowrap;
+   transition:border-color .12s,color .12s,background .12s}
+.b:hover{color:var(--text);border-color:var(--accent)}
+.b.go{background:var(--accent);border-color:var(--accent);color:#14081c;font-weight:600}
+.b.go:hover{background:var(--pink);border-color:var(--pink)}
+.b.big{padding:8px 16px;font-size:13.5px;border-radius:10px}
+.b.danger:hover{border-color:var(--bad);color:var(--bad)}
+.b:disabled{opacity:.45;cursor:default}.b:disabled:hover{border-color:var(--line);color:var(--dim)}
+.b.go:disabled:hover{background:var(--accent);border-color:var(--accent);color:#14081c}
+
+/* fields */
+input[type=text],input[type=number],textarea,select{background:var(--field);border:1px solid var(--line);color:var(--text);border-radius:8px;
+  padding:8px 10px;font:inherit;font-size:13.5px;width:100%;min-width:0;transition:border-color .12s}
+input[type=number]{width:84px}
+textarea{resize:vertical;min-height:76px;line-height:1.45}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px #c49dff22}
+input::placeholder,textarea::placeholder{color:var(--faint)}
+input.mono{font-family:ui-monospace,"Cascadia Code",monospace;font-size:12.5px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.field>label{font-size:12.5px;color:var(--text);font-weight:500}
+.field>label small{color:var(--faint);font-weight:400;margin-left:6px}
+.hint{font-size:12px;color:var(--faint)}
+.with{display:flex;gap:6px}.with>input{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:999px;padding:2px 10px;font-size:12px}
+.chip:hover{border-color:var(--accent);color:var(--text)}
+.sub{border:1px solid var(--line);border-radius:12px;padding:14px 14px 2px;margin:4px 0 14px;background:#120d1d}
+.sub>.t{font-size:12px;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin:0 0 10px}
+.sub>.t small{text-transform:none;letter-spacing:0;color:var(--faint);margin-left:6px}
+.actions{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:4px}
+
+/* the new-project panel */
+#newbox{background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:18px 18px 16px;margin-top:16px;
+  box-shadow:0 10px 30px #0006}
+#newbox[hidden]{display:none}
+#newbox h3{margin:0 0 14px;font-size:16px;color:var(--pink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+
+/* project cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:10px 0;transition:border-color .2s}
+.card.working{border-color:#4a3a78}.card.running{border-color:var(--accent);box-shadow:0 0 0 1px #c49dff33,0 8px 24px #0005}
+.card.done{opacity:.8}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top .title{font-weight:650;font-size:16px}
+.top .id{color:var(--faint);font-size:12px}
+.top .side{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);background:var(--panel2);border:1px solid var(--line);
+  border-radius:999px;padding:1px 10px}
+.pill i{width:7px;height:7px;border-radius:50%;background:#5d5180;display:inline-block}
+.pill.on{color:var(--ok)}.pill.on i{background:var(--ok)}
+.pill.busy{color:var(--accent);border-color:#4a3a78}.pill.busy i{background:var(--accent);animation:pulse 1s infinite}
+.pill.bad{color:var(--bad)}.pill.bad i{background:var(--bad)}
+.pill.warn{color:var(--warn)}.pill.warn i{background:var(--warn)}
+@keyframes pulse{50%{opacity:.3}}
+.goal{margin:10px 0 0;font-size:14px;color:var(--text);overflow-wrap:anywhere}
+.goal .k,.nextstep .k{color:var(--faint);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;display:block;margin-bottom:1px}
+.nextstep{margin:10px 0 0;font-size:13.5px;color:var(--text);overflow-wrap:anywhere;padding:8px 10px;background:#120d1d;border-left:3px solid var(--accent);
+  border-radius:0 8px 8px 0;display:flex;gap:10px;align-items:flex-start}
+.nextstep>div{flex:1}
+.strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.strip .pill{font-family:ui-monospace,monospace;font-size:11.5px}
+.tabs{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);padding:6px 12px 7px;font-size:13px;margin-bottom:-1px}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--pink);border-bottom-color:var(--pink)}
+.tab .n{color:var(--faint);font-size:11.5px;margin-left:4px}
+.panel{padding-top:14px}
+pre.out{background:#0b0712;border:1px solid var(--line);border-radius:8px;padding:10px;margin:0 0 14px;max-height:240px;overflow:auto;
+  white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:var(--dim)}
+.run{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#120d1d;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.run .what{flex:1;min-width:200px;font-size:13px;color:var(--dim)}
+.run label{font-size:12.5px;color:var(--dim);display:flex;align-items:center;gap:6px}
+
+/* the log */
+.log{list-style:none;padding:0;margin:0}
+.log li{display:grid;grid-template-columns:104px 1fr auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid #20182f;font-size:13.5px;align-items:baseline}
+.log li:last-child{border-bottom:0}
+.log .kind{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.log .kind.tried{color:#8fc7ff}.log .kind.found{color:var(--ok)}.log .kind.decided{color:var(--pink)}.log .kind.next{color:var(--warn)}
+.log .when{display:block;color:var(--faint);font-size:11px;text-transform:none;letter-spacing:0;margin-top:2px}
+.log .text{overflow-wrap:anywhere}
+.log li.wrong .text{text-decoration:line-through;color:var(--faint)}
+.log .x{opacity:0;transition:opacity .12s}.log li:hover .x,.log .x:focus{opacity:1}
+.add{display:grid;grid-template-columns:130px 1fr auto;gap:6px;margin-top:12px}
+.empty{color:var(--dim);font-size:13.5px;padding:18px;text-align:center;border:1px dashed var(--line);border-radius:14px}
+
+/* the folder picker */
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--accent);border-radius:14px;padding:0;width:min(560px,calc(100vw - 24px));
+  box-shadow:0 20px 60px #000a}
+dialog::backdrop{background:#05030acc}
+.pk-head{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.pk-head h3{margin:0 0 8px;font-size:15px;color:var(--pink)}
+.pk-path{display:flex;gap:6px;align-items:center}
+.pk-path input{flex:1}
+.pk-list{max-height:min(46vh,360px);overflow:auto;padding:6px}
+.pk-list button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;color:var(--text);
+  padding:7px 10px;border-radius:8px;font-size:13.5px}
+.pk-list button:hover,.pk-list button:focus{background:var(--panel2);outline:none}
+.pk-list svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--accent);stroke-width:1.7}
+.pk-list .none{color:var(--faint);padding:10px;font-size:13px}
+.pk-foot{padding:10px 16px 14px;border-top:1px solid var(--line)}
+.pk-new{display:flex;gap:6px;margin-bottom:10px}
+.pk-why{font-size:12.5px;margin-bottom:10px;min-height:18px}
+.pk-why.ok{color:var(--ok)}.pk-why.bad{color:var(--warn)}
+
+#toast{position:fixed;bottom:18px;right:18px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+       padding:9px 14px;font-size:13px;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none;
+       max-width:70vw;white-space:pre-line;box-shadow:0 8px 24px #0007}
+#toast.on{opacity:1;transform:none}#toast.bad{color:var(--bad);border-color:#5a2a35}
+@media (max-width:640px){
+  .grid2{grid-template-columns:1fr}.top .side{margin-left:0;width:100%}
+  .add{grid-template-columns:1fr}.log li{grid-template-columns:1fr auto}.log .kind{grid-column:1/-1}
+  .log .x{opacity:1}
+}
+</style></head>
+<body>
+<main>
+<div class="head">
+  <div>
+    <h1>Projects</h1>
+    <p class="intro">Work that spans sessions: what it's for, what was tried and found, and the next step. Active ones go along with
+    every message. Give one a folder and it can be worked on while you're away, one small step at a time, each checked and committed to git.</p>
+  </div>
+  <button class="b go big" id="newbtn">+ New project</button>
+</div>
+<div id="notes"></div>
+
+<section id="newbox" hidden>
+  <h3>New project</h3>
+  <div class="field">
+    <label for="n-title">Name</label>
+    <input type="text" id="n-title" placeholder="the site game" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="n-goal">Goal <small>what done looks like</small></label>
+    <textarea id="n-goal" rows="3" placeholder="a platformer with three levels, each with its own look and an exit to the next"></textarea>
+    <span class="hint">Specific beats vague: "three levels, each with an exit" gets further than "make it better".</span>
+  </div>
+  <div class="sub">
+    <p class="t">Background work <small>optional: for work on files</small></p>
+    <div class="grid2">
+      <div class="field">
+        <label for="n-folder">Folder</label>
+        <div class="with"><input type="text" id="n-folder" class="mono" placeholder="~/projects/site-game">
+          <button class="b" data-pick="n-folder">Browse</button></div>
+        <span class="hint">Where the files are. Inside it, changes and commands don't ask.</span>
+      </div>
+      <div class="field">
+        <label for="n-check">Check</label>
+        <input type="text" id="n-check" class="mono" placeholder="web">
+        <span class="hint">A command that passes while it still works; a step that breaks it is undone.
+          <b>web</b> is Luna's own: it loads every page and plays it, and fails on any error.</span>
+        <div class="chips" data-for="n-check"></div>
+      </div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="b big" id="n-cancel">Cancel</button>
+    <button class="b go big" id="n-go">Start project</button>
+  </div>
+</section>
+
+<h2>Projects</h2>
+<div id="list"><div class="empty">loading...</div></div>
+<div id="dropwrap" hidden><h2>Dropped</h2><div id="dropped"></div></div>
+</main>
+
+<dialog id="picker">
+  <div class="pk-head">
+    <h3>Choose a folder</h3>
+    <div class="pk-path"><button class="b" id="pk-up" title="the folder above">Up</button>
+      <input type="text" id="pk-path" class="mono" spellcheck="false"></div>
+  </div>
+  <div class="pk-list" id="pk-list"></div>
+  <div class="pk-foot">
+    <div class="pk-new"><input type="text" id="pk-name" placeholder="a new folder in here (made when you save)">
+      <button class="b" id="pk-make">Use new</button></div>
+    <div class="pk-why" id="pk-why"></div>
+    <div class="actions"><button class="b big" id="pk-cancel">Cancel</button><button class="b go big" id="pk-use">Use this folder</button></div>
+  </div>
+</dialog>
+
+<div id="toast"></div>
+<script>
+let KEY = "__KEY__";        // this run of Luna's; a restart makes a new one
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const btn = (text, cls, fn, title) => { const b = el("button", "b" + (cls ? " " + cls : ""), text); if (fn) b.onclick = fn; if (title) b.title = title; return b; };
+const field = (value, cls, placeholder) => { const i = el("input", cls || ""); i.type = "text"; i.value = value || ""; if (placeholder) i.placeholder = placeholder; return i; };
+const FOLDER = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+const CHECKS = ["web", "python3 -m pytest", "npm test", "make", "cargo build"];
+
+async function freshKey() {
+  try {
+    const m = (await (await fetch("./", {cache: "no-store"})).text()).match(/KEY = "([A-Za-z0-9_-]+)"/);
+    if (m) { KEY = m[1]; return true; }
+  } catch (e) {}
+  return false;
+}
+async function send(body) {
+  const post = () => fetch("api", {method: "POST", headers: {"Content-Type": "application/json"},
+                                   body: JSON.stringify(Object.assign({}, body, {key: KEY}))});
+  try {
+    let r = await post();
+    if (r.status === 403 && await freshKey()) r = await post();
+    return await r.json();
+  } catch (e) { return {ok: false, message: "Luna isn't answering"}; }
+}
+function toast(text, bad) {
+  const t = $("toast");
+  t.textContent = text; t.className = "on" + (bad ? " bad" : "");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "", 3200);
+}
+async function act(body) {
+  const out = await send(body);
+  if (out.message) toast(out.message, !out.ok);
+  dirty = false;
+  await load(true);
+  return out;
+}
+function chips(box, input) {
+  box.replaceChildren(...CHECKS.map(c => { const b = el("button", "chip mono", c); b.type = "button";
+    b.onclick = () => { input.value = c; input.focus(); input.dispatchEvent(new Event("input", {bubbles: true})); }; return b; }));
+}
+
+// --- the folder picker ------------------------------------------------------
+let pickInto = null, pickAt = null;
+async function browse(path) {
+  const out = await send({action: "dirs", path});
+  if (!out.ok && !out.path) { toast(out.message || "couldn't list that", true); return; }
+  pickAt = out;
+  $("pk-path").value = out.path;
+  $("pk-up").disabled = !out.parent;
+  const list = $("pk-list");
+  list.replaceChildren();
+  for (const name of out.dirs) {
+    const b = el("button"); b.innerHTML = FOLDER; b.append(name);
+    b.onclick = () => browse(out.path + "/" + name);
+    list.append(b);
+  }
+  if (!out.dirs.length) list.append(el("div", "none", "no folders in here"));
+  if (out.more) list.append(el("div", "none", `and ${out.more} more`));
+  why(out.refused ? out.refused : out.usable ? "" : out.why, out.usable && !out.refused);
+}
+function why(text, ok) {
+  const w = $("pk-why");
+  w.textContent = ok ? "Can be a project's folder." : text ? `Can't be a project's folder: ${text}.` : "";
+  w.className = "pk-why " + (ok ? "ok" : "bad");
+  $("pk-use").disabled = !ok;
+}
+function pick(input) {
+  pickInto = input;
+  $("pk-name").value = "";
+  $("picker").showModal();
+  browse(input.value.trim() || "~");
+}
+$("pk-up").onclick = () => pickAt && pickAt.parent && browse(pickAt.parent);
+$("pk-path").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); browse($("pk-path").value); } };
+$("pk-cancel").onclick = () => $("picker").close();
+$("pk-use").onclick = () => { use(pickAt.path); };
+$("pk-make").onclick = () => {
+  const name = $("pk-name").value.trim().replace(/[\/\\]/g, "-");
+  if (!name || !pickAt) return;
+  use(pickAt.path + "/" + name);
+};
+$("pk-name").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("pk-make").click(); } };
+function use(path) {
+  if (pickInto) { pickInto.value = path; pickInto.dispatchEvent(new Event("input", {bubbles: true})); }
+  $("picker").close();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-pick]");
+  if (b) { e.preventDefault(); pick($(b.dataset.pick)); }
+});
+
+// --- the new-project panel ----------------------------------------------------
+function newPanel(on) {
+  $("newbox").hidden = !on;
+  $("newbtn").hidden = on;
+  if (on) $("n-title").focus();
+}
+$("newbtn").onclick = () => newPanel(true);
+$("n-cancel").onclick = () => newPanel(false);
+chips(document.querySelector('.chips[data-for="n-check"]'), $("n-check"));
+$("n-go").onclick = async () => {
+  const out = await act({action: "new", title: $("n-title").value, goal: $("n-goal").value,
+                         folder: $("n-folder").value, check: $("n-check").value});
+  if (out.ok) { for (const id of ["n-title", "n-goal", "n-folder", "n-check"]) $(id).value = ""; newPanel(false); }
+};
+
+// --- the cards ----------------------------------------------------------------
+function state(p) {
+  if (p.running) return ["busy", "working on a step now"];
+  if (p.working) return ["on", `working while you're away · ${p.steps_left} step${p.steps_left === 1 ? "" : "s"} left`];
+  if (p.status === "paused") return ["", "paused"];
+  if (p.status === "done") return ["on", "done"];
+  return ["", "active"];
+}
+function checkPill(p) {
+  if (!p.check) return ["warn", "no check"];
+  if (p.check_ok === 1) return ["on", "check passing"];
+  if (p.check_ok === 0) return ["bad", "check failing"];
+  return ["", "check not run yet"];
+}
+function pill(cls, text, title) {
+  const s = el("span", "pill " + cls); s.append(el("i"), text); if (title) s.title = title; return s;
+}
+
+const tabOpen = {};      // project id -> the open tab, kept across refreshes
+function card(p) {
+  const box = el("div", "card" + (p.running ? " running" : p.working ? " working" : "") + (p.status === "done" ? " done" : ""));
+  box.dataset.id = p.id;
+  const top = el("div", "top");
+  top.append(el("span", "title", p.title), el("span", "id", "#" + p.id), pill(...state(p)));
+  const side = el("div", "side");
+  if (p.status === "active") side.append(btn("Pause", "", () => act({action: "status", id: p.id, status: "paused"})),
+                                         btn("Done", "", () => act({action: "status", id: p.id, status: "done"})));
+  else side.append(btn(p.status === "done" ? "Reopen" : "Resume", "", () => act({action: "status", id: p.id, status: "active"})));
+  side.append(btn("Drop", "danger", () => act({action: "drop", id: p.id}), "hide it; Dropped, below, brings it back"));
+  top.append(side);
+  box.append(top);
+
+  if (p.goal) { const g = el("div", "goal"); g.append(el("span", "k", "Goal"), p.goal); box.append(g); }
+  if (p.next) {
+    const n = el("div", "nextstep"), t = el("div");
+    t.append(el("span", "k", "Next step"), p.next);
+    n.append(t, btn("Clear", "", () => act({action: "unplan", id: p.id}), "clear the next step, so a new one gets made"));
+    box.append(n);
+  }
+  if (p.folder) {
+    const s = el("div", "strip");
+    s.append(pill("", p.folder_shown, "its folder"), pill(...checkPill(p)));
+    if (p.branch) s.append(pill("", p.branch, "the git branch its work goes on"));
+    box.append(s);
+  }
+
+  // tabs: work, log, edit; one open at a time, none at first
+  const tabs = el("div", "tabs"), panel = el("div", "panel");
+  const defs = [...(p.game ? [] : [["work", "Background work"]]), ["log", "Log", p.log.length], ["edit", "Edit"]];
+  const show = name => {
+    tabOpen[p.id] = tabOpen[p.id] === name ? null : name;
+    for (const b of tabs.children) b.classList.toggle("on", b.dataset.tab === tabOpen[p.id]);
+    panel.replaceChildren(...(tabOpen[p.id] ? [({work, log, edit})[tabOpen[p.id]](p)] : []));
+    panel.hidden = !tabOpen[p.id];
+  };
+  for (const [name, label, n] of defs) {
+    const b = el("button", "tab", label); b.dataset.tab = name;
+    if (n != null) b.append(el("span", "n", n));
+    b.onclick = () => show(name);
+    tabs.append(b);
+  }
+  box.append(tabs, panel);
+  const was = tabOpen[p.id]; tabOpen[p.id] = null;
+  if (was && defs.some(d => d[0] === was)) show(was); else panel.hidden = true;
+  return box;
+}
+
+// background work: the folder, the check, and starting or stopping it
+function work(p) {
+  const w = el("div");
+  const f = el("div", "field"), folder = field(p.folder_shown, "mono", "~/projects/site-game");
+  folder.id = "f-" + p.id;
+  const fw = el("div", "with"), browseB = btn("Browse"); browseB.dataset.pick = folder.id;
+  fw.append(folder, browseB, btn("Save", "", () => act({action: "folder", id: p.id, folder: folder.value})));
+  f.append(el("label", "", "Folder"), fw, el("span", "hint", "Where the files are. Inside it, changes and commands don't ask."));
+  const c = el("div", "field"), check = field(p.check, "mono", "web"), cw = el("div", "with"), ch = el("div", "chips");
+  cw.append(check, btn("Save", "", () => act({action: "check", id: p.id, check: check.value})));
+  chips(ch, check);
+  c.append(el("label", "", "Check"), cw, el("span", "hint", "A command that passes while it still works; a step that breaks it is undone. " +
+           "web is Luna's own: it loads every page and plays it, and fails on any error."), ch);
+  w.append(f, c);
+  if (p.last_check) {
+    const o = el("div", "field");
+    o.append(el("label", "", "Last check output"), el("pre", "out", p.last_check));
+    w.append(o);
+  }
+  const run = el("div", "run"), what = el("div", "what"), steps = el("input"), sl = el("label");
+  steps.type = "number"; steps.min = 1; steps.max = 1000; steps.value = p.working ? p.steps_left : DEFAULT_STEPS;
+  sl.append(steps, "steps");
+  if (!p.folder) {
+    what.textContent = "Save a folder above first, then start it here.";
+    const go = btn("Work on it", "go"); go.disabled = true;
+    run.append(what, sl, go); steps.disabled = true;
+  } else if (p.working) {
+    what.textContent = p.running ? "A step is running now. Stop lets it finish, then no more."
+                                 : "Works whenever nothing has been said or typed for a couple of minutes.";
+    run.append(what, sl, btn("Set", "", () => act({action: "work", id: p.id, steps: +steps.value})),
+               btn("Stop", "danger", () => act({action: "stop", id: p.id})));
+  } else {
+    what.textContent = "Works on it while nothing has been said or typed for a couple of minutes, a step at a time.";
+    run.append(what, sl, btn("Work on it", "go", () => act({action: "work", id: p.id, steps: +steps.value})));
+  }
+  w.append(run);
+  return w;
+}
+
+function log(p) {
+  const w = el("div"), ul = el("ul", "log");
+  for (const e of p.log.slice().reverse()) {
+    const li = el("li", e.kind === "wrong" ? "wrong" : ""), k = el("span", "kind " + e.kind, e.kind === "next" ? "next step" : e.kind);
+    k.append(el("span", "when", e.at));
+    li.append(k, el("span", "text", e.text));
+    const x = e.kind === "wrong" ? btn("Right", "x", () => act({action: "right", entry: e.id}), "put it back")
+                                 : btn("Wrong", "x", () => act({action: "wrong", entry: e.id}), "it's wrong: keep it, but never show it on a turn again");
+    li.append(x);
+    ul.append(li);
+  }
+  if (!p.log.length) w.append(el("div", "hint", "Nothing recorded yet."));
+  else w.append(ul);
+  if (p.log.length >= 40) w.append(el("div", "hint", "The latest 40. /projects show " + p.id + " in the terminal has them all."));
+  const add = el("div", "add"), kind = el("select"), text = field("", "", "add to the log");
+  for (const k of ["found", "tried", "decided", "note", "next"]) kind.append(new Option(k === "next" ? "next step" : k, k));
+  const go = btn("Add", "go", () => text.value.trim() && act({action: "note", id: p.id, kind: kind.value, text: text.value}));
+  text.onkeydown = e => { if (e.key === "Enter") go.click(); };
+  add.append(kind, text, go);
+  w.append(add);
+  return w;
+}
+
+function edit(p) {
+  const w = el("div");
+  const t = field(p.title), g = el("textarea"), nx = el("textarea");
+  g.value = p.goal; g.rows = 3; nx.value = p.next; nx.rows = 2; nx.style.minHeight = "52px";
+  if (p.game) { t.disabled = true; t.title = "a game finds its log by this name"; }
+  for (const [label, input, hint] of [["Name", t, p.game ? "A game's project keeps its name: the game finds its log by it." : ""],
+                                      ["Goal", g, "What done looks like."], ["Next step", nx, ""]]) {
+    const f = el("div", "field"); f.append(el("label", "", label), input);
+    if (hint) f.append(el("span", "hint", hint));
+    w.append(f);
+  }
+  const a = el("div", "actions");
+  a.append(btn("Save", "go big", () => act({action: "edit", id: p.id, title: t.value, goal: g.value, next: nx.value})));
+  w.append(a);
+  return w;
+}
+
+function droppedRow(p) {
+  const box = el("div", "card");
+  const top = el("div", "top");
+  top.append(el("span", "title", p.title), el("span", "id", "#" + p.id));
+  const side = el("div", "side");
+  side.append(btn("Restore", "", () => act({action: "restore", id: p.id})),
+              btn("Delete", "danger", () => confirm(`Delete "${p.title}" and its whole log for good?`) && act({action: "delete", id: p.id})));
+  top.append(side);
+  box.append(top);
+  return box;
+}
+
+let DEFAULT_STEPS = 20, seen = "", dirty = false;
+// typing in a box marks the page dirty: the 3-second refresh leaves it alone until you act
+document.addEventListener("input", e => { if (e.target.closest("#list")) dirty = true; });
+
+async function load(force) {
+  if ((dirty || $("picker").open) && !force) return;
+  let text;
+  try { text = await (await fetch("api", {cache: "no-store"})).text(); } catch (e) { return; }
+  if (text === seen && !force) return;
+  seen = text;
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return; }
+  DEFAULT_STEPS = data.steps;
+  const notes = [];
+  if (!data.enabled) notes.push("Projects are off (self.projects): the agent can't see or update them until they're back on.");
+  if (!data.box.ok) notes.push(`Commands in a project's folder will ask, because ${data.box.why}. File changes there still don't.`);
+  if (!data.git) notes.push("git isn't installed, so background steps aren't committed or undone.");
+  $("notes").replaceChildren(...notes.map(n => el("div", "note", n)));
+  const list = $("list");
+  list.replaceChildren(...data.projects.map(card));
+  if (!data.projects.length) list.append(el("div", "empty", "No projects yet. Start one with New project, or ask in chat: \"start a project: ...\""));
+  $("dropwrap").hidden = !data.dropped.length;
+  $("dropped").replaceChildren(...data.dropped.map(droppedRow));
+}
+
+load(true);
+// kept current while it's open: a step finishing, a check failing, the log growing
+setInterval(() => { if (!document.hidden) load(); }, 3000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body></html>

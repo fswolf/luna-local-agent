@@ -28,6 +28,7 @@ state = {
     "mood": "",
     "controls": "",
     "mode": "auto",
+    "speed": "",          # the last reply's generation speed, "42 tok/s" (ui.set_speed)
 }
 conversation = []  # list of (speaker, text) tuples
 

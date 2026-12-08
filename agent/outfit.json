@@ -1,7 +1,10 @@
 {
  "models/luna/human.vrm": {
-  "wearing": "dressed",
-  "off": [],
+  "wearing": "partly",
+  "off": [
+   "top",
+   "tie"
+  ],
   "pieces": [
    "top",
    "tie",

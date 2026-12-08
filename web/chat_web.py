@@ -452,7 +452,8 @@ def _rows(st):
 
     tts = f"{st['voice']} - {st['voice_server']}" + ("" if _voice_on() else " · voice off")
     return [["Status", st["status"]], ["Mood", st["mood"] or "off"], ["Voice", st["mode"]],
-            ["Memory", st["memory"]], ["TTS", tts], ["Model", st["model"]]]
+            ["Memory", st["memory"]], ["TTS", tts], ["Model", st["model"]]] \
+        + ([["Speed", st["speed"] + " (last reply)"]] if st.get("speed") else [])
 
 
 # The tray icon (app/tray.py): when it last asked, so closing her window can

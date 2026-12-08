@@ -467,7 +467,7 @@ def _run_command(command, folder="~", why="", background=False):
 
     limit = safe.whole(getattr(config, "SHELL_MAX_OUTPUT", 6000), 6000, lo=500, hi=1_000_000)
     argv = workspace.sandbox_argv(_argv(command), boxed, cwd) if boxed else _argv(command)
-    code, text, status = execute(argv, cwd, timeout, limit, _env(command))
+    code, text, status = execute(argv, cwd, timeout, limit, workspace.box_env() if boxed else _env(command))
 
     if code is None and status.startswith("Couldn't"):
         return status

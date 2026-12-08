@@ -6,6 +6,7 @@ No model: a step's turn is a stand-in that changes files itself.
 
     python -m unittest discover tests        (from the repo folder)
 """
+import json
 import os
 import shutil
 import sqlite3
@@ -95,6 +96,12 @@ class Box(_Temp):
         finally:
             shutil.rmtree(other, ignore_errors=True)
 
+    def test_the_harness_environment_stays_out_of_the_box(self):
+        with mock.patch.dict(os.environ, {"LUNA_TEST_SECRET": "hunter2"}):
+            code, out, _ = workspace.run("echo [$LUNA_TEST_SECRET] $HOME; command -v bash", self.ws)
+        self.assertEqual(code, 0, out)
+        self.assertIn("[] " + HOME, out)                 # gone, and programs still found on PATH
+
     def test_run_command_in_its_workspace_is_boxed_and_not_asked(self):
         with mock.patch("ui.ask_approval", return_value=False) as asked, \
                 turnctx.begin(job="project #1", workspace=self.ws):
@@ -103,6 +110,50 @@ class Box(_Temp):
             self.assertIn("boxed", out)
             self.assertIn("didn't approve", shell._run_command("echo hi", folder=HOME))
             asked.assert_called_once()                  # outside its folder: asks
+
+
+@unittest.skipUnless(shutil.which("node"), "node isn't installed")
+class WebCheck(_Temp):
+    def page(self, script):
+        with open(os.path.join(self.ws, "index.html"), "w") as f:
+            f.write('<!doctype html><body><canvas id="c" width="300" height="200"></canvas><p id="score"></p>'
+                    f'<button onclick="again()">again</button><script>{script}</script></body>')
+        return workspace.run(workspace.check_command("web"), self.ws, timeout=60)
+
+    def test_a_game_that_runs_passes(self):
+        code, out, _ = self.page("const ctx = document.getElementById('c').getContext('2d'); let x = 0, keys = {};"
+                                 "addEventListener('keydown', e => keys[e.code] = true); function again() { x = 0; }"
+                                 "function loop() { if (keys.ArrowRight) x++; ctx.fillRect(x, 0, 9, 9);"
+                                 "document.getElementById('score').textContent = x; requestAnimationFrame(loop); } loop();")
+        self.assertEqual(code, 0, out)
+
+    def test_what_crashes_fails_with_its_line(self):
+        code, out, _ = self.page("let player = {x: 0};\nfunction loop() { requestAnimationFrame(loop); }\n"
+                                 "addEventListener('keydown', e => { if (e.code === 'Space') projectiles.push(1); });\nloop();")
+        self.assertEqual(code, 1)
+        self.assertIn("projectiles is not defined", out)
+        self.assertIn("line 3", out)
+        self.assertIn("calls again, which isn't a function", out)
+
+    def test_a_missing_element_and_a_missing_file(self):
+        code, out, _ = self.page("document.getElementById('message').textContent = 'hi';")
+        self.assertIn("no element with id=\"message\"", out)
+        with open(os.path.join(self.ws, "game.html"), "w") as f:
+            f.write('<script src="assets/js/main.js"></script>')
+        code, out, _ = workspace.run(workspace.check_command("web"), self.ws, timeout=60)
+        self.assertIn('main.js" - that file doesn\'t exist', out)
+
+    def test_ids_a_script_makes_itself_are_fine(self):
+        code, out, _ = self.page("document.body.innerHTML += '<div id=\\\"hud\\\"></div>';"
+                                 "const hud = document.getElementById('hud'); function again() {}")
+        self.assertNotIn("hud", out)
+
+    def test_the_check_is_named_and_read_only_in_the_box(self):
+        self.assertEqual(workspace.check_command("npm test"), "npm test")
+        self.assertIn("web.js", workspace.check_command(" Web "))
+        if workspace.sandbox_ok()[0]:
+            code, _out, _ = workspace.run(f"touch {workspace.CHECKS_IN_BOX}/x", self.ws)
+            self.assertNotEqual(code, 0)
 
 
 class Migration(_Temp):
@@ -230,6 +281,50 @@ class Steps(_Temp):
         with open(os.path.join(self.ws, ".git", "config")) as f:
             self.assertNotIn("owned2", f.read())
 
+    def test_a_step_that_errors_is_still_judged(self):
+        self._step(self._write("index.html", "<canvas>"))
+
+        def broken(text, p, ws):
+            os.remove(os.path.join(ws, "index.html"))       # got halfway, then the server gave up
+            raise RuntimeError("llama.cpp error (HTTP 500): Failed to parse tool call arguments as JSON")
+        self.assertEqual(worker.step(self.pid, respond=broken), "undone")
+        self.assertTrue(os.path.exists(os.path.join(self.ws, "index.html")))
+        texts = [e["text"] for e in projects.entries(self.pid)]
+        self.assertTrue(any("stopped with an error" in t and "a part at a time" in t for t in texts))
+        self.assertEqual(projects.get(self.pid)["stuck"], 1)
+
+        def half(text, p, ws):
+            self._write("level2.js")(ws)
+            raise RuntimeError("connection reset")
+        self.assertEqual(worker.step(self.pid, respond=half), "committed")     # passes: kept, but it counts
+        self.assertEqual(projects.get(self.pid)["stuck"], 2)
+        self.assertIn("step failed", self._git("log", "-1", "--format=%s"))
+
+    def test_the_commit_says_what_was_tried_not_the_reply(self):
+        def respond(text, p, ws):
+            self._write("index.html")(ws)
+            projects.log(p["id"], "tried", "added the canvas")
+            return "*stretches lazily, tail flicking* Mew!", {"ran": True, "cut": False}
+        worker.step(self.pid, respond=respond)
+        self.assertIn("added the canvas", self._git("log", "-1", "--format=%s"))
+
+    def test_done_in_a_step_that_was_undone_isnt_done(self):
+        self._step(self._write("index.html"))
+        self._step(lambda ws: os.remove(os.path.join(ws, "index.html")), done=True)
+        p = projects.get(self.pid)
+        self.assertEqual(p["status"], "active")
+        self.assertIn("was undone", projects.entries(self.pid)[-1]["text"])
+
+    def test_stopped_while_it_ran_doesnt_say_the_steps_ran_out(self):
+        def respond(text, p, ws):
+            self._write("index.html")(ws)
+            projects.set_work(p["id"], steps_left=0)          # Stop pressed mid-step
+            return "ok", {"ran": True, "cut": False}
+        with mock.patch.object(worker, "_report") as said:
+            worker.step(self.pid, respond=respond)
+        said.assert_not_called()
+        self.assertEqual(projects.get(self.pid)["steps_left"], 0)
+
     def test_a_cut_off_step_that_did_nothing_costs_nothing(self):
         def respond(text, p, ws):
             return "", {"ran": True, "cut": True}
@@ -254,6 +349,74 @@ class Commands(_Temp):
                              (os.path.realpath(self.ws), "npm test", 5))
             memory._project_work("/projects stop", ["/projects", "stop"])
             self.assertEqual(projects.get(pid)["steps_left"], 0)
+
+
+class Page(_Temp):
+    def post(self, **body):
+        from web import projects_web
+
+        code, _kind, out = projects_web.handle("POST", "/api", json.dumps(body).encode())
+        return code, json.loads(out)
+
+    def test_managed_from_the_page(self):
+        from web import projects_web
+
+        self.assertEqual(self.post(action="new", title="the site game")[0], 403)       # no key
+        key = projects_web.KEY
+        code, out = self.post(key=key, action="new", title="the site game", goal="three levels",
+                              folder=self.ws, check="test -f index.html")
+        self.assertTrue(out["ok"], out)
+        p = projects.find("the site game")
+        self.assertEqual((p["workspace"], p["check_cmd"]), (os.path.realpath(self.ws), "test -f index.html"))
+        with mock.patch.object(worker, "_ensure_thread"):
+            self.assertTrue(self.post(key=key, action="work", id=p["id"], steps=5)[1]["ok"])
+        row = projects_web.listing()["projects"][0]
+        self.assertEqual((row["working"], row["steps_left"], row["folder_shown"][:2]), (True, 5, "~/"))
+        self.assertTrue(self.post(key=key, action="note", id=p["id"], kind="next", text="add level 2")[1]["ok"])
+        self.assertEqual(projects.get(p["id"])["next"], "add level 2")
+        entry = projects.entries(p["id"])[-1]["id"]
+        self.assertTrue(self.post(key=key, action="wrong", entry=entry)[1]["ok"])
+        self.assertTrue(self.post(key=key, action="stop", id=p["id"])[1]["ok"])
+        self.assertEqual(projects.get(p["id"])["steps_left"], 0)
+        self.assertFalse(self.post(key=key, action="folder", id=p["id"], folder=config.BASE_DIR)[1]["ok"])
+        self.assertFalse(self.post(key=key, action="delete", id=p["id"])[1]["ok"])       # drop it first
+        self.post(key=key, action="drop", id=p["id"])
+        self.assertEqual(projects_web.listing()["dropped"][0]["id"], p["id"])
+        self.assertTrue(self.post(key=key, action="delete", id=p["id"])[1]["ok"])
+        self.assertFalse(self.post(key=key, action="edit", id=p["id"], title="x")[1]["ok"])
+
+    def test_the_folder_picker(self):
+        from web import projects_web
+
+        os.makedirs(os.path.join(self.ws, "game", "assets"))
+        os.makedirs(os.path.join(self.ws, ".hidden"))
+        key = projects_web.KEY
+        out = self.post(key=key, action="dirs", path=self.ws)[1]
+        self.assertEqual((out["dirs"], out["usable"]), (["game"], True))
+        self.assertTrue(out["path"].startswith("~/") and out["parent"])
+        out = self.post(key=key, action="dirs", path=os.path.join(self.ws, "game", "gone", "deeper"))[1]
+        self.assertEqual(out["dirs"], ["assets"])                 # not there yet: the nearest folder above
+        out = self.post(key=key, action="dirs", path="~")[1]
+        self.assertEqual((out["path"], out["parent"], out["usable"]), ("~", None, False))
+        out = self.post(key=key, action="dirs", path=config.BASE_DIR)[1]
+        self.assertFalse(out["usable"])           # her own folder, or (outside ~) refused and back at ~
+
+    def test_the_page_and_its_menu_entry(self):
+        from web import chat_web, projects_web
+        from ui import launcher
+
+        _code, _kind, html = projects_web.handle("GET", "/", b"")
+        self.assertIn(f'KEY = "{projects_web.KEY}"', html)
+        with mock.patch("web.livefeed.url", return_value="http://127.0.0.1:8792"):
+            labels = [e[0] for e in launcher.entries()]
+            self.assertEqual(labels[labels.index("Live monitor") + 1], "Projects")      # first of her work and mind
+            self.assertEqual(labels[-3:], ["Settings", "Connections", "Help"])          # setting her up, last
+            with mock.patch.dict("web.livefeed.PAGES", {"chess": ("chess", None, lambda: True)}):
+                labels = [e[0] for e in launcher.entries()]
+            self.assertEqual(labels[-4:], ["Chess", "Settings", "Connections", "Help"])   # a plugin's page: with her work
+            nav = chat_web._nav()
+        row = next(n for n in nav if n[0] == "Projects")
+        self.assertEqual((row[1], row[2]), ("/projects/", ""))       # a link, not a window
 
 
 if __name__ == "__main__":

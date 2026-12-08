@@ -737,7 +737,7 @@ def _search_files(text, path, files="", regex=False):
         kept.append(f"{_display(os.path.realpath(where))}:{num}: {line.strip()}")
     if not kept:
         return f"No match for {text!r} in {_display(full)}" + (f" ({glob})" if glob else "") + "."
-    more = f"\n... more matches left out - narrow the folder or the files" if len(kept) > SEARCH_HITS else ""
+    more = "\n... more matches left out - narrow the folder or the files" if len(kept) > SEARCH_HITS else ""
     return "\n".join(kept[:SEARCH_HITS]) + more
 
 

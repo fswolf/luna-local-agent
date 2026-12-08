@@ -52,7 +52,8 @@ def _status_lines():
             ("class:dim", " - "),
             (server_style, voice_server),
         ] + ([("class:dim", " \u00b7 "), ("class:warn", "voice off")] if not _voice_on() else [])),
-        ("Model", [("class:value", state["model"])]),
+        ("Model", [("class:value", state["model"])]
+                  + ([("class:dim", " \u00b7 "), ("class:value", state["speed"])] if state.get("speed") else [])),
     ]
 
     fragments = []

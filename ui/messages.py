@@ -218,6 +218,19 @@ def set_model(label: str):
     _refresh()
 
 
+def set_speed(tokens_per_second, tokens=0):
+    """How fast the model wrote the last reply, shown after the model's
+    name (here and in the web header). None or 0 clears it."""
+    text = ""
+    if tokens_per_second and tokens_per_second > 0:
+        text = f"{tokens_per_second:.1f} tok/s" if tokens_per_second < 100 else f"{tokens_per_second:.0f} tok/s"
+    with _lock:
+        if state.get("speed") == text:
+            return
+        state["speed"] = text
+    _refresh()
+
+
 def set_mood(text: str):
     """The Mood row. Empty hides the row entirely, so turning moods off
     doesn't leave a blank line behind."""

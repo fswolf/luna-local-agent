@@ -21,13 +21,17 @@ _FIXED = (
     ("Portrait", "the animated portrait in a window of its own (again closes it)", "/portrait", "portrait/"),
     ("Portrait for OBS", "the see-through address for a browser source", "/portrait obs", "portrait/?bg=transparent"),
     ("Pose studio", "the debug viewer: make and try gestures, touches and moods", "/pose", "portrait/?debug=1"),
-    ("Settings", "every setting, with switches, sliders, search and presets", "/settings", "settings/"),
-    ("Connections", "her plugins and MCP servers, each switched on or off", "/connections", "connections/"),
     ("Live monitor", "watch Luna think: stages, tokens, tools, mood", "/monitor", ""),
+    # her work and mind (a plugin's page, examples or the chess board, joins these)
+    ("Projects", "projects, their logs, and work on them while you're away", "open:", "projects/"),
     ("Thoughts", "the reasoning, turn by turn", "/thoughts", "thoughts/"),
     ("Memory", "the facts Luna keeps, to add, edit or delete", "/memory", "memory/"),
+    # setting her up, and help
+    ("Settings", "every setting, with switches, sliders, search and presets", "/settings", "settings/"),
+    ("Connections", "her plugins and MCP servers, each switched on or off", "/connections", "connections/"),
     ("Help", "every command and key", "/help", "help/"),
 )
+SETUP = ("Settings", "Connections", "Help")      # the last group in her menu (web/head.js)
 _HEAD = 3          # lines above the first entry
 
 
@@ -46,14 +50,17 @@ def entries():
     out = [(label, what, f"open:{address}" if cmd == "open:" else cmd, address) for label, what, cmd, address in out
            if cmd != "open:" or address]
     known = {path.split("/")[0] for *_x, path in _FIXED if path}
+    added = []
     for name, (label, _handler, visible) in pages:
         try:
             shown = visible()
         except Exception:
             shown = False
         if shown and name not in known:
-            out.append((label.capitalize(), "a page a plugin added", f"open:{base}/{name}/", f"{base}/{name}/"))
-    return out
+            added.append((label.capitalize(), "a page a plugin added", f"open:{base}/{name}/", f"{base}/{name}/"))
+    # a plugin's page goes with her work and mind, before setting her up
+    at = next((i for i, e in enumerate(out) if e[0] in SETUP), len(out))
+    return out[:at] + added + out[at:]
 
 
 def move(step):

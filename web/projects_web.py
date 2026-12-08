@@ -1,0 +1,227 @@
+"""Projects, as a page: every project, its log, and its background work.
+
+At /projects/ on the live monitor (her menu's Projects). Everything
+/projects does in the terminal, with buttons: start one, edit its name,
+goal and next step, add to its log, mark a note wrong, pause, finish,
+drop and restore. For background work (mind/worker.py): the folder, the
+check command, steps to give it, Stop, and how it's going (working now,
+steps left, the last check and its output, the git branch).
+"""
+import json
+import os
+import secrets
+import shutil
+
+NAME = "projects"
+KEY = secrets.token_urlsafe(24)       # this run's; a POST without it is refused
+LOG_SHOWN = 40                         # log entries sent per project
+
+
+def _entry(e):
+    return {"id": e["id"], "at": e["at"][:16].replace("T", " "), "kind": e["kind"], "text": e["text"]}
+
+
+def _project(p, running):
+    from mind import projects
+
+    home = os.path.expanduser("~")
+    folder = p["workspace"] or ""
+    return {
+        "id": p["id"], "title": p["title"], "goal": p["goal"], "status": p["status"], "next": p["next"],
+        "updated": p["updated"][:16].replace("T", " "), "retired": bool(p["retired"]),
+        "game": projects.is_game(p["title"]),
+        "folder": folder, "folder_shown": folder.replace(home, "~", 1) if folder.startswith(home) else folder,
+        "check": p["check_cmd"], "check_ok": p["check_ok"], "last_check": p["last_check"],
+        "steps_left": p["steps_left"], "stuck": p["stuck"], "branch": p["branch"],
+        "working": p["status"] == "active" and bool(folder) and p["steps_left"] > 0,
+        "running": running == p["id"],
+        "log": [_entry(e) for e in projects.entries(p["id"])[-LOG_SHOWN:]],
+    }
+
+
+def listing():
+    from mind import projects, worker, workspace
+
+    running = worker.running()
+    order = {"active": 0, "paused": 1, "done": 2}
+    rows = sorted(projects.projects(), key=lambda p: p["updated"], reverse=True)
+    rows.sort(key=lambda p: order.get(p["status"], 3))
+    ok, why = workspace.sandbox_ok()
+    return {
+        "enabled": projects.enabled(),
+        "projects": [_project(p, running) for p in rows],
+        "dropped": [_project(p, running) for p in projects.projects(retired=True)],
+        "box": {"ok": ok, "why": why},
+        "git": bool(shutil.which("git")),
+        "steps": worker.default_steps(),
+    }
+
+
+MAX_DIRS = 400
+
+
+def folders(path):
+    """The folder picker: the folders in path (under ~, not hidden), its
+    parent, and whether it can be a project's workspace and why not."""
+    from mind import workspace
+    from tools import files
+
+    home = workspace.HOME
+    try:
+        full = files.resolve(path or "~")
+    except files.Refused as e:
+        full, refused = home, str(e)
+    else:
+        refused = ""
+    while not os.path.isdir(full) and full != home:
+        full = os.path.dirname(full)          # gone or a file: the nearest folder above it
+    try:
+        names = sorted((n for n in os.listdir(full) if not n.startswith(".")
+                        and os.path.isdir(os.path.join(full, n))), key=str.lower)
+    except OSError as e:
+        names, refused = [], refused or e.strerror
+    try:
+        workspace.check(full)
+        why = ""
+    except workspace.Refused as e:
+        why = str(e)
+    shown = "~" if full == home else "~/" + os.path.relpath(full, home)
+    parent = None if full == home else ("~" if os.path.dirname(full) == home else
+                                        "~/" + os.path.relpath(os.path.dirname(full), home))
+    return {"path": shown, "parent": parent, "dirs": names[:MAX_DIRS], "more": max(0, len(names) - MAX_DIRS),
+            "usable": not why, "why": why, "refused": refused}
+
+
+def _act(data):
+    """(ok, message) for one action from the page."""
+    from mind import projects, worker, workspace
+
+    action = data.get("action")
+    text = lambda k: " ".join(str(data.get(k) or "").split())      # noqa: E731
+
+    if action == "dirs":
+        return True, folders(data.get("path"))
+
+    if action == "new":
+        title = text("title")
+        if len(title) < 4:
+            return False, "give it a name, a few words"
+        pid, new = projects.start(title, text("goal"))
+        if text("folder"):
+            try:
+                projects.set_work(pid, workspace=workspace.make(text("folder")), branch="", check_ok=None, last_check="")
+            except (workspace.Refused, OSError) as e:
+                return True, f"Project #{pid} {'started' if new else 'is active again'}; folder not set: {e}"
+        if text("check"):
+            projects.set_work(pid, check_cmd=text("check"), check_ok=None)
+        return True, f"Project #{pid} {'started' if new else 'is active again'}"
+
+    if action in ("wrong", "right"):
+        try:
+            entry = int(data.get("entry"))
+        except (TypeError, ValueError):
+            return False, "no such note"
+        ok = projects.mark_wrong(entry) if action == "wrong" else projects.right(entry)
+        return ok, ("marked wrong: it won't be shown on a turn again" if action == "wrong" else "back in the log") \
+            if ok else "no such note"
+
+    try:
+        pid = int(data.get("id"))
+    except (TypeError, ValueError):
+        return False, "no such project"
+    p = projects.get(pid)
+    if not p:
+        return False, "no such project"
+
+    if action == "edit":
+        why = projects.edit(pid, title=data.get("title"), goal=data.get("goal"), next_step=data.get("next"))
+        return not why, why or "saved"
+    if action == "note":
+        kind = data.get("kind")
+        if kind not in ("tried", "found", "decided", "note", "next"):
+            return False, "unknown kind of note"
+        if not text("text"):
+            return False, "nothing to add"
+        projects.log(pid, kind, text("text"))
+        if kind == "next":
+            projects.set_next(pid, text("text"))
+        return True, "added"
+    if action == "unplan":
+        projects.set_next(pid, "")
+        return True, "next step cleared"
+    if action == "status":
+        status = data.get("status")
+        if not projects.set_status(pid, status):
+            return False, "unknown status"
+        if status != "active":
+            projects.set_work(pid, steps_left=0)
+        return True, {"active": "active again", "paused": "paused", "done": "marked done"}[status]
+    if action == "drop":
+        projects.set_work(pid, steps_left=0)
+        return projects.retire(pid), "dropped (restore brings it back)"
+    if action == "restore":
+        return projects.restore(pid), "restored"
+    if action == "delete":
+        return (True, "deleted for good") if projects.delete(pid) else (False, "drop it first")
+    if action == "folder":
+        if not text("folder"):
+            projects.set_work(pid, workspace="", branch="", steps_left=0, check_ok=None)
+            return True, "no folder now"
+        try:
+            folder = workspace.make(text("folder"))
+        except (workspace.Refused, OSError) as e:
+            return False, f"not set: {e}"
+        projects.set_work(pid, workspace=folder, branch="", check_ok=None, last_check="")
+        return True, f"works in {folder}"
+    if action == "check":
+        projects.set_work(pid, check_cmd=text("check"), check_ok=None, last_check="")
+        return True, "check saved" if text("check") else "no check now"
+    if action == "work":
+        said = worker.begin(pid, data.get("steps") or None)
+        p = projects.get(pid)
+        return p["steps_left"] > 0, said
+    if action == "stop":
+        projects.set_work(pid, steps_left=0)
+        return True, "background work stopped" + (" (the step running now finishes first)"
+                                                 if worker.running() == pid else "")
+    return False, "unknown action"
+
+
+def handle(method, sub, body):
+    sub = sub or "/"
+    if method == "GET" and sub == "/":
+        return 200, "text/html; charset=utf-8", PAGE.replace("__KEY__", KEY)
+    if method == "GET" and sub == "/api":
+        return 200, "application/json", json.dumps(listing())
+    if method == "POST" and sub == "/api":
+        try:
+            data = json.loads(body or b"{}")
+        except ValueError:
+            data = None
+        if not isinstance(data, dict) or not secrets.compare_digest(str(data.get("key", "")), KEY):
+            return 403, "application/json", json.dumps({"ok": False, "message": "this page is out of date - reload it"})
+        ok, message = _act(data)
+        if isinstance(message, dict):             # the folder picker's listing
+            return 200, "application/json", json.dumps(dict(message, ok=bool(ok)))
+        return 200, "application/json", json.dumps({"ok": bool(ok), "message": message})
+    return 404, "text/plain; charset=utf-8", "not found"
+
+
+def register():
+    from web import livefeed
+
+    livefeed.add_page(NAME, "projects", lambda method, sub, body: handle(method, sub, body))
+
+
+def url():
+    from web import livefeed
+
+    return f"{livefeed.url()}/{NAME}/"
+
+
+def _web_page(name):
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), encoding="utf-8") as f:
+        return f.read()
+
+
+PAGE = _web_page("projects.html")

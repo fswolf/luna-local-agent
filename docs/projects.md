@@ -73,8 +73,16 @@ files.
 /projects stop <n>              ends that; /projects stop ends it for every project
 ```
 
-The memory page's **Her projects** tab (`/memory/#projects`) does all of
-this with buttons, and a little more: each project's whole log, a note of
+**The Projects page** (her menu's *Projects*, under the live monitor, or
+*Projects* in the terminal's pages pane) does all of this with buttons:
+start a project, edit it, add to its log, mark a note wrong, pause,
+finish, drop and restore, and for background work the folder, the check,
+how many steps, **Work on it** and **Stop**. It shows how the work is going
+as it happens: working on a step now, steps left, the last check passing
+or failing with its output, and the git branch.
+
+The memory page's **Her projects** tab (`/memory/#projects`) does the
+same for the log, and a little more: each project's whole log, a note of
 your own added to it (a find, a decision, or her next step), the name,
 goal and next step edited, a project started, and a dropped one deleted
 for good with its log. A game's project keeps its name ("Zork
@@ -131,6 +139,31 @@ picks up again once you've been quiet for `self.work_idle_seconds`.
 
 **Without a check command** nothing is caught or undone: every step is
 committed as it is. Give it one, even a simple one.
+
+### The web check
+
+For a website or a browser game, set the check to just `web`. It's
+built into Luna (`mind/checks/web.js`, run with node), so there's no
+script to write per project, and it sits read-only inside the box, so a
+step can't edit it to make itself pass. For every `.html` page in the
+folder it:
+
+- checks that every local file the page links to exists, and every
+  `#link` has its target;
+- runs the page's scripts in order in a stand-in browser (the page's
+  elements, a canvas that draws nothing, timers and animation frames on
+  a fast clock);
+- plays it for four seconds of frames, pressing arrow keys, space, WASD
+  and Enter and clicking the middle;
+- fails on any error on the way, like a name that isn't defined or a
+  missing element, with the file and line, and on an `onclick` that calls
+  a function that doesn't exist.
+
+It can't see what's drawn, so it won't notice a game that runs but
+looks wrong. It catches what crashes, which is what a blank page or a
+frozen game usually is. The step is told how to run it itself, and that
+it can't open a browser, so it doesn't claim it looked. It needs node
+(`sudo dnf install nodejs`).
 
 ### The workspace
 

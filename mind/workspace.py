@@ -139,6 +139,34 @@ def sandbox_ok():
 # /etc/resolv.conf points on this system.
 _RUN_KEEP = ("/run/systemd/resolve", "/run/NetworkManager", "/run/resolvconf", "/run/netconfig")
 
+# The harness's own checks (mind/checks/): read-only in every box, so a step
+# can run them and can't change them.
+CHECKS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "checks")
+CHECKS_IN_BOX = "/run/luna-checks"
+BUILT_IN = {"web": "web.js"}            # a check named by one word: the file that does it
+
+
+def checks_path():
+    """Where the built-in checks are, as a command in a workspace sees them."""
+    return CHECKS_IN_BOX if sandbox_ok()[0] else CHECKS_DIR
+
+
+def check_command(check):
+    """The command line a project's check stands for: a built-in one by its
+    name ("web"), anything else as written."""
+    name = str(check or "").strip()
+    if name.lower() in BUILT_IN:
+        import shlex
+        return f"node {shlex.quote(os.path.join(checks_path(), BUILT_IN[name.lower()]))} ."
+    return name
+
+
+def check_missing(check):
+    """Why a project's check can't run here, or ''."""
+    if str(check or "").strip().lower() in BUILT_IN and not shutil.which("node"):
+        return "the web check needs node (Node.js), which isn't installed (Fedora: sudo dnf install nodejs)"
+    return ""
+
 
 def sandbox_argv(argv, workspace, cwd=None):
     """argv (["/bin/bash", "-c", ...]) wrapped to run boxed in to the
@@ -154,6 +182,8 @@ def sandbox_argv(argv, workspace, cwd=None):
     for keep in _RUN_KEEP:
         if os.path.isdir(keep):
             box += ["--ro-bind", keep, keep]
+    if os.path.isdir(CHECKS_DIR):
+        box += ["--ro-bind", CHECKS_DIR, CHECKS_IN_BOX]
     box += ["--tmpfs", HOME,
             "--bind", ws, ws,
             "--chdir", cwd,
@@ -162,6 +192,20 @@ def sandbox_argv(argv, workspace, cwd=None):
             "--die-with-parent", "--new-session",
             "--"]
     return box + list(argv)
+
+
+# What a boxed command gets of the harness's environment: enough to run
+# programs in your language, nothing else. The harness's own variables
+# (keys, tokens, a session bus address) stay out: a command in the box
+# has the network, and what it can read it could send.
+_ENV_KEEP = ("PATH", "LANG", "LANGUAGE", "TZ", "USER", "LOGNAME", "SHELL")
+
+
+def box_env():
+    env = {k: v for k, v in os.environ.items() if k in _ENV_KEEP or k.startswith("LC_")}
+    env.update(HOME=HOME, TERM="dumb", PAGER="cat", GIT_PAGER="cat", GIT_TERMINAL_PROMPT="0", TMPDIR="/tmp")
+    env.setdefault("PATH", "/usr/local/bin:/usr/bin:/bin")
+    return env
 
 
 def run(command, ws, timeout=120, limit=4000, cwd=None):
@@ -173,8 +217,7 @@ def run(command, ws, timeout=120, limit=4000, cwd=None):
     argv = ["/bin/bash", "-c", command]
 
     if sandbox_ok()[0]:
-        argv = sandbox_argv(argv, ws, cwd)
-
-    env = dict(os.environ, HOME=HOME, TERM="dumb", PAGER="cat", GIT_PAGER="cat",
-               GIT_TERMINAL_PROMPT="0")
+        argv, env = sandbox_argv(argv, ws, cwd), box_env()
+    else:
+        env = dict(os.environ, HOME=HOME, TERM="dumb", PAGER="cat", GIT_PAGER="cat", GIT_TERMINAL_PROMPT="0")
     return shell.execute(argv, cwd or ws, timeout, limit, env)

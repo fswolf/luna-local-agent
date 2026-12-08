@@ -219,6 +219,27 @@ class Streaming(unittest.TestCase):
                 return got, str(e), failed.called
         return got, None, failed.called
 
+    def test_the_speed_of_a_reply(self):
+        import ui
+
+        def run(*chunks):
+            with mock.patch.object(streaming, "_stream_deltas", lambda payload: iter(chunks)), \
+                    mock.patch.object(ui, "set_speed") as said, mock.patch.object(streaming, "_note_thinking"):
+                streaming._streamed_message({"messages": []}, streaming._Narrator())
+            return said
+        clock = iter(i * 0.05 for i in range(1000))
+        with mock.patch.object(streaming.time, "monotonic", lambda: next(clock)):
+            said = run(*[{"content": "w "} for _ in range(21)])
+        self.assertTrue(18 < said.call_args[0][0] < 23, said.call_args)      # about 20 tokens a second
+        streaming._speed["server"] = None
+        self.assertFalse(run({"content": "hi"}).called)                      # too short to say
+
+    def test_llama_servers_own_speed_is_taken(self):
+        streaming._speed["server"] = None
+        self._stream(b'data: {"choices": [{"delta": {"content": "x"}, "finish_reason": "stop"}], '
+                     b'"timings": {"predicted_per_second": 37.5}}', b"data: [DONE]")
+        self.assertEqual(streaming._speed["server"], 37.5)
+
     def test_a_stream_that_just_stops_is_cut_off(self):
         # llama-server after a GPU reset: the connection closes, no error, no [DONE]
         got, err, failed = self._stream(b'data: {"choices": [{"delta": {"content": "I should have"}}]}')

@@ -7,6 +7,7 @@ import json
 import math
 import re
 import threading
+import time
 
 import requests
 
@@ -636,6 +637,10 @@ def _stream_deltas(payload):
             if choices and choices[0].get("finish_reason"):
                 finished = True
 
+            # llama-server's own count of how fast it generated, on the last chunk
+            if isinstance(chunk.get("timings"), dict):
+                _speed["server"] = chunk["timings"].get("predicted_per_second")
+
             if choices:
                 lmstudio.mark_worked()
 
@@ -664,9 +669,14 @@ def _streamed_message(payload, narrator):
     tokens = []
     stop = interrupts.current()        # this turn's (interrupts.Stop)
     _last_raw.update({"deltas": 0, "content": 0, "reasoning": 0})
+    _speed.update(server=None, first=None, last=None, pieces=0)
 
     for delta in _stream_deltas(payload):
         _last_raw["deltas"] += 1
+        if delta.get("content") or delta.get("reasoning_content") or delta.get("reasoning") or delta.get("tool_calls"):
+            _speed["last"] = time.monotonic()
+            _speed["first"] = _speed["first"] or _speed["last"]
+            _speed["pieces"] += 1       # a streamed piece is a token on llama-server and LM Studio
 
         if delta.get("_logprobs"):
             _note_tokens(tokens, delta)
@@ -738,7 +748,30 @@ def _streamed_message(payload, narrator):
     if calls:
         message["tool_calls"] = [calls[key] for key in sorted(calls)]
 
+    _show_speed()
     return message
+
+
+# How fast the model wrote: llama-server's own figure when it sends one,
+# else the pieces streamed over the time from the first to the last.
+_speed = {"server": None, "first": None, "last": None, "pieces": 0}
+
+
+def _show_speed():
+    tps = None
+    try:
+        tps = float(_speed["server"]) if _speed["server"] else None
+    except (TypeError, ValueError):
+        tps = None
+    if tps is None and _speed["pieces"] >= 8 and _speed["last"] > _speed["first"]:
+        tps = (_speed["pieces"] - 1) / (_speed["last"] - _speed["first"])
+    if tps and 0 < tps < 100000:
+        try:
+            import ui
+
+            ui.set_speed(tps, _speed["pieces"])
+        except Exception:
+            pass
 
 
 

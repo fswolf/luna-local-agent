@@ -778,6 +778,13 @@ def start():
         logbook.warn("monitor", "connections page unavailable: %s", e)
 
     try:
+        from web import projects_web
+
+        projects_web.register()          # /projects/: projects, their logs and their background work
+    except Exception as e:
+        logbook.warn("monitor", "projects page unavailable: %s", e)
+
+    try:
         from web import dataset_web
 
         dataset_web.register()           # /examples/: examples for her patches

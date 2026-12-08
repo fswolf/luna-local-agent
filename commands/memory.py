@@ -347,7 +347,8 @@ def handle(text):
                + (f"  - next: {p['next']}" if p["next"] and p["status"] != "done" else "") for p in rows]
             + ["/projects show <n> for the log; done|pause|resume|drop|unplan <n> to steer; "
                "wrong <note> hides a wrong note (right <note> undoes it); "
-               "folder|check|work|stop <n> for work in the background."]))
+               "folder|check|work|stop <n> for work in the background. The Projects page "
+               "(Tab, pages) does all of this with buttons."]))
         return True
 
     if text == "/knowledge" or text.startswith("/knowledge "):

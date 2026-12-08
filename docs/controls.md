@@ -12,11 +12,13 @@
 | Esc | Close a pane or popup and go back to the conversation; in the conversation it does nothing |
 | Ctrl+Q | Quit (Ctrl+C too) |
 
-**Pages** (Tab once) opens her pages: the chat, the portrait, the OBS
-address, the pose studio (the debug viewer, for making and trying
-gestures), settings, the live monitor, her thoughts, her memory, the
-help (every command and key, searchable) and any page a plugin adds, like
-the chess board. The chat, the portrait, the pose studio and the live
+**Pages** (Tab once) opens her pages, in the same order as her menu in
+the browser: the chat, the portrait, the OBS address, the pose studio
+(the debug viewer, for making and trying gestures) and the live monitor;
+then projects, her thoughts, her memory and any page a plugin adds, like
+the examples or the chess board; then settings, connections and the help
+(every command and key, searchable). The browser menu puts a line between
+those three groups. The chat, the portrait, the pose studio and the live
 monitor open in windows of their own; the rest in your browser. Up/down or the wheel picks one; Enter, space or a click
 opens it. `/help` opens the help page straight away.
 
@@ -81,13 +83,16 @@ starts with the conversation as it stands.
   right; click a long one to open it.
 - Her header is the same on every one of her pages. Her logo opens the menu:
   Chat, Portrait, Pose studio and Live monitor (the last three in windows of
-  their own, the same as /portrait, /pose and /monitor), then Settings,
-  Thoughts, Memory, Examples and any plugin's page, Help, and Exit (click it
-  twice: it quits her, the same as /quit). Her name and mood sit beside the
+  their own, the same as /portrait, /pose and /monitor); then Projects,
+  Thoughts, Memory, Examples and any plugin's page; then Settings,
+  Connections and Help; and Exit (click it twice: it quits her, the same as
+  /quit). A line sits between each group. Her name and mood sit beside the
   logo, what she's doing is in the middle (on another page it links back to
   the chat, handy when a tool is waiting for you), and Online, top right,
-  opens what she's running on: status, mood, voice, memory, speech and
-  model. It turns red and says Offline when the page can't reach her.
+  opens what she's running on: status, mood, voice, memory, speech,
+  model, and how fast the model wrote her last reply (tok/s, also shown
+  after the model's name in the terminal). It turns red and says Offline
+  when the page can't reach her.
 - Alt+Left goes back, as in any browser. Right click gives Copy and Select
   all (all of the conversation); in the text box Cut, Copy, Paste and
   Select all, and on a misspelt word its likely spellings at the top: click

@@ -111,6 +111,9 @@ def begin(project_id, steps=None):
     _ensure_thread()
 
     notes = []
+    missing = workspace.check_missing(p["check_cmd"])
+    if missing:
+        notes.append(f"its check can't run: {missing}")
     if not p["check_cmd"]:
         notes.append(f"no check command, so a step that breaks it isn't caught or undone "
                      f"(/projects check {p['id']} <command>)")
@@ -275,7 +278,8 @@ def _check(p, ws):
     if not p["check_cmd"]:
         return None, ""
 
-    code, out, status = workspace.run(p["check_cmd"], ws, timeout=_check_timeout(), limit=3000)
+    code, out, status = workspace.run(workspace.check_command(p["check_cmd"]), ws,
+                                      timeout=_check_timeout(), limit=3000)
     return code == 0, f"({status})\n{out}".strip()
 
 
@@ -302,7 +306,7 @@ def _tree(ws):
             break
     if not lines:
         return "  (empty)"
-    more = f"\n  ... and more" if len(lines) > TREE_MAX else ""
+    more = "\n  ... and more" if len(lines) > TREE_MAX else ""
     return "\n".join(sorted(lines)[:TREE_MAX]) + more
 
 
@@ -316,8 +320,12 @@ def prompt(p, ws, changes=""):
     check = p["check_cmd"]
     if check:
         state = {1: "it passed last time", 0: "it FAILED last time"}.get(p["check_ok"], "it hasn't run yet")
-        check_line = (f"Check command: {check} ({state}). It runs after your step. If it passed before "
-                      "your step and fails after it, your step is undone.")
+        run = workspace.check_command(check)
+        what = (" (it loads every page, runs its scripts and plays it for a few seconds with keys and "
+                "clicks, and reports every error with its file and line)") if run != check else ""
+        check_line = (f"Check command: {run}{what} ({state}). Run it yourself with run_command to see "
+                      "what fails. It also runs after your step. If it passed before your step and fails "
+                      "after it, your step is undone.")
     else:
         check_line = "There is no check command, so test your change yourself if you can."
 
@@ -343,6 +351,9 @@ def prompt(p, ws, changes=""):
         lines += ["", "Changed since the work started:", changes]
     lines += [
         "",
+        "You can't open a browser, see the screen or play anything. Never write that you looked at, "
+        "played or visually checked something: the check command is how the work is tested.",
+        "",
         "Do ONE small step toward the goal, then stop:",
         "1. Look before you change anything: search_files, list_files, read_file. Don't guess "
         "what a file says.",
@@ -351,7 +362,8 @@ def prompt(p, ws, changes=""):
         "3. If you can, run the check or a quick test with run_command.",
         f"4. Last, call update_project for project {p['id']} with tried (what you changed and "
         "what happened), found (anything you learned) and next (the next small step). If the "
-        "whole goal is met and the check passes, also give status done.",
+        "whole goal is met and the check passes, also give status done. Only say done when you "
+        "have checked every part of the goal against the files themselves, not from memory or notes.",
         "Then reply with one short line saying what you did.",
     ]
     return "\n".join(lines)
@@ -409,7 +421,18 @@ def step(project_id, respond=None):
     keep = _git_guard(ws) if branch else {}
 
     started = time.monotonic()
-    answer, outcome = respond(prompt(p, ws, changes), p, ws)
+    try:
+        answer, outcome = respond(prompt(p, ws, changes), p, ws)
+        failed = ""
+    except Exception as e:
+        # the model's server gave up mid-step (a tool call too long to parse, a
+        # crash): whatever the step changed is still judged by the check below,
+        # kept, committed or undone like any other step, never left lying about
+        answer, outcome, failed = "", {"ran": True, "cut": False}, " ".join(str(e).split())
+        logbook.warn("worker", "project #%s: the step failed: %s", p["id"], failed[:300])
+        projects.log(p["id"], "tried", "this step stopped with an error: " + failed[:160]
+                     + (" (a tool call was cut off or broken: change big files a part at a time with "
+                        "edit_file instead of writing them whole)" if "tool call" in failed.lower() else ""))
     took = time.monotonic() - started
     _state["step_end"] = time.monotonic()
 
@@ -421,6 +444,7 @@ def step(project_id, respond=None):
 
     cut = bool(outcome.get("cut")) and took < _step_seconds() - 1     # you came back mid-step
     p = projects.get(project_id)
+    stopped = p["steps_left"] <= 0 or p["status"] != "active"          # Stop (or pause) while it ran
     dirty = True
     if branch:
         _ok, status = _git(ws, "status --porcelain")
@@ -430,6 +454,7 @@ def step(project_id, respond=None):
     ok, out = _check(p, ws)
     result = "kept"
     stuck = p["stuck"]
+    said = _said(p, logged_before) or answer
 
     if not dirty and not logged:
         result = "nothing"
@@ -444,12 +469,12 @@ def step(project_id, respond=None):
     elif ok is False:
         stuck += 0 if cut else 1           # still failing: kept, to build on
         if branch and dirty:
-            _commit(ws, p, answer, "work in progress, check failing")
+            _commit(ws, p, said, "work in progress, check failing")
     else:
         if branch and dirty:
-            _commit(ws, p, answer, "")
+            _commit(ws, p, said, "step failed" if failed else "")
             result = "committed"
-        stuck = 0
+        stuck = stuck + 1 if failed else 0
 
     left = p["steps_left"] - (0 if cut and result == "nothing" else 1)
     fields = {"steps_left": max(0, left), "stuck": stuck}
@@ -459,7 +484,11 @@ def step(project_id, respond=None):
     p = projects.get(project_id)
 
     if p["status"] == "done":
-        if p["check_cmd"] and not p["check_ok"]:
+        if result == "undone":
+            # the step that said done broke the check and was undone, so it isn't
+            projects.set_status(p["id"], "active")
+            projects.log(p["id"], "found", "marked done, but that step broke the check and was undone")
+        elif p["check_cmd"] and not p["check_ok"]:
             projects.set_status(p["id"], "active")
             projects.log(p["id"], "found", "marked done, but the check fails: " + _last_line(p["last_check"]))
         else:
@@ -472,7 +501,7 @@ def step(project_id, respond=None):
         _report(p, f"stopped after {stuck} steps in a row that got nowhere. "
                 + (f"Last check: {_last_line(p['last_check'])}. " if p["check_ok"] == 0 else "")
                 + f"/projects show {p['id']} for its notes.")
-    elif p["steps_left"] <= 0:
+    elif p["steps_left"] <= 0 and not stopped:
         state = (f"the check is {'passing' if p['check_ok'] else 'failing'}" if p["check_cmd"]
                  else "no check command")
         _report(p, f"its work steps ran out ({state}). /projects work {p['id']} gives it more.")
@@ -489,6 +518,13 @@ def _first_commit(ws):
 def _last_line(text):
     lines = [ln.strip() for ln in str(text or "").splitlines() if ln.strip()]
     return lines[-1][:200] if lines else "(no output)"
+
+
+def _said(p, since):
+    """What the step says it did: the first 'tried' it logged (the reply
+    itself is often in the persona's voice, no good as a commit message)."""
+    new = projects.entries(p["id"])[since:]
+    return next((e["text"] for e in new if e["kind"] == "tried"), "")
 
 
 def _commit(ws, p, answer, note):
