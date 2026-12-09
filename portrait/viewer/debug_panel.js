@@ -53,6 +53,7 @@ async function lightTour(toggle) {
 }
 
 export function debugPanel() {
+  const putDown = () => { for (const n of ctx.props?.names?.() || []) if (ctx.props.held(n)) ctx.handle({ t: 'prop', name: n, on: false }); };
   const buttons = {
     'light tour': () => lightTour(buttons['lights on/off']),
     'lights on/off': () => { const on = !(ctx.lights?.enabled ?? ctx.lightsCfg(ctx.cfg.lights || {}).enabled);
@@ -62,9 +63,11 @@ export function debugPanel() {
     blink: () => { ctx.blink.next = 0; },
     twitch: () => ctx.twitch(0, 1),
     'left ear': () => ctx.twitch(1, 1),
-    talk: () => { ctx.handle({ t: 'stage', status: 'Speaking...' }); ctx.fakeVoice(); },
-    listen: () => ctx.handle({ t: 'stage', status: 'Listening...' }),
-    think: () => ctx.handle({ t: 'stage', status: 'Thinking...' }),
+    // a real turn has Luna put down what's in her hands (the book, the plushie: life/reading.py
+    // and the others); these test buttons don't reach her, so they do it here
+    talk: () => { putDown(); ctx.handle({ t: 'stage', status: 'Speaking...' }); ctx.fakeVoice(); },
+    listen: () => { putDown(); ctx.handle({ t: 'stage', status: 'Listening...' }); },
+    think: () => { putDown(); ctx.handle({ t: 'stage', status: 'Thinking...' }); },
     idle: () => ctx.handle({ t: 'stage', status: 'Idle' }),
     'you: left': () => ctx.handle({ t: 'gaze', x: -0.8, y: -0.1 }),
     'you: right': () => ctx.handle({ t: 'gaze', x: 0.8, y: -0.1 }),
