@@ -79,6 +79,7 @@ What she does:
 - **Streams with you:** answers pomf.tv, Twitch, YouTube and IRC chat out loud ([details](docs/chat.md))
 - **Plays games:** chess against you on a board you drag the pieces around on, and Minecraft, Zork I to III, Starcross, Planetfall, The Hitchhiker's Guide, Vibe City, REALITI and Game Boy games you own (Pokemon Red and Blue and The Final Fantasy Legend come to her as text too) on her own when you go quiet; she remembers how she felt about them ([details](docs/games.md))
 - **Runs your home:** lights, plugs, sensors and the thermostat through Home Assistant on your own network; locks and garage doors always ask first ([details](docs/home.md))
+- **Your TV remote:** plays and controls shows, movies and music from your own Jellyfin server on your TVs: the next episode, pause, seek, volume, subtitles ([details](docs/jellyfin.md))
 - **Adult toys (18+):** Lovense, and most other brands through Intiface Central (Buttplug.io), so she can use them in a roleplay, with limits you set ([details](docs/devices.md#lovense))
 - **From your phone:** Discord, with approvals answered right in the chat, and scheduled jobs ([details](docs/sysadmin.md))
 - **Easy to set up:** the installer picks a model that fits your graphics card, she asks your name the first time she starts, and every setting is on one page in your browser, with presets: Assistant, Companion, Streamer, and Small, Medium or Large to fit your model ([details](docs/configuration.md#the-settings-page))
@@ -308,6 +309,7 @@ The installer asks before anything that touches your system, and can be run agai
 - [Gestures](docs/gestures.md): how her body moves, what sets it off, writing your own
 - [Hologram fans](docs/fans.md): Luna live on a Holoscope WiFi fan or an HDMI fan, and which to buy
 - [Home automation](docs/home.md): Home Assistant on your own network, setup, what always asks, local devices
+- [Jellyfin (TV remote)](docs/jellyfin.md): play and control shows, movies and music on your TVs through your own Jellyfin server
 - [Sysadmin](docs/sysadmin.md): looking after your machines, scheduled checks, other boxes over SSH, from your phone
 - [Plugins](docs/plugins.md): how they work, writing your own, scheduled jobs and Discord
 - [Stream chat](docs/chat.md): pomf.tv, Twitch, YouTube and IRC, and what viewers can and can't reach

@@ -19,6 +19,17 @@ thermostat. Local only, and locks and garage doors always ask first.
 Setup, safety and which devices to buy are on their own page:
 [Home automation](home.md).
 
+## Your TVs: Jellyfin
+
+```
+/jellyfin on    /jellyfin off    /jellyfin    /jellyfin devices
+```
+
+Connects her to your own [Jellyfin](https://jellyfin.org) media server,
+so she can play shows, movies and music on the TVs and players watching
+it, and pause, seek, change the volume or the subtitles. Setup and how
+she picks the player: [Jellyfin (TV remote)](jellyfin.md).
+
 ## Lovense or Intiface Central?
 
 There are two ways to connect toys, and they're both plugins:

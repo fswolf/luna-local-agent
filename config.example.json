@@ -332,6 +332,14 @@
             "max_tokens": 600,
             "models": {}
         },
+        "jellyfin": {
+            "enabled": false,
+            "url": "http://localhost:8096",
+            "user": "",
+            "default_player": "",
+            "players": {},
+            "results": 8
+        },
         "kiwix": {
             "enabled": false,
             "url": "http://localhost:8080",

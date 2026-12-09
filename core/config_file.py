@@ -32,7 +32,8 @@ STATE = os.path.join(ROOT, "agent", "config_updates.json")
 
 # Settings whose value is a whole {...} of its own: taken as they are,
 # never filled in key by key (config/schema.py marks them "dict").
-WHOLE = {"generation.sampling", "mcp.servers", "plugins.ask.models", "portrait.live2d", "station.satellites"}
+WHOLE = {"generation.sampling", "mcp.servers", "plugins.ask.models", "plugins.jellyfin.players", "portrait.live2d",
+         "station.satellites"}
 
 # Not filled in while the old blocks are there: plugins/adventure.py
 # carries settings from the old /zork and /starcross plugins over once,
