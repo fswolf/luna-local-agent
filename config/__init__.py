@@ -247,6 +247,7 @@ SETTINGS = {
     "network_map.subnets":        ("NETMAP_SUBNETS",               True),
     "network_map.sweep":          ("NETMAP_SWEEP",                 True),
     "network_map.sweep_per_look": ("NETMAP_SWEEP_PER_LOOK",        True),
+    "network_map.watch_every":    ("NETMAP_WATCH_EVERY",           True),
     "shell.enabled":              ("SHELL_ENABLED",                True),
     "shell.timeout":              ("SHELL_TIMEOUT",                True),
     "shell.max_output_chars":     ("SHELL_MAX_OUTPUT",             True),

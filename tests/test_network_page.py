@@ -16,6 +16,8 @@ from web import network_web
 
 class NetworkPage(unittest.TestCase):
     def setUp(self):
+        network_web._nets_cache.update(at=0.0, nets=[])
+        self.addCleanup(lambda: network_web._nets_cache.update(at=0.0, nets=[]))
         self.dir = tempfile.mkdtemp()
         p = [mock.patch.object(netmap, "DB_FILE", os.path.join(self.dir, "netmap.db")),
              mock.patch.object(network, "_local_nets", lambda mine="": [("192.168.0.59", ipaddress.ip_network("192.168.0.0/24"))]),
@@ -56,6 +58,67 @@ class NetworkPage(unittest.TestCase):
         with mock.patch.object(netmap, "look", lambda: []):
             ok, _msg = network_web._act({"do": "look"})
         self.assertTrue(ok)
+
+
+
+class Watching(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        p = mock.patch.object(netmap, "DB_FILE", os.path.join(self.dir, "netmap.db"))
+        p.start()
+        self.addCleanup(p.stop)
+        netmap.record({"192.168.0.98": {"mac": "aa:bb:cc:dd:ee:98", "name": "UnraidTower"}})
+        self.told = []
+        t = mock.patch.object(netmap, "_tell_watch", lambda w, how, now: self.told.append((w["mac"], how)))
+        t.start()
+        self.addCleanup(t.stop)
+
+    def check(self, alive):
+        with mock.patch.object(netmap, "_alive", return_value=alive):
+            return netmap.check_watched()
+
+    def test_down_after_two_misses_then_back(self):
+        netmap.watch("aa:bb:cc:dd:ee:98", "the NAS")
+        self.check(True)
+        self.assertEqual(netmap.watched()[0]["up"], 1)
+        self.check(False)
+        self.assertEqual(self.told, [])                     # one miss isn't down
+        self.check(False)
+        self.assertEqual(self.told, [("aa:bb:cc:dd:ee:98", "down")])
+        self.check(False)
+        self.assertEqual(len(self.told), 1)                 # said once
+        self.check(True)
+        self.assertEqual(self.told[-1], ("aa:bb:cc:dd:ee:98", "up"))
+        self.assertIn("the NAS", netmap._what(netmap.watched()[0]))
+
+    def test_down_from_the_start_isnt_news(self):
+        netmap.watch("aa:bb:cc:dd:ee:98")
+        self.check(False)
+        self.check(False)
+        self.assertEqual(self.told, [])                     # never seen up: no "went down"
+        self.assertEqual(netmap.watched()[0]["up"], 0)
+
+    def test_the_tool_finds_watches_and_stops(self):
+        from tools import network as nw
+        with mock.patch.object(config, "NETMAP_WATCH_EVERY", 5, create=True):
+            out = nw._watch_device("unraid", label="the NAS")
+        self.assertIn("Watching the NAS", out)
+        self.assertIn("the NAS", nw._watch_device())
+        self.assertIn("Stopped", nw._watch_device("192.168.0.98", stop=True))
+        self.assertIn("Nothing is watched", nw._watch_device())
+        self.assertIn("Nothing on the network map", nw._watch_device("toaster"))
+
+    def test_the_page_watches_by_key(self):
+        later = mock.patch.object(netmap, "check_watched")
+        later.start()
+        self.addCleanup(later.stop)
+        ok, _m = network_web._act({"do": "watch", "key_of": "aa:bb:cc:dd:ee:98"})
+        self.assertTrue(ok)
+        self.assertEqual(len(netmap.watched()), 1)
+        ok, _m = network_web._act({"do": "watch", "key_of": "nope"})
+        self.assertFalse(ok)
+        network_web._act({"do": "unwatch", "key_of": "aa:bb:cc:dd:ee:98"})
+        self.assertEqual(netmap.watched(), [])
 
 
 if __name__ == "__main__":

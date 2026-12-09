@@ -45,6 +45,7 @@ blurred here). Click a long one to read all of it.
 | `find_device` / `scan_network` | A machine's IP on your network, by name or MAC, remembered by MAC ([Sysadmin](sysadmin.md#finding-machines-on-your-network)) |
 | `weather` | Now, today, tomorrow or the week, for your place or any other ([Weather](weather.md)) |
 | `network_map` | Every machine seen on your network, kept: what's on, what's off, what's new (with the [network map](sysadmin.md#the-network-map) on) |
+| `watch_device` | Keep an eye on a device from the map: checked every few minutes, and you're told when it goes down or comes back |
 | `hunt_device` | Machines of one kind (phones, cameras, printers, a port) across your subnets, right now ([Sysadmin](sysadmin.md#hunting-for-one-kind-of-device)) |
 | `check_email` / `read_email` / `search_email` | Your inbox. Reading never marks anything read ([Email](email.md)) |
 | `mark_email` | Marks emails read or unread, only when you ask ([Email](email.md)) |

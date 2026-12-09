@@ -188,6 +188,15 @@ MAC, name, and when it was first and last seen.
   ("something new joined the Wi-Fi at 192.168.0.77"). Tell her what it is
   and she remembers it by its MAC, which also names it on the map. The
   first look is the baseline: nothing on it counts as new.
+- **Watched devices:** "watch the NAS", or **watch** on its card on the
+  Network page. Each one is checked every few minutes
+  (`network_map.watch_every`, 5 by default) with a ping, then a few common
+  ports. Two misses in a row and you're told it went down: a line in the
+  chat, and a DM from the Discord bot if that's on. You hear again when
+  it's back. A watched device that's down is in her situation too, so she
+  can bring it up. On the map it has a dashed ring, red while it's down.
+  Servers, the router, the NAS and cameras make good watches; phones
+  sleep, so they don't.
 
 ```
 "network_map": {

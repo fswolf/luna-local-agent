@@ -577,6 +577,7 @@ SCHEMA = {
     "network_map.subnets": ("list", "Other subnets to map, like 10.0.20.0/24 (private, /16 or narrower). Routed ones are found by themselves"),
     "network_map.sweep": ("bool", "Map other subnets too, by what answers on a few common ports (no MACs past a router)"),
     "network_map.sweep_per_look": ("int", "Addresses on other subnets looked at per look (a /24 is 254)"),
+    "network_map.watch_every": ("float", "Minutes between checks of watched devices (told when one goes down or comes back)"),
     "plugins.mesh.enabled": ("bool", "Connect to your Meshtastic radio at startup"),
     "plugins.mesh.connect": ("text", "How to reach the radio: serial (finds the USB one), /dev/ttyUSB0, its address like 192.168.1.60, or ble:<name>"),
     "plugins.mesh.owner_nodes": ("list", "Your own nodes, which count as you, like !a1b2c3d4. Their direct messages get an answer"),

@@ -22,8 +22,19 @@ PORT_NAMES = {21: "ftp", 22: "ssh", 23: "telnet", 80: "http", 443: "https", 445:
 _looking = {"on": False, "started": 0.0}
 
 
+_nets_cache = {"at": 0.0, "nets": []}
+
+
 def _nets():
-    """[(network, label)]: this computer's own networks, then the others it looks at."""
+    """[(network, label)]: this computer's own networks, then the others it looks at.
+    Kept a minute: the page asks every 10 seconds, and each answer runs `ip`."""
+    if time.monotonic() - _nets_cache["at"] < 60 and _nets_cache["nets"]:
+        return _nets_cache["nets"]
+    _nets_cache.update(at=time.monotonic(), nets=_read_nets())
+    return _nets_cache["nets"]
+
+
+def _read_nets():
     from senses import netmap
     from tools import network
 
@@ -45,6 +56,7 @@ def listing():
         return {"enabled": enabled, "looking": _looking["on"], "me": "", "last_look": 0, "subnets": [], "devices": []}
     rows, last = netmap.devices()
     remembered = netmap._remembered()
+    watching = {w["mac"]: w for w in netmap.watched()}
     nets = _nets()
     groups = {str(n): {"net": str(n), "label": label, "count": 0, "online": 0} for n, label in nets}
     devices = []
@@ -65,6 +77,10 @@ def listing():
             "online": online, "new": bool(d.get("new")) and d["first_seen"] > time.time() - netmap.NEW_FOR,
             "first_seen": d["first_seen"], "last_seen": d["last_seen"], "seen": netmap._ago(d["last_seen"]),
             "ports": [{"port": p, "name": PORT_NAMES.get(p, str(p))} for p in ports], "said": d.get("said") or "",
+            "key": d["mac"], "watched": d["mac"] in watching,
+            "watch": ({"up": watching[d["mac"]]["up"], "label": watching[d["mac"]]["label"],
+                       "since": netmap._ago(watching[d["mac"]]["changed"]) if watching[d["mac"]]["changed"] else ""}
+                      if d["mac"] in watching else None),
         })
     devices.sort(key=lambda x: netmap._ip_key(x["ip"]))
     subnets = sorted((g for g in groups.values() if g["count"] or g["label"] == "your network"),
@@ -82,6 +98,17 @@ def _look():
 
 
 def _act(data):
+    if data.get("do") in ("watch", "unwatch"):
+        from senses import netmap
+        key = str(data.get("key_of") or "")
+        if data["do"] == "unwatch":
+            return (True, "stopped watching it") if key and netmap.unwatch(key) else (False, "it wasn't watched")
+        if not key or not any(d["mac"] == key for d in netmap.devices()[0]):
+            return False, "that device isn't on the map"
+        if data["do"] == "watch":
+            netmap.watch(key, str(data.get("label") or "")[:60])
+            threading.Thread(target=netmap.check_watched, daemon=True, name="netmap-watch-now").start()
+            return True, "watching it: checked every few minutes, and you're told when it goes down or comes back"
     if data.get("do") == "look":
         if not getattr(config, "NETMAP_ENABLED", False):
             return False, "the network map is off (network_map.enabled in settings)"

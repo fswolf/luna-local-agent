@@ -71,6 +71,7 @@ NETMAP_ALERT = flag(_netmap_cfg.get("alert", True))               # say when a n
 NETMAP_KEEP_DAYS = int(_netmap_cfg.get("keep_days", 365))         # 0 = never forget one
 NETMAP_SUBNETS = [str(s).strip() for s in _netmap_cfg.get("subnets", []) or [] if str(s).strip()]  # other subnets to look at
 NETMAP_SWEEP = flag(_netmap_cfg.get("sweep", True))               # look at other subnets (listed and routed) too
+NETMAP_WATCH_EVERY = float(_netmap_cfg.get("watch_every", 5))     # minutes between checks of watched devices
 NETMAP_SWEEP_PER_LOOK = int(_netmap_cfg.get("sweep_per_look", 1024))  # addresses on them per look
 
 # -------------------------

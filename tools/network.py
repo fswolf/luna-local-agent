@@ -642,6 +642,45 @@ def _network_map(show="all", query=None, subnet=None):
 
 
 @tool(
+    "watch_device",
+    "Keep an eye on a device on the network map: it's checked every few minutes, and the user is told "
+    "(in the chat, and on Discord if that's on) when it stops answering or comes back. For servers, the "
+    "NAS, the router, cameras: things that should always be on. Phones sleep, so they make poor watches. "
+    "With no device: lists what's watched and how each one is.",
+    {
+        "device": {"type": "string", "description": "A name, IP or MAC from the network map. Leave out to list."},
+        "label": {"type": "string", "description": "What to call it in the alerts, like 'the NAS'."},
+        "stop": {"type": "boolean", "description": "true: stop watching it."},
+    },
+    available=lambda: bool(getattr(_config(), "NETMAP_ENABLED", False)),
+    why=lambda: "the network map is off (network_map.enabled in settings)",
+)
+def _watch_device(device=None, label=None, stop=False):
+    from senses import netmap
+
+    if not device:
+        rows = netmap.watched()
+        if not rows:
+            return "Nothing is watched. Name a device from the map to watch it."
+        state = {1: "answering", 0: "NOT answering", -1: "not checked yet"}
+        return "Watched:\n" + "\n".join(f"- {netmap._what(w)} ({w['ip'] or 'no address yet'}): {state.get(w['up'], '?')}"
+                                         + (f" since {netmap._ago(w['changed'])}" if w["changed"] else "") for w in rows)
+    found = netmap.find(device)
+    if not found:
+        return f"Nothing on the network map matches {device!r}. Check the name or IP with network_map."
+    if len(found) > 1:
+        return ("More than one matches: " + "; ".join(f"{d['name'] or 'unnamed'} {d['ip']}" for d in found[:8])
+                + ". Give the IP or MAC.")
+    d = found[0]
+    if stop:
+        return f"Stopped watching {d['name'] or d['ip']}." if netmap.unwatch(d["mac"]) else f"{d['name'] or d['ip']} wasn't watched."
+    netmap.watch(d["mac"], (label or "").strip())
+    every = getattr(_config(), "NETMAP_WATCH_EVERY", 5)
+    return (f"Watching {label or d['name'] or d['ip']} ({d['ip']}): checked every {every:g} min, and the user hears "
+            "about it if it stops answering twice in a row, or comes back.")
+
+
+@tool(
     "hunt_device",
     "Find machines of one kind across the user's subnets right now, by the port they answer on: phones "
     "(SIP), cameras, printers, web UIs, SSH, Windows machines, NAS boxes, access-control panels, "

@@ -678,7 +678,8 @@
         "keep_days": 365,
         "subnets": [],
         "sweep": true,
-        "sweep_per_look": 1024
+        "sweep_per_look": 1024,
+        "watch_every": 5
     },
     "ui": {
         "mouse": false

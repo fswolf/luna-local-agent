@@ -53,6 +53,14 @@ input[type=search]:focus{outline:none;border-color:var(--accent)}
 #map .dev.off text{fill:var(--faint)}
 #map .dev:hover circle,#map .dev.sel circle,#map .dev:hover rect,#map .dev.sel rect{stroke:#fff;stroke-width:3}
 #map .dev.dim{opacity:.18}
+#map .dev circle.eye{fill:none;stroke:var(--warn);stroke-width:1.5;stroke-dasharray:3 3}
+#map .dev.down circle:not(.eye),#map .dev.down rect{fill:var(--bad)}
+#map .dev.down circle.eye{stroke:var(--bad)}
+.card.down{border-color:#6a2a35}
+.wline{font-size:12px;margin-top:3px}.wline.ok{color:var(--ok)}.wline.bad{color:var(--bad);font-weight:600}.wline.wait{color:var(--faint)}
+.wb{margin-left:auto;flex:none;background:none;border:1px solid var(--line);color:var(--faint);border-radius:6px;font-size:11px;padding:0 7px}
+.wb:hover{color:var(--text);border-color:var(--warn)}
+.wb.on{color:var(--warn);border-color:#5a4422}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--faint);font-size:12px;margin-top:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 
@@ -85,13 +93,14 @@ input[type=search]:focus{outline:none;border-color:var(--accent)}
   <div class="tools">
     <input type="search" id="q" placeholder="name, address or MAC">
     <button class="b on" data-show="all">all</button><button class="b" data-show="online">online</button>
-    <button class="b" data-show="offline">offline</button><button class="b" data-show="new">new</button>
+    <button class="b" data-show="offline">offline</button><button class="b" data-show="new">new</button><button class="b" data-show="watched">watched</button>
     <span class="msg" id="msg"></span>
   </div>
   <svg id="map" viewBox="0 0 1000 600" role="img" aria-label="network map"></svg>
   <div class="legend"><span><i style="background:var(--ok)"></i>online</span><span><i style="background:var(--off)"></i>offline</span>
     <span><i style="background:var(--ok);box-shadow:0 0 0 2px var(--pink)"></i>new today</span>
     <span><i style="background:var(--accent);border-radius:3px"></i>gateway</span>
+    <span><i style="background:transparent;border:1.5px dashed var(--warn)"></i>watched</span><span><i style="background:var(--bad)"></i>watched, down</span>
     <span><i style="background:var(--pink)"></i>this computer</span><span>click a dot for its card</span></div>
   <div id="list"></div>
 </main>
@@ -109,6 +118,7 @@ function fits(d) {
   if (show === "online" && !d.online) return false;
   if (show === "offline" && d.online) return false;
   if (show === "new" && !d.new) return false;
+  if (show === "watched" && !d.watched) return false;
   const q = $("q").value.trim().toLowerCase();
   return !q || [d.name, d.remembered, d.said, d.ip, d.mac].some(v => String(v || "").toLowerCase().includes(q));
 }
@@ -168,11 +178,14 @@ function drawMap() {
         const cx = Math.cos(a), cy = Math.sin(a), x = hx + r * cx, y = hy + r * cy;
         mk("line", {class: "link" + (d.online ? "" : " off"), x1: hx + 50 * cx, y1: hy + 50 * cy, x2: x, y2: y}, lines);
         const cls = d.me ? "dev me" : "dev" + (d.online ? "" : " off") + (d.new ? " new" : "") + (isGateway(d) ? " gw" : "")
+          + (d.watched ? " watched" : "") + (d.watch && d.watch.up === 0 ? " down" : "")
           + (fits(d) ? "" : " dim") + (key(d) === sel ? " sel" : "");
         const dg = mk("g", {class: cls, transform: `translate(${x.toFixed(1)},${y.toFixed(1)})`}, dots);
+        if (d.watched) mk("circle", {class: "eye", r: isGateway(d) ? 15 : 13}, dg);
         if (isGateway(d)) mk("rect", {x: -9, y: -9, width: 18, height: 18, rx: 4}, dg); else mk("circle", {r: d.me ? 10 : 8}, dg);
         // the label outside the dot, along its spoke
-        const lx = 16 * cx, ly = 16 * cy + (Math.abs(cx) < 0.35 ? (cy > 0 ? 10 : -6) : 4);
+        const off = d.watched ? 22 : 16;
+        const lx = off * cx, ly = off * cy + (Math.abs(cx) < 0.35 ? (cy > 0 ? 10 : -6) : 4);
         const anchor = cx > 0.35 ? "start" : cx < -0.35 ? "end" : "middle";
         const named = d.me ? "this computer" : isGateway(d) ? gwName(d) : (d.name ? nice(d.name) : d.said || "");
         const t = mk("text", {x: lx.toFixed(1), y: ly.toFixed(1), "text-anchor": anchor}, dg);
@@ -213,13 +226,14 @@ function drawList() {
     out.push(`<h2>${esc(s.net)} <small>${esc(s.label)} · ${s.online} online of ${s.count}</small></h2>`);
     if (!list.length) { out.push(`<div class="empty">${s.count ? "nothing matches" : "nothing seen here yet"}</div>`); continue; }
     out.push('<div class="cards">' + list.map(d => `
-      <div class="card${d.online ? "" : " off"}" id="c-${esc(key(d))}">
-        <div class="t"><i class="dot"></i>${label(d) ? `<span title="${esc(label(d))}">${esc(label(d))}</span>` : '<span class="un">no name</span>'}${d.new ? '<b class="badge">NEW</b>' : ""}</div>
+      <div class="card${d.online ? "" : " off"}${d.watch && d.watch.up === 0 ? " down" : ""}" id="c-${esc(key(d))}">
+        <div class="t"><i class="dot"></i>${label(d) ? `<span title="${esc(label(d))}">${esc(label(d))}</span>` : '<span class="un">no name</span>'}${d.new ? '<b class="badge">NEW</b>' : ""}<button class="wb${d.watched ? " on" : ""}" data-watch="${esc(d.key)}" title="${d.watched ? "stop watching it" : "watch it: checked every few minutes, and you're told when it goes down or comes back"}">${d.watched ? "watching" : "watch"}</button></div>
         <div class="l mono">${esc(d.ip)}</div>
         ${d.mac ? `<div class="l mono f">${esc(d.mac)}</div>` : ""}
         ${d.remembered && d.name ? `<div class="l" title="${esc(d.remembered)}">remembered: ${esc(d.remembered)}</div>` : ""}
         ${d.said && d.said !== label(d) ? `<div class="l" title="${esc(d.said)}">says: ${esc(d.said)}</div>` : ""}
         ${d.ports.length || macKind(d.mac) ? `<div class="chips">${macKind(d.mac) ? `<span class="chip k" title="${macKind(d.mac) === "private MAC" ? "a randomised MAC: usually a phone or laptop hiding its real one" : "52:54:00 is QEMU/KVM"}">${macKind(d.mac)}</span>` : ""}${d.ports.map(p => `<span class="chip" title="port ${p.port}">${esc(p.name)}</span>`).join("")}</div>` : ""}
+        ${d.watch ? `<div class="wline ${d.watch.up === 1 ? "ok" : d.watch.up === 0 ? "bad" : "wait"}">${(d.watch.label ? "watched as " + esc(d.watch.label) : "watched") + (d.watch.up === 1 ? " · answering" : d.watch.up === 0 ? " · NOT answering" + (d.watch.since ? " for " + esc(d.watch.since.replace(" ago", "")) : "") : " · first check soon")}</div>` : ""}
         <div class="f">${d.online ? "online" : "offline"} · seen ${esc(d.seen)} · since ${new Date(d.first_seen * 1000).toLocaleDateString()}${d.via !== "arp" ? " · by " + esc(d.via) : ""}</div>
       </div>`).join("") + "</div>");
   }
@@ -232,11 +246,25 @@ function pick(d) {
   const c = document.getElementById("c-" + key(d));
   if (c) { c.scrollIntoView({behavior: "smooth", block: "center"}); c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 1800); }
 }
+function watchText() {
+  const w = data.devices.filter(d => d.watched), down = w.filter(d => d.watch && d.watch.up === 0).length;
+  return w.length ? `, ${w.length} watched${down ? ` (${down} down)` : ""}` : "";
+}
+async function post(body) {
+  const r = await (await fetch("api", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({key: KEY, ...body})})).json();
+  $("msg").textContent = r.message || ""; setTimeout(() => $("msg").textContent = "", 6000); load();
+}
+$("list").addEventListener("click", e => {
+  const b = e.target.closest("[data-watch]");
+  if (!b) return;
+  const d = data.devices.find(x => x.key === b.dataset.watch);
+  if (d) post({do: d.watched ? "unwatch" : "watch", key_of: d.key});
+});
 function syncShow() { for (const b of document.querySelectorAll("[data-show]")) b.classList.toggle("on", b.dataset.show === show); }
 function draw() {
   const on = data.devices.filter(d => d.online).length, nw = data.devices.filter(d => d.new).length;
   $("intro").textContent = data.devices.length
-    ? `${data.devices.length} devices, ${on} online${nw ? `, ${nw} new today` : ""} · last look ${data.last_seen}` + (data.looking ? " · looking now…" : "")
+    ? `${data.devices.length} devices, ${on} online${nw ? `, ${nw} new today` : ""}` + watchText() + ` · last look ${data.last_seen}` + (data.looking ? " · looking now…" : "")
     : (data.looking ? "looking now…" : "nothing on the map yet");
   $("off").hidden = data.enabled;
   $("look").disabled = !data.enabled || data.looking;
@@ -246,10 +274,7 @@ async function load() {
   try { data = await (await fetch("api", {cache: "no-store"})).json(); } catch (e) { return; }
   draw();
 }
-$("look").onclick = async () => {
-  const r = await (await fetch("api", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({key: KEY, do: "look"})})).json();
-  $("msg").textContent = r.message || ""; setTimeout(() => $("msg").textContent = "", 6000); load();
-};
+$("look").onclick = () => post({do: "look"});
 for (const b of document.querySelectorAll("[data-show]")) b.onclick = () => { show = b.dataset.show; syncShow(); draw(); };
 $("q").oninput = () => data && draw();
 load();

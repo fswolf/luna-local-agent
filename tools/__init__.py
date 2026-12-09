@@ -98,7 +98,7 @@ def register_external(name, description, properties, required=(), run=None, grou
 # Tools whose results are someone else's words. Once one has run, the
 # turn is marked (turnctx: the turn's `seen`) and file reads, and web requests
 # after a file read, ask first - see tools/files.py and tools/web.py.
-OUTSIDE = {"web_search", "read_page", "research", "hunt_device", "network_map"}
+OUTSIDE = {"web_search", "read_page", "research", "hunt_device", "network_map", "watch_device"}
 
 # Tools that handle something timed. A turn that called one dealt with the
 # time it named, so the reminder safety net (llm/turns.py) leaves it alone:
@@ -228,7 +228,7 @@ _GROUPS = (
     ("Camera", ("look_at_camera",)),
     ("Web", ("web_search", "research", "read_page")),
     ("Shell", ("run_command",)),
-    ("Network", ("find_device", "scan_network", "network_map", "hunt_device")),
+    ("Network", ("find_device", "scan_network", "network_map", "watch_device", "hunt_device")),
     ("Email", ("check_email", "read_email", "search_email", "mark_email", "send_email")),
     ("Knowledge", ("search_docs",)),
     ("Textures", ("make_texture",)),

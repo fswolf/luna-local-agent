@@ -454,6 +454,34 @@ def start(model):
                   f"approval: {_mode()}")
 
 
+def tell_owners(text):
+    """A DM to every owner, for things that happen on their own (a watched
+    device going down). True if it went to at least one."""
+    if _loop is None or _client is None or not running():
+        return False
+    try:
+        _token, owners = _credentials()
+    except Exception:
+        return False
+
+    async def send():
+        sent = 0
+        for owner in owners:
+            try:
+                user = await _client.fetch_user(owner)
+                await user.send(str(text)[:1990])
+                sent += 1
+            except Exception as e:
+                logbook.warn(NAME, "couldn't DM %s: %s", owner, e)
+        return sent
+
+    try:
+        return asyncio.run_coroutine_threadsafe(send(), _loop).result(20) > 0
+    except Exception as e:
+        logbook.warn(NAME, "telling the owners failed: %s", e)
+        return False
+
+
 def stop():
     if _loop is not None and _client is not None and running():
         try:

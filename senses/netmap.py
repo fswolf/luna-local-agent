@@ -30,6 +30,7 @@ device on the map.
 import ipaddress
 import contextlib
 import os
+import re
 import sqlite3
 import sys
 import threading
@@ -58,6 +59,11 @@ def _connect():
         if col not in have:
             c.execute(f"ALTER TABLE devices ADD COLUMN {col} {kind}")
     c.execute("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)")
+    # devices to keep an eye on: checked every few minutes, told when one goes down or comes back
+    c.execute("""CREATE TABLE IF NOT EXISTS watch (
+        mac TEXT PRIMARY KEY, label TEXT NOT NULL DEFAULT '', added REAL NOT NULL,
+        up INTEGER NOT NULL DEFAULT -1, misses INTEGER NOT NULL DEFAULT 0,
+        changed REAL NOT NULL DEFAULT 0, checked REAL NOT NULL DEFAULT 0)""")
     return c
 
 
@@ -442,15 +448,145 @@ def situation():
         rows, _ = devices()
     except sqlite3.Error:
         return ""
+    down = [w for w in watched() if w["up"] == 0]
+    gone = ("Watched and not answering: " + "; ".join(f"{_what(w)} ({w['ip']}) since {_ago(w['changed'])}" for w in down[:4])
+            + ".") if down else ""
     remembered = _remembered()
     fresh = [d for d in rows if d["new"] and d["first_seen"] >= time.time() - NEW_FOR and d["mac"] not in remembered]
     if not fresh:
-        return ""
+        return gone
     names = "; ".join(f"{d['name'] or d.get('said') or 'unnamed'} at {d['ip']}"
                       + ("" if d["mac"].startswith("ip:") else f" [{d['mac']}]") + f", first seen {_ago(d['first_seen'])}"
                       for d in fresh[:3])
     more = f" and {len(fresh) - 3} more" if len(fresh) > 3 else ""
-    return f"New on the network today: {names}{more}. The user may not know yet."
+    return (gone + " " if gone else "") + f"New on the network today: {names}{more}. The user may not know yet."
+
+
+# ---------------------------------------------------------------------------
+# Watched devices: checked every few minutes whatever she's doing
+# ---------------------------------------------------------------------------
+WATCH_PORTS = (80, 443, 22, 445, 53, 8080, 554, 5060, 9100, 62078, 8096, 139)
+DOWN_AFTER = 2                       # misses in a row before a device counts as down
+_watch_lock = threading.Lock()       # one check at a time (the loop, and a "watch" click checking at once)
+
+
+def find(query):
+    """Map rows matching a name, IP, MAC or what it said, best first."""
+    if not os.path.exists(DB_FILE):
+        return []
+    q = str(query or "").strip().lower()
+    if not q:
+        return []
+    rows, last = devices()
+    exact = [d for d in rows if q in (d["ip"], d["mac"])]
+    if exact:
+        return exact
+    words = q.split()
+    return [d for d in rows if all(w in " ".join([d["name"] or "", d.get("said") or "", d["ip"], d["mac"]]).lower()
+                                    for w in words)]
+
+
+def watch(mac, label=""):
+    with _lock, _db() as c:
+        c.execute("INSERT INTO watch (mac, label, added) VALUES (?, ?, ?) ON CONFLICT(mac) DO UPDATE SET label = excluded.label",
+                  (mac, label, time.time()))
+
+
+def unwatch(mac):
+    with _lock, _db() as c:
+        return c.execute("DELETE FROM watch WHERE mac = ?", (mac,)).rowcount > 0
+
+
+def watched():
+    """[{mac, ip, name, label, up (1, 0, -1 not checked yet), changed, checked}]."""
+    if not os.path.exists(DB_FILE):
+        return []
+    with _lock, _db() as c:
+        rows = c.execute("SELECT w.mac, COALESCE(d.ip, ''), COALESCE(d.name, ''), w.label, w.up, w.changed, w.checked"
+                         " FROM watch w LEFT JOIN devices d ON d.mac = w.mac ORDER BY w.added").fetchall()
+    keys = ("mac", "ip", "name", "label", "up", "changed", "checked")
+    return [dict(zip(keys, r)) for r in rows]
+
+
+def _alive(ip):
+    """Does anything at ip answer: a ping, or a TCP port (a refusal counts)."""
+    from tools import network
+    if sys.platform.startswith("linux") or sys.platform == "darwin":
+        wait = "1" if sys.platform.startswith("linux") else "1000"
+        if re.search(r"[ ,]0(\.0+)?% packet loss", network._run(["ping", "-c", "1", "-W", wait, ip])):
+            return True
+    try:
+        from senses import netprobe
+        return bool(netprobe.probe([(ip, p) for p in WATCH_PORTS], timeout=1.0))
+    except Exception:
+        return False
+
+
+def _what(w):
+    return w["label"] or w["name"] or w["ip"] or w["mac"]
+
+
+def check_watched(now=None):
+    """One check of every watched device. Returns [(row, "down" | "up")] for the ones that changed."""
+    with _watch_lock:
+        return _check_watched(now or time.time())
+
+
+def _check_watched(now):
+    changed = []
+    for w in watched():
+        if not w["ip"]:
+            continue
+        alive = _alive(w["ip"])
+        with _lock, _db() as c:
+            misses = c.execute("SELECT misses FROM watch WHERE mac = ?", (w["mac"],)).fetchone()
+            misses = 0 if alive else (misses[0] if misses else 0) + 1
+            up = w["up"]
+            if alive and up != 1:
+                if up == 0:
+                    changed.append((w, "up"))
+                up = 1
+                c.execute("UPDATE watch SET up = 1, changed = ? WHERE mac = ?", (now, w["mac"]))
+            elif not alive and misses >= DOWN_AFTER and up != 0:
+                if up == 1:
+                    changed.append((w, "down"))
+                up = 0
+                c.execute("UPDATE watch SET up = 0, changed = ? WHERE mac = ?", (now, w["mac"]))
+            c.execute("UPDATE watch SET misses = ?, checked = ? WHERE mac = ?", (misses, now, w["mac"]))
+            if alive:
+                c.execute("UPDATE devices SET last_seen = ? WHERE mac = ?", (now, w["mac"]))
+    for w, how in changed:
+        _tell_watch(w, how, now)
+    return changed
+
+
+def _tell_watch(w, how, now):
+    what = f"{_what(w)} ({w['ip']})" if (w["label"] or w["name"]) else w["ip"]
+    text = (f"Watched device down: {what} stopped answering at {time.strftime('%H:%M', time.localtime(now))}."
+            if how == "down" else f"Watched device back: {what} is answering again.")
+    logbook.info("netmap", text)
+    try:
+        import ui
+        ui.add_message("system", text)
+    except Exception:
+        pass
+    try:
+        from plugins import discord
+        discord.tell_owners(text)
+    except Exception:
+        pass
+
+
+def _watch_loop():
+    while True:
+        every = max(1.0, float(_setting("NETMAP_WATCH_EVERY", 5) or 5)) * 60
+        time.sleep(every)
+        if not _setting("NETMAP_ENABLED", False):
+            continue
+        try:
+            check_watched()
+        except Exception:
+            logbook.exception("netmap", "checking the watched devices failed")
 
 
 # ---------------------------------------------------------------------------
@@ -493,3 +629,4 @@ def start():
     if _state["thread"] is None:
         _state["thread"] = threading.Thread(target=_loop, daemon=True, name="netmap")
         _state["thread"].start()
+        threading.Thread(target=_watch_loop, daemon=True, name="netmap-watch").start()
