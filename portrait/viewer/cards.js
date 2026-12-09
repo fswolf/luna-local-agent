@@ -12,9 +12,9 @@ const post = (what, body, headers = { 'Content-Type': 'application/json' }) =>
 
 const MAX_CARD = 96 * 1024 * 1024;           // web/cards.py's limit, checked here first
 const PARTS = [['model', 'model', true, 'the .vrm itself (16-22 MB). Off: a light card, for someone who has the model already'],
-               ['look', 'look', true, 'background, framing, hologram, and light strips on her robot model (as saved in settings)'],
+               ['look', 'look', true, 'background, framing, hologram, and light strips on the robot model (as saved in settings)'],
                ['clothes', 'clothes and sets', true, "the model's outfits.json and its underwear sets' pictures, if it has them"],
-               ['voice', 'voice', false, 'her Kokoro voice and speed']];
+               ['voice', 'voice', false, 'the Kokoro voice and speed']];
 
 // The picture is what's on screen, background included, framed as a trading card with the
 // card's name. The page's background is CSS behind a see-through canvas, so it's drawn in first.
@@ -104,7 +104,7 @@ export function cardsPage({ page, canvas, GESTURES }) {
     try { names = await (await fetch('cards/yours.json', { cache: 'no-store' })).json(); } catch (_) { /* git can't say */ }
     const known = Object.keys(GESTURES).filter(n => !n.startsWith('__') && !n.endsWith('_left'));
     const own = (Array.isArray(names) ? names.filter(n => GESTURES[n]) : known).sort();
-    mineNote.textContent = Array.isArray(names) ? 'your own gestures to carry (the ones that come with Luna, everyone has):'
+    mineNote.textContent = Array.isArray(names) ? 'your own gestures to carry (the built-in ones are on every install):'
       : "gestures to carry (this copy of Luna isn't from git, so which are yours can't be told: pick the ones you made):";
     mine.replaceChildren();
     if (!own.length) mine.append(el('span', { className: 'dim', textContent: 'none yet: make one in the pose studio and it shows up here' }));
@@ -167,7 +167,7 @@ export function cardsPage({ page, canvas, GESTURES }) {
     try {
       const out = await post('import', file, { 'Content-Type': 'image/png', 'X-Card-Name': encodeURIComponent(file.name.replace(/\.png$/i, '')) });
       const c = out.card;
-      say(`added "${c.name}": ${c.carries.join(', ') || 'only a picture'}` + (c.gestures.length ? ` (gestures: ${c.gestures.join(', ')})` : '') + '. Click it to put it on.', 12000);
+      say(`added "${c.name}": ${c.carries.join(', ') || 'only a picture'}` + (c.gestures.length ? ` (gestures: ${c.gestures.join(', ')})` : '') + '. Click it to load it.', 12000);
       fill();
     } catch (e) { say('not added: ' + e.message, 10000); }
   }
@@ -188,7 +188,7 @@ export function cardsPage({ page, canvas, GESTURES }) {
     for (const c of list) {
       const mb = c.size / 1048576;
       const tip = `${c.name}\ncarries: ${c.carries.join(', ') || 'only a picture'}` + (c.gestures.length ? `\ngestures: ${c.gestures.join(', ')}` : '') +
-                  `\nmodel: ${c.model || '?'}\n${mb >= 1 ? mb.toFixed(0) : mb.toFixed(1)} MB · ${c.made.replace('T', ' ')}\nclick to put it on`;
+                  `\nmodel: ${c.model || '?'}\n${mb >= 1 ? mb.toFixed(0) : mb.toFixed(1)} MB · ${c.made.replace('T', ' ')}\nclick to load it`;
       grid.append(el('div', { className: 'card' },
         el('button', { className: 'put', title: tip, onclick: () => putOn(c) },
            el('img', { src: `cards/thumb/${c.name}.png?v=${encodeURIComponent(c.made)}`, alt: '', loading: 'lazy' }),
@@ -202,13 +202,13 @@ export function cardsPage({ page, canvas, GESTURES }) {
   const saveBtn = btn('save card', save, 'saved in portrait/cards/');
   page.append(
     el('h4', { textContent: 'save a card' }),
-    el('div', { className: 'dim', textContent: 'a picture of her that is also her look. The picture is what you see now, so pose and frame her first' }),
+    el('div', { className: 'dim', textContent: 'a picture of the portrait that also stores its setup. The picture is the current view, so pose and frame it first' }),
     el('div', { className: 'row' }, el('span', { className: 'l', textContent: 'name' }), name),
     ticks,
     mineNote, mine,
     el('div', { className: 'row' }, saveBtn), status,
     el('h4', { textContent: 'cards' }),
-    el('div', { className: 'dim' }, 'click one to put it on · drop a card here, or ', btn('add a card…', () => file.click())),
+    el('div', { className: 'dim' }, 'click one to load it · drop a card here, or ', btn('add a card…', () => file.click())),
     grid, file);
   name.onkeydown = e => { if (e.key === 'Enter') save(); };
   return { show() { fill(); fillMine(); } };

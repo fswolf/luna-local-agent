@@ -2,6 +2,7 @@
 import { fingers } from './_pose.js';
 
 export default {
+  about: "looks at her hand, idly checking her nails",
   idle: ['grudge', 'cool', 'neutral', 'warm', 'annoyed', 'mad', 'focused'],   // bands: everyday idles there; moods by name: that mood's own (studio: Details)
   dur: 3.6, fade: [0.6, 0.7],
   keys: [

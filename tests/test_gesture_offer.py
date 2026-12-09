@@ -111,7 +111,8 @@ class TheFiles(unittest.TestCase):
                   "neutral": ["wave", "shrug", "explain", "bounce", "surprise", "giggle", "shy", "bend_forward"],
                   "warm": ["wave", "hug", "giggle", "bounce", "shy", "wink", "bend_forward", "surprise", "shrug"],
                   "loving": ["hug", "blow_kiss", "giggle", "shy", "wink", "beckon_kiss", "bounce", "wave"],
-                  "aroused": ["sultry_beckon", "beckon_kiss", "blow_kiss", "look_back", "bend_over", "touch_self", "wink", "shy"],
+                  "aroused": ["sultry_beckon", "beckon_kiss", "blow_kiss", "look_back", "bend_over", "touch_self", "wink", "shy",
+                             "climax", "masturbate"],  # added 2026-12-09
                   "sad": ["cry", "hands_on_chest"], "hurt": ["cry", "hands_on_chest"]}
         for key, names in before.items():
             got = sorted(n for n, g in self.found.items() if key in g["offer"])

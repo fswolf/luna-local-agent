@@ -66,7 +66,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
   const say = (msg, ms = 4000) => { status.textContent = msg; clearTimeout(say.t); if (ms) say.t = setTimeout(() => { status.textContent = ''; }, ms); };
 
   // -- the window --------------------------------------------------------------
-  const posingDot = el('span', { className: 'posing', title: 'posing: she holds the pose you make' });
+  const posingDot = el('span', { className: 'posing', title: 'posing: the model holds the pose you make' });
   const bar = el('div', { className: 'pbar' }, el('b', { textContent: 'pose studio' }), posingDot);
   const win = el('div', { id: 'studio', className: 'panel' }, bar);
   document.body.appendChild(win);
@@ -103,7 +103,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
   loopBox.onchange = () => { st.loop = loopBox.checked; };
   const playBtn = btn('▶ play', () => (st.playing ? stopPlay() : play()), 'play it (space)');
 
-  const onOff = btn('start posing', () => (st.on ? stop() : start()), 'posing: she holds the pose you make, at the time on the timeline');
+  const onOff = btn('start posing', () => (st.on ? stop() : start()), 'posing: the model holds the pose you make, at the time on the timeline');
   const undoBtn = btn('↶', () => undo(), 'undo (Ctrl+Z)'), redoBtn = btn('↷', () => redo(), 'redo (Ctrl+Y)');
   // the camera, so you can check a pose from every side
   const cam = (yaw, label) => btn(label, () => { if (orbit) { orbit.yaw = yaw; } }, 'look at her from here');
@@ -125,7 +125,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     tl,
     row('time', timeN, btn('◀ key', () => stepKey(-1), 'previous key (←)'), btn('key ▶', () => stepKey(1), 'next key (→)'),
         playBtn, el('label', {}, loopBox, ' loop')),
-    row('posing', onOff, el('span', { className: 'dim', textContent: ' she holds the pose you make (moving a bone turns it on)' })));
+    row('posing', onOff, el('span', { className: 'dim', textContent: ' the model holds the pose you make (moving a bone turns it on)' })));
   win.append(head, tabsRow, ...Object.values(pages), status);
   const winCtl = makeWindow(win, bar, 'studio', 'pose studio');
   let dirty = false;                                   // changed since it was opened or saved
@@ -213,7 +213,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
   // -- details page --------------------------------------------------------------
   const nameIn = el('input', { type: 'text', placeholder: 'my_gesture (letters, numbers, _)' });
   const aboutIn = el('input', { type: 'text', placeholder: 'what it is and when: "shy, flustered by a compliment"' });
-  const kwIn = el('input', { type: 'text', placeholder: 'words she writes that play it, comma separated' });
+  const kwIn = el('input', { type: 'text', placeholder: 'words in a reply that play it, comma separated' });
   const fadeIn = el('input', { type: 'number', step: 0.05, min: 0, value: 0.4, style: 'width:62px' });
   const fadeOut = el('input', { type: 'number', step: 0.05, min: 0, value: 0.5, style: 'width:62px' });
   const flagBoxes = {};
@@ -248,8 +248,8 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
   pages.details.append(
     row('name', nameIn), row('about', aboutIn), row('keywords', kwIn), row('fade', fadeIn, fadeOut, el('span', { className: 'dim', textContent: ' in / out' })),
     el('div', { className: 'dim', textContent: 'flags' }), flags,
-    el('div', { className: 'dim', textContent: 'idle: she does it on her own in these moods (none: never)' }), idles, row('', idleMoodIn),
-    el('div', { className: 'dim', textContent: 'offered: she\'s given it as a [tag] in these moods (tags mode; needs an about)' }), offers, row('', offerMoodIn),
+    el('div', { className: 'dim', textContent: 'idle: plays on its own in these moods (none: never)' }), idles, row('', idleMoodIn),
+    el('div', { className: 'dim', textContent: 'offered: listed as a [tag] for the model in these moods (tags mode; needs an about)' }), offers, row('', offerMoodIn),
     el('div', { className: 'dim', textContent: 'touches that play it' }), zones,
     el('div', { className: 'dim', textContent: '...answered with it in these moods (none ticked: any mood)' }), bands, row('', moodIn),
     row('sound', soundSel), row('', soundFrom, soundLen),
@@ -330,7 +330,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     el('h4', { textContent: 'this gesture (saved with it)' }),
     el('div', { className: 'row' }, el('label', {}, propUses, ' made with it (in her hand when it\'s opened)')),
     row('at', propAt, el('span', { className: 'dim', textContent: ' s, when it appears or goes ' }), btn('now', () => { propAt.value = st.t; propAt.onchange(); }, 'the time on the timeline')),
-    el('div', { className: 'row' }, el('label', {}, propHold, ' hold her last pose while she carries it')));
+    el('div', { className: 'row' }, el('label', {}, propHold, ' keep the last pose while the prop is held')));
   // -- clothes page: her clothes piece by piece (outfits.js), to see them come off ----
   const clothesList = el('div');
   let clothesHeard = null, setHeard = null;
@@ -354,7 +354,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     if (names.length > 1) {
       if (o.onSet && setHeard !== o) { setHeard = o; o.onSet(() => { if (tabNow === 'clothes') fillClothes(); }); }
       const pick = el('select', { title: 'the bra and panties in another set: only the picture changes' });
-      for (const n of names) pick.add(new Option(n === o.defaultSet ? n + ' (her own)' : n, n));
+      for (const n of names) pick.add(new Option(n === o.defaultSet ? n + ' (default)' : n, n));
       pick.value = o.wearing;
       pick.onchange = () => o.wearSet(pick.value);
       clothesList.append(el('div', { className: 'row' }, el('label', {}, 'underwear set ', pick)));
@@ -1250,7 +1250,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
       dirty = false;
       fillLists(); drawNow();
       const unknown = (j.dropped || []).length ? ` - not a mood, left out: ${j.dropped.join(', ')}` : '';
-      say(`saved gestures/${name}.js` + (A.offer.length && !A.about ? ' - offered, but she needs an about to be given it' : '') + unknown, 10000);
+      say(`saved gestures/${name}.js` + (A.offer.length && !A.about ? ' - offered, but it needs an about before it\'s listed' : '') + unknown, 10000);
     } catch (e) {
       say(`couldn't save: ${e.message || e}`, 8000);
     }

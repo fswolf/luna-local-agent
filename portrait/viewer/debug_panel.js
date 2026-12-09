@@ -45,7 +45,7 @@ async function lightTour(toggle) {
       await step(`a touch lights that part: ${z}`, 1.3, () => ctx.lights?.touched(z));
     await step('a tool failed: flicker', 2, () => ctx.lights?.failed());
     for (const [name, e, w, row] of [['sad: blue', -0.8, -0.1], ['mad: red', 0.2, -0.9], ['tired: violet', -0.8, 0.5], ['aroused: hot pink', 0.3, 0.9, true]])
-      await step(`her mood picks the colour · ${name}`, 3, () => { mood(e, w, row); ctx.handle({ t: 'stage', status: 'Speaking...' }); ctx.fakeVoice(2.6); });
+      await step(`the mood picks the colour · ${name}`, 3, () => { mood(e, w, row); ctx.handle({ t: 'stage', status: 'Speaking...' }); ctx.fakeVoice(2.6); });
     await step('a lewd gesture: the throb builds, peaks, fades', 10.5, () => { ctx.handle({ t: 'stage', status: 'Idle' }); mood(0.3, 0.9, true); ctx.throbAt = ctx.clock.elapsedTime; });
     await step('end of the tour', 1.5);
   } catch (_) { return; }
@@ -120,7 +120,7 @@ export function debugPanel() {
     const row3 = document.createElement('label');
     row3.style.display = 'block';
     row3.textContent = 'light from the room ';
-    row3.title = 'how much her lights take on the colours of the picture behind her (portrait.match_light saves it)';
+    row3.title = 'how much the light strips take on the colours of the background picture (portrait.match_light saves it)';
     const r3 = document.createElement('input');
     Object.assign(r3, { type: 'range', min: 0, max: 1, step: 0.05, value: ctx.ambient?.amount ?? 0.6 });
     const out3 = document.createElement('span');
@@ -149,12 +149,12 @@ export function debugPanel() {
   }
   // grouped, each group alphabetical; anything not listed is a gesture
   const GROUPS = [
-    ['her state', ['idle', 'listen', 'talk', 'think']],
+    ['portrait state', ['idle', 'listen', 'talk', 'think']],
     ['face and mood', ['aroused', 'blink', 'cross', 'flirty', 'fluster', 'grudge', 'happy', 'neutral', 'playful', 'sad', 'tears on/off']],
     ['looking', ['you: ahead', 'you: left', 'you: right']],
     ['body', ['left ear', 'twitch', 'wag tail']],
     ['effects', ['glitch', 'holo on/off']],
-    ['light strips (also: her state, mood, clicking her)', ['flicker', 'light tour', 'lights on/off', 'throb']],
+    ['light strips (also: the portrait state, mood, a click on the model)', ['flicker', 'light tour', 'lights on/off', 'throb']],
     ['emotes', ['anger', 'hearts', 'question', 'sweat drop']],
   ];
   const grouped = new Set(GROUPS.flatMap(([, l]) => l));
@@ -174,7 +174,7 @@ export function debugPanel() {
       // them, so touches answer as in that mood
       const sel = document.createElement('select');
       sel.style.maxWidth = '100%';
-      sel.add(new Option(`set her mood (${ctx.cfg.moods.length})`, ''));
+      sel.add(new Option(`set the mood (${ctx.cfg.moods.length})`, ''));
       let og = null;
       ctx.cfg.moods.forEach((m, i) => {
         if (!og || og.label !== m.group) { og = document.createElement('optgroup'); og.label = m.group; sel.append(og); }
@@ -240,7 +240,7 @@ export function debugPanel() {
         const o = ctx.outfits, names = o?.sets?.() || [];
         if (names.length < 2) return false;
         set.textContent = '';
-        for (const n of names) set.add(new Option('👙 ' + (n === o.defaultSet ? n + ' (her own)' : n), n));
+        for (const n of names) set.add(new Option('👙 ' + (n === o.defaultSet ? n + ' (default)' : n), n));
         set.value = o.wearing;
         set.style.display = '';
         return true;
@@ -319,10 +319,11 @@ export function debugPanel() {
   if (was && tabs.some(b => b.dataset.tab === was)) showTab(was);
   // what she's doing now: her stage, the mood she's acting out, any gesture playing
   setInterval(() => {
-    const m = ctx.mind, playing = (ctx.moves?.playing?.() || []).join(', ');
+    const m = ctx.mind, playing = (ctx.moves?.playing?.() || []).join(', '), r = ctx.refused;
+    const why = r && r.why && ctx.clock.elapsedTime - r.at < 8 ? `\ndidn't play ${r.name.replace(/_/g, ' ')}: ${r.why}` : '';
     document.getElementById('dstate').textContent =
       `${m.stage} · ${m.label || 'no mood word'}\nenergy ${m.energy.toFixed(2)} · warmth ${m.warmth.toFixed(2)}`
-      + (playing ? `\nplaying ${playing}` : '');
+      + (playing ? `\nplaying ${playing}` : '') + why;
   }, 300);
 }
 

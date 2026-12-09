@@ -287,7 +287,7 @@ def sampling_save(table):
     if isinstance(config.GENERATION, dict):
         config.GENERATION["sampling"] = clean            # the same block llm.prompts reads: live from now
     logbook.info("settings", "web: generation.sampling changed (%d models)", len(clean))
-    return True, "saved, used from her next reply"
+    return True, "saved, used from the next reply"
 
 
 def _scale(fresh=False):
@@ -427,7 +427,7 @@ def check_agent(text):
         raise ValueError("it should be one {...} block")
     personality = data.get("personality")
     if not isinstance(personality, str) or not personality.strip():
-        raise ValueError('"personality" is missing or empty: that is who she is')
+        raise ValueError('"personality" is missing or empty: the persona needs one')
     for key in _TEXT_KEYS:
         if key in data and not isinstance(data[key], str):
             raise ValueError(f'"{key}" should be text, in quotes')

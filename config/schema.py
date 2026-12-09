@@ -143,7 +143,7 @@ SCHEMA = {
     "music.dance": ("bool", "The avatar dances to upbeat music and bobs its head to calm songs"),
     "music.folder": ("text", "Your music folder, for Luna's music player (empty means ~/Music)"),
     "music.volume": ("int", "How loud Luna plays music (0 to 100)"),
-    "music.duck": ("bool", "Turn the music down while Luna talks and while she listens to you"),
+    "music.duck": ("bool", "Turn the music down while Luna talks and while the mic is listening"),
     "music.rave": ("bool", "Rave music sometimes brings out the avatar's rave gear (pacifier and glow sticks)"),
     "llm.rerank_url": ("text", "Address of the reranker server, which sorts recalled memories by relevance (optional)"),
     "llm.rerank_candidates": ("int", "How many recalled memories the reranker looks at"),
@@ -170,7 +170,7 @@ SCHEMA = {
 
     # --- Situation ----------------------------------------------------------
     "situation.enabled": ("bool", "Give the model a few live details each turn: your window, music, computer load, plugins, reminders"),
-    "situation.clock": ("choice", "The time in her prompt. part of day: the date and morning, evening or night, the exact time only when your message is about time (small models otherwise quote it in every reply). exact: the minute, every turn", ("part of day", "exact")),
+    "situation.clock": ("choice", "The time in the prompt. part of day: the date and morning, evening or night, the exact time only when your message is about time (small models otherwise quote it in every reply). exact: the minute, every turn", ("part of day", "exact")),
     "situation.window": ("bool", "Include the window you're in"),
     "situation.music": ("bool", "Include the music that's playing"),
     "situation.machine": ("bool", "Include CPU, memory and GPU load"),
@@ -230,16 +230,16 @@ SCHEMA = {
     "portrait.hologram.intensity": ("float", "How strong the whole hologram effect is"),
     "portrait.hologram.glitch": ("float", "How often the hologram glitches sideways (0 = never)"),
     "portrait.hologram.base": ("bool", "Show the projector glow under the hologram"),
-    "portrait.gestures": ("choice", "How her replies set off gestures. tags: she picks one herself as she answers, a hidden tag cut out "
-                          "before it's shown or spoken (about 50 prompt tokens; best with a capable model). meaning: after she answers, "
-                          "the embedding model she already runs for memory matches what was said to a gesture (nothing added to her "
+    "portrait.gestures": ("choice", "How replies set off gestures. tags: the model picks one as it answers, a hidden tag cut out "
+                          "before it's shown or spoken (about 50 prompt tokens; best with a capable model). meaning: after the reply, "
+                          "the embedding model already used for memory matches what was said to a gesture (nothing added to the "
                           "prompt; needs the embedding server). keywords: only written actions like *hugs*, emoji, and your hi or hug. "
                           "off: none from the conversation",
                           ("tags", "meaning", "keywords", "off")),
     "portrait.gestures_offered": ("int", "In tags mode, how many gestures the model gets to pick from at once (fewer helps small models)"),
-    "portrait.clothes": ("choice", "How the conversation changes her clothes on a human model. gestures: follow the gestures setting "
-                         "(meaning counts as keywords). tags: she also picks [top_off], [dress] and so on herself (taking off only "
-                         "while she's in the mood). keywords: your plain words (take off your top) and her written actions "
+    "portrait.clothes": ("choice", "How the conversation changes the clothes on a human model. gestures: follow the gestures setting "
+                         "(meaning counts as keywords). tags: the model also picks [top_off], [dress] and so on (taking off only "
+                         "in an aroused mood). keywords: your plain words (take off your top) and written actions in the reply "
                          "(*slips her top off*, *unhooks my bra*) - what works best on a small model. off: /outfit and "
                          "the pose studio only",
                          ("gestures", "tags", "keywords", "off")),
@@ -338,7 +338,7 @@ SCHEMA = {
     # --- Tools --------------------------------------------------------------
     "tools.enabled": ("bool", "Turn every tool on or off at once (reminders, search, files...)"),
     "tools.max_rounds": ("int", "Most rounds of tool use before Luna has to answer"),
-    "tools.notify_asks": ("bool", "A desktop notification when Luna asks permission (Allow or Deny) while her chat isn't the window you're in. Your browser asks once whether to allow notifications"),
+    "tools.notify_asks": ("bool", "A desktop notification when Luna asks permission (Allow or Deny) while the chat isn't the window you're in. Your browser asks once whether to allow notifications"),
     "tools.disabled": ("list", "Tools you've switched off, by name"),
     "tools.opt_in": ("list", "Extra tools that are off until you list them here, like look_at_camera"),
     "tools.routing": ("bool", "Only send the tools each message seems to need. Off sends every tool every time"),
@@ -385,7 +385,7 @@ SCHEMA = {
     "knowledge.auto": ("bool", "Bring in matching passages with your message without being asked"),
     "knowledge.auto_passages": ("int", "Most passages brought in without being asked"),
     "knowledge.min_score": ("float", "How close in meaning a passage must be to come along unasked (0 to 1)"),
-    "knowledge.summaries": ("bool", "While she's idle, write a sentence or two on what each file covers, so she can browse the folder and find the right file first. Never in her prompt"),
+    "knowledge.summaries": ("bool", "While idle, write a sentence or two on what each file covers, so the right file can be found by browsing the folder. Never in the prompt"),
     "knowledge.rescan_minutes": ("float", "How often to check the folders for changes (minutes)"),
 
     # --- Reminders ----------------------------------------------------------
@@ -445,7 +445,7 @@ SCHEMA = {
     "adaptive.min_gain": ("float", "How much surer a second answer must be to replace the first (0 to 1)"),
     "adaptive.speak_corrections": ("bool", "Say a corrected answer out loud. Off only shows it"),
     "adaptive.hold_speech": ("bool", "Start speaking once the reply has been checked, so a corrected reply is never half-said "
-                             "and only the answer she settles on is spoken. Off starts speaking with the first sentence"),
+                             "and only the final answer is spoken. Off starts speaking with the first sentence"),
     "adaptive.correction_prefix": ("text", "What Luna says before a corrected answer"),
     "adaptive.follow_through": ("bool", "If Luna says it'll do something and doesn't, make it actually do it"),
 
@@ -567,7 +567,7 @@ SCHEMA = {
     "plugins.ask.max_tokens": ("int", "Claude's room to think and answer (tokens); its thinking counts toward this"),
 
     # --- Plugins: Home Assistant --------------------------------------------
-    "weather.location": ("text", "Where you are, for the weather: a town like Lacombe, Alberta, or lat,lon. Empty: she asks"),
+    "weather.location": ("text", "Where you are, for the weather: a town like Lacombe, Alberta, or lat,lon. Empty: Luna asks"),
     "weather.units": ("choice", "Units for the weather: metric (°C, km/h, mm) or imperial (°F, mph, inches)", ["metric", "imperial"]),
     "network_map.enabled": ("bool", "Keep a map of the machines on your network, looked at in Luna's idle time"),
     "network_map.every": ("float", "Minutes between looks at the network"),
@@ -579,12 +579,12 @@ SCHEMA = {
     "network_map.sweep_per_look": ("int", "Addresses on other subnets looked at per look (a /24 is 254)"),
     "plugins.mesh.enabled": ("bool", "Connect to your Meshtastic radio at startup"),
     "plugins.mesh.connect": ("text", "How to reach the radio: serial (finds the USB one), /dev/ttyUSB0, its address like 192.168.1.60, or ble:<name>"),
-    "plugins.mesh.owner_nodes": ("list", "Your own nodes, which count as you, like !a1b2c3d4. She answers their direct messages"),
+    "plugins.mesh.owner_nodes": ("list", "Your own nodes, which count as you, like !a1b2c3d4. Their direct messages get an answer"),
     "plugins.mesh.answer": ("bool", "Answer direct messages from your own nodes"),
-    "plugins.mesh.remember": ("bool", "Mesh conversations are part of her normal history"),
+    "plugins.mesh.remember": ("bool", "Mesh conversations are kept in the normal history"),
     "plugins.mesh.speak": ("bool", "Also read mesh replies aloud at the desk"),
     "plugins.mesh.tools": ("list", "Tools for mesh turns. Empty is every tool"),
-    "plugins.mesh.max_chars": ("int", "Bytes per mesh message she sends (40 to 228)"),
+    "plugins.mesh.max_chars": ("int", "Bytes per mesh message sent (40 to 228)"),
     "plugins.mesh.max_parts": ("int", "Most messages one reply is split into"),
     "plugins.mesh.keep_days": ("int", "How long mesh messages stay in the log, in days (0 keeps them)"),
     "plugins.mesh.results": ("int", "How many messages mesh_messages returns"),

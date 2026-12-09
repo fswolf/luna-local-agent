@@ -46,6 +46,7 @@ bindDebugPanel({
   get fan() { return fan; },
   get fx() { return fx; },
   get gesture() { return gesture; },
+  get refused() { return refused; },
   get handle() { return handle; },
   get has() { return has; },
   get holo() { return holo; },
@@ -603,21 +604,26 @@ function busyHands(name) {
 function lewdBlocked(name, asked = false) {
   return !!GESTURES[name.replace(/_left$/, '')]?.lewd && (mind.tame || (!asked && !mind.lewdOk));
 }
+// Why the last gesture didn't play, for the control panel: a refusal there
+// used to be silent, so a move that can't play looked broken.
+let refused = { name: '', why: '', at: -99 };
+function refuse(name, why) { refused = { name, why, at: clock.elapsedTime }; return false; }
 function gesture(name, publicOnly = false, speed = 1, asked = false) {
-  if (!moves) return false;
+  if (!moves) return refuse(name, 'the model isn\'t loaded yet');
   if (GESTURES[name] && GESTURES[name].view != null) {
     const deg = +GESTURES[name].view || 0;
     turnTo(deg === 180 && facingAway() ? 0 : deg);      // "turn around" while turned round: back to you
     return true;
   }
-  if (moves.playing().some(n => n.replace('_left', '') === name)) return false;   // already doing it
-  if (busyHands(name)) return false;
-  if (lewdBlocked(name, asked)) return false;
+  if (moves.playing().some(n => n.replace('_left', '') === name)) return refuse(name, 'it\'s already playing');
+  if (busyHands(name)) return refuse(name, `her hands are full: she's holding the ${props?.names().find(n => props.held(n)) || 'prop'}, and this moves her arms`);
+  if (lewdBlocked(name, asked)) return refuse(name, mind.tame ? 'it\'s lewd, and a stream with lewd off is live' : 'it\'s lewd and she isn\'t aroused');
   // one that takes clothes off (tie_off...): only on a model with them still on, never in tame mode
   const takes = [].concat(...[].concat(GESTURES[name]?.clothes || []).map(e => [].concat(e.off || [])));
-  if (takes.length && !name.startsWith('__') && (mind.tame || !outfits?.has || !takes.some(isOn))) return false;   // (the studio's own preview always plays)
+  if (takes.length && !name.startsWith('__') && (mind.tame || !outfits?.has || !takes.some(isOn)))
+    return refuse(name, mind.tame ? 'it takes clothes off, and a stream with lewd off is live' : 'it takes off clothes she isn\'t wearing');   // (the studio's own preview always plays)
   // halfway out of her top: a giggle or a wave from her reply waits, it would pull her arms away
-  if (!takes.length && undressPlaying() && movesArms(name)) return false;
+  if (!takes.length && undressPlaying() && movesArms(name)) return refuse(name, 'she\'s halfway out of her clothes');
   if (name === 'wave' && !moves.hasClip('wave')) name = Math.random() < 0.7 ? 'wave' : 'wave_left';
   if (moves.play(name, publicOnly, speed)) {
     idle.next = clock.elapsedTime + rand(20, 40);
@@ -649,7 +655,7 @@ function gesture(name, publicOnly = false, speed = 1, asked = false) {
     if (name === 'look_back') { moves.wag(0.6); setTimeout(() => moves.wag(0), 6000); }   // a slow swish while she's bent over
     return true;
   }
-  return false;
+  return refuse(name, 'there\'s nothing in it to play (no keys and no clip)');
 }
 
 // You say hi, bye, or ask for a hug.
@@ -836,19 +842,23 @@ function buildActs() {
   for (const [name, kws] of lists) {
     const words = kws.filter(k => /\w/.test(k)), marks = kws.filter(k => !/\w/.test(k));
     const parts = [];
-    if (words.length) parts.push(`\\*[^*\\n]{0,160}\\b(?:${words.map(esc).join('|')})\\w*[^*\\n]{0,160}\\*`);
+    if (words.length) parts.push(`\\*[^*\\n]{0,160}\\b(${words.map(esc).join('|')})\\w*[^*\\n]{0,160}\\*`);
     if (marks.length) parts.push(marks.map(esc).join('|'));
     if (parts.length) ACTS.push([name, new RegExp(parts.join('|'), 'iu')]);
   }
 }
 function actOut(text) {
   if (said.tagged) return;          // she picked one herself: that wins
-  // the earliest match in what she's written so far
+  // the earliest match in what she's written so far; in the same action, the
+  // longest keyword: "*touches herself until she comes*" is masturbate, not
+  // touch_self (every match in one action starts at its asterisk, so a tie
+  // used to go to whichever file came first in the alphabet)
   let best = null;
   for (const [name, re] of ACTS) {
-    if (said.done.has(name)) continue;
+    if (said.done.has(name) || lewdBlocked(name)) continue;   // a held-back one leaves room for the next
     const m = re.exec(text);
-    if (m && (!best || m.index < best[1])) best = [name, m.index];
+    const len = m && m[1] ? m[1].length : 0;
+    if (m && (!best || m.index < best[1] || (m.index === best[1] && len > best[2]))) best = [name, m.index, len];
   }
   if (best) {
     said.done.add(best[0]);

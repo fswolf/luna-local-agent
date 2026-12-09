@@ -2,6 +2,7 @@
 import { fingers } from './_pose.js';
 
 export default {
+  about: "tucks a strand of hair behind her ear",
   keywords: ["tucks her hair", "tucks a strand", "brushes her hair"],   // in what she writes, *like this*
   idle: ['cool', 'neutral', 'warm', 'loving', 'aroused', 'happy'],   // bands: everyday idles there; moods by name: that mood's own (studio: Details)
   left: true,         // also a left-handed version, tuck_hair_left

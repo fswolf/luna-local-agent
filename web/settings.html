@@ -164,10 +164,10 @@ section>h2 .live{font-size:12px;font-weight:400;margin-left:10px;color:var(--dim
 <div id="presetbox"><div class="presets" id="presets"></div>
 <div class="ptitle">Model size <span id="sizehint">sets how much fits in each prompt; pick the one closest to your model and its context window</span></div>
 <div class="presets" id="sizes"></div>
-<div class="ptitle">Conversation mode <span>what your conversation with her comes with</span></div>
+<div class="ptitle">Conversation mode <span>what the conversation comes with</span></div>
 <div class="presets" id="modes"></div>
-<div class="ptitle">Context window <span>how much of her model server's window her last prompt filled, estimated at about 3.5 characters a token. Close to full, a smaller model size above, or fewer messages kept in History, makes room</span></div>
-<div class="ctxbox" title="How full her last prompt was, as the live view shows it. Estimated, at about 3.5 characters a token">
+<div class="ptitle">Context window <span>how much of the model server's window the last prompt filled, estimated at about 3.5 characters a token. Close to full, a smaller model size above, or fewer messages kept in History, makes room</span></div>
+<div class="ctxbox" title="How full the last prompt was, as the live view shows it. Estimated, at about 3.5 characters a token">
 <span class="bar"><i id="ctxbar"></i></span><span id="ctxtext">no turn yet</span><span id="ctxwhen"></span></div></div>
 <section id="agentbox" class="closed" data-group="agent"><h2><div>Personality <em style="color:var(--dim)">agent/agent.json</em></div> <span>edit</span></h2>
 <div class="rows">
@@ -269,8 +269,8 @@ function presets() {
 
 // Normal or roleplay (tools.roleplay): one switch, shown as two cards
 const MODES = [
-  [false, "Normal", "Everything she has: her tools for files, reminders, search and memory, and the guide to using them in her prompt. For getting things done."],
-  [true, "Roleplay", "No tool calls, except adult toys, so small models stay in the scene. No tool guide in her prompt either. Reminders, jobs and games keep their tools."]];
+  [false, "Normal", "Everything: the tools for files, reminders, search and memory, and the guide to using them in the prompt. For getting things done."],
+  [true, "Roleplay", "No tool calls, except adult toys, so small models stay in the scene. No tool guide in the prompt either. Reminders, jobs and games keep their tools."]];
 function modes() {
   let on = false;
   for (const g of data.groups) for (const s of g.settings) if (s.path === "tools.roleplay") on = !!s.value;

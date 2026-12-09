@@ -16,7 +16,7 @@ const FRONT = { '+hips': [0, 0, 0], '+spine': [0, 0, 0] };   // square to you, b
 const DOWN = { rightUpperLeg: [0, 0, 0], rightLowerLeg: [0, 0, 0], rightUpperArm: [0, 0.05, 1.22], rightLowerArm: [0, 0.22, 0] };
 
 export default {
-  keywords: ["holds her leg up", "leg up against her shoulder", "flexible tease", "standing split"],
+  keywords: ["holds her leg up", "leg up against her shoulder", "flexible tease"],
   about: "lewd, smug, teasing: holds one leg straight up against her shoulder, arm hooked round it",
   idle: ['aroused'],   // that mood's own idle moves (studio: Details)
   private: true,      // never from stream chat

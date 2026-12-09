@@ -129,7 +129,7 @@ const FROM_BODY = {
   bashful: 'shy', shy: 'shy', tuck_hair: 'shy', sulk: 'pout', pat_hmph: 'pout', huff: 'huff', shrug: 'shrug',
   cry: 'cry', surprise: 'surprised', wake_startle: 'surprised', say_ah: 'ah', open_wide: 'ah', stretch: 'yawn',
   sleepy_lean: 'sleepy', boop: 'boop', nose_tease: 'blep', look_hand: 'curious',
-  pat_nuzzle: 'hug', pat_lean: 'hug', plush_squeeze: 'hug', sultry_beckon: 'smug',
+  pat_nuzzle: 'hug', pat_lean: 'hug', neck_tilt: 'shy', plush_squeeze: 'hug', sultry_beckon: 'smug',
   pant: 'pant', squirm: 'bite', cup_breasts: 'bite', hands_on_chest: 'bite', touch_self: 'moan',
   masturbate: 'moan', climax: 'climax', spank_flinch: 'surprised',
 };

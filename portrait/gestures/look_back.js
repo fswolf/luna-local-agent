@@ -13,7 +13,7 @@ export default {
   about: "lewd, teasing: turns around, bends over and looks back at you over her shoulder",
   offer: ['aroused'],   // offered to her as a [tag] in these moods (tags mode)
   idle: ['aroused'],   // that mood's own idle moves (studio: Details)
-  keywords: ["bends over", "turns around and bends", "looks back over her shoulder", "wiggles her butt"],
+  keywords: ["turns around and bends", "looks back over her shoulder", "wiggles her butt"],
   private: true,
   lewd: true,
   full: true,
