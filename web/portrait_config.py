@@ -124,6 +124,17 @@ def _mood_list():
         return []
 
 
+def _mood_axes():
+    """The control panel's mood grid labels and arousal slider edges."""
+    try:
+        from mind import mood
+        m = mood.moods()
+        return {"energy": list((m.get("energy") or {}).get("words") or []),
+                "arousal_edges": list((m.get("arousal") or {}).get("edges") or [])}
+    except Exception:
+        return {}
+
+
 def lights_config():
     """portrait.lights, as the page's lights.js takes it."""
     return {"enabled": bool(getattr(config, "PORTRAIT_LIGHTS_ENABLED", False)),
@@ -195,6 +206,7 @@ def portrait_config(preview=None):
             "frame": str(getattr(config, "PORTRAIT_FRAME", "bust")),
             "lights": lights_config(),
             "moods": _mood_list(),
+            "mood_axes": _mood_axes(),
             "background": str(getattr(config, "PORTRAIT_BACKGROUND", "") or ""),
             "match_light": float(getattr(config, "PORTRAIT_MATCH_LIGHT", 0.6)),
             "seasonal": config.seasonal_backgrounds(),

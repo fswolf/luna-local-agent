@@ -533,7 +533,7 @@ glow and react:
 Switch them with `/lights` (or `/lights on`, `/lights off`), the **lights
 enabled** row in the settings pane's Portrait section, or `/settings`. All of it is live.
 To try them without Luna running, open the viewer with `&lights=1` on the
-address, or use the control panel's **light strips** buttons: *light tour* (every reaction in turn, with a caption saying which; press again to stop), *lights on/off*,
+address, or use the **light strips** buttons on the control panel's Effects tab: *light tour* (every reaction in turn, with a caption saying which; press again to stop), *lights on/off*,
 *throb* (a 10 s build and release, dark between beats) and *flicker*. Her state buttons (talk,
 listen, think) and moods drive them too.
 
@@ -605,8 +605,19 @@ and does small things on her own:
 <img width="1210" alt="The debug viewer: the gesture list on the left, her full-body model in the middle, and the pose studio on the right with a timeline, view buttons and sliders to turn each bone" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/pose-studio.jpg" />
 
 The debug viewer (`?debug=1`, "Studio" in the browser tab) has two windows. The **control panel** on the
-left *plays* things (its **Model** tab) and keeps her looks as pictures (its
-**Cards** tab, see [Cards](cards.md)); the **pose studio** on
+left *plays* things and keeps her looks as pictures. Its tabs:
+
+- **Model:** which model, the view (bust, face, full body, background, hologram) and the tune sliders.
+- **Mood:** the portrait state (idle, listen, talk, think), the mood grid (warmth down the side,
+  energy across the top, grudge at the bottom: click a cell to set that mood; the one she's in
+  is lit), an **arousal** slider from put off to aroused on top of it, the face extras (blink,
+  fluster, tears) and the idles that mood can play.
+- **Moves:** the gesture menu (▶ plays, ✎ edit opens it in the pose studio, 🎬 the studio
+  itself), clothes and underwear sets, where she looks, ears and tail, and clips.
+- **Effects:** hologram, light strips, emotes and the red bum slider.
+- **Cards:** see [Cards](cards.md).
+
+The **pose studio** on
 the right *makes and changes* gestures (the 🎬 button in the control panel brings
 it back). Both drag by
 their title bar, resize from the corner, fold to their title bar (▾) or tuck

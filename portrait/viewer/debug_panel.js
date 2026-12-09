@@ -66,21 +66,6 @@ export function debugPanel() {
     listen: () => ctx.handle({ t: 'stage', status: 'Listening...' }),
     think: () => ctx.handle({ t: 'stage', status: 'Thinking...' }),
     idle: () => ctx.handle({ t: 'stage', status: 'Idle' }),
-    happy: () => ctx.handle({ t: 'mood', energy: 0.6, warmth: 1 }),
-    sad: () => ctx.handle({ t: 'mood', energy: -0.8, warmth: -0.1 }),
-    cross: () => ctx.handle({ t: 'mood', energy: 0.2, warmth: -0.9 }),
-    neutral: () => ctx.handle({ t: 'mood', energy: 0, warmth: 0 }),
-    // as agent/moods.json has them: the flirty mood, and the playful feeling
-    flirty: () => { ctx.handle({ t: 'mood', energy: 0.5, warmth: 1, face: { happy: 0.3, blush: 0.4, lids: 0.45 }, emote: 'hearts' });
-                    ctx.emoteLast = -99; ctx.emote('hearts'); },
-    playful: () => ctx.handle({ t: 'feeling', face: { happy: 0.4, blush: 0.4, lids: 0.5 }, gesture: 'wink', seconds: 6 }),
-    // aroused (loving underneath), and the grudge row, so touches answer from
-    // their aroused / grudge entries
-    aroused: () => { ctx.handle({ t: 'mood', energy: 0.3, warmth: 0.9, label: 'loving', arousal: 0.5, arousal_band: 'aroused', lewd: true,
-                           tags: ['aroused', 'slightly aroused', 'loving'], face: { happy: 0.4, relaxed: 0.2, blush: 0.55, lids: 0.5 }, emote: 'hearts' });
-                  ctx.emoteLast = -99; ctx.emote('hearts'); },
-    grudge: () => ctx.handle({ t: 'mood', energy: 0.8, warmth: -0.5, label: 'furious', row: 'grudge',
-                           tags: ['furious', 'grudge'], face: { angry: 0.9 }, emote: 'anger' }),
     'you: left': () => ctx.handle({ t: 'gaze', x: -0.8, y: -0.1 }),
     'you: right': () => ctx.handle({ t: 'gaze', x: 0.8, y: -0.1 }),
     'you: ahead': () => ctx.handle({ t: 'gaze', none: true }),
@@ -147,127 +132,192 @@ export function debugPanel() {
                    g.idle && `idle: ${g.idle === true ? 'any mood' : [].concat(g.idle).join(', ')}`,
                    g.touch && `touch: ${g.touch.join(', ')}` + (g.moods ? ` (in ${g.moods.join(', ')})` : '')].filter(Boolean).join('\n');
   }
-  // grouped, each group alphabetical; anything not listed is a gesture
-  const GROUPS = [
-    ['portrait state', ['idle', 'listen', 'talk', 'think']],
-    ['face and mood', ['aroused', 'blink', 'cross', 'flirty', 'fluster', 'grudge', 'happy', 'neutral', 'playful', 'sad', 'tears on/off']],
-    ['looking', ['you: ahead', 'you: left', 'you: right']],
-    ['body', ['left ear', 'twitch', 'wag tail']],
-    ['effects', ['glitch', 'holo on/off']],
-    ['light strips (also: the portrait state, mood, a click on the model)', ['flicker', 'light tour', 'lights on/off', 'throb']],
-    ['emotes', ['anger', 'hearts', 'question', 'sweat drop']],
-  ];
-  const grouped = new Set(GROUPS.flatMap(([, l]) => l));
-  GROUPS.splice(1, 0, ['gestures', Object.keys(buttons).filter(l => !grouped.has(l))]);
-  const box = document.getElementById('dbuttons');
-  for (const [title, labels] of GROUPS) {
-    const list = labels.filter(l => buttons[l]).sort((a, b) => a.localeCompare(b));
-    if (!list.length) continue;
-    const h = document.createElement('div');
-    h.className = 'dim';
-    h.style.margin = '6px 0 1px';
-    h.textContent = title;
-    box.appendChild(h);
-    if (title === 'face and mood' && Array.isArray(ctx.cfg.moods) && ctx.cfg.moods.length) {
-      // every mood in moods.json, top (very warm) to bottom (grudge), then every
-      // arousal band: her face, idle moves, emote and tags as Luna would send
-      // them, so touches answer as in that mood
-      const sel = document.createElement('select');
-      sel.style.maxWidth = '100%';
-      sel.add(new Option(`set the mood (${ctx.cfg.moods.length})`, ''));
-      let og = null;
-      ctx.cfg.moods.forEach((m, i) => {
-        if (!og || og.label !== m.group) { og = document.createElement('optgroup'); og.label = m.group; sel.append(og); }
-        og.append(new Option(m.name, String(i)));
-      });
-      sel.onchange = () => {
-        const m = ctx.cfg.moods[+sel.value];
-        if (!m) return;
-        ctx.handle({ t: 'mood', label: m.label || m.name, row: m.row, energy: m.energy, energy_step: m.energy_step, warmth: m.warmth,
-                 face: m.face, idle: m.idle, emote: m.emote, hold: '', tame: false,
-                 arousal: m.arousal || 0, arousal_band: m.arousal_band || '', lewd: !!m.lewd, tags: m.tags || [] });
-        if (m.emote) { ctx.emoteLast = -99; ctx.emote(m.emote); }
-        drawPool();
-      };
-      // what she'd drift into in this mood, and a button to play one of them
-      const pool = document.createElement('div'), one = document.createElement('button');
-      pool.className = 'dim'; pool.style.margin = '3px 0';
-      one.textContent = '▶ play an idle';
-      one.onclick = () => {
-        const { mood, everyday } = ctx.idlePool(), all = [...new Set([...mood, ...everyday])];
-        if (all.length) ctx.moves.play(all[Math.floor(Math.random() * all.length)]);
-      };
-      const drawPool = () => {
-        const { mood, everyday } = ctx.idlePool();
-        pool.textContent = `idles in ${ctx.mind.label || ctx.moodBand()} (${ctx.moodBand()}): ` +
-          `mood ${mood.join(', ') || 'none'} · everyday ${everyday.join(', ') || 'none'}`;
-      };
-      drawPool();
-      setInterval(drawPool, 3000);       // her mood moves on its own too
-      box.append(sel, pool, one);
-    }
-    if (title === 'gestures') {
-      // one menu, by file name: pick to play, ▶ to play it again
-      const sel = document.createElement('select'), again = document.createElement('button');
-      sel.style.maxWidth = '100%';
-      sel.add(new Option(`pick a gesture (${list.length})`, ''));
-      for (const label of list) {
-        const n = label.replace(/ /g, '_'), g = GESTURES[n] || {};
-        const o = new Option(n + (g.lewd ? ' 🔥' : '') + (g.private ? ' 🔒' : '') + (g.full ? ' 🧍' : '') + (g.chain ? ' ⛓' : ''), label);
-        o.title = tips[label] || '';
-        sel.add(o);
-      }
-      const play = () => { if (sel.value) buttons[sel.value](); sel.title = tips[sel.value] || ''; };
-      sel.onchange = play;
-      again.textContent = '▶'; again.title = 'play it again'; again.onclick = play;
-      // this menu plays; ✎ opens the picked one in the pose studio to change it
-      const edit = document.createElement('button');
-      edit.textContent = '✎ edit'; edit.title = 'open it in the pose studio';
-      edit.onclick = () => { const n = sel.value.replace(/ /g, '_'); if (n) ctx.studio?.open(n); else ctx.studio?.show(); };
-      // her clothes back on (after an undress gesture); only on a model whose clothes come off
-      const dress = document.createElement('button');
-      dress.textContent = '👕 dress her'; dress.title = 'every piece of clothing back on (the Clothes tab in the pose studio does one at a time)';
-      dress.onclick = () => ctx.outfits?.wear('dressed');
-      const key = document.createElement('div');
-      key.className = 'dim';
-      key.textContent = 'pick to play · ✎ edit opens it in the pose studio · 👕 puts her clothes back on · 👙 her underwear set · 🔥 lewd · 🔒 never from stream chat · 🧍 full body only · ⛓ a chain';
-      // the same underwear in other pictures (outfits.json "sets"); the model's clothes load a moment after her,
-      // so the menu fills in when they have
-      const set = document.createElement('select');
-      set.title = 'underwear set: the bra and panties in other pictures (only the picture changes)';
-      set.style.display = 'none';
-      const fillSets = () => {
-        const o = ctx.outfits, names = o?.sets?.() || [];
-        if (names.length < 2) return false;
-        set.textContent = '';
-        for (const n of names) set.add(new Option('👙 ' + (n === o.defaultSet ? n + ' (default)' : n), n));
-        set.value = o.wearing;
-        set.style.display = '';
-        return true;
-      };
-      set.onchange = () => ctx.outfits?.wearSet(set.value);
-      const wait = setInterval(() => {
-        if (!fillSets()) return;
-        clearInterval(wait);
-        ctx.outfits.onSet?.(() => { set.value = ctx.outfits.wearing; });
-      }, 500);
-      setTimeout(() => clearInterval(wait), 30000);
-      box.append(sel, again, edit, dress, set, key);
-      continue;
-    }
-    for (const label of list) {
-      const b = document.createElement('button');
+  // Five tabs: Model, Mood, Moves, Effects, Cards. The old "try" list on the
+  // Model tab stays for live2d and the line face (they fill #dbuttons themselves).
+  for (const id of ['dmood', 'dmoves', 'dfx']) document.querySelector(`#dtabs button[data-tab="${id}"]`).hidden = false;
+  document.getElementById('dtryh').hidden = true;
+  const moodBox = document.getElementById('dmoodbox'), movesBox = document.getElementById('dmovesbox'), fxBox = document.getElementById('dfxbox');
+  const heading = (box, text) => box.appendChild(Object.assign(document.createElement('h4'), { textContent: text }));
+  const row = (box, labels) => {
+    const r = box.appendChild(document.createElement('div'));
+    for (const label of labels) {
+      if (!buttons[label]) continue;
+      const b = r.appendChild(document.createElement('button'));
       b.textContent = label;
       if (tips[label]) b.title = tips[label];
       b.onclick = buttons[label];
-      box.appendChild(b);
     }
-    if (title === 'effects') box.appendChild(ctx.spankSlider());
+    return r;
+  };
+  const special = new Set(['idle', 'listen', 'talk', 'think', 'blink', 'fluster', 'tears on/off', 'you: ahead', 'you: left', 'you: right',
+    'left ear', 'twitch', 'wag tail', 'glitch', 'holo on/off', 'flicker', 'light tour', 'lights on/off', 'throb',
+    'anger', 'hearts', 'question', 'sweat drop']);
+  const gestureLabels = Object.keys(buttons).filter(l => !special.has(l)).sort((x, y) => x.localeCompare(y));
+
+  // ---- Mood: the portrait state, the mood grid, arousal, face extras, idles
+  heading(moodBox, 'portrait state');
+  row(moodBox, ['idle', 'listen', 'talk', 'think']);
+  heading(moodBox, 'mood');
+  const moods = Array.isArray(ctx.cfg.moods) ? ctx.cfg.moods : [];
+  const cells = moods.filter(m => m.group !== 'arousal'), bands = moods.filter(m => m.group === 'arousal');
+  const axes = ctx.cfg.mood_axes || {};
+  let cell = cells.find(m => m.name === 'happy') || cells[0] || null, arousal = 0;
+  const bandFor = v => {          // the arousal band word for a slider value (moods.json arousal.edges)
+    const edges = axes.arousal_edges || [], side = v > 0 ? 'aroused' : 'put off';
+    let i = -1;
+    edges.forEach((e, n) => { if (Math.abs(v) >= e) i = n; });
+    if (i < 0 || !v) return null;
+    return bands.filter(m => (m.arousal > 0) === (v > 0)).sort((x, y) => Math.abs(x.arousal) - Math.abs(y.arousal))[i] || null;
+  };
+  const apply = () => {
+    if (!cell) return;
+    const band = bandFor(arousal), chain = band ? band.tags.slice(0, -2) : [];
+    const face = { ...cell.face };
+    if (band) for (const k of ['blush', 'lids', 'relaxed']) if (band.face?.[k] != null) face[k] = Math.max(face[k] || 0, band.face[k]);
+    const emote = (band && band.emote) || cell.emote;
+    ctx.handle({ t: 'mood', label: cell.label || cell.name, row: cell.row, energy: cell.energy, energy_step: cell.energy_step, warmth: cell.warmth,
+                 face, idle: band ? [...new Set([...(band.idle || []), ...(cell.idle || [])])] : cell.idle, emote, hold: '', tame: false,
+                 arousal: band ? arousal : 0, arousal_band: band ? band.name : '', lewd: !!(band && band.lewd), tags: [...chain, ...cell.tags] });
+    if (emote) { ctx.emoteLast = -99; ctx.emote(emote); }
+    drawGrid(); drawPool();
+  };
+  const grid = moodBox.appendChild(document.createElement('div'));
+  grid.className = 'moodgrid';
+  const words = axes.energy || ['tired', 'even', 'wired'];
+  grid.style.gridTemplateColumns = `auto repeat(${words.length}, 1fr)`;
+  grid.append(document.createElement('span'), ...words.map(w => Object.assign(document.createElement('span'), { className: 'dim ax', textContent: w })));
+  const cellButtons = [];
+  for (const group of [...new Set(cells.map(m => m.group))]) {
+    grid.appendChild(Object.assign(document.createElement('span'), { className: 'dim ax l', textContent: group }));
+    for (const m of cells.filter(c => c.group === group)) {
+      const b = grid.appendChild(document.createElement('button'));
+      b.textContent = m.name;
+      b.title = `${m.name}: warmth ${m.warmth}, energy ${m.energy}` + (m.idle?.length ? `\nidles: ${m.idle.join(', ')}` : '');
+      b.onclick = () => { cell = m; apply(); };
+      cellButtons.push([b, m]);
+    }
   }
+  const drawGrid = () => {
+    const now = (ctx.mind.label || '').toLowerCase();
+    for (const [b, m] of cellButtons) b.classList.toggle('on', m.name.toLowerCase() === now || (m.label || '').toLowerCase() === now && m === cell);
+  };
+  // arousal: put off (left) .. aroused (right), the band word beside it
+  const ar = moodBox.appendChild(document.createElement('div'));
+  ar.className = 'row';
+  const slider = Object.assign(document.createElement('input'), { type: 'range', min: -1, max: 1, step: 0.05, value: 0,
+    title: 'arousal, on top of the mood above: put off to the left, aroused to the right' });
+  slider.style.width = '110px';
+  const arWord = Object.assign(document.createElement('div'), { textContent: 'neither' });
+  ar.append(Object.assign(document.createElement('span'), { className: 'l', textContent: 'arousal' }),
+            Object.assign(document.createElement('span'), { className: 'dim', textContent: 'put off ' }), slider,
+            Object.assign(document.createElement('span'), { className: 'dim', textContent: ' aroused' }));
+  arWord.className = 'arword';
+  ar.after(arWord);
+  slider.oninput = () => { arousal = +slider.value; const b = bandFor(arousal); arWord.textContent = b ? b.name : 'neither'; };
+  slider.onchange = apply;
+  const ex = moodBox.appendChild(document.createElement('div'));
+  ex.className = 'row';
+  ex.appendChild(Object.assign(document.createElement('span'), { className: 'l', textContent: 'face' }));
+  for (const label of ['blink', 'fluster', 'tears on/off']) {
+    const b = ex.appendChild(document.createElement('button'));
+    b.textContent = label; b.onclick = buttons[label];
+  }
+  // what she'd drift into in this mood, and a button to play one of them
+  const pool = moodBox.appendChild(document.createElement('div'));
+  pool.className = 'dim'; pool.style.margin = '6px 0 3px';
+  const one = moodBox.appendChild(document.createElement('button'));
+  one.textContent = '▶ play an idle';
+  one.onclick = () => {
+    const { mood, everyday } = ctx.idlePool(), all = [...new Set([...mood, ...everyday])];
+    if (all.length) ctx.moves.play(all[Math.floor(Math.random() * all.length)]);
+  };
+  const drawPool = () => {
+    const { mood, everyday } = ctx.idlePool();
+    pool.textContent = `idles now (${ctx.mind.label || ctx.moodBand()}): ${mood.join(', ') || 'none of its own'}` +
+      ` · everyday: ${everyday.join(', ') || 'none'}`;
+  };
+  drawGrid(); drawPool();
+  setInterval(() => { drawGrid(); drawPool(); }, 3000);       // her mood moves on its own too
+
+  // ---- Moves: gestures, clothes, where she looks, ears and tail, the pose studio
+  heading(movesBox, 'gestures');
+  {
+    // one menu, by file name: pick to play, ▶ to play it again
+    const sel = document.createElement('select'), again = document.createElement('button');
+    sel.style.maxWidth = '100%';
+    sel.add(new Option(`pick a gesture (${gestureLabels.length})`, ''));
+    for (const label of gestureLabels) {
+      const n = label.replace(/ /g, '_'), g = GESTURES[n] || {};
+      const o = new Option(n + (g.lewd ? ' 🔥' : '') + (g.private ? ' 🔒' : '') + (g.full ? ' 🧍' : '') + (g.chain ? ' ⛓' : ''), label);
+      o.title = tips[label] || '';
+      sel.add(o);
+    }
+    const play = () => { if (sel.value) buttons[sel.value](); sel.title = tips[sel.value] || ''; };
+    sel.onchange = play;
+    again.textContent = '▶'; again.title = 'play it again'; again.onclick = play;
+    const edit = document.createElement('button');
+    edit.textContent = '✎ edit'; edit.title = 'open it in the pose studio';
+    edit.onclick = () => { const n = sel.value.replace(/ /g, '_'); if (n) ctx.studio?.open(n); else ctx.studio?.show(); };
+    const studio = document.createElement('button');
+    studio.textContent = '🎬 pose studio';
+    studio.onclick = () => ctx.studio?.show();
+    const key = document.createElement('div');
+    key.className = 'dim';
+    key.textContent = '🔥 lewd · 🔒 never from stream chat · 🧍 full body only · ⛓ a chain';
+    movesBox.append(sel, again, edit, studio, key);
+  }
+  heading(movesBox, 'clothes');
+  {
+    const dress = document.createElement('button');
+    dress.textContent = '👕 all back on'; dress.title = 'every piece of clothing back on (the Clothes tab in the pose studio does one at a time)';
+    dress.onclick = () => ctx.outfits?.wear('dressed');
+    // the same underwear in other pictures (outfits.json "sets"); the model's clothes load a moment after her
+    const set = document.createElement('select');
+    set.title = 'underwear set: the bra and panties in other pictures (only the picture changes)';
+    set.style.display = 'none';
+    const fillSets = () => {
+      const o = ctx.outfits, names = o?.sets?.() || [];
+      if (names.length < 2) return false;
+      set.textContent = '';
+      for (const n of names) set.add(new Option('👙 ' + (n === o.defaultSet ? n + ' (default)' : n), n));
+      set.value = o.wearing;
+      set.style.display = '';
+      return true;
+    };
+    set.onchange = () => ctx.outfits?.wearSet(set.value);
+    const wait = setInterval(() => {
+      if (!fillSets()) return;
+      clearInterval(wait);
+      ctx.outfits.onSet?.(() => { set.value = ctx.outfits.wearing; });
+    }, 500);
+    setTimeout(() => clearInterval(wait), 30000);
+    movesBox.append(dress, set);
+  }
+  heading(movesBox, 'looking');
+  row(movesBox, ['you: left', 'you: ahead', 'you: right']);
+  heading(movesBox, 'ears and tail');
+  row(movesBox, ['left ear', 'twitch', 'wag tail']);
+  // a gesture file with a mistake in it: say which and why, instead of a missing entry
+  if (Object.keys(GESTURE_FAILED).length) {
+    const p = document.createElement('pre');
+    p.style.color = '#ff8aa8';
+    p.textContent = Object.entries(GESTURE_FAILED).map(([n, why]) => n.startsWith('(') ? why : `gestures/${n}.js didn't load: ${why}`).join('\n');
+    movesBox.appendChild(p);
+  }
+
+  // ---- Effects: hologram, light strips, emotes, red bum, the fan
+  heading(fxBox, 'hologram');
+  row(fxBox, ['holo on/off', 'glitch']);
+  heading(fxBox, 'light strips');
+  row(fxBox, ['lights on/off', 'light tour', 'throb', 'flicker']);
+  fxBox.appendChild(Object.assign(document.createElement('div'), { className: 'dim', textContent: 'they also follow the portrait state, the mood and a click on the model' }));
+  heading(fxBox, 'emotes');
+  row(fxBox, ['hearts', 'anger', 'question', 'sweat drop']);
+  heading(fxBox, 'red bum');
+  fxBox.appendChild(ctx.spankSlider());
   if (ctx.fan) {            // the WiFi hologram fan, while casting is on
-    const h = Object.assign(document.createElement('div'), { className: 'dim', textContent: 'hologram fan' });
-    const line = Object.assign(document.createElement('div'), { className: 'dim' });
-    h.style.margin = '6px 0 1px';
+    heading(fxBox, 'hologram fan');
+    const line = fxBox.appendChild(Object.assign(document.createElement('div'), { className: 'dim' }));
     const show = () => {
       const f = ctx.fan.status();
       line.textContent = !f.enabled ? 'cast is off (portrait.fan.cast)'
@@ -279,22 +329,9 @@ export function debugPanel() {
           + (f.error ? ' · ' + f.error : '');
     };
     show(); setInterval(show, 2000);
-    box.append(h, line);
   }
-  // the pose studio: its own window (studio.js); this button brings it back
-  const open = document.createElement('button');
-  open.textContent = '🎬 pose studio';
-  open.onclick = () => ctx.studio?.show();
-  box.appendChild(open);
   import('./studio.js').then(m => { ctx.studio = m.createStudio({ vrm: ctx.vrm, moves: ctx.moves, GESTURES, gesture: ctx.gesture, THREE, orbit: ctx.orbit, camera: ctx.camera, canvas: ctx.renderer.domElement, fx: ctx.fx, props: () => ctx.props, outfits: () => ctx.outfits }); })
     .catch(e => console.warn('pose studio:', e));
-  // a gesture file with a mistake in it: say which and why, instead of a missing button
-  if (Object.keys(GESTURE_FAILED).length) {
-    const p = document.createElement('pre');
-    p.style.color = '#ff8aa8';
-    p.textContent = Object.entries(GESTURE_FAILED).map(([n, why]) => n.startsWith('(') ? why : `gestures/${n}.js didn't load: ${why}`).join('\n');
-    box.appendChild(p);
-  }
   document.getElementById('dears').textContent = ctx.ears.length
     ? ctx.ears.map(e => `${e.node.name} (${e.side > 0 ? 'left' : 'right'})`).join('\n')
     : 'none found - name them in config.json: "portrait": {"ear_bones": [...]}';
@@ -317,13 +354,18 @@ export function debugPanel() {
   let was = null;
   try { was = localStorage.getItem('luna.controlTab'); } catch (_) { /* none */ }
   if (was && tabs.some(b => b.dataset.tab === was)) showTab(was);
-  // what she's doing now: her stage, the mood she's acting out, any gesture playing
+  // what she's doing now: her stage, the mood she's acting out, and the gesture
+  // playing (or the last one played), always three lines so nothing below jumps
+  let last = '';
   setInterval(() => {
     const m = ctx.mind, playing = (ctx.moves?.playing?.() || []).join(', '), r = ctx.refused;
-    const why = r && r.why && ctx.clock.elapsedTime - r.at < 8 ? `\ndidn't play ${r.name.replace(/_/g, ' ')}: ${r.why}` : '';
-    document.getElementById('dstate').textContent =
-      `${m.stage} · ${m.label || 'no mood word'}\nenergy ${m.energy.toFixed(2)} · warmth ${m.warmth.toFixed(2)}`
-      + (playing ? `\nplaying ${playing}` : '') + why;
+    if (playing) last = playing;
+    const third = r && r.why && ctx.clock.elapsedTime - r.at < 8 ? `didn't play ${r.name.replace(/_/g, ' ')}: ${r.why}`
+      : playing ? `playing ${playing}` : last ? `last played ${last}` : 'nothing played yet';
+    const box = document.getElementById('dstate');
+    box.title = third;
+    box.textContent =
+      `${m.stage} · ${m.label || 'no mood word'}${m.arousalBand ? ' · ' + m.arousalBand : ''}\nenergy ${m.energy.toFixed(2)} · warmth ${m.warmth.toFixed(2)}\n${third}`;
   }, 300);
 }
 

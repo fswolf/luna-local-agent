@@ -74,7 +74,7 @@
                            position: relative; top: 1px; }
   .page { padding-top: 6px; }
   #debug .tabs { position: static; }   /* the state box above them grows with a gesture's name, so the tabs scroll with the page */
-  #dstate { white-space: pre-line; font-size: 12px; line-height: 1.45; margin-top: 6px; }
+  #dstate { white-space: pre; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 1.45; margin-top: 6px; }
   /* something waiting to be saved: filled orange-red and pulsing, hard to miss */
   .panel button.unsaved { background: #e8553a; border-color: #ff8a5c; color: #fff; font-weight: 600;
                           animation: unsaved 1.6s ease-in-out infinite; }
@@ -106,6 +106,12 @@
   .cardgrid .cact a, #debug .cardgrid .cact button { margin: 0; padding: 0 5px; line-height: 18px; font-size: 11px; border-radius: 4px;
                     background: #120d1ccc; border: 1px solid #4a3a70; color: var(--text); text-decoration: none; cursor: pointer; }
   #debug .chips label { white-space: nowrap; }
+  .arword { margin: 0 0 4px 74px; color: var(--accent); font-size: 12px; }
+  .moodgrid { display: grid; gap: 3px; align-items: center; margin: 4px 0 8px; }
+  .moodgrid .ax { text-align: center; font-size: 11px; }
+  .moodgrid .ax.l { text-align: right; padding-right: 6px; white-space: nowrap; }
+  #debug .moodgrid button { margin: 0; width: 100%; padding: 5px 2px; }
+  #debug .moodgrid button.on { background: var(--accent); color: #120d1c; border-color: var(--accent); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -113,19 +119,22 @@
 <div id="debug" class="panel">
   <div id="dbar" class="pbar"><b>control panel</b> <span class="hint">h hides</span></div>
   <div id="dstate" class="now"></div>
-  <div class="tabs" id="dtabs"><button class="on" data-tab="dher">Model</button><button data-tab="dcards">Cards</button></div>
+  <div class="tabs" id="dtabs"><button class="on" data-tab="dher">Model</button><button data-tab="dmood" hidden>Mood</button><button data-tab="dmoves" hidden>Moves</button><button data-tab="dfx" hidden>Effects</button><button data-tab="dcards">Cards</button></div>
   <div class="page" id="dher">
   <h4>model</h4><select id="dmodel"></select>
   <h4>view</h4><div id="dview"></div>
   <div class="dim">left-drag turns her · wheel zooms · double-click resets</div>
-  <h4>try</h4>
+  <h4 id="dtryh">try</h4>
   <div id="dbuttons"></div>
-  <h4>clips</h4><div id="dclips"><span class="dim">none in portrait/animations</span></div>
   <h4>tune</h4><div id="dtune"></div>
   <details data-key="ears"><summary>ears</summary><pre id="dears"></pre></details>
   <details data-key="expr"><summary>expressions</summary><pre id="dexpr"></pre></details>
   <details data-key="bones"><summary>bones that might be ears or hair</summary><pre id="dbones"></pre></details>
   </div>
+  <div class="page" id="dmood" hidden><div id="dmoodbox"></div></div>
+  <div class="page" id="dmoves" hidden><div id="dmovesbox"></div>
+  <h4>clips</h4><div id="dclips"><span class="dim">none in portrait/animations</span></div></div>
+  <div class="page" id="dfx" hidden><div id="dfxbox"></div></div>
   <div class="page" id="dcards" hidden></div>
 </div>
 <script type="module" src="./boot.js"></script>
