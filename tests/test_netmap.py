@@ -191,7 +191,7 @@ class Probe(unittest.TestCase):
         closed.bind(("127.0.0.1", 0))
         closed_port = closed.getsockname()[1]
         closed.close()
-        threading.Thread(target=lambda: srv.accept(), daemon=True).start()
+        threading.Thread(target=lambda: srv.accept()[0].close(), daemon=True).start()
         got = netprobe.probe([("127.0.0.1", open_port), ("127.0.0.1", closed_port)])
         srv.close()
         self.assertEqual(got[("127.0.0.1", open_port)], "open")

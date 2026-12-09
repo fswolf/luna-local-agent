@@ -37,6 +37,13 @@ agent/*.db-wal
 agent/*.db-shm
 # Scheduled jobs (plugins/cron.py) - yours, like reminders.
 agent/cron.json
+# The network map (senses/netmap.py): every device on your network, MACs and all.
+agent/netmap.db
+# The mesh radio's message log (plugins/mesh.py).
+agent/mesh.db
+# Your lists and running timers (life/lists.py, life/timers.py).
+agent/lists.db
+agent/timers.json
 # Places she pinned in your Minecraft worlds (plugins/minecraft.py).
 agent/minecraft.json
 # The list of songs in your music folder (life/musicplayer.py).

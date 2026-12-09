@@ -135,6 +135,11 @@ Pillow, part of the stations extra).
 
 For app developers, the endpoints are in [Station API](station-api.md).
 
+## Your lists
+
+A **Lists** link at the top of the page opens your [lists](lists.md):
+tick things off at the store, add one, and she sees it at once.
+
 ## Her portrait
 
 A paired device can show her portrait too, at `/portrait/` on the station

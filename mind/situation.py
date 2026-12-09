@@ -220,6 +220,12 @@ def _clothes():
         return ""
 
 
+def _timers():
+    """The kitchen timers running, and how long each has left (life/timers.py)."""
+    from life import timers
+    return timers.situation()
+
+
 def _weather():
     """Today's weather where the user is (senses/weather.py), from the cache."""
     from senses import weather
@@ -234,7 +240,7 @@ def _network():
 
 SOURCES = (("window", _window), ("music", _music), ("machine", _machine),
            ("plugins", _plugins), ("reminders", _reminders), ("calendar", _calendar), ("hands", _hands),
-           ("clothes", _clothes), ("network", _network), ("weather", _weather))
+           ("clothes", _clothes), ("network", _network), ("weather", _weather), ("timers", _timers))
 
 
 # ---------------------------------------------------------------------------

@@ -28,6 +28,7 @@ device on the map.
     }
 """
 import ipaddress
+import contextlib
 import os
 import sqlite3
 import sys
@@ -43,7 +44,7 @@ _lock = threading.RLock()
 _state = {"thread": None, "last": 0.0, "running": False}
 
 
-def _db():
+def _connect():
     os.makedirs(os.path.dirname(DB_FILE), exist_ok=True)
     c = sqlite3.connect(DB_FILE, timeout=10)
     c.execute("""CREATE TABLE IF NOT EXISTS devices (
@@ -58,6 +59,20 @@ def _db():
             c.execute(f"ALTER TABLE devices ADD COLUMN {col} {kind}")
     c.execute("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)")
     return c
+
+
+@contextlib.contextmanager
+def _db():
+    """A connection for one job: committed (or rolled back) and closed after."""
+    c = _connect()
+    try:
+        yield c
+        c.commit()
+    except BaseException:
+        c.rollback()
+        raise
+    finally:
+        c.close()
 
 
 def _meta(c, key, value=None):
@@ -93,8 +108,8 @@ def record(found, now=None):
                 if not baseline:
                     new.append({"mac": mac, "ip": ip, "name": name})
             else:
-                c.execute("UPDATE devices SET ip = ?, name = ?, last_seen = ?, times = times + 1 WHERE mac = ?",
-                          (ip, name or row[0], now, mac))
+                c.execute("UPDATE devices SET ip = ?, name = ?, last_seen = ?, times = times + 1, via = 'arp'"
+                          " WHERE mac = ?", (ip, name or row[0], now, mac))
         _meta(c, "mapped", now)
         _meta(c, "last_look", now)
         _meta(c, "last_count", len([1 for i in found.values() if i.get("mac")]))
@@ -407,7 +422,10 @@ def describe(show="all", query=None, subnet=None):
 
 
 def last_seen(macs=(), words=()):
-    """Map rows for find_device: by MAC, or whose name has every word."""
+    """Map rows for find_device: by MAC, or whose name has every word.
+    Nothing (and no file made) when there's no map."""
+    if not os.path.exists(DB_FILE):
+        return []
     rows, last = devices()
     out = []
     for d in rows:

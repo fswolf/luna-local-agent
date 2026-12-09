@@ -663,7 +663,8 @@
         "hands": true,
         "clothes": true,
         "network": true,
-        "weather": true
+        "weather": true,
+        "timers": true
     },
     "weather": {
         "location": "",

@@ -20,6 +20,8 @@ blurred here). Click a long one to read all of it.
 | `calculate` | Exact sums and unit conversions: "18% of 340", "340 + 15%", "160 F to C", "5 miles in km" |
 | `set_reminder` | Schedule anything: "tomorrow at 9", "every monday" |
 | `set_alarm` | A wake-up: rings and nags until dismissed |
+| `set_timer` / `check_timers` / `cancel_timer` | Named kitchen timers, several at once, ringing until stopped ([Timers](reminders.md#timers)) |
+| `list_add` / `list_show` / `list_change` | Shopping, to-do and other lists ([Lists](lists.md)) |
 | `set_task` | Something for her to do herself when it's due ("check my email every day at 6"): a full turn of hers, with the day's conversation, kept in history. One that fails partway isn't tried again (it may have sent something already) |
 | `list_reminders` / `cancel_reminder` | Read and cancel what's pending |
 | `remember_fact` / `recall_facts` | Long-term memory, written deliberately |

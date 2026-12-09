@@ -232,6 +232,9 @@ socket_path = control.start(
 threading.Thread(target=start_keyboard, args=(MODEL,), daemon=True).start()
 threading.Thread(target=reminders.run_scanner, args=(MODEL,), daemon=True).start()
 
+from life import timers  # noqa: E402
+timers.start(MODEL)           # kitchen timers: ring until stopped (life/timers.py)
+
 # Optional add-ons from plugins/. Anything switched on comes back up
 # here, and anything that failed says so - "why isn't she answering
 # chat" should be answerable from the first screen rather than by

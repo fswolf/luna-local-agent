@@ -212,6 +212,7 @@ def ring(model, alarm):
     from voice.speech import speak
 
     text = alarm.get("text") or "wake up"
+    lines = alarm.get("lines")      # a timer's own lines, said as they are (life/timers.py)
 
     _dismissed.clear()
     _snoozed_for[0] = 0
@@ -220,7 +221,7 @@ def ring(model, alarm):
     ui.set_status("ALARM")
     ui.add_message(
         "system",
-        f"Alarm: {text} - /snooze, or /alarm off to stop it.",
+        f"Timer: {text} - /alarm off to stop it." if lines else f"Alarm: {text} - /snooze, or /alarm off to stop it.",
     )
 
     # Its own Stop (interrupts): whatever stops it (HOME during one of your
@@ -236,7 +237,9 @@ def ring(model, alarm):
                 if _dismissed.is_set():
                     break
 
-                if round_number == 0:
+                if lines:
+                    line = lines[min(round_number, len(lines) - 1)]
+                elif round_number == 0:
                     line = _wake_line(model, text)
                 else:
                     line = NAGS[min(round_number - 1, len(NAGS) - 1)]

@@ -208,6 +208,8 @@ def names():
 _GROUPS = (
     ("Time", ("get_datetime", "time_until", "calendar", "calendar_change")),
     ("Weather", ("weather",)),
+    ("Timers", ("set_timer", "check_timers", "cancel_timer")),
+    ("Lists", ("list_add", "list_show", "list_change")),
     ("Math", ("calculate",)),
     ("Reminders", ("set_reminder", "set_alarm", "set_task", "list_reminders",
                    "cancel_reminder")),
@@ -489,6 +491,8 @@ def _mark_outside(name):
 # ---------------------------------------------------------------------------
 from . import time      # noqa: E402,F401
 from . import weather   # noqa: E402,F401
+from . import timers    # noqa: E402,F401
+from . import lists     # noqa: E402,F401
 from . import calc      # noqa: E402,F401
 from . import system    # noqa: E402,F401
 from . import reminders  # noqa: E402,F401

@@ -925,7 +925,7 @@ class _Station(_Base):
             token = _token(self.headers.get("Cookie"))
             return self._send(200, _station_page(device["name"], token), headers=[_cookie(token)])
         if not device:
-            if url.path in ("/portrait", "/portrait/"):
+            if url.path in ("/portrait", "/portrait/", "/lists", "/lists/"):
                 return self._send(401, _message_page(
                     "This device isn't paired yet.",
                     "On the PC: settings page, Relay stations, Add a phone or tablet.", _RESUME))
@@ -941,6 +941,14 @@ class _Station(_Base):
             if code != 200:
                 return self._json(code, {"error": "not found"})
             return self._send(200, body, kind, cache=cache, csp=_PORTRAIT_CSP)
+        if url.path in ("/lists", "/lists/"):
+            return self._send(200, _LISTS.replace("__STYLE__", _STYLE))
+        if url.path in ("/lists/data", "/lists/wait"):
+            from life import lists
+            if url.path == "/lists/wait":
+                since = (parse_qs(url.query).get("since") or [""])[0]
+                lists.wait(int(since) if since.lstrip("-").isdigit() else -1, timeout=25)
+            return self._json(200, _lists_now())
         if url.path == "/info":
             # what this Luna's station server can do, so an app shows only what works
             from core import attachments
@@ -1055,6 +1063,22 @@ class _Station(_Base):
                 _turns[turn.id] = turn
             threading.Thread(target=_run, args=(turn,) + args, daemon=True, name="station-turn").start()
             return self._json(200, {"turn": turn.id})
+        if url.path in ("/lists/tick", "/lists/add", "/lists/clear"):
+            if not self._who():
+                return self._json(401, {"error": "not paired"})
+            from life import lists
+            try:
+                data = json.loads(body or b"{}")
+                if url.path == "/lists/tick":
+                    lists.by_id(int(data.get("id")), bool(data.get("done")))
+                elif url.path == "/lists/add":
+                    lists.add(str(data.get("list") or "shopping"), [str(data.get("text") or "")],
+                              who=self._who()["name"])
+                else:
+                    lists.clear(str(data.get("list") or "shopping"))
+            except (ValueError, TypeError, AttributeError) as e:
+                return self._json(400, {"error": str(e)[:200]})
+            return self._json(200, _lists_now())
         if url.path == "/look":
             # a camera picture: for a picture request (?for=id) or, with no id, presence
             rid = (parse_qs(url.query).get("for") or [""])[0]
@@ -1328,3 +1352,10 @@ def _web_page(name):
 
 
 _PAGE = _web_page("station.html")   # the page itself: web/station.html
+_LISTS = _web_page("lists.html")     # her lists, to tick off at the store: web/lists.html
+
+
+def _lists_now():
+    from life import lists
+    return {"version": lists.version(),
+            "lists": {n: lists.items(n, done=True) for n in lists.lists()}}

@@ -146,3 +146,31 @@ foghorn.wav` then `/alarm test` works without a restart. If the file is
 missing or unreadable it falls back to a generated tone rather than
 ringing silently: an alarm that fails quietly is worse than no alarm,
 because you were relying on it.
+
+# Timers
+
+"Set a pasta timer for 10 minutes." "How long left on the pasta?" "Two
+more minutes on the eggs." "Cancel the pasta timer."
+
+A timer is a countdown, not a time of day: named, several at once, and it
+rings until you stop it, the way an alarm does (her line, the tone, again),
+so one that ends while you're across the kitchen still gets you. The
+lines are short and canned ("The pasta timer is done!"), so it rings the
+second it ends instead of waiting on the model. Stop it like an alarm:
+`/alarm off`, the stop key, or the stop button. With `alarms.enabled` off,
+she just says it once.
+
+- **Tools:** `set_timer` (a duration in your words: `10 minutes`,
+  `1h30m`, `90 seconds`, `4:30`, `an hour and a half`; `add` puts more
+  time on a running one), `check_timers`, `cancel_timer` (one, or all).
+- **Names:** "pasta", "laundry"; an unnamed one is just "timer", and a
+  second unnamed one becomes "timer 2". Setting one with a name that's
+  already running starts it again.
+- **She knows they're running:** a line in her situation says how long
+  each has left (`situation.timers`).
+- Up to 24 hours. For a time of day, or longer, use a reminder or an
+  alarm. Timers are kept in `agent/timers.json`, so a restart doesn't lose
+  them; one that ended while she was closed is mentioned, not rung, if
+  it's more than five minutes late.
+
+Timers ring on the PC. Stations don't ring yet.

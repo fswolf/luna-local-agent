@@ -178,6 +178,7 @@ SCHEMA = {
     "situation.reminders": ("bool", "Include the next reminder"),
     "situation.calendar": ("bool", "Include what's on your calendar today (calendar.* sets the calendars up)"),
     "situation.hands": ("bool", "Include what the avatar is holding, like a coffee or a book"),
+    "situation.timers": ("bool", "Include the kitchen timers running and how long each has left"),
     "situation.weather": ("bool", "Include today's weather (with weather.location set)"),
     "situation.network": ("bool", "Include devices new on your network today (with the network map on)"),
     "situation.clothes": ("bool", "Include what the avatar is wearing, when some of it is off (human models only)"),

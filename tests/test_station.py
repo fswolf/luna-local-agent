@@ -105,6 +105,28 @@ class _Server(unittest.TestCase):
         return code, cookie
 
 
+class StationLists(_Server):
+    """Her lists on a paired phone: /lists, ticked off at the store."""
+
+    def test_the_list_on_the_phone(self):
+        from life import lists
+        with mock.patch.object(lists, "DB_FILE", os.path.join(self.tmp, "lists.db")):
+            lists.add("shopping", ["milk", "eggs"])
+            self.assertEqual(self._open("/lists/data")[0], 401)
+            _code, cookie = self._pair()
+            status, _h, page = self._open("/lists", cookie=cookie)
+            self.assertEqual(status, 200)
+            self.assertIn(b"Back to Luna", page)
+            data = json.loads(self._open("/lists/data", cookie=cookie)[2])
+            milk = next(i for i in data["lists"]["shopping"] if i["text"] == "milk")
+            self._open("/lists/tick", data=json.dumps({"id": milk["id"], "done": True}).encode(), cookie=cookie,
+                       kind="application/json")
+            self._open("/lists/add", data=b'{"list": "shopping", "text": "bread"}', cookie=cookie,
+                       kind="application/json")
+            self.assertEqual([i["text"] for i in lists.items("shopping")], ["eggs", "bread"])
+            self.assertIn(b"Lists", self._open("/", cookie=cookie)[2])
+
+
 class Stations(_Server):
     def test_certificate_is_trusted_by_its_authority(self):
         # the verifying context above would have refused the handshake otherwise

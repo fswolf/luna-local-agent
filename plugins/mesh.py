@@ -45,6 +45,7 @@ plugins.mesh.connect and /mesh on.
 
     pip install meshtastic
 """
+import contextlib
 import os
 import queue
 import re
@@ -104,7 +105,7 @@ def _node_id(n):
 # ---------------------------------------------------------------------------
 # The log
 # ---------------------------------------------------------------------------
-def _db():
+def _open_db():
     os.makedirs(os.path.dirname(DB_FILE), exist_ok=True)
     c = sqlite3.connect(DB_FILE, timeout=10)
     c.execute("""CREATE TABLE IF NOT EXISTS messages (
@@ -114,6 +115,20 @@ def _db():
     c.execute("CREATE INDEX IF NOT EXISTS messages_at ON messages(at)")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS messages_packet ON messages(packet, from_id) WHERE packet IS NOT NULL")
     return c
+
+
+@contextlib.contextmanager
+def _db():
+    """A connection for one job: committed (or rolled back) and closed after."""
+    c = _open_db()
+    try:
+        yield c
+        c.commit()
+    except BaseException:
+        c.rollback()
+        raise
+    finally:
+        c.close()
 
 
 def _log(**row):

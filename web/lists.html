@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang=en><head><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name=theme-color content="#120d1c">
+<title>Lists</title>
+<style>
+__STYLE__
+main{padding-top:calc(16px + env(safe-area-inset-top))}
+.top{display:flex;align-items:baseline;gap:12px}.top a{margin-left:auto;text-decoration:none;font-size:15px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tabs button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;
+padding:8px 14px;font:inherit;font-size:15px}
+.tabs button.on{background:var(--accent);color:#120d1c;border-color:var(--accent);font-weight:700}
+.tabs .n{opacity:.7;margin-left:4px}
+ul{list-style:none;padding:0;margin:0}
+li{display:flex;align-items:center;gap:14px;padding:13px 4px;border-bottom:1px solid var(--line);color:var(--text)}
+li input{width:24px;height:24px;accent-color:var(--accent);flex:none}
+li.done span{text-decoration:line-through;color:var(--dim)}
+form{display:flex;gap:8px;margin:16px 0}
+form input{flex:1;min-width:0;background:var(--panel);color:var(--text);border:1px solid var(--line);
+border-radius:12px;padding:12px 14px;font:inherit}
+.empty{color:var(--dim);padding:18px 4px}
+.clear{background:none;border:0;color:var(--dim);font:inherit;font-size:15px;padding:14px 0;text-decoration:underline}
+</style></head><body><main>
+<div class=top><h1>Lists</h1><a href="/">Back to Luna</a></div>
+<div class=tabs id=tabs></div>
+<form id=add><input id=text autocomplete=off placeholder="Add to the list" enterkeyhint=done>
+<button class=btn>Add</button></form>
+<ul id=items></ul>
+<button class=clear id=clear hidden>Clear ticked items</button>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let data = {lists: {}}, version = -1, shown = "shopping";
+try { shown = localStorage.getItem("luna-list") || shown; } catch (e) {}
+async function call(path, body) {
+  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"},
+                                      body: JSON.stringify(body)} : {});
+  if (r.status === 401) { location.href = "/"; throw new Error("not paired"); }
+  return r.json();
+}
+function draw() {
+  const names = Object.keys(data.lists);
+  if (!names.includes(shown)) shown = names[0] || "shopping";
+  $("tabs").replaceChildren(...names.map(n => {
+    const b = document.createElement("button"), open = data.lists[n].filter(i => !i.done).length;
+    b.className = n === shown ? "on" : "";
+    b.textContent = n; const c = document.createElement("span"); c.className = "n"; c.textContent = open;
+    b.append(c); b.onclick = () => { shown = n; try { localStorage.setItem("luna-list", n); } catch (e) {} draw(); };
+    return b;
+  }));
+  const items = data.lists[shown] || [];
+  $("text").placeholder = "Add to the " + shown + " list";
+  $("items").replaceChildren(...(items.length ? items.map(i => {
+    const li = document.createElement("li"), box = document.createElement("input"), s = document.createElement("span");
+    box.type = "checkbox"; box.checked = i.done; s.textContent = i.text; li.className = i.done ? "done" : "";
+    box.onchange = () => { li.className = box.checked ? "done" : ""; call("/lists/tick", {id: i.id, done: box.checked}); };
+    li.append(box, s); return li;
+  }) : [Object.assign(document.createElement("li"), {className: "empty", textContent: "Nothing on it."})]));
+  $("clear").hidden = !items.some(i => i.done);
+}
+async function load() { const d = await call("/lists/data"); data = d; version = d.version; draw(); }
+async function watch() {
+  for (;;) {
+    try { const d = await call("/lists/wait?since=" + version); if (d.version !== version) { data = d; version = d.version; draw(); } }
+    catch (e) { await new Promise(r => setTimeout(r, 4000)); }
+  }
+}
+$("add").onsubmit = async e => {
+  e.preventDefault(); const t = $("text").value.trim(); if (!t) return;
+  $("text").value = ""; await call("/lists/add", {list: shown, text: t}); load();
+};
+$("clear").onclick = async () => { await call("/lists/clear", {list: shown}); load(); };
+load().then(watch);
+</script></body></html>
