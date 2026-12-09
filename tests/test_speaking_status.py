@@ -40,5 +40,31 @@ class SpeakingStatus(unittest.TestCase):
         self.assertEqual(ui.state["status"], "Thinking...")
 
 
+    def test_the_sound_player_is_not_shadowed(self):
+        """speak_queue plays each sentence with playback._play: a helper of the
+        same name in speech.py took its place, and every reply failed with
+        "'numpy.ndarray' object has no attribute 'get'"."""
+        from voice import playback
+
+        self.assertIs(speech._play, playback._play)
+
+
+    def test_a_reply_really_plays(self):
+        """The whole path, only the sound server and the speakers faked: each
+        sentence made into sound and played, and the status Idle after."""
+        import numpy as np
+
+        played = []
+        with mock.patch.object(speech, "_synthesize", side_effect=lambda t: (np.zeros(10, np.float32), 24000)), \
+                mock.patch("voice.playback._play", side_effect=lambda s, r, st: played.append(len(s)) or True), \
+                mock.patch.object(speech, "_play", side_effect=lambda s, r, st: played.append(len(s)) or True):
+            player = speech.Player(barge_in=False, stop=mock.Mock(speaking=threading.Event()))
+            player.say("Hi there.")
+            player.say("Second one.")
+            player.wait()
+        self.assertEqual(len(played), 2)
+        self.assertEqual(ui.state["status"], "Idle")
+
+
 if __name__ == "__main__":
     unittest.main()

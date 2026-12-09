@@ -264,7 +264,7 @@ def speak_queue(inbox, stop=None, always=False):
             future.cancel()
 
 
-def _play(inbox, stop, always):
+def _speak_then_idle(inbox, stop, always):
     """A Player's voice, then the status back to Idle when she's done: every
     reply she speaks ends here, so "Speaking..." can't outlast her (a replay
     from the chat page never put it back at all, and nothing waited on a
@@ -303,7 +303,7 @@ class Player:
         if self._thread is None:
             ui.set_status("Speaking...")
             self._thread = threading.Thread(
-                target=_play, args=(self._inbox, self._stop, self._always), daemon=True,
+                target=_speak_then_idle, args=(self._inbox, self._stop, self._always), daemon=True,
             )
             self._thread.start()
 

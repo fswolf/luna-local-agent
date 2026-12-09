@@ -9,7 +9,7 @@ import json, struct, numpy as np, sys
 import os
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.join(HERE,'..','..')
 SRC=sys.argv[1] if len(sys.argv)>1 else os.path.join(ROOT,'models','luna','human.vrm'); OUT=sys.argv[2] if len(sys.argv)>2 else SRC+'.fixed'
-d=json.load(open(os.path.join(HERE,'bra-extension.json')))
+d=json.load(open(os.path.join(HERE,'bra-extension.json'), encoding='utf-8'))
 f=open(SRC,'rb').read()
 L=struct.unpack('<I',f[12:16])[0]; j=json.loads(f[20:20+L]); BL=struct.unpack('<I',f[20+L:24+L])[0]; B=f[28+L:28+L+BL]
 def acc(i):
