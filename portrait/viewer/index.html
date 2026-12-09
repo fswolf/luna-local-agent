@@ -73,7 +73,8 @@
   #debug .tabs button.on, .panel .tabs button.on { background: #2a2040; color: var(--accent); border-color: #4a3a70; font-weight: 600;
                            position: relative; top: 1px; }
   .page { padding-top: 6px; }
-  #debug .tabs { position: static; }   /* its title bar changes height (her state), so the tabs scroll with the page */
+  #debug .tabs { position: static; }   /* the state box above them grows with a gesture's name, so the tabs scroll with the page */
+  #dstate { white-space: pre-line; font-size: 12px; line-height: 1.45; margin-top: 6px; }
   /* something waiting to be saved: filled orange-red and pulsing, hard to miss */
   .panel button.unsaved { background: #e8553a; border-color: #ff8a5c; color: #fff; font-weight: 600;
                           animation: unsaved 1.6s ease-in-out infinite; }
@@ -110,8 +111,8 @@
 <body>
 <div id="note">loading…</div>
 <div id="debug" class="panel">
-  <div id="dbar" class="pbar"><b>control panel</b> - <span id="dstate"></span>
-    <span class="hint">h hides</span></div>
+  <div id="dbar" class="pbar"><b>control panel</b> <span class="hint">h hides</span></div>
+  <div id="dstate" class="now"></div>
   <div class="tabs" id="dtabs"><button class="on" data-tab="dher">Model</button><button data-tab="dcards">Cards</button></div>
   <div class="page" id="dher">
   <h4>model</h4><select id="dmodel"></select>

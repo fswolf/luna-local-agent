@@ -549,7 +549,7 @@ if (params.get('debug')) {
   document.querySelector('#debug h4:last-of-type').textContent = 'model';
   document.getElementById('dbones').textContent = `${cfg.model}\n${core.getParameterCount()} parameters`;
   setInterval(() => { document.getElementById('dstate').textContent =
-    `${mind.stage} · energy ${mind.energy.toFixed(2)} warmth ${mind.warmth.toFixed(2)}`; }, 300);
+    `${mind.stage} · ${mind.label || 'no mood word'}\nenergy ${mind.energy.toFixed(2)} · warmth ${mind.warmth.toFixed(2)}`; }, 300);
 }
 window.portrait = { handle, twitch, fakeVoice, blink, mind, model, showExpression, look, get holo() { return holo; } };
 

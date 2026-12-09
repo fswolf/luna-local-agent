@@ -674,7 +674,7 @@ if (params.get('debug')) {
   document.getElementById('dexpr').textContent = Object.keys(GESTURES).join(', ');
   document.getElementById('dbones').textContent = `${cfg.model}\na line face: no bones`;
   setInterval(() => { document.getElementById('dstate').textContent =
-    `${mind.stage} · ${mind.label || 'no mood'}${play.name ? ' · ' + play.name : ''}`; }, 300);
+    `${mind.stage} · ${mind.label || 'no mood word'}` + (play.name ? `\nplaying ${play.name}` : ''); }, 300);
 }
 window.portrait = { handle, express, fakeVoice, mind, look, GESTURES, setFrame: f => { framing = f; } };
 

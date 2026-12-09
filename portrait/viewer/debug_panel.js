@@ -317,7 +317,12 @@ export function debugPanel() {
   let was = null;
   try { was = localStorage.getItem('luna.controlTab'); } catch (_) { /* none */ }
   if (was && tabs.some(b => b.dataset.tab === was)) showTab(was);
-  setInterval(() => { document.getElementById('dstate').textContent =
-    `${ctx.mind.stage} · energy ${ctx.mind.energy.toFixed(2)} warmth ${ctx.mind.warmth.toFixed(2)}`; }, 300);
+  // what she's doing now: her stage, the mood she's acting out, any gesture playing
+  setInterval(() => {
+    const m = ctx.mind, playing = (ctx.moves?.playing?.() || []).join(', ');
+    document.getElementById('dstate').textContent =
+      `${m.stage} · ${m.label || 'no mood word'}\nenergy ${m.energy.toFixed(2)} · warmth ${m.warmth.toFixed(2)}`
+      + (playing ? `\nplaying ${playing}` : '');
+  }, 300);
 }
 
