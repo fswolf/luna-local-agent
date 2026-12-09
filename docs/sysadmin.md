@@ -143,7 +143,11 @@ without you opening the router page. `find_device` looks, in order:
    everything that's on shows up in the neighbor table, even machines
    that ignore ping. Then names: your router's DNS, and each machine
    asked directly over mDNS what it calls itself, since the router rarely
-   knows that Unraid is `UnraidTower.local` and the tower does. A partial
+   knows that Unraid is `UnraidTower.local` and the tower does. Anything
+   still unnamed is asked over NetBIOS (Windows machines, Samba and NAS
+   boxes give their SMB name) and UPnP (smart TVs, Chromecasts, printers
+   and routers give their own friendly name, like "[TV] Samsung 5 Series").
+   Phones with a private MAC usually answer none of these. A partial
    name is enough: "unraid" or `unraid.local` finds `UnraidTower.local`.
    About four seconds.
 

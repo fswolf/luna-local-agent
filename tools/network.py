@@ -281,6 +281,122 @@ def _mdns_names(ips, wait=1.5):
     return names
 
 
+def _nbstat_query(qid):
+    """A NetBIOS node status request for "*": what a machine calls itself on SMB."""
+    name = b"*" + b"\0" * 15
+    enc = bytes(c for ch in name for c in (0x41 + (ch >> 4), 0x41 + (ch & 0x0F)))
+    return struct.pack(">HHHHHH", qid, 0, 1, 0, 0, 0) + b"\x20" + enc + b"\0" + struct.pack(">HH", 0x21, 1)
+
+
+def _nbstat_answer(packet, qid):
+    """The machine's own name from a node status reply, or ""."""
+    try:
+        if len(packet) < 57 or struct.unpack(">H", packet[:2])[0] != qid:
+            return ""
+        count, at = packet[56], 57
+        for _ in range(count):
+            entry = packet[at:at + 18]
+            at += 18
+            if len(entry) < 18:
+                break
+            flags = struct.unpack(">H", entry[16:18])[0]
+            if entry[15] == 0x00 and not flags & 0x8000:          # a workstation name, not a group
+                return entry[:15].decode("ascii", "ignore").strip()
+    except (struct.error, IndexError):
+        pass
+    return ""
+
+
+def _netbios_names(ips, wait=1.2):
+    """{ip: name} from NetBIOS (UDP 137): Windows machines, Samba shares and
+    most NAS boxes answer with their own name."""
+    names = {}
+    if not ips:
+        return names
+    qid = random.randint(1, 0xFFFF)
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    except OSError:
+        return names
+    try:
+        s.setblocking(False)
+        for ip in ips:
+            try:
+                s.sendto(_nbstat_query(qid), (ip, 137))
+            except OSError:
+                pass
+        end = time.monotonic() + wait
+        while time.monotonic() < end and len(names) < len(ips):
+            ready, _w, _x = select.select([s], [], [], max(0.0, end - time.monotonic()))
+            if not ready:
+                break
+            try:
+                packet, (ip, _port) = s.recvfrom(4096)
+            except OSError:
+                continue
+            name = _clean(_nbstat_answer(packet, qid))
+            if ip in ips and name:
+                names[ip] = name
+    finally:
+        s.close()
+    return names
+
+
+def _ssdp_names(ips, wait=2.0):
+    """{ip: name} from UPnP: one SSDP search, then each answering device's own
+    description (its friendlyName). Smart TVs, Chromecasts, printers, NAS
+    boxes and routers say what they are this way."""
+    want = set(ips)
+    places = {}
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    except OSError:
+        return {}
+    try:
+        s.setblocking(False)
+        s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+        msg = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\n"
+               "MX: 1\r\nST: upnp:rootdevice\r\n\r\n").encode()
+        try:
+            s.sendto(msg, ("239.255.255.250", 1900))
+        except OSError:
+            return {}
+        end = time.monotonic() + wait
+        while time.monotonic() < end:
+            ready, _w, _x = select.select([s], [], [], max(0.0, end - time.monotonic()))
+            if not ready:
+                break
+            try:
+                packet, (ip, _port) = s.recvfrom(4096)
+            except OSError:
+                continue
+            m = re.search(rb"(?im)^location:\s*(http://([\d.]+)(?::\d+)?/\S*)", packet)
+            if ip in want and m and m.group(2).decode() == ip and ip not in places:
+                places[ip] = m.group(1).decode()
+    finally:
+        s.close()
+
+    def fetch(item):
+        import urllib.request
+        ip, url = item
+        try:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # on the LAN: never through a proxy
+            with opener.open(url, timeout=1.5) as r:
+                body = r.read(65536).decode("utf-8", "ignore")
+        except Exception:
+            return ip, ""
+        m = re.search(r"<friendlyName>([^<]+)</friendlyName>", body)
+        return ip, _clean(m.group(1)) if m else ""
+
+    names = {}
+    if places:
+        with futures.ThreadPoolExecutor(max_workers=8) as pool:
+            for ip, name in pool.map(fetch, list(places.items())[:40]):
+                if name:
+                    names[ip] = name
+    return names
+
+
 def _resolve(name):
     """name -> IPs, via the router's DNS and mDNS (.local)."""
     base = re.sub(r"[^a-z0-9.-]", "", name.lower().replace(" ", "-")).strip(".")
@@ -324,14 +440,23 @@ def _scan(fresh=False):
 
     table = _neighbors()
     ips = list(table) + ([mine] if mine else [])
-    with futures.ThreadPoolExecutor(max_workers=2) as pool:
-        dns, mdns = pool.submit(_reverse, ips), pool.submit(_mdns_names, [ip for ip in table if _private(ip)])
+    lan = [ip for ip in table if _private(ip)]
+    with futures.ThreadPoolExecutor(max_workers=4) as pool:
+        dns, mdns = pool.submit(_reverse, ips), pool.submit(_mdns_names, lan)
+        nb, upnp = pool.submit(_netbios_names, lan), pool.submit(_ssdp_names, lan)
         names = dns.result()
         for ip, name in mdns.result().items():
             if not names.get(ip) or names[ip] == "_gateway":
                 names[ip] = name            # what it calls itself beats what the router guessed
             elif name.lower().split(".")[0] not in names[ip].lower():
                 names[ip] = f"{names[ip]} / {name}"
+        # still nothing: its SMB name, then what it calls itself over UPnP ("[TV] Samsung 5 Series")
+        for found_names in (nb.result(), upnp.result()):
+            for ip, name in found_names.items():
+                if not names.get(ip):
+                    names[ip] = name
+                elif names[ip] == "_gateway":
+                    names[ip] = f"_gateway / {name}"
     found = {ip: {"mac": mac, "name": names.get(ip, "")} for ip, mac in table.items()}
 
     if mine:

@@ -51,6 +51,8 @@ class Finding(unittest.TestCase):
                   mock.patch.object(network, "_reverse", return_value={"192.168.0.1": "_gateway",
                                                                        "192.168.0.40": "MewNix"}),
                   mock.patch.object(network, "_mdns_names", return_value={"192.168.0.98": "UnraidTower.local"}),
+                  mock.patch.object(network, "_netbios_names", return_value={}),
+                  mock.patch.object(network, "_ssdp_names", return_value={}),
                   mock.patch.object(network, "_remembered", return_value=[])):
             p.start()
             self.addCleanup(p.stop)
@@ -60,6 +62,25 @@ class Finding(unittest.TestCase):
         out = network._scan_network()
         self.assertIn("192.168.0.98  UnraidTower.local", out)
         self.assertIn("192.168.0.1  _gateway", out)
+
+    def test_netbios_and_upnp_name_the_rest(self):
+        ip = next(i for i in TABLE if i not in ("192.168.0.1", "192.168.0.98"))
+        with mock.patch.object(network, "_netbios_names", return_value={ip: "DESKTOP-7Q2"}), \
+             mock.patch.object(network, "_ssdp_names", return_value={ip: "ignored, it has one", "192.168.0.1": "Archer AX10",
+                                                                    "192.168.0.98": "ignored too"}):
+            found = network._scan(fresh=True)
+        self.assertEqual(found[ip]["name"], "DESKTOP-7Q2")
+        self.assertEqual(found["192.168.0.1"]["name"], "_gateway / Archer AX10")
+        self.assertEqual(found["192.168.0.98"]["name"], "UnraidTower.local")
+
+    def test_a_netbios_reply_gives_the_machine_name(self):
+        q = network._nbstat_query(0x1234)
+        group = b"WORKGROUP".ljust(15) + b"\x00" + struct.pack(">H", 0x8400)
+        own = b"MYNAS".ljust(15) + b"\x00" + struct.pack(">H", 0x0400)
+        packet = struct.pack(">HHHHHH", 0x1234, 0x8400, 0, 1, 0, 0) + q[12:46] + struct.pack(">HHIH", 0x21, 1, 0, 37) + bytes([2]) + group + own
+        self.assertEqual(network._nbstat_answer(packet, 0x1234), "MYNAS")
+        self.assertEqual(network._nbstat_answer(packet, 0x9999), "")
+        self.assertEqual(network._nbstat_answer(b"short", 0x1234), "")
 
     def test_unraid_local_finds_unraidtower(self):
         resolved = []
