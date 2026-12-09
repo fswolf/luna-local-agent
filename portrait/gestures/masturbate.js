@@ -1,5 +1,5 @@
 // masturbate: touch_self for 20 s (twice through) into pant - a sweat drop
-// as she catches her breath, then hearts. Very aroused; she does it when she
+// as she catches her breath, then hearts. Aroused and up; she does it when she
 // writes it. The sound (moan-orgasm.mp3, 27.5 s) builds with her and
 // peaks about 19 s in, as the second touch_self ends.
 export default {
@@ -11,5 +11,5 @@ export default {
   about: "lewd, heated: touches herself until she's spent, then out of breath",
   private: true,      // never from stream chat
   lewd: true,         // only while aroused (moods.json "lewd" bands); never on a stream with lewd off
-  touch: ['groin'], moods: ['very aroused'],
+  touch: ['groin'], moods: ['aroused'],
 };

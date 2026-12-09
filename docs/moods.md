@@ -293,7 +293,9 @@ A moods file from before arousal had its own track has a `lewd` row
 instead; it still loads, with the built-in arousal bands. Old tags in
 gesture files and touch.json (`lewd`, `teasing`, `frisky`, `heated`) are
 read as `aroused` (`heated` as `very aroused`), and the pose studio saves
-them as the new words.
+them as the new words. The lewd gestures that come with Luna are all one
+pool, tagged `aroused`: the teasing, frisky and heated ones play at random
+once she's aroused, and very aroused draws from the same pool.
 
 The weights (how much a flirty message, an insult or a turn is worth)
 are the `AROUSAL_*`, `PUT_OFF_*`, `OFF_PUTTING`, `HOSTILE_*` and

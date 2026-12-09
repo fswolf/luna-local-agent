@@ -84,7 +84,7 @@ export default {
     "presents her chest", "pushes them together",
   ],
   about: "lewd, teasing: hands flat on her chest, blushing and panting",
-  idle: ['very aroused'],   // that mood's own idle moves (studio: Details)
+  idle: ['aroused'],   // that mood's own idle moves (studio: Details)
   private: false,
   lewd: true,         // only while aroused (moods.json "lewd" bands); never on a stream with lewd off
   sound: 'moan-breasts',   // portrait/sounds/moan-breasts.mp3, 8.5 s, as long as the gesture

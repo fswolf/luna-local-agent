@@ -93,10 +93,9 @@ class TheFiles(unittest.TestCase):
                   "calm": ["standing_split"], "focused": ["look_hand"], "sleepy": ["stretch"], "happy": ["tuck_hair", "bounce"],
                   "excited": ["bounce", "dance"], "cuddly": ["shy", "stretch"], "loving": [], "flirty": ["wink", "beckon_kiss"],
                   "sulky": ["hands_on_chest"], "hurt": ["shrug"], "furious": ["hands_on_chest"],
-                  # the lewd row's moods are arousal's bands now: teasing and frisky
-                  # were aroused, heated very aroused (which is aroused too)
-                  "aroused": ["shy", "wink", "bounce", "look_back", "leg_hold", "tuck_hair"],
-                  "very aroused": ["cup_breasts", "touch_self"]}
+                  # the lewd row's moods are arousal's bands now: teasing, frisky and
+                  # heated are one pool, aroused (Ryan 2026-12-09: all of it at random)
+                  "aroused": ["shy", "wink", "bounce", "look_back", "leg_hold", "tuck_hair", "cup_breasts", "touch_self"]}
         from mind.mood import show
 
         for mood, names in before.items():

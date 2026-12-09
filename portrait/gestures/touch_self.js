@@ -58,7 +58,7 @@ export default {
   ],
   about: "lewd, heated: one hand on her breast, one between her legs, blushing and panting",
   offer: ['aroused'],   // offered to her as a [tag] in these moods (tags mode)
-  idle: ['very aroused'],   // that mood's own idle moves (studio: Details)
+  idle: ['aroused'],   // that mood's own idle moves (studio: Details)
   private: true,
   lewd: true,         // only while aroused (moods.json "lewd" bands); never on a stream with lewd off
   sound: 'moan-touch-self',   // portrait/sounds/moan-touch-self.mp3, a 10 s clip made for it

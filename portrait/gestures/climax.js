@@ -1,7 +1,7 @@
 // climax: touch_self building into pant - she peaks, then is left out of
 // breath, bent over, and gets it back with a long sigh. Two gestures chained;
 // the sound (moan-climax.mp3) is the loudest 11 s of the old touch-self.mp3,
-// fading as she recovers. Very aroused only.
+// fading as she recovers. In the aroused pool with the rest of the lewd ones.
 export default {
   chain: ['touch_self', 'pant'],
   sound: 'moan-climax',
@@ -10,5 +10,5 @@ export default {
   about: "lewd, heated: peaks, then left out of breath",
   private: true,      // never from stream chat
   lewd: true,         // only while aroused (moods.json "lewd" bands); never on a stream with lewd off
-  touch: ['groin'], moods: ['very aroused'],
+  touch: ['groin'], moods: ['aroused'],
 };
