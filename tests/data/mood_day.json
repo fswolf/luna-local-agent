@@ -2655,9 +2655,11 @@
    },
    "idle": [
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -2675,9 +2677,11 @@
     },
     "idle": [
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -2943,9 +2947,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3004,12 +3010,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -3026,12 +3032,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -3075,9 +3081,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3116,9 +3124,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3157,9 +3167,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3198,9 +3210,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3239,9 +3253,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3280,9 +3296,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3333,12 +3351,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3398,12 +3416,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -3420,12 +3438,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -3468,12 +3486,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3512,12 +3530,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3556,12 +3574,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3600,12 +3618,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3644,12 +3662,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3688,12 +3706,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3766,12 +3784,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -3788,12 +3806,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -3836,12 +3854,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3880,12 +3898,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3924,12 +3942,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -3968,12 +3986,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -4012,12 +4030,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -4056,12 +4074,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -4244,12 +4262,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -4266,12 +4284,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -4314,12 +4332,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -4379,12 +4397,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -4401,12 +4419,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -4469,12 +4487,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -4491,12 +4509,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -4559,12 +4577,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -4581,12 +4599,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -4629,12 +4647,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -4695,9 +4713,11 @@
    },
    "idle": [
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -4715,9 +4735,11 @@
     },
     "idle": [
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -4759,12 +4781,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -4804,9 +4826,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -4923,9 +4947,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -4964,9 +4990,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -5005,9 +5033,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -14063,12 +14093,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -14085,12 +14115,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -14133,12 +14163,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -16942,9 +16972,11 @@
    },
    "idle": [
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -16962,9 +16994,11 @@
     },
     "idle": [
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -17230,9 +17264,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17291,12 +17327,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -17313,12 +17349,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -17362,9 +17398,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17403,9 +17441,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17444,9 +17484,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17485,9 +17527,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17526,9 +17570,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17567,9 +17613,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17620,12 +17668,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17685,12 +17733,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -17707,12 +17755,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -17755,12 +17803,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17799,12 +17847,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17843,12 +17891,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17887,12 +17935,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17931,12 +17979,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -17975,12 +18023,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -18053,12 +18101,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -18075,12 +18123,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -18123,12 +18171,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -18167,12 +18215,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -18211,12 +18259,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -18255,12 +18303,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -18299,12 +18347,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -18343,12 +18391,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -18531,12 +18579,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -18553,12 +18601,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -18601,12 +18649,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -18666,12 +18714,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -18688,12 +18736,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -18756,12 +18804,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -18778,12 +18826,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -18846,12 +18894,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -18868,12 +18916,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -18916,12 +18964,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -18982,9 +19030,11 @@
    },
    "idle": [
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -19002,9 +19052,11 @@
     },
     "idle": [
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -19046,12 +19098,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -19091,9 +19143,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -19210,9 +19264,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -19251,9 +19307,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -19292,9 +19350,11 @@
       },
       "idle": [
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"
@@ -28344,12 +28404,12 @@
     "lids": 0.65
    },
    "idle": [
-    "cup_breasts",
-    "touch_self",
     "bounce",
+    "cup_breasts",
     "leg_hold",
     "look_back",
     "shy",
+    "touch_self",
     "tuck_hair",
     "wink",
     "beckon_kiss"
@@ -28366,12 +28426,12 @@
      "lids": 0.65
     },
     "idle": [
-     "cup_breasts",
-     "touch_self",
      "bounce",
+     "cup_breasts",
      "leg_hold",
      "look_back",
      "shy",
+     "touch_self",
      "tuck_hair",
      "wink",
      "beckon_kiss"
@@ -28414,12 +28474,12 @@
        "lids": 0.65
       },
       "idle": [
-       "cup_breasts",
-       "touch_self",
        "bounce",
+       "cup_breasts",
        "leg_hold",
        "look_back",
        "shy",
+       "touch_self",
        "tuck_hair",
        "wink",
        "beckon_kiss"

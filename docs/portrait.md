@@ -139,7 +139,9 @@ in the middle of a gesture), at any framing and any screen size, and a
 part that's out of frame can't be touched (no legs in the bust view).
 
 What she does is `portrait/touch.json`: for each zone, a reaction per
-mood band, from how warm she's feeling:
+mood band, from how warm she's feeling. [touch-map.html](touch-map.html)
+shows it all on one page (open it in a browser): every zone, every band,
+and the moves that can play.
 
 - `cool` (warmth below -0.2), `neutral`, `warm` (above 0.35), `loving`
   (above 0.66), the same edges as `agent/moods.json`.

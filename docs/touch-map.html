@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- What each touch, mood and idle plays on Luna's portrait (portrait/touch.json and portrait/gestures/, 2026-12-09). Open it in a browser. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luna's Touch Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: Luna's own reference sheet
+   IDEA a character model sheet from an animation studio: the figure, then the move list per mood
+   PICTURE her silhouette with glowing touch zones beside the zone x mood grid
+   COLOUR Luna's night purple ground, lavender ink, pink accent, warm-to-hot band colours
+   TYPE M PLUS Rounded 1c + Nunito
+   LAYOUT laptop: figure left, grid right; phone: figure, then one zone at a time */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1fb,#120d1c);--panel:light-dark(#fff,#1b1429);--line:light-dark(#ddd0ee,#352a4d);--ink:light-dark(#22182f,#ece6f7);--dim:light-dark(#6d5f82,#a49bc0);--accent:light-dark(#d63fa1,#ff87d7);--lewd:light-dark(#c0244f,#ff5c8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3{font-family:"M PLUS Rounded 1c",Nunito,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);font-weight:800}
+h2{font-size:26px;font-weight:800;margin-bottom:6px}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--dim);max-width:68ch;margin:10px 0 0}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:20px 0 0;font-size:15px}
+.flow span{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px}
+.flow b{color:var(--accent)}
+.flow i{color:var(--dim);font-style:normal}
+.top{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;margin-top:26px;align-items:start}
+.fig{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:12px;position:sticky;top:12px}
+.fig svg{display:block;width:100%;height:auto}
+.zone{cursor:pointer}
+.zone circle{fill:color-mix(in srgb,var(--accent) 22%,transparent);stroke:var(--accent);stroke-width:2;transition:r .15s}
+.zone text{fill:var(--ink);font:700 13px Nunito,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.zone.on circle{fill:var(--accent)}
+.zone:hover circle{fill:color-mix(in srgb,var(--accent) 55%,transparent)}
+.hint{color:var(--dim);font-size:13px;text-align:center;margin:6px 0 2px}
+.grid{overflow-x:auto;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{padding:8px 9px;vertical-align:top;border-bottom:1px solid var(--line);text-align:left}
+thead th{font:800 14px "M PLUS Rounded 1c",sans-serif;position:sticky;top:0;background:var(--panel)}
+thead th small{display:block;font:600 12px Nunito,sans-serif;color:var(--dim)}
+tbody th{font:800 15px "M PLUS Rounded 1c",sans-serif;white-space:nowrap;cursor:pointer}
+tr.on{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+tr.on th{color:var(--accent)}
+.c{display:inline-block;border-radius:999px;padding:1px 9px;margin:2px 3px 2px 0;font-size:13px;font-weight:700;white-space:nowrap;background:color-mix(in srgb,var(--h) 26%,var(--panel));border:1px solid color-mix(in srgb,var(--h) 60%,var(--panel))}
+.c.t{background:transparent;border-style:dashed}
+.c.l{--h:var(--lewd)!important}
+.c.x{opacity:.4;text-decoration:line-through}
+.none{color:var(--dim);font-size:13px}
+.meta{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.key{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 0;color:var(--dim);font-size:13px;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:24px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.row{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row b{font-family:"M PLUS Rounded 1c",sans-serif;font-size:14px}
+.notes li{margin:6px 0}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}.fig{position:static;max-width:320px;margin:0 auto}}
+</style>
+</head>
+<body>
+
+<div class="band"><div class="wrap">
+<h1>Luna's touch map</h1>
+<p class="lead">Click a part of her on the portrait and she reacts. Which reaction depends on where you touched and how she feels. Every move that can play is below, one row per part of her.</p>
+<div class="flow"><span><b>a click</b></span><i>→</i><span>which part of her</span><i>→</i><span>how she feels: <b>aroused</b> first, then her mood's name, grudge, then her warmth band</span><i>→</i><span>one move from that pool, at random</span><i>+</i><span>a face, maybe an emote</span></div>
+<div class="top">
+<div class="fig"><svg id="body" viewBox="0 0 260 520" aria-label="Luna's figure with her touch zones"></svg><p class="hint">Tap a zone</p></div>
+<div><div class="grid"><table id="map"></table></div>
+<div class="key">
+<span><span class="c" style="--h:#9b8cff">move</span> from touch.json</span>
+<span><span class="c t" style="--h:#9b8cff">move</span> a gesture file that joins in</span>
+<span><span class="c l">move</span> lewd: only while she's aroused</span>
+<span><span class="c x" style="--h:#9b8cff">move</span> lewd in a band she isn't aroused in: never plays</span>
+<span>✦ builds up: a few touches first</span>
+</div></div>
+</div>
+</div></div>
+<div class="band" style="padding-top:0"><div class="wrap cols">
+<div class="box"><h2>On her own: idle moves</h2><p class="lead" style="margin:0 0 8px">What she does when nothing's happening, by band and by mood name.</p><div id="idle"></div></div>
+<div class="box"><h2>Offered as [tags]</h2><p class="lead" style="margin:0 0 8px">Moves she can pick herself when she writes a reply, in these moods.</p><div id="offer"></div></div>
+</div></div>
+<div class="band" style="padding-top:0"><div class="wrap box"><h2>Worth knowing</h2><ul class="notes" id="notes">
+<li><b>Aroused comes first.</b> While she's aroused, every zone answers from its aroused pool whatever her mood. Very aroused uses the same pool.</li>
+<li><b>Butt from warm up is a spank:</b> she flinches (spank_flinch) and blushes there, whatever the table says.</li>
+<li><b>Moves marked full body</b> only play when the portrait shows her whole body: <span id="fulls"></span>.</li>
+<li><b>Grudge</b> is its own column; without a grudge entry a zone falls back to cool.</li>
+</ul></div></div>
+<script>
+{
+const D={"zones":{"head":{"grudge":{"g":["shrug"],"t":["huff","pat_hmph"],"s":[],"build":false,"emote":"anger","face":true},"cool":{"g":["shrug"],"t":["pat_hmph"],"s":[],"build":false,"emote":null,"face":true},"neutral":{"g":["bashful"],"t":["pat_lean"],"s":[],"build":false,"emote":null,"face":true},"warm":{"g":["bashful"],"t":["pat_lean"],"s":[],"build":false,"emote":null,"face":true},"loving":{"g":["bashful"],"t":["pat_lean","pat_nuzzle"],"s":[],"build":false,"emote":"hearts","face":true},"aroused":{"g":["bashful"],"t":["pat_nuzzle"],"s":[],"build":false,"emote":"hearts","face":true}},"nose":{"grudge":{"g":["shrug"],"t":[],"s":[],"build":false,"emote":"anger","face":true},"cool":{"g":["surprise"],"t":[],"s":[],"build":false,"emote":null,"face":true},"neutral":{"g":["surprise"],"t":["boop"],"s":[],"build":false,"emote":null,"face":true},"warm":{"g":["wink"],"t":["boop"],"s":[],"build":false,"emote":null,"face":true},"loving":{"g":["wink"],"t":["boop"],"s":[],"build":false,"emote":"hearts","face":true},"aroused":{"g":["nose_tease"],"t":[],"s":[],"build":false,"emote":null,"face":false}},"mouth":{"grudge":{"g":["shh"],"t":[],"s":[],"build":false,"emote":null,"face":true},"cool":{"g":["shh"],"t":[],"s":[],"build":false,"emote":null,"face":true},"neutral":{"g":["shy"],"t":["say_ah"],"s":[],"build":false,"emote":null,"face":true},"warm":{"g":["blow_kiss"],"t":["say_ah"],"s":[],"build":false,"emote":null,"face":true},"loving":{"g":["blow_kiss"],"t":["beckon_kiss","say_ah"],"s":[],"build":false,"emote":"hearts","face":true},"aroused":{"g":["blow_kiss"],"t":["open_wide"],"s":[],"build":false,"emote":"hearts","face":true}},"chest":{"grudge":{"g":["hands_on_chest"],"t":[],"s":[],"build":false,"emote":"anger","face":true},"cool":{"g":["hands_on_chest"],"t":[],"s":[],"build":false,"emote":"anger","face":true},"neutral":{"g":["shy"],"t":[],"s":[],"build":false,"emote":null,"face":true},"warm":{"g":["bashful"],"t":[],"s":[],"build":false,"emote":null,"face":true},"loving":{"g":["cup_breasts"],"t":["beckon_kiss"],"s":[],"build":false,"emote":null,"face":true},"aroused":{"g":["cup_breasts"],"t":[],"s":["hand_over","sleepy_lean","squirm"],"build":true,"emote":null,"face":true}},"tummy":{"grudge":{"g":["shrug"],"t":["huff"],"s":[],"build":false,"emote":null,"face":true},"cool":{"g":["shrug"],"t":[],"s":[],"build":false,"emote":null,"face":true},"neutral":{"g":["surprise"],"t":[],"s":[],"build":false,"emote":null,"face":true},"warm":{"g":["giggle","bounce"],"t":[],"s":[],"build":false,"emote":null,"face":true},"loving":{"g":["giggle","bashful"],"t":[],"s":[],"build":false,"emote":null,"face":true},"aroused":{"g":["giggle","bashful"],"t":[],"s":["sleepy_lean","squirm"],"build":true,"emote":null,"face":true}},"groin":{"grudge":{"g":["hands_on_chest"],"t":[],"s":[],"build":false,"emote":"anger","face":true},"cool":{"g":["shy"],"t":[],"s":[],"build":false,"emote":"anger","face":true},"neutral":{"g":["shy"],"t":[],"s":[],"build":false,"emote":null,"face":true},"warm":{"g":["bashful"],"t":[],"s":[],"build":false,"emote":null,"face":true},"loving":{"g":["touch_self"],"t":[],"s":[],"build":false,"emote":null,"face":true},"aroused":{"g":["touch_self"],"t":["climax","masturbate"],"s":["sleepy_lean","squirm"],"build":true,"emote":null,"face":true}},"legs":{"grudge":{"g":[],"t":[],"s":[],"build":false,"emote":"anger","face":true},"cool":{"g":[],"t":["step_back"],"s":[],"build":false,"emote":null,"face":true},"neutral":{"g":["standing_split"],"t":["knee_lift"],"s":[],"build":false,"emote":null,"face":true},"warm":{"g":[],"t":["knee_lift","weight_shift"],"s":[],"build":false,"emote":null,"face":true},"loving":{"g":[],"t":["weight_shift"],"s":[],"build":false,"emote":"hearts","face":true},"aroused":{"g":["leg_hold"],"t":[],"s":["sleepy_lean","squirm"],"build":true,"emote":"hearts","face":true}},"butt":{"grudge":{"g":["huff"],"t":[],"s":[],"build":false,"emote":"anger","face":true},"cool":{"g":["step_back"],"t":[],"s":[],"build":false,"emote":"anger","face":true},"neutral":{"g":["surprise"],"t":[],"s":[],"build":false,"emote":null,"face":true},"warm":{"g":["shy"],"t":[],"s":[],"build":false,"emote":null,"face":true},"loving":{"g":["bashful"],"t":[],"s":[],"build":false,"emote":"hearts","face":true},"aroused":{"g":["sultry_beckon","wink"],"t":["bend_over"],"s":[],"build":false,"emote":"hearts","face":true}},"tail":{"grudge":{"g":["huff"],"t":[],"s":[],"build":false,"emote":"anger","face":true},"cool":{"g":[],"t":[],"s":[],"build":false,"emote":null,"face":true},"neutral":{"g":[],"t":[],"s":[],"build":false,"emote":null,"face":true},"warm":{"g":[],"t":[],"s":[],"build":false,"emote":null,"face":true},"loving":{"g":[],"t":[],"s":[],"build":false,"emote":"hearts","face":true},"aroused":{"g":[],"t":[],"s":[],"build":false,"emote":"hearts","face":true}},"back":{"grudge":{"g":["huff"],"t":[],"s":[],"build":false,"emote":null,"face":true},"cool":{"g":["shrug"],"t":[],"s":[],"build":false,"emote":null,"face":true},"neutral":{"g":[],"t":[],"s":[],"build":false,"emote":null,"face":true},"warm":{"g":[],"t":[],"s":[],"build":false,"emote":null,"face":true},"loving":{"g":[],"t":[],"s":[],"build":false,"emote":"hearts","face":true},"aroused":{"g":[],"t":["bend_over"],"s":["sleepy_lean","squirm"],"build":true,"emote":null,"face":true}},"neck":{"grudge":{"g":["huff"],"t":[],"s":[],"build":false,"emote":"anger","face":true},"cool":{"g":["step_back"],"t":[],"s":[],"build":false,"emote":null,"face":true},"neutral":{"g":["shy"],"t":[],"s":[],"build":false,"emote":null,"face":true},"warm":{"g":["bashful"],"t":[],"s":[],"build":false,"emote":null,"face":true},"loving":{"g":["bashful"],"t":[],"s":[],"build":false,"emote":"hearts","face":true},"aroused":{"g":[],"t":[],"s":[],"build":false,"emote":"hearts","face":true}},"arms":{"grudge":{"g":["huff"],"t":[],"s":[],"build":false,"emote":null,"face":true},"cool":{"g":[],"t":[],"s":[],"build":false,"emote":null,"face":true},"neutral":{"g":[],"t":[],"s":[],"build":false,"emote":null,"face":true},"warm":{"g":[],"t":[],"s":[],"build":false,"emote":null,"face":true},"loving":{"g":[],"t":[],"s":[],"build":false,"emote":null,"face":true},"aroused":{"g":[],"t":[],"s":[],"build":false,"emote":null,"face":true}}},"idle":{"neutral":["arch_stretch","look_hand","stretch","tuck_hair"],"warm":["arch_stretch","bounce","look_hand","stretch","tuck_hair"],"loving":["arch_stretch","bounce","shy","stretch","tuck_hair"],"flirty":["beckon_kiss","wink"],"happy":["bounce","tuck_hair"],"excited":["bounce","dance"],"aroused":["bounce","cup_breasts","leg_hold","look_back","shy","touch_self","tuck_hair","wink"],"sad":["hands_on_chest"],"sulky":["hands_on_chest"],"furious":["hands_on_chest"],"grudge":["look_hand"],"cool":["look_hand","stretch","tuck_hair"],"annoyed":["look_hand"],"mad":["look_hand"],"focused":["look_hand"],"hurt":["shrug"],"cuddly":["shy","stretch"],"calm":["standing_split"],"tired":["stretch"],"sleepy":["stretch"]},"offer":{"loving":["beckon_kiss","blow_kiss","bounce","giggle","hug","shy","wave","wink"],"aroused":["beckon_kiss","bend_over","blow_kiss","look_back","shy","sultry_beckon","touch_self","wink"],"neutral":["bend_forward","bounce","explain","giggle","shrug","shy","surprise","wave"],"warm":["bend_forward","bounce","giggle","hug","shrug","shy","surprise","wave","wink"],"sad":["cry","hands_on_chest"],"hurt":["cry","hands_on_chest"],"cool":["explain","huff","shrug","step_back","wave"],"grudge":["huff","shrug","step_back"]},"lewd":["bend_over","climax","cup_breasts","leg_hold","look_back","masturbate","nose_tease","open_wide","spank_flinch","touch_self"],"full":["bend_forward","bend_over","knee_lift","leg_hold","look_back","standing_split","step_back","weight_shift"]};
+const BANDS=[["grudge","holding a grudge","#e2554c"],["cool","warmth below -0.2","#6aa7e8"],["neutral","-0.2 to 0.35","#9b8cff"],["warm","0.35 to 0.66","#f2a04a"],["loving","above 0.66","#f06fb6"],["aroused","and very aroused","#ff4d7d"]];
+const ORDER=["head","nose","mouth","neck","chest","arms","tummy","back","groin","butt","legs","tail"];
+const LEWD=new Set(D.lewd),FULL=new Set(D.full);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const chip=(n,hue,tagged,band)=>{const l=LEWD.has(n),dead=l&&band!=="aroused";return `<span class="c${tagged?" t":""}${l?" l":""}${dead?" x":""}" style="--h:${hue}" title="${dead?"lewd: blocked unless aroused":""}">${esc(n.replace(/_/g," "))}</span>`};
+const head=`<thead><tr><th>Zone</th>${BANDS.map(([b,s,h])=>`<th style="color:${h}">${b}<small>${s}</small></th>`).join("")}</tr></thead>`;
+const body=ORDER.filter(z=>D.zones[z]).map(z=>`<tr id="r-${z}"><th data-z="${z}">${z}</th>${BANDS.map(([b,,h])=>{const r=D.zones[z][b]||{g:[],t:[]};const all=[...r.g.map(n=>chip(n,h,0,b)),...r.t.map(n=>chip(n,h,1,b))];
+const extra=[r.build?"✦ builds up"+(r.s.length?": "+r.s.map(x=>x.replace(/_/g," ")).join(", ")+" first":""):"",r.emote?"emote: "+r.emote:"",!all.length&&r.face?"just a face":""].filter(Boolean).join(" · ");
+return `<td>${all.join("")||(r.face?"":'<span class="none">nothing</span>')}${extra?`<span class="meta">${esc(extra)}</span>`:""}</td>`}).join("")}</tr>`).join("");
+document.getElementById("map").innerHTML=head+`<tbody>${body}</tbody>`;
+// the figure
+const Z={head:[130,62],nose:[130,84],mouth:[130,98],neck:[130,128],chest:[130,172],arms:[62,210],tummy:[130,232],back:[196,176],groin:[130,290],butt:[192,306],legs:[110,400],tail:[214,356]};
+const svg=document.getElementById("body");
+svg.innerHTML=`<g fill="color-mix(in srgb,var(--accent) 12%,var(--panel))" stroke="var(--line)" stroke-width="2">
+<path d="M101 50 Q104 26 130 24 Q156 26 159 50 L161 82 Q160 108 130 116 Q100 108 99 82Z"/>
+<path d="M103 46 L92 22 L114 36Z"/><path d="M157 46 L168 22 L146 36Z"/>
+<rect x="120" y="112" width="20" height="20" rx="6"/>
+<path d="M92 140 Q130 128 168 140 L176 200 Q170 250 162 268 L170 316 Q130 332 90 316 L98 268 Q90 250 84 200Z"/>
+<path d="M90 142 Q70 150 66 186 L54 262 Q52 278 60 282 Q68 278 70 262 L84 196"/><path d="M170 142 Q190 150 194 186 L206 262 Q208 278 200 282 Q192 278 190 262 L176 196"/>
+<path d="M94 316 L100 410 L104 490 L122 490 L124 410 L128 326Z"/><path d="M166 316 L160 410 L156 490 L138 490 L136 410 L132 326Z"/>
+<path d="M168 300 Q214 318 210 360 Q206 392 226 404" fill="none" stroke-width="7" stroke-linecap="round"/></g>
+<text x="214" y="160" fill="var(--dim)" font-size="11" text-anchor="middle">(her back)</text>`+
+ORDER.map(z=>`<g class="zone" data-z="${z}"><circle cx="${Z[z][0]}" cy="${Z[z][1]}" r="${z==="nose"||z==="mouth"?6:9}"/><text x="${Z[z][0]+14}" y="${Z[z][1]+4}">${z}</text></g>`).join("");
+const pick=z=>{document.querySelectorAll("tr.on,.zone.on").forEach(e=>e.classList.remove("on"));const r=document.getElementById("r-"+z);if(!r)return;r.classList.add("on");document.querySelector(`.zone[data-z="${z}"]`)?.classList.add("on");r.scrollIntoView({block:"nearest",behavior:"smooth"})};
+svg.addEventListener("click",e=>{const g=e.target.closest(".zone");if(g)pick(g.dataset.z)});
+document.getElementById("map").addEventListener("click",e=>{const t=e.target.closest("th[data-z]");if(t)pick(t.dataset.z)});
+// idles and offers
+const HUE=Object.fromEntries(BANDS.map(([b,,h])=>[b,h]));
+const list=(obj,id)=>{const keys=[...BANDS.map(b=>b[0]).filter(k=>obj[k]),...Object.keys(obj).filter(k=>!HUE[k]).sort()];
+document.getElementById(id).innerHTML=keys.map(k=>`<div class="row"><b style="color:${HUE[k]||"var(--ink)"}">${esc(k)}</b><div>${obj[k].map(n=>chip(n,HUE[k]||"#9b8cff",0,LEWD.has(n)?"aroused":k)).join("")}</div></div>`).join("")};
+list(D.idle,"idle");list(D.offer,"offer");
+document.getElementById("fulls").textContent=[...FULL].map(n=>n.replace(/_/g," ")).join(", ");
+}
+</script>
+</body>
+</html>
