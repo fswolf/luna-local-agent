@@ -1834,13 +1834,15 @@ function touch(zone, side) {
 
 // ...and Luna hears about it (livefeed -> touches.py): with touch talk on
 // she answers out loud, a moment later, in one short line. Every click
-// goes, so "on the head, 3 times" is right; the cooldown is hers.
+// goes, so "on the head, 3 times" is right; the cooldown is hers. Not from
+// the pose studio (?debug=1): a click there is testing a reaction, not
+// touching her, so she plays it but doesn't answer it in the chat.
 let studio = null;      // the pose studio (studio.js), debug viewer only
 let props = null;       // things in her hands (props.js): the morning mug
 let outfits = null;     // her clothes, piece by piece (outfits.js); null for a model without separate clothes
 
 function tell(zone) {
-  if (params.get('demo')) return;
+  if (params.get('demo') || params.get('debug')) return;
   fetch('touch', { method: 'POST', headers: { 'Content-Type': 'application/json' },
                    body: JSON.stringify({ zone }) }).catch(() => {});
 }

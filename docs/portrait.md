@@ -232,6 +232,8 @@ differently.
   touches in between get the portrait's reaction only.
 - Never while you're talking, while she's answering, or when she's
   walked away.
+- Never from the pose studio: clicking her there tests the reaction (she
+  plays it, and the tip says which one), but she doesn't hear about it.
 - It's small: about 40 tokens out at most, no tools, no thinking (on
   llama.cpp the thinking budget is 0; on LM Studio a Qwen3 model gets
   `/no_think`, other thinking models may take longer). Most of the
