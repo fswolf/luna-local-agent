@@ -8,7 +8,8 @@ Nothing here needs root, nmap or a new package. Addresses come from what
 the computer already knows and a few quiet lookups:
 
 1. The neighbor (ARP) table: `ip neigh`, or `arp -a` on macOS and Windows.
-2. A wake-up pass over your own /24: one empty UDP packet to each address
+2. A wake-up pass over your own network (each interface's own netmask, up to
+   a /20): one empty UDP packet to each address
    makes the kernel ask "who has this IP?", and every machine that's on
    answers that, even the ones that ignore ping. Nothing is port scanned.
 3. Names: name.local (mDNS: Unraid, Macs, avahi desktops, printers), the
@@ -27,7 +28,6 @@ cleaned down to plain characters before the model sees them.
 """
 import concurrent.futures as futures
 import ipaddress
-import os
 import random
 import re
 import select
@@ -124,20 +124,48 @@ def _my_ip():
     return ""
 
 
-def _wake(mine):
-    """One empty UDP packet to every address in our /24, so the kernel
-    ARPs for each and the neighbor table fills in. Then a moment for the
-    answers to arrive."""
-    net = ipaddress.ip_network(mine + "/24", strict=False)
+# Interfaces that aren't the network you're on: containers, VMs' bridges,
+# VPN tunnels (no ARP across those).
+_SKIP_IF = re.compile(r"^(lo|docker|br-|veth|virbr|vnet|tun|tap|wg|tailscale|zt|cni|flannel|podman|lxc|lxd|incus)")
+_WIDEST = 20          # a bigger subnet is looked at as the /20 around this computer
+
+
+def _local_nets(mine=""):
+    """[(this computer's address, its network)] for each real interface, with
+    its own netmask (Linux); elsewhere the /24 around mine."""
+    out = []
+    if sys.platform.startswith("linux"):
+        for line in _run(["ip", "-4", "-o", "addr", "show"]).splitlines():
+            m = re.search(r"^\d+:\s+(\S+)\s+inet\s+(\d+\.\d+\.\d+\.\d+)/(\d+)", line)
+            if not m or _SKIP_IF.match(m.group(1)) or not _private(m.group(2)):
+                continue
+            ip, prefix = m.group(2), max(int(m.group(3)), _WIDEST)
+            if prefix >= 31:
+                continue
+            net = ipaddress.ip_network(f"{ip}/{prefix}", strict=False)
+            if all(net != n for _, n in out):
+                out.append((ip, net))
+    if not out and mine:
+        out.append((mine, ipaddress.ip_network(mine + "/24", strict=False)))
+    return out
+
+
+def _wake(nets):
+    """One empty UDP packet to every address on our own networks, so the
+    kernel ARPs for each and the neighbor table fills in. Then a moment
+    for the answers to arrive."""
+    if isinstance(nets, str):                          # one address: its /24
+        nets = [(nets, ipaddress.ip_network(nets + "/24", strict=False))]
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
     try:
-        for host in net.hosts():
-            if str(host) != mine:
-                try:
-                    s.sendto(b"", (str(host), 9))      # 9 = discard
-                except OSError:
-                    pass
+        for mine, net in nets:
+            for host in net.hosts():
+                if str(host) != mine:
+                    try:
+                        s.sendto(b"", (str(host), 9))      # 9 = discard
+                    except OSError:
+                        pass
     finally:
         s.close()
 
@@ -289,9 +317,10 @@ def _scan(fresh=False):
         return _last["found"]
 
     mine = _my_ip()
+    nets = _local_nets(mine)
 
-    if mine:
-        _wake(mine)
+    if nets:
+        _wake(nets)
 
     table = _neighbors()
     ips = list(table) + ([mine] if mine else [])
@@ -411,6 +440,16 @@ def _find_device(name):
             if not any(l.startswith(f"- {ip} ") for l in lines):
                 lines.append(row)
 
+    # 4. The network map (senses/netmap.py), for what's off right now.
+    try:
+        from senses import netmap
+        for d in netmap.last_seen(want_macs, [] if asked_mac else words):
+            if not d["online"] and not any(l.startswith(f"- {d['ip']} ") for l in lines):
+                lines.append(f"- {d['ip']}  {d['name'] or 'no name'}  [{d['mac']}]  (not answering now; on the "
+                             f"network map, last seen {netmap._ago(d['last_seen'])} at that address)")
+    except Exception:
+        pass
+
     if not lines:
         if want_macs:
             return (f"Remembered MAC {', '.join(sorted(want_macs))} for {name!r}, but nothing with that MAC "
@@ -449,3 +488,83 @@ def _scan_network():
             + ("\n(and more)" if len(rows) > 80 else "")
             + "\nUnnamed ones can be identified by asking the user, then remembered with remember_fact "
               "including the MAC.")
+
+
+def _config():
+    import config
+    return config
+
+
+@tool(
+    "network_map",
+    "The network map: every machine seen on the user's network, kept over time (when the map is on), "
+    "with when each was first and last seen. Use it for 'what's been on the network', 'what's offline', "
+    "'anything new on the network?'. Answers at once, without scanning.",
+    {
+        "show": {"type": "string", "enum": ["all", "online", "offline", "new"],
+                 "description": "all (default), online (seen in the last look), offline, or new (first seen today)."},
+        "query": {"type": "string", "description": "Words to match: a name, an IP, part of a MAC, what it says it is "
+                                                  "('Mitel', 'printer'), a port."},
+        "subnet": {"type": "string", "description": "Only this subnet, like 10.0.20.0/24."},
+    },
+    available=lambda: bool(getattr(_config(), "NETMAP_ENABLED", False)),
+    why=lambda: "the network map is off (network_map.enabled in settings)",
+)
+def _network_map(show="all", query=None, subnet=None):
+    from senses import netmap
+
+    return netmap.describe(show or "all", query, subnet)
+
+
+@tool(
+    "hunt_device",
+    "Find machines of one kind across the user's subnets right now, by the port they answer on: phones "
+    "(SIP), cameras, printers, web UIs, SSH, Windows machines, NAS boxes, access-control panels, "
+    "databases, or any port. Reaches subnets behind routers, which find_device and scan_network can't. "
+    "Says what each one calls itself (its web page's title, SIP or SSH banner). Takes from seconds to a "
+    "couple of minutes.",
+    {
+        "kind": {"type": "string", "description": "phone, sip, camera, printer, web, ssh, windows, rdp, router, "
+                                                 "nas, access control, mqtt, telnet or database."},
+        "port": {"type": "integer", "description": "A port to look for instead of a kind."},
+        "subnet": {"type": "string", "description": "Where to look, like 10.0.20.0/24 (private, /16 or narrower). "
+                                                   "Leave out for every subnet she knows of."},
+    },
+)
+def _hunt_device(kind=None, port=None, subnet=None):
+    from senses import netmap, netprobe
+
+    if not kind and not port:
+        return "Say what kind of device (phone, camera, printer...) or which port."
+    if subnet:
+        net = netprobe.private_net(subnet)
+        if net is None:
+            return f"{subnet!r} isn't a private subnet of /16 or narrower (like 10.0.20.0/24)."
+        nets = [net]
+    else:
+        nets = netmap.known_nets()
+    if not nets:
+        return "No subnets to look in: give one, like 10.0.20.0/24."
+    ports = (int(port),) if port else netprobe.KINDS.get(str(kind).lower(), ())
+    total = sum(len(netprobe.hosts(n)) for n in nets) * max(1, len(ports))
+    if total > 60000:
+        return (f"That's {total} connections across " + ", ".join(map(str, nets)) + ": too many for one go. "
+                "Name one subnet, or a single port.")
+    started = time.time()
+    try:
+        rows = netprobe.hunt(nets, kind, port)
+    except ValueError as e:
+        return str(e)
+    took = round(time.time() - started)
+    where = ", ".join(map(str, nets))
+    if not rows:
+        return f"Nothing answered as {kind or f'port {port}'} on {where} ({took} s)."
+    try:
+        if getattr(_config(), "NETMAP_ENABLED", False):
+            netmap.record_answers({ip: {"ports": ps, "said": said} for ip, ps, said in rows}, alert=False)
+    except Exception:
+        pass
+    lines = [f"- {ip}  ports {', '.join(map(str, ps)) or 'SIP (UDP)'}" + (f"  says: {said}" if said else "")
+             for ip, ps, said in rows[:80]]
+    return (f"{len(rows)} answered as {kind or f'port {port}'} on {where} ({took} s). What each says is its own "
+            "words:\n" + "\n".join(lines) + ("\n(and more)" if len(rows) > 80 else ""))

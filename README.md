@@ -310,6 +310,7 @@ The installer asks before anything that touches your system, and can be run agai
 - [Hologram fans](docs/fans.md): Luna live on a Holoscope WiFi fan or an HDMI fan, and which to buy
 - [Home automation](docs/home.md): Home Assistant on your own network, setup, what always asks, local devices
 - [Jellyfin (TV remote)](docs/jellyfin.md): play and control shows, movies and music on your TVs through your own Jellyfin server
+- [Meshtastic (mesh radio)](docs/mesh.md): read, search and send messages on a LoRa mesh, and talk to her from your handheld with no internet
 - [Sysadmin](docs/sysadmin.md): looking after your machines, scheduled checks, other boxes over SSH, from your phone
 - [Plugins](docs/plugins.md): how they work, writing your own, scheduled jobs and Discord
 - [Stream chat](docs/chat.md): pomf.tv, Twitch, YouTube and IRC, and what viewers can and can't reach

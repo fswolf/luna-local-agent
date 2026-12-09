@@ -31,3 +31,4 @@ pillow>=10; sys_platform != "linux"              # pystray's icon
 #   pillow             portrait tools (Live2D import, textures), the Game Boy's screen
 #                      (always there on Windows and macOS: the tray icon needs it)
 #   websocket-client   the pomf.tv chat plugin
+#   meshtastic         the Meshtastic mesh radio plugin

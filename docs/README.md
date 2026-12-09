@@ -50,6 +50,7 @@ Everything the README only touches on, one subject per page.
 - [Gestures](gestures.md): how her body moves, and writing your own
 - [Home automation](home.md): Home Assistant on your own network, setup, what always asks, local devices
 - [Jellyfin (TV remote)](jellyfin.md): play and control shows, movies and music on your TVs through your own Jellyfin server
+- [Meshtastic (mesh radio)](mesh.md): read, search and send messages on a LoRa mesh, and talk to her from your handheld with no internet
 - [Offline library](library.md): Wikipedia and other reference books on your own disks through Kiwix, no internet needed
 - [Sysadmin](sysadmin.md): looking after your machines, scheduled checks, other boxes over SSH, helper scripts (health, backups, CVEs, updates, website security), from your phone
 - [Plugins](plugins.md): how they work, writing your own, scheduled jobs and Discord

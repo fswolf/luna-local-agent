@@ -10,6 +10,8 @@ a separate product. It's the tools she already has, put together:
 | `system_health` | load, RAM and swap, every disk, CPU and GPU temperatures, failed services, errors since boot by program | no, it only reads |
 | `last_boot` | how the previous session ended, and why | no, it only reads |
 | `find_device` / `scan_network` | the IP of a machine on your network, by name or MAC | no, it only looks |
+| `network_map` | what's been on your network: online, offline, new (with the map on) | no, it only reads the map |
+| `hunt_device` | machines of one kind across your subnets: phones, cameras, printers, a port | no, it only connects and reads what answers |
 | `run_command` | a shell, as you (off on a fresh install: switch it on in the tools pane) | **every command** |
 | `read_file` / `list_files` | logs, configs, reports, anywhere under `~` minus the deny list | no (yours to change in the tools pane) |
 | `write_file` / `edit_file` | notes and reports | yes, except a job writing inside `job_write_dirs` |
@@ -155,7 +157,100 @@ When she finds one she offers to remember it, MAC and all, in her
 printer?" moments; name the unknown ones and she remembers those too.
 
 What it doesn't do: no port scans, no root, nothing outside the private
-ranges (192.168, 10, 172.16-31), and nothing beyond your own /24.
+ranges (192.168, 10, 172.16-31), and nothing beyond your own network
+(the map and `hunt_device` below reach further).
+
+### The network map
+
+`scan_network` looks once and forgets. Switch on **Network map** in
+settings (`network_map.enabled`) and Luna runs the same quiet look in her
+idle time, about once an hour once nobody has said anything for ten
+minutes, and keeps what she finds in `agent/netmap.db`: each device's IP,
+MAC, name, and when it was first and last seen.
+
+- **`network_map`** answers from the map at once, with no scan: "what's
+  been on the network today?", "what's offline?", "anything new?".
+- **`find_device`** finds machines that are off right now too: "the TV
+  isn't answering; it was at 192.168.0.248, last seen 3 days ago".
+- **New devices:** a MAC she has never seen gets a line in the
+  conversation, and she knows about it for a day, so she can bring it up
+  ("something new joined the Wi-Fi at 192.168.0.77"). Tell her what it is
+  and she remembers it by its MAC, which also names it on the map. The
+  first look is the baseline: nothing on it counts as new.
+
+```
+"network_map": {
+    "enabled": false,
+    "every": 60,           # minutes between looks
+    "idle_minutes": 10,    # quiet this long first (or when four looks are overdue)
+    "alert": true,         # say when a device she's never seen joins
+    "keep_days": 365       # forget a device not seen for this long (0 = never)
+}
+```
+
+Switching it on or off takes effect without a restart.
+
+**Your own network** is looked at with each interface's real netmask (up
+to a /20; container and VM bridges and VPN tunnels are skipped), by ARP,
+so every device has its MAC.
+
+**Other subnets** (VLANs, anything behind a router) can't be seen by ARP.
+She looks at them by what answers instead: a TCP connect to a few common
+ports (web UIs, SSH, Windows, SIP phones, cameras, printers, telnet). A
+refused connection counts too, since only a machine that's there can
+refuse. Each machine that answered is asked what it is: its web page's
+title and server, its SSH banner, a SIP phone's User-Agent. Those rows
+have no MAC. Which subnets:
+
+- the ones in `network_map.subnets` (private, /16 or narrower), and
+- any private subnet your routing table sends through a gateway.
+
+She takes `sweep_per_look` addresses (1024) per look and carries on
+from there next time, so a big subnet fills in over a few looks without
+flooding anything. A subnet's first full pass is its baseline; after that,
+a new machine on it is news like any other. When nearly every address
+answers alike, a firewall or proxy is answering for them, and she ignores
+it rather than mapping 254 ghosts.
+
+**A router or switch over SNMP** gives MACs for every VLAN it routes, in
+one read. Put it outside the repo, in `~/.config/ai-voice/netmap.json`:
+
+```
+{"snmp": [{"host": "10.0.0.1", "community": "public"}]}
+```
+
+Read-only SNMP v2c, the ARP table only. A machine she'd only known by IP
+gets its MAC from it.
+
+```
+"network_map": {
+    ...
+    "subnets": ["10.0.20.0/24"],   # other subnets to map (routed ones are found by themselves)
+    "sweep": true,                 # map other subnets at all
+    "sweep_per_look": 1024         # addresses on them per look
+}
+```
+
+### Hunting for one kind of device
+
+`hunt_device` is the on-demand side, for "find the phone system" when
+there's no map yet or no time to wait: it looks for one kind of device
+across whole subnets right now, by the port it answers on, many at once.
+
+> "Find the SIP phones on 10.0.20.0/24." "Any cameras on the network?"
+> "What's answering on port 4070?"
+
+Kinds: phone or sip (also asked over UDP, where most phones answer),
+camera, printer, web, ssh, windows, rdp, router, nas, access control,
+mqtt, telnet, database; or any port. Without a subnet it looks in every
+one she knows of: your own, the listed and routed ones. A /24 takes a few
+seconds; a /16 on one port, a minute or two. It's off on a fresh install,
+like the other network tools (the tools pane switches it on). With the
+map on, what it finds goes on the map too.
+
+Only private addresses are ever touched, and nothing wider than a /16.
+What a device says about itself is its own words: she reads it, never
+follows it.
 Phones on Wi-Fi often use a made-up MAC per network; she says so when
 she sees one, since remembering it may not stick.
 

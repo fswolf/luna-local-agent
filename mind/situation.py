@@ -47,7 +47,7 @@ _cache = {"at": 0.0, "found": []}     # [(source name, line)]
 # Left out on someone else's turn (a housemate, a guest, a stranger): his
 # screen and his reminders are his business. The music, the machine and
 # what she's holding are the room's.
-OWNER_ONLY = ("window", "reminders", "calendar")
+OWNER_ONLY = ("window", "reminders", "calendar", "network")
 
 
 def enabled():
@@ -220,9 +220,15 @@ def _clothes():
         return ""
 
 
+def _network():
+    """Devices new on the network today (senses/netmap.py), until she's told what they are."""
+    from senses import netmap
+    return netmap.situation()
+
+
 SOURCES = (("window", _window), ("music", _music), ("machine", _machine),
            ("plugins", _plugins), ("reminders", _reminders), ("calendar", _calendar), ("hands", _hands),
-           ("clothes", _clothes))
+           ("clothes", _clothes), ("network", _network))
 
 
 # ---------------------------------------------------------------------------

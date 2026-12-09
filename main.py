@@ -261,6 +261,9 @@ from life import touches  # noqa: E402
 reflect.start(MODEL, show=lambda line: ui.add_message("system", line))
 touches.start(MODEL)          # the portrait's touches, answered out loud (life/touches.py)
 
+from senses import netmap  # noqa: E402
+netmap.start()                # the network map, kept in her idle time (off until network_map.enabled)
+
 from mind import worker  # noqa: E402
 
 worker.start(MODEL)           # projects worked on in the background while you're away (mind/worker.py)

@@ -41,6 +41,8 @@ blurred here). Click a long one to read all of it.
 | `write_file` / `edit_file` | Create or change a file: **you approve each one on screen**. Stopping her while she's still writing a call (a whole page into `write_file`) runs nothing |
 | `run_command` | Run a shell command: **you approve every one, no allow-all** |
 | `find_device` / `scan_network` | A machine's IP on your network, by name or MAC, remembered by MAC ([Sysadmin](sysadmin.md#finding-machines-on-your-network)) |
+| `network_map` | Every machine seen on your network, kept: what's on, what's off, what's new (with the [network map](sysadmin.md#the-network-map) on) |
+| `hunt_device` | Machines of one kind (phones, cameras, printers, a port) across your subnets, right now ([Sysadmin](sysadmin.md#hunting-for-one-kind-of-device)) |
 | `check_email` / `read_email` / `search_email` | Your inbox. Reading never marks anything read ([Email](email.md)) |
 | `mark_email` | Marks emails read or unread, only when you ask ([Email](email.md)) |
 | `search_docs` | Your own notes, manuals and PDFs, by meaning, with the file it came from ([Knowledge](knowledge.md)) |

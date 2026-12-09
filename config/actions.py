@@ -60,6 +60,19 @@ SHELL_SUDO = flag(_shell_cfg.get("sudo", False))
 SHELL_AUTO_APPROVE_SOURCES = [str(s).strip().lower() for s in
                               _shell_cfg.get("auto_approve_sources", []) if str(s).strip()]
 
+# -------------------------
+# Network map (senses/netmap.py): the machines on your network, kept
+# -------------------------
+_netmap_cfg = setting("network_map", {})
+NETMAP_ENABLED = flag(_netmap_cfg.get("enabled", False))
+NETMAP_EVERY = float(_netmap_cfg.get("every", 60))               # minutes between looks
+NETMAP_IDLE_MINUTES = float(_netmap_cfg.get("idle_minutes", 10))  # quiet this long first
+NETMAP_ALERT = flag(_netmap_cfg.get("alert", True))               # say when a new device joins
+NETMAP_KEEP_DAYS = int(_netmap_cfg.get("keep_days", 365))         # 0 = never forget one
+NETMAP_SUBNETS = [str(s).strip() for s in _netmap_cfg.get("subnets", []) or [] if str(s).strip()]  # other subnets to look at
+NETMAP_SWEEP = flag(_netmap_cfg.get("sweep", True))               # look at other subnets (listed and routed) too
+NETMAP_SWEEP_PER_LOOK = int(_netmap_cfg.get("sweep_per_look", 1024))  # addresses on them per look
+
 _web_search_cfg = setting("web_search", {})
 WEB_SEARCH_ENABLED = _web_search_cfg.get("enabled", True)
 WEB_SEARCH_MAX_RESULTS = _web_search_cfg.get("max_results", 5)

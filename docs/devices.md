@@ -30,6 +30,17 @@ so she can play shows, movies and music on the TVs and players watching
 it, and pause, seek, change the volume or the subtitles. Setup and how
 she picks the player: [Jellyfin (TV remote)](jellyfin.md).
 
+## Mesh radio: Meshtastic
+
+```
+/mesh on    /mesh off    /mesh    /mesh nodes
+```
+
+Connects her to a [Meshtastic](https://meshtastic.org) radio over USB,
+Wi-Fi or Bluetooth. She logs every message it hears, reads and searches
+them, lists the nodes, sends messages, and answers direct messages from
+your own handheld, all with no internet: [Meshtastic (mesh radio)](mesh.md).
+
 ## Lovense or Intiface Central?
 
 There are two ways to connect toys, and they're both plugins:

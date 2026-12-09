@@ -340,6 +340,19 @@
             "players": {},
             "results": 8
         },
+        "mesh": {
+            "enabled": false,
+            "connect": "serial",
+            "owner_nodes": [],
+            "answer": true,
+            "remember": true,
+            "speak": false,
+            "tools": null,
+            "max_chars": 200,
+            "max_parts": 3,
+            "keep_days": 90,
+            "results": 20
+        },
         "kiwix": {
             "enabled": false,
             "url": "http://localhost:8080",
@@ -648,7 +661,18 @@
         "reminders": true,
         "calendar": true,
         "hands": true,
-        "clothes": true
+        "clothes": true,
+        "network": true
+    },
+    "network_map": {
+        "enabled": false,
+        "every": 60,
+        "idle_minutes": 10,
+        "alert": true,
+        "keep_days": 365,
+        "subnets": [],
+        "sweep": true,
+        "sweep_per_look": 1024
     },
     "ui": {
         "mouse": false
