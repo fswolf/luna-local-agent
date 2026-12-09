@@ -75,7 +75,7 @@ class Jellyfin:
     def answer(self, method, path, q, body):
         self.calls.append((method, path, q, body))
         one = lambda k: (q.get(k) or [None])[0]  # noqa: E731
-        if path == "/System/Info":
+        if path == "/System/Info/Public":
             return {"ServerName": "UnraidTower", "Version": "10.10.7"}
         if path == "/Users":
             return [{"Id": FRIEND, "Name": "dave", "Policy": {"IsAdministrator": False}},
@@ -95,6 +95,8 @@ class Jellyfin:
                 items = [i for i in items if i.get("ParentId") == one("parentId")]
             if one("artistIds"):
                 items = [i for i in items if i["Type"] == "Audio"]
+            if one("filters") == "IsUnplayed":
+                items = [i for i in items if not (i.get("UserData") or {}).get("Played")]
             if one("filters") == "IsResumable":
                 items = [i for i in items if (i.get("UserData") or {}).get("PlaybackPositionTicks")]
             return {"Items": items}
@@ -149,6 +151,11 @@ class Jellyfin:
 
 class Case(unittest.TestCase):
     deaf = False
+    credentials = {"username": "ryan", "password": "hunter2"}
+
+    def sign_in(self, data):
+        with open(self.creds, "w", encoding="utf-8") as f:
+            json.dump(data, f)
 
     def setUp(self):
         self.jf = Jellyfin(deaf=self.deaf)
@@ -159,11 +166,27 @@ class Case(unittest.TestCase):
                 u = urlparse(self.path)
                 n = int(self.headers.get("Content-Length") or 0)
                 body = json.loads(self.rfile.read(n)) if n else None
-                if 'Token="secret-key"' not in (self.headers.get("Authorization") or ""):
+                auth = self.headers.get("Authorization") or ""
+                if u.path == "/Users/AuthenticateByName":
+                    if 'DeviceId="' not in auth or body != {"Username": "ryan", "Pw": "hunter2"}:
+                        self.send_response(401)
+                        self.end_headers()
+                        return
+                    out = {"AccessToken": "user-token", "User": {"Id": ME, "Name": "ryan"}}
+                elif 'Token="user-token"' not in auth and 'Token="secret-key"' not in auth:
                     self.send_response(401)
                     self.end_headers()
                     return
-                out = jf.answer(method, u.path, parse_qs(u.query), body)
+                elif 'Token="secret-key"' in auth and method == "POST" and u.path.startswith("/Sessions/"):
+                    # Jellyfin 10.9+: a session command needs a user behind it, and an API key has none
+                    data = b"Guid can't be empty (Parameter 'id')"
+                    self.send_response(500)
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
+                else:
+                    out = jf.answer(method, u.path, parse_qs(u.query), body)
                 data = b"" if out is None else json.dumps(out).encode()
                 self.send_response(200 if data else 204)
                 self.send_header("Content-Type", "application/json")
@@ -190,11 +213,12 @@ class Case(unittest.TestCase):
         p = mock.patch.object(config, "plugin_settings", side_effect=lambda name: dict(self.settings))
         p.start()
         self.addCleanup(p.stop)
-        os.environ["JELLYFIN_API_KEY"] = "secret-key"
-        self.addCleanup(os.environ.pop, "JELLYFIN_API_KEY", None)
-        missing = mock.patch.object(jellyfin, "CREDENTIALS_FILE", os.path.join(tempfile.mkdtemp(), "none.json"))
-        missing.start()
-        self.addCleanup(missing.stop)
+        os.environ.pop("JELLYFIN_API_KEY", None)
+        self.creds = os.path.join(tempfile.mkdtemp(), "jellyfin.json")
+        self.sign_in(self.credentials)
+        where = mock.patch.object(jellyfin, "CREDENTIALS_FILE", self.creds)
+        where.start()
+        self.addCleanup(where.stop)
         for name in ("CHECK_SECONDS", "REACT_SECONDS"):
             fast = mock.patch.object(jellyfin, name, 1.5)
             fast.start()
@@ -209,6 +233,27 @@ class Starting(Case):
         self.assertIn("as ryan", jellyfin.start()[1])
         self.assertIn("3 players open", jellyfin.start()[1])          # the dashboard tab can't be controlled
 
+    def test_a_wrong_password_and_no_sign_in(self):
+        jellyfin.stop()
+        self.sign_in({"username": "ryan", "password": "nope"})
+        ok, msg = jellyfin.start()
+        self.assertFalse(ok)
+        self.assertIn("didn't accept the username and password", msg)
+        self.sign_in({})
+        self.assertFalse(jellyfin.available())
+        self.assertIn('"username"', jellyfin.why_unavailable())
+
+    def test_signed_out_signs_in_again(self):
+        jellyfin._token = "stale"
+        self.assertIn("Playing", jellyfin.play("frieren", where="tv"))
+        self.assertEqual(jellyfin._token, "user-token")
+
+
+class ApiKeyOnly(Case):
+    """An API key reads the library, but Jellyfin 10.9+ refuses its session
+    commands (no user behind it): she says what to do instead of 'HTTP 500'."""
+    credentials = {"api_key": "secret-key"}
+
     def test_a_named_user_and_one_that_isnt_there(self):
         self.settings["user"] = "dave"
         self.assertIn("as dave", jellyfin.start()[1])
@@ -217,12 +262,16 @@ class Starting(Case):
         self.assertFalse(ok)
         self.assertIn("ryan", msg)
 
-    def test_no_key(self):
+    def test_the_library_works_and_remote_control_says_why_not(self):
+        self.assertIn("playing and pausing won't work", jellyfin.start()[1])
+        self.assertIn("A hacker", jellyfin.find("search", "matrix"))
+        out = jellyfin._tool(jellyfin.play)(what="frieren", where="tv")
+        self.assertIn("won't take remote control from an API key", out)
+        self.assertIn("username and password", out)
+
+    def test_a_wrong_key(self):
         jellyfin.stop()
-        os.environ["JELLYFIN_API_KEY"] = ""
-        self.assertFalse(jellyfin.available())
-        self.assertIn("API Keys", jellyfin.why_unavailable())
-        os.environ["JELLYFIN_API_KEY"] = "wrong"
+        self.sign_in({"api_key": "wrong"})
         self.assertEqual(jellyfin.start(), (False, "Jellyfin refused the API key"))
 
     def test_off_means_off(self):
@@ -282,6 +331,13 @@ class Playing(Case):
     def test_no_such_player_or_title(self):
         self.assertIn("no open player matches", jellyfin.play("frieren", where="bedroom"))
         self.assertIn("Nothing in the Jellyfin library", jellyfin.play("Totoro", where="tv"))
+
+    def test_any_movie_picks_one_unwatched(self):
+        out = jellyfin.play("any movie", where="tv")
+        self.assertIn("picked at random", out)
+        self.assertEqual(self.jf.session("tv")["NowPlayingItem"]["Type"], "Movie")
+        self.assertIn("picked at random", jellyfin.play("movie", where="tv"))
+        self.assertIn("Frieren", jellyfin.play("something", where="tv", kind="show"))
 
     def test_queued(self):
         out = jellyfin.play("One More Time", where="tv", when="next")

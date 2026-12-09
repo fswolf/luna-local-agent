@@ -34,17 +34,19 @@ Samsung (Tizen) and LG apps and Jellyfin Media Player take them all; a few
 others only take play and pause. She says when one refuses.
 
 Setup:
-    1. Jellyfin dashboard -> API Keys -> + (name it Luna). Copy the key.
-    2. Put it outside the repo:
+    1. Put your Jellyfin sign-in outside the repo:
            ~/.config/ai-voice/jellyfin.json
-           {"api_key": "your-key-here"}
-       (or JELLYFIN_API_KEY in the environment)
-    3. Set the address and /jellyfin on:
+           {"username": "ryan", "password": "..."}
+       She signs in as that user, the way the Jellyfin app on your phone
+       does. Remote control needs a user: since Jellyfin 10.9 an API key on
+       its own can read the library but its play and pause commands fail.
+       ({"api_key": "..."} or JELLYFIN_API_KEY still works for the library.)
+    2. Set the address and /jellyfin on:
 
     "jellyfin": {
         "enabled": false,
         "url": "http://localhost:8096",   # your Jellyfin server
-        "user": "",                       # whose next up and watched marks: empty = the first admin
+        "user": "",                       # API key only: whose next up and watched marks (empty = the first admin)
         "default_player": "",             # a player name to use when none is named and nothing is playing
         "players": {},                    # your names for players: {"living room tv": "Samsung"}
         "results": 8                      # search results she gets
@@ -84,6 +86,7 @@ SEARCHED = ("Movie", "Series", "Episode", "MusicAlbum", "MusicArtist", "Audio", 
 _running = False
 _lock = threading.Lock()
 _user = None                           # {"Id", "Name"}
+_token = ""                            # a user's access token, from signing in
 _server_name = ""
 
 
@@ -105,10 +108,11 @@ def settings():
     return s
 
 
-def _key():
-    """The API key: the credentials file, else JELLYFIN_API_KEY. A broken
-    file raises ValueError naming what's wrong, for why_unavailable."""
-    key = ""
+def _credentials():
+    """{"username", "password", "api_key"} from the credentials file (and
+    JELLYFIN_API_KEY). A broken file raises ValueError naming what's wrong,
+    for why_unavailable."""
+    data = {}
     if os.path.exists(CREDENTIALS_FILE):
         try:
             with open(CREDENTIALS_FILE, encoding="utf-8") as f:
@@ -116,24 +120,68 @@ def _key():
         except (OSError, ValueError) as e:
             raise ValueError(f"couldn't read {CREDENTIALS_FILE} ({e})") from None
         if not isinstance(data, dict):
-            raise ValueError(f'{CREDENTIALS_FILE} should be one {{"api_key": "..."}} object')
-        key = str(data.get("api_key") or "")
-    key = (key or os.environ.get("JELLYFIN_API_KEY", "")).strip()
-    return "" if key.lower().startswith(("your", "paste", "put")) else key
+            raise ValueError(f'{CREDENTIALS_FILE} should be one {{"username": "...", "password": "..."}} object')
+    key = str(data.get("api_key") or "").strip() or os.environ.get("JELLYFIN_API_KEY", "").strip()
+    if key.lower().startswith(("your", "paste", "put")):
+        key = ""
+    return {"username": str(data.get("username") or "").strip(), "password": str(data.get("password") or ""),
+            "api_key": key}
 
 
-def _headers():
+def _key():
+    return _credentials()["api_key"]
+
+
+def _signs_in():
+    c = _credentials()
+    return bool(c["username"])
+
+
+def _headers(token=None):
     device = _device_id()
-    return {"Accept": "application/json", "Content-Type": "application/json",
-            "Authorization": f'MediaBrowser Client="Luna", Device="Luna", DeviceId="{device}", '
-                             f'Version="1.0", Token="{_key()}"'}
+    token = _token if token is None else token
+    auth = f'MediaBrowser Client="Luna", Device="Luna", DeviceId="{device}", Version="1.0"'
+    if not token and not _signs_in():
+        token = _key()
+    if token:
+        auth += f', Token="{token}"'
+    return {"Accept": "application/json", "Content-Type": "application/json", "Authorization": auth}
+
+
+def _sign_in():
+    """Sign in as the user in the credentials file: the access token and the
+    user, or Refused."""
+    import requests
+
+    c = _credentials()
+    try:
+        r = requests.post(settings()["url"] + "/Users/AuthenticateByName", headers=_headers(token=""),
+                          data=json.dumps({"Username": c["username"], "Pw": c["password"]}), timeout=TIMEOUT)
+    except requests.RequestException as e:
+        raise Refused(f"couldn't reach Jellyfin at {settings()['url']} ({type(e).__name__})") from None
+    if r.status_code in (400, 401, 403):
+        raise Refused(f"Jellyfin didn't accept the username and password in {CREDENTIALS_FILE}")
+    if r.status_code >= 400:
+        raise Refused(f"signing in to Jellyfin failed: HTTP {r.status_code}{_why(r)}")
+    try:
+        data = r.json()
+        return data["AccessToken"], {"Id": data["User"]["Id"], "Name": data["User"].get("Name", c["username"])}
+    except (ValueError, KeyError, TypeError):
+        raise Refused("Jellyfin's sign-in answer made no sense") from None
+
+
+def _why(r):
+    """The start of the server's own error text, for the message."""
+    text = re.sub(r"\s+", " ", (r.text or "")[:300]).strip()
+    return f" ({text[:160]})" if text else ""
 
 
 class Refused(Exception):
     """The server said no: a message she can pass on as it is."""
 
 
-def _call(method, path, params=None, body=None):
+def _call(method, path, params=None, body=None, again=True):
+    global _token
     import requests
 
     try:
@@ -141,12 +189,21 @@ def _call(method, path, params=None, body=None):
                              data=None if body is None else json.dumps(body), headers=_headers(), timeout=TIMEOUT)
     except requests.RequestException as e:
         raise Refused(f"couldn't reach Jellyfin at {settings()['url']} ({type(e).__name__})") from None
+    if r.status_code == 401 and _token and again:
+        # signed out (the server restarted, or the device was removed): sign in once more
+        _token = _sign_in()[0]
+        return _call(method, path, params, body, again=False)
     if r.status_code in (401, 403):
-        raise Refused("Jellyfin refused the API key")
+        raise Refused("Jellyfin refused the sign-in" if _signs_in() else "Jellyfin refused the API key")
     if r.status_code == 404:
         raise Refused("Jellyfin doesn't know that (404)")
+    if r.status_code >= 400 and method == "POST" and path.startswith("/Sessions/") and not _token:
+        logbook.warn("jellyfin", "%s %s with an API key: HTTP %s%s", method, path, r.status_code, _why(r))
+        raise Refused("Jellyfin won't take remote control from an API key. Put the Jellyfin username and password "
+                      f"in {CREDENTIALS_FILE} so Luna signs in as a user, then /jellyfin off and on")
     if r.status_code >= 400:
-        raise Refused(f"Jellyfin answered HTTP {r.status_code}")
+        logbook.warn("jellyfin", "%s %s: HTTP %s%s", method, path, r.status_code, _why(r))
+        raise Refused(f"Jellyfin answered HTTP {r.status_code}{_why(r)}")
     if not r.content:
         return None
     try:
@@ -344,6 +401,35 @@ def search(query, kind=None, limit=None, year=None):
     return sorted(found, key=score, reverse=True), score
 
 
+# "any movie", "something", "surprise me": no title, pick one
+_ANY = {"any", "anything", "something", "some", "a", "an", "random", "surprise", "me", "whatever", "good",
+        "one", "please", "to", "watch", "play", "put", "on"}
+_ANY_KIND = {"movie": "movie", "movies": "movie", "film": "movie", "films": "movie", "show": "show",
+             "shows": "show", "series": "show", "episode": "show", "music": "music", "song": "song",
+             "songs": "song", "album": "album"}
+
+
+def _anything(what, kind):
+    """(True, kind) when what names no title, only a kind of thing."""
+    words = _norm(what).split()
+    if not words or not set(words) <= _ANY | set(_ANY_KIND) or set(words) <= {"a", "an", "on", "to", "me", "please"}:
+        return False, kind
+    for w in words:
+        if w in _ANY_KIND and not kind:
+            kind = _ANY_KIND[w]
+    return True, kind or "movie"
+
+
+def _random(kind):
+    """One thing of that kind at random, unwatched first."""
+    types = ",".join(("MusicAlbum",) if kind == "music" else KINDS.get(kind, ("Movie",)))
+    fields = "Overview,ProductionYear,UserData,RunTimeTicks"
+    found = _items(recursive="true", includeItemTypes=types, sortBy="Random", filters="IsUnplayed",
+                   limit=1, fields=fields)
+    return (found or _items(recursive="true", includeItemTypes=types, sortBy="Random", limit=1, fields=fields)
+            or [None])[0]
+
+
 def _episode(series, season=None, episode=None):
     """The episode to play of a show: the one named, else next up, else the first."""
     sid = series["Id"]
@@ -404,22 +490,30 @@ def play(what, where=None, kind=None, season=None, episode=None, year=None, from
     player, why = pick_player(where)
     if not player:
         return f"Not played: {why}."
-    found, score = search(what, kind, year=year)
-    if not found:
-        return f"Nothing in the Jellyfin library matches \"{what}\"" + (f" as a {kind}" if kind else "") + \
-            ". Say so, or try other words."
-    best = found[0]
-    key = lambda f: (_norm(f.get("Name")), f.get("Type"), f.get("ProductionYear"))  # noqa: E731
-    rivals = [f for f in found[1:4] if score(f) == score(best) and key(f) != key(best)]
-    if rivals and (score(best) < 3 or any(_norm(f.get("Name")) == _norm(best.get("Name")) for f in rivals)):
-        return ("More than one thing matches; ask which: " + "; ".join(describe(f) for f in [best] + rivals) + ".")
-    note = ""
+    anything, kind = _anything(what, kind)
+    if anything:
+        best = _random(kind)
+        if best is None:
+            return f"The Jellyfin library has no {kind}."
+        note = " (picked at random)"
+    else:
+        found, score = search(what, kind, year=year)
+        if not found:
+            return f"Nothing in the Jellyfin library matches \"{what}\"" + (f" as a {kind}" if kind else "") + \
+                ". Say so, or try other words."
+        best = found[0]
+        key = lambda f: (_norm(f.get("Name")), f.get("Type"), f.get("ProductionYear"))  # noqa: E731
+        rivals = [f for f in found[1:4] if score(f) == score(best) and key(f) != key(best)]
+        if rivals and (score(best) < 3 or any(_norm(f.get("Name")) == _norm(best.get("Name")) for f in rivals)):
+            return ("More than one thing matches; ask which: " + "; ".join(describe(f) for f in [best] + rivals) + ".")
+        note = ""
     item = best
     if best["Type"] in ("Series", "Season"):
         series = best if best["Type"] == "Series" else {"Id": best.get("SeriesId"), "Name": best.get("SeriesName")}
         if best["Type"] == "Season" and season is None:
             season = best.get("IndexNumber")
-        item, note = _episode(series, _int(season), _int(episode))
+        item, more = _episode(series, _int(season), _int(episode))
+        note += more
         if item is None:
             return f"Not played: {note}."
     ids = [x["Id"] for x in _tracks(item, shuffle)] if item["Type"] in ("Playlist", "MusicAlbum", "MusicArtist", "BoxSet") \
@@ -660,8 +754,10 @@ def _register_tools():
         "jellyfin_play",
         "Play something from the Jellyfin media server on a TV or other player: a show (its next unwatched "
         "episode unless you name one), a movie (from where it was stopped), an album, an artist, a song or a "
-        "playlist. Use it for 'play X', 'put on X', 'watch X on the TV'.",
-        {"what": {"type": "string", "description": "The title, as the user said it: 'Frieren', 'The Matrix', 'Daft Punk'."},
+        "playlist. Use it for 'play X', 'put on X', 'watch X on the TV'. With no title ('any movie', "
+        "'something'), it picks one at random.",
+        {"what": {"type": "string", "description": "The title, as the user said it: 'Frieren', 'The Matrix', 'Daft Punk'. "
+                                                  "'any movie' or 'something' picks one at random."},
          "where": {"type": "string", "description": "Which player, as the user said it: 'Samsung TV', 'living room'. "
                                                    "Leave it out when they didn't say."},
          "kind": {"type": "string", "enum": sorted(KINDS), "description": "Only when the user said what it is."},
@@ -708,20 +804,20 @@ def available():
     except ImportError:
         return False
     try:
-        return bool(settings()["url"] and _key())
+        return bool(settings()["url"] and (_signs_in() or _key()))
     except ValueError:
         return False
 
 
 def why_unavailable():
     try:
-        key = _key()
+        c = _credentials()
     except ValueError as e:
         return str(e)
     if not settings()["url"]:
         return "set plugins.jellyfin.url to your Jellyfin server"
-    if not key:
-        return f"no API key - make one in Jellyfin (Dashboard -> API Keys) and put it in {CREDENTIALS_FILE}"
+    if not c["username"] and not c["api_key"]:
+        return f'no sign-in - put {{"username": "...", "password": "..."}} in {CREDENTIALS_FILE}'
     return ""
 
 
@@ -740,19 +836,23 @@ def _find_user(users, wanted):
 
 
 def start(model=None):
-    global _running, _user, _server_name
+    global _running, _user, _server_name, _token
     why = why_unavailable()
     if why:
         return False, why
     try:
-        info = _get("/System/Info") or {}
-        users = _get("/Users") or []
+        if _signs_in():
+            _token, user = _sign_in()          # remote control works as a user
+        else:
+            _token = ""
+            users = _get("/Users") or []
+            user = _find_user(users, settings()["user"])
+            if not user:
+                return False, (f"Jellyfin has no user called \"{settings()['user']}\" (it has: "
+                               + ", ".join(u.get("Name", "?") for u in users) + ")")
+        info = _get("/System/Info/Public") or {}
     except Refused as e:
         return False, str(e)
-    user = _find_user(users, settings()["user"])
-    if not user:
-        return False, (f"Jellyfin has no user called \"{settings()['user']}\" (it has: "
-                       + ", ".join(u.get("Name", "?") for u in users) + ")")
     with _lock:
         _user = {"Id": user["Id"], "Name": user.get("Name", "?")}
         _server_name = info.get("ServerName") or "Jellyfin"
@@ -763,13 +863,16 @@ def start(model=None):
     except Refused:
         open_now = 0
     return True, (f"jellyfin is on: {_server_name} (as {_user['Name']}), {open_now} player"
-                  f"{'s' if open_now != 1 else ''} open")
+                  f"{'s' if open_now != 1 else ''} open"
+                  + ("" if _token else ". With an API key only, playing and pausing won't work: add your "
+                                       "username and password (docs/jellyfin.md)"))
 
 
 def stop():
-    global _running
+    global _running, _token
     with _lock:
         _running = False
+        _token = ""
     return True, "jellyfin is off"
 
 

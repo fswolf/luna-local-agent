@@ -14,16 +14,16 @@ The library side is there so "play X" can find X.
 
 ## Setting it up
 
-1. **Make an API key.** In Jellyfin: Dashboard, API Keys, **+**, name it
-   Luna, and copy the key.
-2. **Put it outside the repo**, in `~/.config/ai-voice/jellyfin.json`:
+1. **Put your Jellyfin sign-in outside the repo**, in
+   `~/.config/ai-voice/jellyfin.json`:
 
    ```
-   {"api_key": "your-key-here"}
+   {"username": "ryan", "password": "your password"}
    ```
 
-   (or set `JELLYFIN_API_KEY` in the environment).
-3. **Point Luna at the server** in the settings page's Jellyfin section,
+   Luna signs in as that user, the way the Jellyfin app on your phone
+   does, and shows up in Jellyfin's dashboard as a device called Luna.
+2. **Point Luna at the server** in the settings page's Jellyfin section,
    or in config.json, then `/jellyfin on`:
 
    ```
@@ -40,11 +40,18 @@ The library side is there so "play X" can find X.
 `/jellyfin` shows the server, the user and every player that's open right
 now. `/jellyfin devices` lists what each one is playing.
 
+**Why not an API key?** Remote control needs a user behind it. Since
+Jellyfin 10.9 a play, pause or seek sent with an API key fails on the
+server (HTTP 500: "Guid can't be empty"), because an API key belongs to
+no user. An API key (`{"api_key": "..."}`, or `JELLYFIN_API_KEY`) still
+works for the library side, and with only a key Luna says plainly that
+playing and pausing need a username and password.
+
 ## What she can do
 
 | Tool | What it does |
 |---|---|
-| `jellyfin_play` | Plays a show (its next unwatched episode, or the season and episode you name), a movie (from where it was stopped, unless you say from the start), an album in order, an artist (shuffled), a song or a playlist. Can queue it to play next or last instead |
+| `jellyfin_play` | With no title ("any movie", "something to watch") picks one at random, unwatched first. Otherwise plays a show (its next unwatched episode, or the season and episode you name), a movie (from where it was stopped, unless you say from the start), an album in order, an artist (shuffled), a song or a playlist. Can queue it to play next or last instead |
 | `jellyfin_control` | Pause, resume, toggle, stop, next, previous, seek to a time, forward or rewind (30 seconds unless you say), volume (0 to 100, up, down), mute and unmute, subtitles (off, on, or a language), the audio track by language, a message shown on the screen, or back to the app's home screen |
 | `jellyfin_find` | Searches the library, and lists next up, continue watching, recently added, and what's playing on which player |
 
@@ -74,8 +81,8 @@ When you don't name a player, she only looks at players signed in as
 house) never gets paused by "pause the TV". She can still control theirs
 if you name it.
 
-`user` is whose "next up", "continue watching" and watched marks she
-uses. Empty means the first admin account.
+Her "next up", "continue watching" and watched marks are the signed-in
+user's.
 
 ## What it can't do
 
@@ -93,7 +100,7 @@ uses. Empty means the first admin account.
 |---|---|---|
 | `plugins.jellyfin.enabled` | `false` | Connect at startup |
 | `plugins.jellyfin.url` | `http://localhost:8096` | Your Jellyfin server |
-| `plugins.jellyfin.user` | empty (first admin) | Whose next up and watched marks to use |
+| `plugins.jellyfin.user` | empty (first admin) | API key only: whose next up and watched marks to use. Signed in, it's always that user |
 | `plugins.jellyfin.default_player` | empty | The player to use when none is named and nothing is playing |
 | `plugins.jellyfin.players` | `{}` | Your own names for players |
 | `plugins.jellyfin.results` | `8` | How many library results she gets (1 to 25) |

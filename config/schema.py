@@ -569,7 +569,7 @@ SCHEMA = {
     "plugins.kiwix.max_chars": ("int", "How much of a library page Luna reads (characters)"),
     "plugins.jellyfin.enabled": ("bool", "Connect to your Jellyfin media server at startup"),
     "plugins.jellyfin.url": ("text", "Your Jellyfin server, like http://192.168.1.50:8096"),
-    "plugins.jellyfin.user": ("text", "Whose next up and watched marks to use. Empty is the first admin"),
+    "plugins.jellyfin.user": ("text", "With an API key only: whose next up and watched marks to use. Empty is the first admin"),
     "plugins.jellyfin.default_player": ("text", "Player to use when none is named and nothing is playing, like Samsung TV"),
     "plugins.jellyfin.players": ("dict", "Your own names for players, like {\"living room tv\": \"Samsung\"}"),
     "plugins.jellyfin.results": ("int", "How many library results to get (1 to 25)"),
