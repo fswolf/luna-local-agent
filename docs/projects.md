@@ -69,6 +69,7 @@ files.
 /projects unplan <n>      clears her next step, so she makes a new one
 /projects folder <n> <path>     the folder the work is in (its workspace)
 /projects check <n> <command>   the command that says it still works; "off" removes it
+/projects role <n> <who>        who to be while working on it; "off" removes it
 /projects work <n> [steps]      worked on in the background while you're away
 /projects stop <n>              ends that; /projects stop ends it for every project
 ```
@@ -116,7 +117,8 @@ minutes), the worker (`mind/worker.py`) runs one step at a time:
    step, the files in the folder and what has changed since the work
    started. No chat history, so step 40 gets the same small, focused
    prompt as step 1. That is what keeps a small model on track, the same
-   way her games do.
+   way her games do. If the project has a **role**, it comes right after
+   the goal (see below).
 2. **One turn** with the file tools, `search_files`, `run_command` and
    `update_project`, up to `self.work_rounds` tool rounds. The step is
    told to read before it changes anything, keep what already works, and
@@ -139,6 +141,27 @@ picks up again once you've been quiet for `self.work_idle_seconds`.
 
 **Without a check command** nothing is caught or undone: every step is
 committed as it is. Give it one, even a simple one.
+
+### A role
+
+A project can have a role: a line or two on who to be while working on
+it. Set it on the Projects page (in *New project* or the *Edit* tab), with
+`/projects role <n> <who>`, or by asking in chat (`start_project` and
+`work_on_project` take a `role`).
+
+```
+/projects role 4 a game designer who cares how the jumps feel, keeps the art cute and purple, and makes small playable changes
+```
+
+It's added to each work step's prompt, under the goal: "Your role on this
+project: ... Work, decide and write your notes the way that role would.
+You're still yourself." Her persona stays in the system prompt, so it's
+still Luna doing the work, with a different hat on: a game designer on the
+site game, a careful reverse engineer writing down every address, a
+cautious sysadmin on a server job. The role steers the choices a step makes
+on its own (what to add, what to leave alone, how to name things), and her
+notes and commit messages come out in the role's voice instead of her chat
+voice. Chat with her is untouched: the role isn't in her chat prompt's project list, only in work steps. Up to 600 characters.
 
 ### The web check
 

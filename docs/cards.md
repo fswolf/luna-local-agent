@@ -26,7 +26,7 @@ You tick what goes on a card when you save it:
 |---|---|---|
 | model | the model file itself, as big as the model (Luna's are 16-22 MB). Untick it for a light card, for someone who has the model already | yes |
 | look | background, framing, light from the room, hologram, and the light strip settings for Luna's robot model (the only model that has strips) | yes |
-| clothes map | the model's `<model>.outfits.json`, if it has one | yes |
+| clothes and sets | the model's `<model>.outfits.json` (its pieces, what covers what, its underwear sets) and the sets' pictures | yes |
 | voice | her Kokoro voice and speed | no |
 | your gestures | any you tick, from the ones you made yourself | none |
 
@@ -64,8 +64,9 @@ as that look. Anything left out is listed:
 - **The model:** if you have the same file (checked by its fingerprint), yours is
   used. Otherwise the card's copy goes in `portrait/models/cards/<card>/`, so a
   model you've changed since is never overwritten.
-- **Gestures and clothes maps** you already have under the same name are kept,
-  not replaced.
+- **Gestures, clothes maps and set pictures** you already have under the same
+  name are kept, not replaced. The set pictures go next to the model, where its
+  `outfits.json` names them (`sets/mint-bra.png`).
 - **A light card** on a machine without its model sets the look and gestures and
   leaves the model as it is.
 
@@ -106,6 +107,6 @@ save, never as code, and nothing outside the table above is read from it.
 A card is a PNG with a zip on the end. A picture viewer reads from the start and
 stops at the PNG's end; a zip reader reads from the end, so `unzip` opens a card.
 Inside, `card.json` says what it carries, with the look and voice settings;
-`model.vrm`, `outfits.json` and `gestures/*.json` are the rest. Packing, checking
+`model.vrm`, `outfits.json`, `sets/*` (the set pictures) and `gestures/*.json` are the rest. Packing, checking
 and putting one on are in `web/cards.py`; the Cards tab is
 `portrait/viewer/cards.js`.

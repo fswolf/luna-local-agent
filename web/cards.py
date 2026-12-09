@@ -7,7 +7,9 @@ unzip:
 
     card.json       what it carries, and her look and voice settings
     model.vrm       the model itself (left out of a "light" card)
-    outfits.json    the model's clothes map, when it has one
+    outfits.json    the model's clothes map, when it has one: its pieces,
+                    what covers what, and its underwear sets
+    sets/*.png      the sets' pictures, next to the model as outfits.json names them
     gestures/*.json gestures that belong to the look (the undress ones...)
 
 Cards are saved in portrait/cards/ from the pose studio's Cards tab, and
@@ -35,6 +37,12 @@ PNG_SIG = b"\x89PNG\r\n\x1a\n"
 MAX_CARD = 96 * 1024 * 1024          # a full card carries a 16-22 MB model
 MAX_IMAGE = 8 * 1024 * 1024
 MAX_GESTURES = 40
+MAX_SETS = 24                        # underwear sets on one card
+MAX_SET_IMAGE = 8 * 1024 * 1024      # each set picture (a 2048 px texture is well under 1 MB)
+_SET_FILE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_./-]*\.(png|jpe?g|webp)$", re.I)   # as outfits.js reads them
+_SET_NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,23}$")
+_LABEL = re.compile(r"^[a-z][a-z0-9 _-]*$")
+_IMAGE_SIGS = (PNG_SIG, b"\xff\xd8\xff", b"RIFF")
 
 # Everything a card may set, and nothing else.
 LOOK = ("portrait.background", "portrait.frame", "portrait.match_light",
@@ -112,7 +120,24 @@ def pack(name, image, carry, gestures=(), model=None):
             side = os.path.splitext(mfile)[0] + ".outfits.json"
             if os.path.isfile(side):
                 with open(side, encoding="utf-8") as f:
-                    z.writestr("outfits.json", json.dumps(_outfits_map(json.load(f))))
+                    clothes = _outfits_map(json.load(f))
+                mdir = os.path.dirname(mfile)
+                for rel in _set_pictures(clothes):        # the sets' pictures go along with their map
+                    pic = os.path.realpath(os.path.join(mdir, rel))
+                    try:
+                        if not pic.startswith(os.path.realpath(mdir) + os.sep):
+                            raise ValueError("outside the model's folder")
+                        if os.path.getsize(pic) > MAX_SET_IMAGE:
+                            raise ValueError("over 8 MB")
+                        with open(pic, "rb") as f:
+                            data = f.read()
+                        if not _is_image(data[:12]):
+                            raise ValueError("not a PNG, JPEG or WebP picture")
+                    except (ValueError, OSError) as e:
+                        skipped.append(f"set picture {rel}: {str(e)[:80]}")
+                        continue
+                    z.writestr("sets/" + rel, data, compress_type=zipfile.ZIP_STORED)   # already compressed
+                z.writestr("outfits.json", json.dumps(clothes))
                 card["carries"].append("clothes")
             else:
                 skipped.append("clothes map: this model doesn't have one (its pieces are guessed)")
@@ -143,15 +168,96 @@ def pack(name, image, carry, gestures=(), model=None):
     return {"name": name, "file": "cards/" + name + ".png", "carries": card["carries"], "skipped": skipped}
 
 
+def _label(v):
+    v = str(v).strip().lower()[:24]
+    return v if _LABEL.match(v) else None
+
+
+def _set_file(f):
+    """A set picture's path next to the model, or None: no "..", no absolute path."""
+    f = str(f or "")
+    return f if _SET_FILE.match(f) and ".." not in f.split("/") and "//" not in f else None
+
+
 def _outfits_map(data):
-    """outfits.json, rebuilt: {"pieces": {part of a material name: label}} and nothing else."""
-    pieces = (data or {}).get("pieces") if isinstance(data, dict) else None
+    """outfits.json, rebuilt from what it may hold and nothing else: "pieces"
+    {part of a material name: label}, "covers" {label: [labels]}, "default_name"
+    and "sets" {name: {label: picture next to the model}}."""
+    data = data if isinstance(data, dict) else {}
     out = {}
-    for k, v in (pieces or {}).items():
-        k, v = str(k)[:60], str(v).strip().lower()[:24]
-        if re.match(r"^[A-Za-z0-9_ .()-]+$", k) and re.match(r"^[a-z][a-z0-9 _-]*$", v):
-            out[k] = v
-    return {"pieces": out}
+    pieces = {}
+    for k, v in (data.get("pieces") or {}).items() if isinstance(data.get("pieces"), dict) else ():
+        k, v = str(k)[:60], _label(v)
+        if re.match(r"^[A-Za-z0-9_ .()-]+$", k) and v:
+            pieces[k] = v
+    out["pieces"] = pieces
+    if isinstance(data.get("covers"), dict):
+        covers = {}
+        for over, unders in list(data["covers"].items())[:24]:
+            unders = [u for u in map(_label, unders if isinstance(unders, list) else [unders]) if u][:12]
+            if _label(over):
+                covers[_label(over)] = unders
+        out["covers"] = covers
+    name = str(data.get("default_name") or "").strip().lower()
+    if _SET_NAME.match(name):
+        out["default_name"] = name
+    sets = {}
+    for sname, parts in list((data.get("sets") or {}).items())[:MAX_SETS] if isinstance(data.get("sets"), dict) else ():
+        if not _SET_NAME.match(str(sname)) or not isinstance(parts, dict):
+            continue
+        ok = {_label(k): _set_file(f) for k, f in parts.items()}
+        ok = {k: f for k, f in ok.items() if k and f}
+        if ok:
+            sets[str(sname)] = ok
+    if sets:
+        out["sets"] = sets
+    return out
+
+
+def _set_pictures(clothes):
+    """Every picture the clothes map's sets name, once each."""
+    return sorted({f for parts in (clothes.get("sets") or {}).values() for f in parts.values()})
+
+
+def _is_image(head):
+    return head.startswith(_IMAGE_SIGS)
+
+
+def _put_pictures(z, clothes, mdir, done, skipped):
+    """The card's set pictures, next to the model. One you already have and
+    that differs is kept; one the card doesn't carry is left for you to add."""
+    root = os.path.realpath(mdir)
+    put = 0
+    for rel in _set_pictures(clothes):
+        dest = os.path.realpath(os.path.join(mdir, rel))
+        if not dest.startswith(root + os.sep):
+            skipped.append(f"set picture {rel}: outside the model's folder")
+            continue
+        try:
+            info = z.getinfo("sets/" + rel)
+        except KeyError:
+            if not os.path.isfile(dest):
+                skipped.append(f"set picture {rel}: not on the card")
+            continue
+        if info.file_size > MAX_SET_IMAGE:
+            skipped.append(f"set picture {rel}: over 8 MB")
+            continue
+        data = z.read(info)
+        if not _is_image(data[:12]):
+            skipped.append(f"set picture {rel}: not a picture")
+            continue
+        if os.path.isfile(dest):
+            with open(dest, "rb") as f:
+                if f.read() != data:
+                    skipped.append(f"set picture {rel}: you have your own, kept yours")
+            continue
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with open(dest + ".tmp", "wb") as f:
+            f.write(data)
+        os.replace(dest + ".tmp", dest)
+        put += 1
+    if put:
+        done.append(f"{put} set picture{'s' if put != 1 else ''}")
 
 
 # -- reading them -----------------------------------------------------------
@@ -330,6 +436,7 @@ def apply(name):
                     if mine is not None and mine != clothes:
                         skipped.append("clothes: this model has its own outfits.json, kept yours")
                     else:
+                        _put_pictures(z, clothes, os.path.dirname(side), done, skipped)
                         with open(side, "w", encoding="utf-8") as f:
                             json.dump(clothes, f, indent=1)
                         done.append("clothes map")

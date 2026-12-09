@@ -88,6 +88,7 @@ h2 .count{color:var(--faint);font-weight:400;letter-spacing:0;margin-left:-2px}
 .pill.warn{color:var(--warn)}.pill.warn i{background:var(--warn)}
 @keyframes pulse{50%{opacity:.3}}
 .goal{margin:10px 0 0;font-size:14px;color:var(--text);overflow-wrap:anywhere}
+.role{margin:0 0 8px;color:var(--dim);font-style:italic}.role .k{font-style:normal}
 .goal .k,.nextstep .k{color:var(--faint);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;display:block;margin-bottom:1px}
 .nextstep{margin:2px 0 0;font-size:13.5px;color:var(--text);overflow-wrap:anywhere;padding:8px 10px;background:#120d1d;border-left:3px solid var(--accent);
   border-radius:0 8px 8px 0;display:flex;gap:10px;align-items:flex-start}
@@ -171,6 +172,11 @@ dialog::backdrop{background:#05030acc}
     <label for="n-goal">Goal <small>what done looks like</small></label>
     <textarea id="n-goal" rows="3" placeholder="a platformer with three levels, each with its own look and an exit to the next"></textarea>
     <span class="hint">Specific beats vague: "three levels, each with an exit" gets further than "make it better".</span>
+  </div>
+  <div class="field">
+    <label for="n-role">Role <small>optional</small></label>
+    <textarea id="n-role" rows="2" placeholder="a game designer who cares how the jumps feel, keeps the art cute and purple, and makes small playable changes"></textarea>
+    <span class="hint">Who to be while working on it. She stays herself, with this hat on. Example: a game designer who cares how jumps feel and keeps the art cute.</span>
   </div>
   <div class="sub">
     <p class="t">Background work <small>optional: for work on files</small></p>
@@ -318,9 +324,9 @@ $("newbtn").onclick = () => newPanel(true);
 $("n-cancel").onclick = () => newPanel(false);
 chips(document.querySelector('.chips[data-for="n-check"]'), $("n-check"));
 $("n-go").onclick = async () => {
-  const out = await act({action: "new", title: $("n-title").value, goal: $("n-goal").value,
+  const out = await act({action: "new", title: $("n-title").value, goal: $("n-goal").value, role: $("n-role").value,
                          folder: $("n-folder").value, check: $("n-check").value});
-  if (out.ok) { for (const id of ["n-title", "n-goal", "n-folder", "n-check"]) $(id).value = ""; newPanel(false); }
+  if (out.ok) { for (const id of ["n-title", "n-goal", "n-role", "n-folder", "n-check"]) $(id).value = ""; newPanel(false); }
 };
 
 // --- the cards ----------------------------------------------------------------
@@ -363,6 +369,10 @@ function card(p) {
   if (!openCards.has(p.id)) return box;
 
   const body = el("div", "body");
+  if (p.role) {
+    const r = el("div", "goal role"); r.append(el("span", "k", "Role"), p.role);
+    body.append(r);
+  }
   if (p.next) {
     const n = el("div", "nextstep"), t = el("div");
     t.append(el("span", "k", "Next step"), p.next);
@@ -468,17 +478,22 @@ function log(p) {
 
 function edit(p) {
   const w = el("div");
-  const t = field(p.title), g = el("textarea"), nx = el("textarea");
+  const t = field(p.title), g = el("textarea"), r = el("textarea"), nx = el("textarea");
+  r.value = p.role || ""; r.rows = 2; r.placeholder = "a game designer who cares how the jumps feel";
   g.value = p.goal; g.rows = 3; nx.value = p.next; nx.rows = 2; nx.style.minHeight = "52px";
   if (p.game) { t.disabled = true; t.title = "a game finds its log by this name"; }
-  for (const [label, input, hint] of [["Name", t, p.game ? "A game's project keeps its name: the game finds its log by it." : ""],
-                                      ["Goal", g, "What done looks like."], ["Next step", nx, ""]]) {
+  const rows = [["Name", t, p.game ? "A game's project keeps its name: the game finds its log by it." : ""],
+                ["Goal", g, "What done looks like."],
+                ["Role", r, "Who to be while working on it. She stays herself, with this hat on."],
+                ["Next step", nx, ""]];
+  if (p.game) rows.splice(2, 1);         // her games play in chat, not in work steps: a role does nothing there
+  for (const [label, input, hint] of rows) {
     const f = el("div", "field"); f.append(el("label", "", label), input);
     if (hint) f.append(el("span", "hint", hint));
     w.append(f);
   }
   const a = el("div", "actions");
-  a.append(btn("Save", "go big", () => act({action: "edit", id: p.id, title: t.value, goal: g.value, next: nx.value})));
+  a.append(btn("Save", "go big", () => act({action: "edit", id: p.id, title: t.value, goal: g.value, ...(p.game ? {} : {role: r.value}), next: nx.value})));
   w.append(a);
   return w;
 }

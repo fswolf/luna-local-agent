@@ -200,5 +200,53 @@ class CardTest(unittest.TestCase):
             cards.apply("nothing")
 
 
+class Sets(unittest.TestCase):
+    """The model's underwear sets travel with it: the map and the pictures."""
+    pack = CardTest.pack
+
+    def setUp(self):
+        CardTest.setUp(self)
+        luna = os.path.join(self.dir, "portrait", "models", "luna")
+        os.makedirs(os.path.join(luna, "sets"))
+        self.pic = cards.PNG_SIG + b"mint picture"
+        with open(os.path.join(luna, "sets", "mint-bra.png"), "wb") as f:
+            f.write(self.pic)
+        with open(os.path.join(luna, "her.outfits.json"), "w") as f:
+            json.dump({"pieces": {"Underwear_Bra": "bra"}, "covers": {"top": ["bra"]}, "default_name": "white",
+                       "sets": {"mint": {"bra": "sets/mint-bra.png", "panties": "sets/gone.png"},
+                                "evil": {"bra": "../../../escape.png"}, "Bad Name": {"bra": "sets/x.png"}}}, f)
+
+    def test_the_sets_go_on_the_card_and_come_off_it(self):
+        out = self.pack()
+        self.assertTrue(any("gone.png" in s for s in out["skipped"]))
+        z, _ = cards._open(os.path.join(cards.folder(), "test.png"))
+        with z:
+            self.assertEqual(z.read("sets/sets/mint-bra.png"), self.pic)
+            m = json.loads(z.read("outfits.json"))
+        self.assertEqual(m["sets"], {"mint": {"bra": "sets/mint-bra.png", "panties": "sets/gone.png"}})
+        self.assertEqual((m["covers"], m["default_name"]), ({"top": ["bra"]}, "white"))
+        os.remove(self.model)                             # someone else's Luna
+        out = cards.apply("test")
+        dest = os.path.join(self.dir, "portrait", "models", "cards", "test")
+        with open(os.path.join(dest, "sets", "mint-bra.png"), "rb") as f:
+            self.assertEqual(f.read(), self.pic)
+        with open(os.path.join(dest, "her.outfits.json")) as f:
+            self.assertIn("mint", json.load(f)["sets"])
+        self.assertIn("1 set picture", out["done"])
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "escape.png")))
+
+    def test_your_own_picture_is_kept(self):
+        self.pack()
+        mine = os.path.join(self.dir, "portrait", "models", "luna", "sets", "mint-bra.png")
+        os.remove(mine)
+        out = cards.apply("test")                          # same model: the missing picture comes back
+        with open(mine, "rb") as f:
+            self.assertEqual(f.read(), self.pic)
+        with open(mine, "wb") as f:
+            f.write(cards.PNG_SIG + b"mine")
+        out = cards.apply("test")
+        self.assertTrue(any("mint-bra.png" in s and "kept yours" in s for s in out["skipped"]))
+
+
 if __name__ == "__main__":
     unittest.main()

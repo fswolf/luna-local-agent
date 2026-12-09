@@ -32,7 +32,7 @@ def _project(p, running):
         "game": projects.is_game(p["title"]),
         "folder": folder, "folder_shown": folder.replace(home, "~", 1) if folder.startswith(home) else folder,
         "check": p["check_cmd"], "check_ok": p["check_ok"], "last_check": p["last_check"],
-        "steps_left": p["steps_left"], "stuck": p["stuck"], "branch": p["branch"],
+        "role": p["role"], "steps_left": p["steps_left"], "stuck": p["stuck"], "branch": p["branch"],
         "working": p["status"] == "active" and bool(folder) and p["steps_left"] > 0,
         "running": running == p["id"],
         "log": [_entry(e) for e in projects.entries(p["id"])[-LOG_SHOWN:]],
@@ -114,6 +114,8 @@ def _act(data):
                 return True, f"Project #{pid} {'started' if new else 'is active again'}; folder not set: {e}"
         if text("check"):
             projects.set_work(pid, check_cmd=text("check"), check_ok=None)
+        if text("role"):
+            projects.set_work(pid, role=text("role"))
         return True, f"Project #{pid} {'started' if new else 'is active again'}"
 
     if action in ("wrong", "right"):
@@ -135,6 +137,8 @@ def _act(data):
 
     if action == "edit":
         why = projects.edit(pid, title=data.get("title"), goal=data.get("goal"), next_step=data.get("next"))
+        if not why and "role" in data:
+            projects.set_work(pid, role=data.get("role") or "")
         return not why, why or "saved"
     if action == "note":
         kind = data.get("kind")

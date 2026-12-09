@@ -59,7 +59,8 @@ CREATE TABLE IF NOT EXISTS projects (
     stuck      INTEGER NOT NULL DEFAULT 0,   -- steps in a row that got nowhere
     branch     TEXT NOT NULL DEFAULT '',     -- the git branch its work goes on
     check_ok   INTEGER,                      -- the last check: 1 passed, 0 failed, NULL not run
-    last_check TEXT NOT NULL DEFAULT ''      -- the last check's output, the end of it
+    last_check TEXT NOT NULL DEFAULT '',     -- the last check's output, the end of it
+    role       TEXT NOT NULL DEFAULT ''      -- who to be while working on it (mind/worker.py)
 );
 CREATE TABLE IF NOT EXISTS entries (
     id         INTEGER PRIMARY KEY,
@@ -78,7 +79,7 @@ _migrated = set()          # the database files already checked, this run
 _WORK_COLS = (("workspace", "TEXT NOT NULL DEFAULT ''"), ("check_cmd", "TEXT NOT NULL DEFAULT ''"),
               ("steps_left", "INTEGER NOT NULL DEFAULT 0"), ("stuck", "INTEGER NOT NULL DEFAULT 0"),
               ("branch", "TEXT NOT NULL DEFAULT ''"), ("check_ok", "INTEGER"),
-              ("last_check", "TEXT NOT NULL DEFAULT ''"))
+              ("last_check", "TEXT NOT NULL DEFAULT ''"), ("role", "TEXT NOT NULL DEFAULT ''"))
 
 
 def _migrate(conn):
@@ -129,7 +130,7 @@ def enabled():
 
 # ---------------------------------------------------------------------------
 _NAMES = ("id", "created", "updated", "title", "goal", "status", "next", "retired",
-          "workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check")
+          "workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role")
 _COLS = ", ".join(_NAMES)
 
 
@@ -294,12 +295,13 @@ def restore(project_id):
                                     (int(project_id),)).rowcount, 0) > 0
 
 
-_WORK_FIELDS = {"workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check"}
+_WORK_FIELDS = {"workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role"}
+MAX_ROLE = 600          # characters: a few lines, not a second persona
 
 
 def set_work(project_id, **fields):
     """Change how a project works on its own: any of workspace, check_cmd,
-    steps_left, stuck, branch, check_ok, last_check. True when it exists."""
+    steps_left, stuck, branch, check_ok, last_check, role. True when it exists."""
     fields = {k: v for k, v in fields.items() if k in _WORK_FIELDS}
 
     if not fields:
@@ -311,6 +313,8 @@ def set_work(project_id, **fields):
         fields["last_check"] = str(fields["last_check"] or "")[-2000:]
     if "steps_left" in fields:
         fields["steps_left"] = max(0, int(fields["steps_left"] or 0))
+    if "role" in fields:
+        fields["role"] = " ".join(str(fields["role"] or "").split())[:MAX_ROLE]
 
     sets = ", ".join(f"{k}=?" for k in fields)
     return _run(lambda c: c.execute(f"UPDATE projects SET {sets} WHERE id=?",

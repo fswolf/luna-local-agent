@@ -1,9 +1,10 @@
 {
  "models/luna/human.vrm": {
-  "wearing": "partly",
+  "wearing": "underwear",
   "off": [
    "top",
-   "tie"
+   "tie",
+   "bottoms"
   ],
   "pieces": [
    "top",
@@ -12,13 +13,14 @@
    "bra",
    "panties"
   ],
-  "set": "white",
+  "set": "lavender",
   "sets": [
    "white",
    "midnight",
    "sakura",
    "mint",
-   "lavender"
+   "lavender",
+   "cream"
   ]
  }
 }

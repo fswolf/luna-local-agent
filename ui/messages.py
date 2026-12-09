@@ -42,6 +42,15 @@ def set_status(status: str):
         pass
 
 
+def end_status(status: str):
+    """Back to Idle, but only if the status is still `status`: whatever set
+    something newer since (the next turn's "Thinking...") is left alone."""
+    with _lock:
+        if state.get("status") != status:
+            return
+    set_status("Idle")
+
+
 def set_voice_server(label: str):
     """Update the server shown beside the TTS voice name."""
     with _lock:

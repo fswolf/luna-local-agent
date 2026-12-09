@@ -164,7 +164,7 @@ class Migration(_Temp):
                             "status TEXT NOT NULL DEFAULT 'active', next TEXT NOT NULL DEFAULT '', retired TEXT);"
                             "INSERT INTO projects VALUES (1, 'x', 'x', 'old', '', 'active', '', NULL);")
         p = projects.get(1)
-        self.assertEqual((p["workspace"], p["steps_left"], p["check_ok"]), ("", 0, None))
+        self.assertEqual((p["workspace"], p["steps_left"], p["check_ok"], p["role"]), ("", 0, None, ""))
         self.assertTrue(projects.set_work(1, workspace=self.ws, steps_left=3))
         self.assertEqual(projects.working()[0]["id"], 1)
 
@@ -184,9 +184,11 @@ class Tools(_Temp):
         with mock.patch.object(worker, "_ensure_thread"):
             with turnctx.begin():
                 out = introspect._start_project("make the game", "three levels",
-                                                folder=self.ws, check="test -f index.html")
+                                                folder=self.ws, check="test -f index.html",
+                                                role="a game designer")
                 self.assertNotIn("Not set", out)
                 pid = projects.find("make the game")["id"]
+                self.assertEqual(projects.get(pid)["role"], "a game designer")
                 self.assertIn("up to 4 work steps", introspect._work_on_project(str(pid), steps=4))
                 self.assertEqual(projects.get(pid)["steps_left"], 4)
                 self.assertIn("stopped", introspect._work_on_project(str(pid), stop=True))
@@ -281,6 +283,17 @@ class Steps(_Temp):
         with open(os.path.join(self.ws, ".git", "config")) as f:
             self.assertNotIn("owned2", f.read())
 
+    def test_the_role_is_in_the_step_prompt(self):
+        self._step(self._write("index.html"))
+        self.assertNotIn("Your role", self.last_prompt)
+        projects.set_work(self.pid, role="  a game designer\n who cares how jumps feel ")
+        self.assertEqual(projects.get(self.pid)["role"], "a game designer who cares how jumps feel")
+        self._step(self._write("a.js", "1"))
+        self.assertIn("Your role on this project: a game designer who cares how jumps feel", self.last_prompt)
+        self.assertLess(self.last_prompt.index("Goal:"), self.last_prompt.index("Your role"))
+        projects.set_work(self.pid, role="x" * 2000)
+        self.assertEqual(len(projects.get(self.pid)["role"]), projects.MAX_ROLE)
+
     def test_a_step_that_errors_is_still_judged(self):
         self._step(self._write("index.html", "<canvas>"))
 
@@ -343,6 +356,8 @@ class Commands(_Temp):
             self.assertIn("no folder", said.call_args[0][1])
             memory._project_work(f"/projects folder {pid} {self.ws}", ["/projects", "folder", str(pid), self.ws])
             memory._project_work(f"/projects check {pid} npm test", ["/projects", "check", str(pid), "npm", "test"])
+            memory._project_work(f"/projects role {pid} a careful designer", ["/projects", "role", str(pid), "a", "careful", "designer"])
+            self.assertEqual(projects.get(pid)["role"], "a careful designer")
             memory._project_work(f"/projects work {pid} 5", ["/projects", "work", str(pid), "5"])
             p = projects.get(pid)
             self.assertEqual((p["workspace"], p["check_cmd"], p["steps_left"]),
@@ -368,6 +383,10 @@ class Page(_Temp):
         self.assertTrue(out["ok"], out)
         p = projects.find("the site game")
         self.assertEqual((p["workspace"], p["check_cmd"]), (os.path.realpath(self.ws), "test -f index.html"))
+        self.assertTrue(self.post(key=key, action="edit", id=p["id"], title="the site game", goal="three levels",
+                                  role="a game designer", next="")[1]["ok"])
+        self.assertEqual(projects_web.listing()["projects"][0]["role"], "a game designer")
+        self.assertNotIn("a game designer", projects.render(projects.get(p["id"])))   # not in her chat prompt
         with mock.patch.object(worker, "_ensure_thread"):
             self.assertTrue(self.post(key=key, action="work", id=p["id"], steps=5)[1]["ok"])
         row = projects_web.listing()["projects"][0]

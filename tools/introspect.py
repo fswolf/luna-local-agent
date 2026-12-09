@@ -584,8 +584,8 @@ def _own_work(p):
                 and int(turn.project_id) == int(p["id"]))
 
 
-def _work_setup(pid, folder, check):
-    """Give a project a folder and a check command. '' when done, else why not."""
+def _work_setup(pid, folder, check, role=""):
+    """Give a project a folder, a check command and a role. '' when done, else why not."""
     from mind import projects, workspace
 
     fields = {}
@@ -599,6 +599,9 @@ def _work_setup(pid, folder, check):
     if str(check or "").strip():
         fields["check_cmd"] = check
         fields["check_ok"] = None
+
+    if str(role or "").strip():
+        fields["role"] = role
 
     if fields:
         projects.set_work(pid, **fields)
@@ -617,12 +620,14 @@ def _work_setup(pid, folder, check):
         "folder": {"type": "string", "description": "For work on files: the folder it lives in, under ~. Optional."},
         "check": {"type": "string", "description": "For work on files: a command that exits 0 when the work "
                                                    "still runs (tests, a build, a syntax check). Optional."},
+        "role": {"type": "string", "description": "Optional: who to be while working on it, a line or two "
+                                                 "('a game designer who cares how jumps feel')."},
     },
     required=("title",),
     available=_projects_on,
     why=lambda: "projects are off (self.projects)",
 )
-def _start_project(title, goal="", folder="", check=""):
+def _start_project(title, goal="", folder="", check="", role=""):
     if not _private():
         return _NOT_HERE
 
@@ -636,7 +641,7 @@ def _start_project(title, goal="", folder="", check=""):
                 "update_project first, or ask the user which to drop.")
 
     pid, new = projects.start(title, goal)
-    bad = _work_setup(pid, folder, check)
+    bad = _work_setup(pid, folder, check, role)
     _show(f"Project #{pid} {'started' if new else 'picked back up'}: {' '.join(str(title).split())}"
           f"\n  (/projects show {pid}, /projects drop {pid})")
 
@@ -741,13 +746,15 @@ def _project_notes(project):
         "folder": {"type": "string", "description": "The folder the work is in, under ~ (needed once)."},
         "check": {"type": "string", "description": "A command that exits 0 when the work still runs: "
                                                   "tests, a build, a syntax check. Strongly advised."},
+        "role": {"type": "string", "description": "Optional: who to be while working on it, a line or two "
+                                                 "('a game designer who cares how jumps feel')."},
         "stop": {"type": "boolean", "description": "true to stop the background work."},
     },
     required=("project",),
     available=_projects_on,
     why=lambda: "projects are off (self.projects)",
 )
-def _work_on_project(project, steps=None, folder="", check="", stop=False):
+def _work_on_project(project, steps=None, folder="", check="", stop=False, role=""):
     if not _private():
         return _NOT_HERE
 
@@ -764,7 +771,7 @@ def _work_on_project(project, steps=None, folder="", check="", stop=False):
         _show(f"Project #{p['id']}: background work stopped.")
         return f"Background work on #{p['id']} stopped."
 
-    bad = _work_setup(p["id"], folder, check)
+    bad = _work_setup(p["id"], folder, check, role)
 
     if bad:
         return f"Not started: {bad}."

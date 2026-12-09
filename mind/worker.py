@@ -337,6 +337,11 @@ def prompt(p, ws, changes=""):
         "",
         f"Project #{p['id']}: {p['title']}",
         f"Goal: {p['goal'] or p['title']}",
+    ]
+    if p.get("role"):
+        lines += [f"Your role on this project: {p['role']}",
+                  "Work, decide and write your notes the way that role would. You're still yourself."]
+    lines += [
         f"Folder: {_show(ws)} (the file tools and run_command work here without asking)",
         check_line,
     ]

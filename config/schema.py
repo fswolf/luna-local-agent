@@ -695,7 +695,7 @@ BASIC = (
     "portrait.hologram.enabled", "portrait.lights.enabled", "portrait.chat_gestures", "portrait.touch_talk",
     "camera.presence.enabled", "people.voice", "station.enabled",
     "vision.enabled", "knowledge.enabled", "reminders.enabled", "alarms.volume",
-    "long_term_memory.enabled", "self.greet", "self.free_time", "thoughts.enabled", "tools.roleplay", "tools.notify_asks", "ui.mouse",
+    "long_term_memory.enabled", "self.greet", "self.free_time", "self.free_time_every", "thoughts.enabled", "tools.roleplay", "tools.notify_asks", "ui.mouse",
     # toys: on at startup and the limits, for each way of connecting them
     "plugins.lovense.enabled", "plugins.lovense.max_strength", "plugins.lovense.max_motion",
     "plugins.lovense.max_seconds",

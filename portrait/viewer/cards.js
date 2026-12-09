@@ -13,7 +13,7 @@ const post = (what, body, headers = { 'Content-Type': 'application/json' }) =>
 const MAX_CARD = 96 * 1024 * 1024;           // web/cards.py's limit, checked here first
 const PARTS = [['model', 'model', true, 'the .vrm itself (16-22 MB). Off: a light card, for someone who has the model already'],
                ['look', 'look', true, 'background, framing, hologram, and light strips on her robot model (as saved in settings)'],
-               ['clothes', 'clothes map', true, "the model's outfits.json, if it has one"],
+               ['clothes', 'clothes and sets', true, "the model's outfits.json and its underwear sets' pictures, if it has them"],
                ['voice', 'voice', false, 'her Kokoro voice and speed']];
 
 // The picture is what's on screen, background included, framed as a trading card with the

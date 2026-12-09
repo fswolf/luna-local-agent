@@ -291,7 +291,7 @@ def handle(text):
             return True
 
         # background work on a project's folder (mind/worker.py)
-        if len(words) >= 2 and words[1] in ("work", "stop", "folder", "check"):
+        if len(words) >= 2 and words[1] in ("work", "stop", "folder", "check", "role"):
             _project_work(text, words)
             return True
 
@@ -307,6 +307,7 @@ def handle(text):
                 log = projects.entries(n)
                 ui.add_message("system", "\n".join(
                     [projects.render(p, recent=0)]
+                    + ([f"   role while working on it: {p['role']}"] if p["role"] else [])
                     + [f"  [{e['id']}] {e['at'][:16].replace('T', ' ')}  {e['kind']}: {e['text']}" for e in log[-30:]]
                     + ([] if log else ["  (nothing recorded yet)"])
                     + (["  /projects wrong <note> hides a wrong note from her; /projects unplan "
@@ -531,12 +532,13 @@ def _conclusions(word):
 
 _WORK_HELP = ("/projects folder <n> <path> gives a project a folder to work in; "
               "/projects check <n> <command> the command that says it still works (tests, a build); "
+              "/projects role <n> <who> who to be while working on it ('a careful game designer'); "
               "/projects work <n> [steps] has it worked on while you're away; "
               "/projects stop <n> (or just /projects stop) ends that.")
 
 
 def _project_work(text, words):
-    """/projects work|stop|folder|check."""
+    """/projects work|stop|folder|check|role."""
     from mind import projects, worker, workspace
 
     if words[1] == "stop" and len(words) == 2:
@@ -574,6 +576,13 @@ def _project_work(text, words):
             return
         projects.set_work(n, workspace=folder, branch="", check_ok=None)
         ui.add_message("system", f"Project {n} works in {folder}.")
+    elif words[1] == "role":
+        if not rest:
+            ui.add_message("system", f"Project {n}'s role: {p['role'] or '(none)'}. "
+                           f"/projects role {n} off removes it.")
+            return
+        projects.set_work(n, role="" if rest.lower() == "off" else rest)
+        ui.add_message("system", f"Project {n}'s role: {projects.get(n)['role'] or 'none'}.")
     else:
         if not rest:
             ui.add_message("system", f"Project {n}'s check: {p['check_cmd'] or '(none)'}. "

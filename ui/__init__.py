@@ -35,7 +35,7 @@ from .shared import Asked, changes, conversation, state, view  # noqa: F401
 from .messages import (  # noqa: F401
     add_message, answering, begin_message, clear, drop_empty_message, end_message, extend_message, init,
     mouse_enabled, render, replace_message, set_controls, set_memory, set_mode, set_model, set_mood, set_speed,
-    set_status, set_voice, set_voice_server, toggle_mouse,
+    set_status, end_status, set_voice, set_voice_server, toggle_mouse,
 )
 from .approval import approving, ask_approval, pending as pending_approval  # noqa: F401
 from .approval import _answer_approval as answer_approval  # noqa: F401
