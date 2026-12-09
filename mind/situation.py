@@ -220,6 +220,12 @@ def _clothes():
         return ""
 
 
+def _weather():
+    """Today's weather where the user is (senses/weather.py), from the cache."""
+    from senses import weather
+    return weather.situation()
+
+
 def _network():
     """Devices new on the network today (senses/netmap.py), until she's told what they are."""
     from senses import netmap
@@ -228,7 +234,7 @@ def _network():
 
 SOURCES = (("window", _window), ("music", _music), ("machine", _machine),
            ("plugins", _plugins), ("reminders", _reminders), ("calendar", _calendar), ("hands", _hands),
-           ("clothes", _clothes), ("network", _network))
+           ("clothes", _clothes), ("network", _network), ("weather", _weather))
 
 
 # ---------------------------------------------------------------------------

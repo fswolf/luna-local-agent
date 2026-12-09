@@ -19,6 +19,7 @@
 - [Scheduling: what to use when](scheduling.md)
 - [Reminders and alarms](reminders.md)
 - [Calendar](calendar.md)
+- [Weather](weather.md)
 - [Offers](offers.md)
 - [Knowledge](knowledge.md)
 - [Memory](memory.md)

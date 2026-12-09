@@ -73,6 +73,13 @@ NETMAP_SUBNETS = [str(s).strip() for s in _netmap_cfg.get("subnets", []) or [] i
 NETMAP_SWEEP = flag(_netmap_cfg.get("sweep", True))               # look at other subnets (listed and routed) too
 NETMAP_SWEEP_PER_LOOK = int(_netmap_cfg.get("sweep_per_look", 1024))  # addresses on them per look
 
+# -------------------------
+# Weather (senses/weather.py, Open-Meteo: no key)
+# -------------------------
+_weather_cfg = setting("weather", {})
+WEATHER_LOCATION = str(_weather_cfg.get("location", "") or "").strip()   # "Lacombe, Alberta" or "lat,lon"
+WEATHER_UNITS = str(_weather_cfg.get("units", "metric") or "metric")     # metric or imperial
+
 _web_search_cfg = setting("web_search", {})
 WEB_SEARCH_ENABLED = _web_search_cfg.get("enabled", True)
 WEB_SEARCH_MAX_RESULTS = _web_search_cfg.get("max_results", 5)

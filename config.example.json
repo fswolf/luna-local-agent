@@ -662,7 +662,12 @@
         "calendar": true,
         "hands": true,
         "clothes": true,
-        "network": true
+        "network": true,
+        "weather": true
+    },
+    "weather": {
+        "location": "",
+        "units": "metric"
     },
     "network_map": {
         "enabled": false,

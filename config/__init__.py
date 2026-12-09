@@ -237,6 +237,8 @@ SETTINGS = {
     "tools.sticky_turns":         ("TOOLS_STICKY_TURNS",           True),
     "tools.notify_asks":          ("TOOLS_NOTIFY_ASKS",            True),
 
+    "weather.location":           ("WEATHER_LOCATION",             True),
+    "weather.units":              ("WEATHER_UNITS",                True),
     "network_map.enabled":        ("NETMAP_ENABLED",               True),
     "network_map.every":          ("NETMAP_EVERY",                 True),
     "network_map.idle_minutes":   ("NETMAP_IDLE_MINUTES",          True),

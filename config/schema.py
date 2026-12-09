@@ -45,6 +45,7 @@ SECTIONS = {
     "tools": "Tools",
     "files": "Files",
     "shell": "Shell",
+    "weather": "Weather",
     "network_map": "Network map",
     "email": "Email",
     "web_search": "Web search",
@@ -177,6 +178,7 @@ SCHEMA = {
     "situation.reminders": ("bool", "Include the next reminder"),
     "situation.calendar": ("bool", "Include what's on your calendar today (calendar.* sets the calendars up)"),
     "situation.hands": ("bool", "Include what the avatar is holding, like a coffee or a book"),
+    "situation.weather": ("bool", "Include today's weather (with weather.location set)"),
     "situation.network": ("bool", "Include devices new on your network today (with the network map on)"),
     "situation.clothes": ("bool", "Include what the avatar is wearing, when some of it is off (human models only)"),
 
@@ -564,6 +566,8 @@ SCHEMA = {
     "plugins.ask.max_tokens": ("int", "Claude's room to think and answer (tokens); its thinking counts toward this"),
 
     # --- Plugins: Home Assistant --------------------------------------------
+    "weather.location": ("text", "Where you are, for the weather: a town like Lacombe, Alberta, or lat,lon. Empty: she asks"),
+    "weather.units": ("choice", "Units for the weather: metric (°C, km/h, mm) or imperial (°F, mph, inches)", ["metric", "imperial"]),
     "network_map.enabled": ("bool", "Keep a map of the machines on your network, looked at in Luna's idle time"),
     "network_map.every": ("float", "Minutes between looks at the network"),
     "network_map.idle_minutes": ("float", "Only look after this many quiet minutes (or when four looks are overdue)"),
@@ -722,7 +726,7 @@ BASIC = (
     "portrait.hologram.enabled", "portrait.lights.enabled", "portrait.chat_gestures", "portrait.touch_talk",
     "camera.presence.enabled", "people.voice", "station.enabled",
     "vision.enabled", "knowledge.enabled", "reminders.enabled", "alarms.volume",
-    "long_term_memory.enabled", "self.greet", "self.free_time", "self.free_time_every", "network_map.enabled", "thoughts.enabled", "tools.roleplay", "tools.notify_asks", "ui.mouse",
+    "long_term_memory.enabled", "self.greet", "self.free_time", "self.free_time_every", "network_map.enabled", "weather.location", "thoughts.enabled", "tools.roleplay", "tools.notify_asks", "ui.mouse",
     # toys: on at startup and the limits, for each way of connecting them
     "plugins.lovense.enabled", "plugins.lovense.max_strength", "plugins.lovense.max_motion",
     "plugins.lovense.max_seconds",

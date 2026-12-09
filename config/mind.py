@@ -155,5 +155,5 @@ SITUATION_ENABLED = flag(_situation_cfg.get("enabled", True))
 # when the message is about time) or "exact" (llm/prompts.py _now)
 SITUATION_CLOCK = str(_situation_cfg.get("clock", "part of day"))
 SITUATION_PARTS = {k: bool(_situation_cfg.get(k, True))
-                   for k in ("window", "music", "machine", "plugins", "reminders", "calendar", "hands", "clothes", "network")}
+                   for k in ("window", "music", "machine", "plugins", "reminders", "calendar", "hands", "clothes", "network", "weather")}
 
