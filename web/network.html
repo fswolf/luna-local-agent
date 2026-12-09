@@ -103,7 +103,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&
 const gwName = d => { const more = (d.name || "").split(" / ")[1]; return more ? "gateway · " + more : "gateway"; };
 const label = d => (d.name && (/gateway|router/i.test(d.name) ? gwName(d) : d.name.replace(/^_+/, "").replace(/\.local$/i, "")))
   || (d.remembered ? d.remembered.slice(0, 40) : "") || d.said || "";
-const short = d => { const n = d.name || d.said || ""; return n ? (n.length > 12 ? n.slice(0, 11) + "…" : n) : "." + d.ip.split(".").pop(); };
+const short = d => { const n = d.name || d.said || ""; return n ? (n.length > 12 ? n.slice(0, 11) + "…" : n) : d.ip; };
 const key = d => d.mac || "ip:" + d.ip;
 function fits(d) {
   if (show === "online" && !d.online) return false;
@@ -176,7 +176,7 @@ function drawMap() {
         const anchor = cx > 0.35 ? "start" : cx < -0.35 ? "end" : "middle";
         const named = d.me ? "this computer" : isGateway(d) ? gwName(d) : (d.name ? nice(d.name) : d.said || "");
         const t = mk("text", {x: lx.toFixed(1), y: ly.toFixed(1), "text-anchor": anchor}, dg);
-        t.textContent = named ? (named.length > 16 ? named.slice(0, 15) + "…" : named) : "." + d.ip.split(".").pop();
+        t.textContent = named ? (named.length > 16 ? named.slice(0, 15) + "…" : named) : d.ip;
         if (named) {
           const ip = mk("text", {class: "ip", x: lx.toFixed(1), y: (ly + 12).toFixed(1), "text-anchor": anchor}, dg);
           ip.textContent = d.ip;
