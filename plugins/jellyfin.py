@@ -77,7 +77,8 @@ REACT_SECONDS = 5                      # ...and to pause, seek or stop
 MAX_TRACKS = 200
 VIDEO = ("Movie", "Series", "Season", "Episode", "MusicVideo", "Video", "BoxSet")
 KINDS = {                              # her word -> Jellyfin item types
-    "movie": ("Movie",), "show": ("Series",), "series": ("Series",), "episode": ("Episode",),
+    "movie": ("Movie",), "show": ("Series",), "series": ("Series",),
+    "episode": ("Episode", "Series"),    # "an episode of X" names the show: its episode is found from there
     "music": ("MusicAlbum", "MusicArtist", "Audio", "Playlist"), "album": ("MusicAlbum",),
     "artist": ("MusicArtist",), "song": ("Audio",), "playlist": ("Playlist",),
     "video": ("MusicVideo", "Video"), "collection": ("BoxSet",),
@@ -502,6 +503,12 @@ def play(what, where=None, kind=None, season=None, episode=None, year=None, from
     what = str(what or "").strip()
     if not what:
         return "Say what to play."
+    # "Show S2E27 Some Title": the show, season 2, episode 27 (the title after it isn't needed)
+    m = re.search(r"\bs(\d{1,2})\s*[ex](\d{1,3})\b", what, re.I) or re.search(r"\b(\d{1,2})x(\d{1,3})\b", what)
+    if m and what[:m.start()].strip(" -:"):
+        season = season if _int(season) is not None else int(m.group(1))
+        episode = episode if _int(episode) is not None else int(m.group(2))
+        what = what[:m.start()].strip(" -:")
     player, why = pick_player(where)
     if not player:
         return f"Not played: {why}."
@@ -514,7 +521,7 @@ def play(what, where=None, kind=None, season=None, episode=None, year=None, from
     else:
         found, score = search(what, kind, year=year)
         if not found:
-            return f"Nothing in the Jellyfin library matches \"{what}\"" + (f" as a {kind}" if kind else "") + \
+            return f"Nothing in the Jellyfin library matches \"{what}\"" + (f" as {'an' if str(kind)[:1] in 'aeiou' else 'a'} {kind}" if kind else "") + \
                 ". Say so, or try other words."
         best = found[0]
         key = lambda f: (_norm(f.get("Name")), f.get("Type"), f.get("ProductionYear"))  # noqa: E731

@@ -376,7 +376,7 @@ bash ~/ai-voice/agent/jobs/site-check.sh example.com --active --report   # as a 
 | Web | the https redirect, HSTS, CSP, X-Frame-Options or `frame-ancestors`, nosniff, Referrer-Policy, version numbers in `Server`, `X-Powered-By` and the generator tag, cookie flags, `security.txt` |
 | Certificate and TLS | days left, TLS 1.0 and 1.1 still on, TLS 1.3 |
 | Ports (`--active`) | nmap's top 100 with versions: databases, Webmin, cPanel, Proxmox, Cockpit, FTP, an open DNS resolver |
-| Leaked files (`--active`) | `.git`, `.env`, backups, phpinfo, `server-status`, phpMyAdmin; nuclei's non-intrusive templates if nuclei is installed |
+| Leaked files (`--active`) | `.git`, `.env`, backups, phpinfo, `server-status`, phpMyAdmin; nuclei's non-intrusive templates if nuclei is installed (no brute force, fuzzing, DoS or default-password tries) |
 
 The public face is only what any browser or mail server already sees.
 `--active` scans ports and asks for paths that shouldn't exist: your

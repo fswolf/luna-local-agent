@@ -16,7 +16,8 @@
 # domain's email and DNS security (SPF, DMARC, DKIM, CAA, DNSSEC).
 # Active: nmap's top 100 ports with versions, a short list of files that
 # shouldn't be public (.git, .env, backups, phpinfo...), and nuclei's
-# non-intrusive templates if nuclei is installed.
+# non-intrusive templates if nuclei is installed (no brute force, fuzzing,
+# DoS or default-password tries, at 20 requests a second).
 #
 # Each finding is one line: [HIGH] [MED] [LOW] [INFO] or [OK], most with a
 # "fix:" line under it (Debian and Apache), then a count. Scanning a site
@@ -274,14 +275,14 @@ if [ $active = 1 ]; then
 
     if have nuclei; then
         part "nuclei (active, non-intrusive templates)"
-        out=$(nuclei -u "https://$d" -silent -nc -severity low,medium,high,critical -etags intrusive,dos,fuzz,bruteforce -rl 20 2>/dev/null)
+        out=$(nuclei -u "https://$d" -silent -nc -severity low,medium,high,critical -etags intrusive,dos,fuzz,bruteforce,default-login -rl 20 2>/dev/null)
         if [ -z "$out" ]; then say OK "nuclei found nothing at low severity or above"; fi
         while read -r line; do
             [ -z "$line" ] && continue
             case "$line" in *"[critical]"*|*"[high]"*) say HIGH "nuclei: $line" ;; *"[medium]"*) say MED "nuclei: $line" ;; *) say LOW "nuclei: $line" ;; esac
         done <<< "$out"
     else
-        say INFO "nuclei isn't installed: its checks skipped (optional)"
+        say INFO "nuclei isn't installed: its checks skipped (optional)" "a release from github.com/projectdiscovery/nuclei/releases, unzipped into ~/.local/bin (or: go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest)"
     fi
 fi
 

@@ -315,6 +315,13 @@ class Playing(Case):
         self.assertIn("S1E3", out)
         self.assertIn("doesn't", jellyfin.play("Frieren", where="Samsung", season=1, episode=9).replace("has no", "doesn't"))
 
+    def test_the_way_the_model_asks_for_an_episode(self):
+        # what came up live: the show's name as an "episode", and "Show S1E3 Title" in one string
+        self.assertIn("S1E3", jellyfin.play("Frieren", where="Samsung", kind="episode", season=1, episode=3))
+        self.assertIn("S1E3", jellyfin.play("Frieren S1E3 Killing Magic", where="Samsung", kind="episode"))
+        self.assertIn("S1E3", jellyfin.play("Killing Magic", where="Samsung", kind="episode"))
+        self.assertIn("as an episode", jellyfin.play("nothing like this", where="Samsung", kind="episode"))
+
     def test_a_movie_picks_up_where_it_stopped_unless_asked_not_to(self):
         self.assertIn("from 45:00", jellyfin.play("the matrix", where="tv"))
         self.assertEqual(self.jf.session("tv")["PlayState"]["PositionTicks"], 2700 * T)
