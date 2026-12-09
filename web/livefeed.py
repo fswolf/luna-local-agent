@@ -785,6 +785,13 @@ def start():
         logbook.warn("monitor", "projects page unavailable: %s", e)
 
     try:
+        from web import network_web
+
+        network_web.register()           # /network/: the network map (while network_map.enabled is on)
+    except Exception as e:
+        logbook.warn("monitor", "network page unavailable: %s", e)
+
+    try:
         from web import dataset_web
 
         dataset_web.register()           # /examples/: examples for her patches

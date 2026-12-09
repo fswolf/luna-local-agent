@@ -24,6 +24,7 @@ _FIXED = (
     ("Live monitor", "watch Luna think: stages, tokens, tools, mood", "/monitor", ""),
     # her work and mind (a plugin's page, examples or the chess board, joins these)
     ("Projects", "projects, their logs, and work on them while you're away", "open:", "projects/"),
+    ("Network", "the network map: every device seen, by subnet (while the map is on)", "open:", "network/"),
     ("Thoughts", "the reasoning, turn by turn", "/thoughts", "thoughts/"),
     ("Memory", "the facts Luna keeps, to add, edit or delete", "/memory", "memory/"),
     # setting her up, and help
@@ -49,6 +50,15 @@ def entries():
     # "open:" alone: open its own address in the browser (no slash command for it)
     out = [(label, what, f"open:{address}" if cmd == "open:" else cmd, address) for label, what, cmd, address in out
            if cmd != "open:" or address]
+    # a fixed page whose own switch is off (the network map) stays out of the menu
+    hidden = set()
+    for name, (_label, _handler, visible) in pages:
+        try:
+            if not visible():
+                hidden.add(name)
+        except Exception:
+            hidden.add(name)
+    out = [e for e in out if not e[3] or e[3][len(base) + 1:].split("/")[0] not in hidden]
     known = {path.split("/")[0] for *_x, path in _FIXED if path}
     added = []
     for name, (label, _handler, visible) in pages:

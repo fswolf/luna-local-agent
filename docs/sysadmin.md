@@ -168,6 +168,11 @@ idle time, about once an hour once nobody has said anything for ten
 minutes, and keeps what she finds in `agent/netmap.db`: each device's IP,
 MAC, name, and when it was first and last seen.
 
+- **The Network page** (her menu's **Network**, shown while the map is on) draws
+  it: this computer in the middle, a hub for each subnet, a dot for each device
+  (green online, grey offline, ringed pink when new today). Under it is a card
+  per device with its address, MAC, what answered on it and when it was seen.
+  Search, filter by online, offline or new, and **Look now** runs a look straight away.
 - **`network_map`** answers from the map at once, with no scan: "what's
   been on the network today?", "what's offline?", "anything new?".
 - **`find_device`** finds machines that are off right now too: "the TV

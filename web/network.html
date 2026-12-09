@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luna, network</title>
+<style>
+:root{--bg:#0e0a16;--panel:#161021;--panel2:#1c1430;--line:#2c2140;--text:#ece6fa;--dim:#b3a8d1;--faint:#7d71a0;--accent:#c49dff;
+  --pink:#ff8fd0;--ok:#7fe0a8;--warn:#ffcf7a;--bad:#ff8a8a;--field:#0f0a18;--off:#5d5378}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:22px 20px 90px}
+.head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:22px;margin:0 0 4px;color:var(--pink)}
+.intro{color:var(--dim);font-size:13.5px;margin:0}
+h2{font-size:12px;margin:26px 0 10px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;display:flex;align-items:center;gap:10px}
+h2 small{text-transform:none;letter-spacing:0;color:var(--faint);font-size:12px}
+h2::after{content:"";flex:1;border-top:1px solid var(--line)}
+.note{background:#2a1f12;border:1px solid #5a4422;color:var(--warn);border-radius:10px;padding:9px 13px;font-size:13px;margin:14px 0 0}
+.mono{font-family:ui-monospace,"Cascadia Code",monospace;font-size:12px}
+button{font:inherit;cursor:pointer}
+.b{background:none;border:1px solid var(--line);color:var(--dim);border-radius:8px;padding:5px 12px;font-size:12.5px;white-space:nowrap}
+.b:hover{color:var(--text);border-color:var(--accent)}
+.b.go{background:var(--accent);border-color:var(--accent);color:#14081c;font-weight:600}
+.b.go:hover{background:var(--pink);border-color:var(--pink)}
+.b:disabled{opacity:.5;cursor:default}
+.b.on{border-color:var(--accent);color:var(--text);background:var(--panel2)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:16px 0 0}
+input[type=search]{background:var(--field);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 10px;font:inherit;
+  font-size:13px;width:220px}
+input[type=search]:focus{outline:none;border-color:var(--accent)}
+.msg{color:var(--accent);font-size:12.5px;min-height:1.2em}
+
+/* the picture */
+#map{width:100%;height:auto;max-height:620px;margin-top:14px;background:radial-gradient(circle at 50% 50%,#1a1228,#0e0a16 70%);
+  border:1px solid var(--line);border-radius:14px;display:block}
+#map .link{stroke:#3a2d55;stroke-width:1}
+#map .hublink{stroke:#5a4785;stroke-width:2;stroke-dasharray:4 4}
+#map .hub circle{fill:#24193a;stroke:var(--accent);stroke-width:2}
+#map .hub text{fill:var(--accent);font-size:11px;text-anchor:middle;font-weight:600}
+#map .hub text.s{fill:var(--faint);font-weight:400;font-size:10px}
+#map .me circle{fill:var(--pink);stroke:#fff;stroke-width:2}
+#map .me text{fill:var(--pink);font-size:12px;text-anchor:middle;font-weight:600}
+#map .dev{cursor:pointer}
+#map .dev circle{fill:var(--ok);stroke:#0e0a16;stroke-width:2}
+#map .dev.off circle{fill:var(--off)}
+#map .dev.new circle{stroke:var(--pink);stroke-width:3}
+#map .dev text{fill:var(--dim);font-size:10px;text-anchor:middle;pointer-events:none}
+#map .dev.off text{fill:var(--faint)}
+#map .dev:hover circle,#map .dev.sel circle{stroke:#fff;stroke-width:3}
+#map .dev.dim{opacity:.18}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--faint);font-size:12px;margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+
+/* the cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0;transition:border-color .2s,box-shadow .2s}
+.card.flash{border-color:var(--pink);box-shadow:0 0 0 3px #ff8fd033}
+.card .t{display:flex;align-items:center;gap:7px;font-weight:600;overflow:hidden}
+.card .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--ok)}
+.card.off .dot{background:var(--off)}.card.off .t{color:var(--dim)}
+.badge{font-size:10.5px;font-weight:700;color:#14081c;background:var(--pink);border-radius:6px;padding:0 6px;flex:none}
+.card .l{color:var(--dim);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .f{color:var(--faint);font-size:12px}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 2px}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:999px;padding:0 8px;font-size:11.5px}
+.empty{color:var(--faint);font-size:13px;padding:30px 0;text-align:center}
+@media (max-width:600px){input[type=search]{width:100%}}
+</style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <div><h1>Network</h1><p class="intro" id="intro">loading…</p></div>
+    <div><button class="b go" id="look">Look now</button></div>
+  </div>
+  <div id="off" class="note" hidden>The network map is off. Turn on <b>Network map</b> in Settings and it fills in while Luna's idle.</div>
+  <div class="tools">
+    <input type="search" id="q" placeholder="name, address or MAC">
+    <button class="b on" data-show="all">all</button><button class="b" data-show="online">online</button>
+    <button class="b" data-show="offline">offline</button><button class="b" data-show="new">new</button>
+    <span class="msg" id="msg"></span>
+  </div>
+  <svg id="map" viewBox="0 0 1000 600" role="img" aria-label="network map"></svg>
+  <div class="legend"><span><i style="background:var(--ok)"></i>online</span><span><i style="background:var(--off)"></i>offline</span>
+    <span><i style="background:var(--ok);box-shadow:0 0 0 2px var(--pink)"></i>new today</span>
+    <span><i style="background:var(--pink)"></i>this computer</span><span>click a dot for its card</span></div>
+  <div id="list"></div>
+</main>
+<script>
+const KEY = "__KEY__";
+let data = null, show = "all", sel = "";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const label = d => d.name || (d.remembered ? d.remembered.slice(0, 40) : "") || d.said || "unnamed";
+const short = d => { const n = d.name || d.said || ""; return n ? (n.length > 12 ? n.slice(0, 11) + "…" : n) : "." + d.ip.split(".").pop(); };
+const key = d => d.mac || "ip:" + d.ip;
+function fits(d) {
+  if (show === "online" && !d.online) return false;
+  if (show === "offline" && d.online) return false;
+  if (show === "new" && !d.new) return false;
+  const q = $("q").value.trim().toLowerCase();
+  return !q || [d.name, d.remembered, d.said, d.ip, d.mac].some(v => String(v || "").toLowerCase().includes(q));
+}
+
+function drawMap() {
+  const svg = $("map"), subs = data.subnets, devs = data.devices;
+  const ns = "http://www.w3.org/2000/svg", mk = (tag, attrs, parent) => {
+    const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  svg.textContent = "";
+  if (!devs.length) { svg.setAttribute("viewBox", "0 0 1000 120");
+    mk("text", {x: 500, y: 65, fill: "#7d71a0", "text-anchor": "middle", "font-size": 14}, svg).textContent = data.enabled ? "nothing on the map yet: press Look now" : "the map is off"; return; }
+  // each subnet's devices on rings around its hub; the hubs around this computer
+  const ringsFor = n => { const out = []; let r = 82, left = n;
+    while (left > 0) { const cap = Math.max(6, Math.floor(2 * Math.PI * r / 52)); out.push([r, Math.min(cap, left)]); left -= cap; r += 46; } return out; };
+  const size = subs.map(s => { const rings = ringsFor(devs.filter(d => d.net === s.net).length); return rings.length ? rings[rings.length - 1][0] + 40 : 70; });
+  const hubs = [];
+  if (subs.length === 1) hubs.push([0, 0]);
+  else { const R = Math.max(...size) * (subs.length > 2 ? 1.25 : 1.05) + 40;
+    subs.forEach((s, i) => { const a = Math.PI + i * 2 * Math.PI / subs.length; hubs.push([R * Math.cos(a), R * Math.sin(a)]); }); }
+  const g = mk("g", {}, svg), lines = mk("g", {}, g), dots = mk("g", {}, g);
+  let minX = 0, minY = 0, maxX = 0, maxY = 0;
+  const grow = (x, y, pad) => { minX = Math.min(minX, x - pad); maxX = Math.max(maxX, x + pad); minY = Math.min(minY, y - pad); maxY = Math.max(maxY, y + pad); };
+  subs.forEach((s, i) => {
+    const [hx, hy] = hubs[i];
+    if (subs.length > 1) mk("line", {class: "hublink", x1: 0, y1: 0, x2: hx, y2: hy}, lines);
+    const list = devs.filter(d => d.net === s.net);
+    let k = 0;
+    for (const [r, n] of ringsFor(list.length)) {
+      for (let j = 0; j < n; j++, k++) {
+        const d = list[k], a = -Math.PI / 2 + (j + (r / 46) * 0.5) * 2 * Math.PI / n, x = hx + r * Math.cos(a), y = hy + r * Math.sin(a);
+        mk("line", {class: "link", x1: hx, y1: hy, x2: x, y2: y}, lines);
+        const dg = mk("g", {class: "dev" + (d.online ? "" : " off") + (d.new ? " new" : "") + (fits(d) ? "" : " dim") + (key(d) === sel ? " sel" : ""),
+          transform: `translate(${x},${y})`}, dots);
+        mk("circle", {r: 8}, dg);
+        mk("text", {y: 21}, dg).textContent = short(d);
+        mk("title", {}, dg).textContent = `${label(d)}\n${d.ip}${d.mac ? " · " + d.mac : ""}\n${d.online ? "online" : "offline"}, seen ${d.seen}`;
+        dg.onclick = () => pick(d);
+        grow(x, y, 40);
+      }
+    }
+    const hg = mk("g", {class: "hub", transform: `translate(${hx},${hy})`}, dots);
+    mk("circle", {r: 44}, hg);
+    mk("text", {y: -3}, hg).textContent = s.net;
+    mk("text", {class: "s", y: 13}, hg).textContent = `${s.online} of ${s.count} online`;
+    grow(hx, hy, 60);
+  });
+  if (subs.length > 1) {          // this computer in the middle, linked to every hub
+    const me = mk("g", {class: "me"}, dots);
+    mk("circle", {r: 12}, me); mk("text", {y: 28}, me).textContent = "this computer" + (data.me ? " · " + data.me : "");
+  } else if (data.me) {
+    const t = mk("text", {x: hubs[0][0], y: hubs[0][1] + 62, fill: "#ff8fd0", "text-anchor": "middle", "font-size": 11}, dots);
+    t.textContent = "this computer: " + data.me;
+  }
+  svg.setAttribute("viewBox", `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
+}
+
+function drawList() {
+  const out = [];
+  for (const s of data.subnets) {
+    const list = data.devices.filter(d => d.net === s.net && fits(d));
+    out.push(`<h2>${esc(s.net)} <small>${esc(s.label)} · ${s.online} online of ${s.count}</small></h2>`);
+    if (!list.length) { out.push(`<div class="empty">${s.count ? "nothing matches" : "nothing seen here yet"}</div>`); continue; }
+    out.push('<div class="cards">' + list.map(d => `
+      <div class="card${d.online ? "" : " off"}" id="c-${esc(key(d))}">
+        <div class="t"><i class="dot"></i><span title="${esc(label(d))}">${esc(label(d))}</span>${d.new ? '<b class="badge">NEW</b>' : ""}</div>
+        <div class="l mono" title="${esc(d.ip)}${d.mac ? " · " + esc(d.mac) : ""}">${esc(d.ip)}${d.mac ? " · " + esc(d.mac) : ""}</div>
+        ${d.remembered && d.name ? `<div class="l" title="${esc(d.remembered)}">remembered: ${esc(d.remembered)}</div>` : ""}
+        ${d.said && d.said !== label(d) ? `<div class="l" title="${esc(d.said)}">says: ${esc(d.said)}</div>` : ""}
+        ${d.ports.length ? `<div class="chips">${d.ports.map(p => `<span class="chip" title="port ${p.port}">${esc(p.name)}</span>`).join("")}</div>` : ""}
+        <div class="f">${d.online ? "online" : "offline"} · seen ${esc(d.seen)} · since ${new Date(d.first_seen * 1000).toLocaleDateString()}${d.via !== "arp" ? " · by " + esc(d.via) : ""}</div>
+      </div>`).join("") + "</div>");
+  }
+  $("list").innerHTML = out.join("") || '<div class="empty">nothing on the map yet</div>';
+}
+
+function pick(d) {
+  sel = key(d); drawMap();
+  if (!fits(d)) { show = "all"; $("q").value = ""; syncShow(); drawList(); }
+  const c = document.getElementById("c-" + key(d));
+  if (c) { c.scrollIntoView({behavior: "smooth", block: "center"}); c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 1800); }
+}
+function syncShow() { for (const b of document.querySelectorAll("[data-show]")) b.classList.toggle("on", b.dataset.show === show); }
+function draw() {
+  const on = data.devices.filter(d => d.online).length, nw = data.devices.filter(d => d.new).length;
+  $("intro").textContent = data.devices.length
+    ? `${data.devices.length} devices, ${on} online${nw ? `, ${nw} new today` : ""} · last look ${data.last_seen}` + (data.looking ? " · looking now…" : "")
+    : (data.looking ? "looking now…" : "nothing on the map yet");
+  $("off").hidden = data.enabled;
+  $("look").disabled = !data.enabled || data.looking;
+  drawMap(); drawList();
+}
+async function load() {
+  try { data = await (await fetch("api", {cache: "no-store"})).json(); } catch (e) { return; }
+  draw();
+}
+$("look").onclick = async () => {
+  const r = await (await fetch("api", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({key: KEY, do: "look"})})).json();
+  $("msg").textContent = r.message || ""; setTimeout(() => $("msg").textContent = "", 6000); load();
+};
+for (const b of document.querySelectorAll("[data-show]")) b.onclick = () => { show = b.dataset.show; syncShow(); draw(); };
+$("q").oninput = () => data && draw();
+load();
+setInterval(() => { if (!document.hidden) load(); }, 10000);
+</script>
+</body></html>
