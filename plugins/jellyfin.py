@@ -34,13 +34,15 @@ Samsung (Tizen) and LG apps and Jellyfin Media Player take them all; a few
 others only take play and pause. She says when one refuses.
 
 Setup:
-    1. Put your Jellyfin sign-in outside the repo:
+    1. Put an API key (Dashboard -> API Keys) outside the repo:
            ~/.config/ai-voice/jellyfin.json
-           {"username": "ryan", "password": "..."}
-       She signs in as that user, the way the Jellyfin app on your phone
-       does. Remote control needs a user: since Jellyfin 10.9 an API key on
-       its own can read the library but its play and pause commands fail.
-       ({"api_key": "..."} or JELLYFIN_API_KEY still works for the library.)
+           {"api_key": "..."}            (or JELLYFIN_API_KEY)
+       It does everything; next up and watched marks are plugins.jellyfin.user's
+       (empty: the first admin). Or sign in as a user instead, the way the
+       Jellyfin app on your phone does: {"username": "ryan", "password": "..."}.
+       With both, the key is used, and the sign-in is only a fallback: if the
+       server ever refuses a remote-control command from the key, she signs
+       in once and says so in the log.
     2. Set the address and /jellyfin on:
 
     "jellyfin": {
@@ -133,16 +135,22 @@ def _key():
 
 
 def _signs_in():
+    """A user sign-in and no key: sign in from the start."""
     c = _credentials()
-    return bool(c["username"])
+    return bool(c["username"]) and not c["api_key"]
 
 
-def _headers(token=None):
-    device = _device_id()
-    token = _token if token is None else token
-    auth = f'MediaBrowser Client="Luna", Device="Luna", DeviceId="{device}", Version="1.0"'
-    if not token and not _signs_in():
-        token = _key()
+def _can_fall_back():
+    """A key and a username and password: the sign-in is there if the key won't do."""
+    c = _credentials()
+    return bool(c["api_key"] and c["username"])
+
+
+def _headers(signing_in=False):
+    """The Authorization header: the user's token once signed in, else the API
+    key; nothing at all for the sign-in itself."""
+    auth = f'MediaBrowser Client="Luna", Device="Luna", DeviceId="{_device_id()}", Version="1.0"'
+    token = "" if signing_in else (_token or _key())
     if token:
         auth += f', Token="{token}"'
     return {"Accept": "application/json", "Content-Type": "application/json", "Authorization": auth}
@@ -155,7 +163,7 @@ def _sign_in():
 
     c = _credentials()
     try:
-        r = requests.post(settings()["url"] + "/Users/AuthenticateByName", headers=_headers(token=""),
+        r = requests.post(settings()["url"] + "/Users/AuthenticateByName", headers=_headers(signing_in=True),
                           data=json.dumps({"Username": c["username"], "Pw": c["password"]}), timeout=TIMEOUT)
     except requests.RequestException as e:
         raise Refused(f"couldn't reach Jellyfin at {settings()['url']} ({type(e).__name__})") from None
@@ -193,14 +201,21 @@ def _call(method, path, params=None, body=None, again=True):
         # signed out (the server restarted, or the device was removed): sign in once more
         _token = _sign_in()[0]
         return _call(method, path, params, body, again=False)
+    if r.status_code >= 400 and method == "POST" and path.startswith("/Sessions/") and not _token:
+        # the key was refused for remote control: say exactly what the server said, and
+        # sign in as the user instead when there's one to sign in as
+        logbook.warn("jellyfin", "%s %s with the API key: HTTP %s%s", method, path, r.status_code, _why(r))
+        if _can_fall_back() and again:
+            _token = _sign_in()[0]
+            logbook.info("jellyfin", "the API key was refused for remote control, so signed in as the user")
+            return _call(method, path, params, body, again=False)
+        if r.status_code not in (404,):
+            raise Refused(f"Jellyfin refused that command from the API key: HTTP {r.status_code}{_why(r)}. "
+                          f"Adding your username and password to {CREDENTIALS_FILE} lets Luna sign in instead")
     if r.status_code in (401, 403):
-        raise Refused("Jellyfin refused the sign-in" if _signs_in() else "Jellyfin refused the API key")
+        raise Refused("Jellyfin refused the sign-in" if _token or _signs_in() else "Jellyfin refused the API key")
     if r.status_code == 404:
         raise Refused("Jellyfin doesn't know that (404)")
-    if r.status_code >= 400 and method == "POST" and path.startswith("/Sessions/") and not _token:
-        logbook.warn("jellyfin", "%s %s with an API key: HTTP %s%s", method, path, r.status_code, _why(r))
-        raise Refused("Jellyfin won't take remote control from an API key. Put the Jellyfin username and password "
-                      f"in {CREDENTIALS_FILE} so Luna signs in as a user, then /jellyfin off and on")
     if r.status_code >= 400:
         logbook.warn("jellyfin", "%s %s: HTTP %s%s", method, path, r.status_code, _why(r))
         raise Refused(f"Jellyfin answered HTTP {r.status_code}{_why(r)}")
@@ -864,8 +879,7 @@ def start(model=None):
         open_now = 0
     return True, (f"jellyfin is on: {_server_name} (as {_user['Name']}), {open_now} player"
                   f"{'s' if open_now != 1 else ''} open"
-                  + ("" if _token else ". With an API key only, playing and pausing won't work: add your "
-                                       "username and password (docs/jellyfin.md)"))
+                  + (", signed in" if _token else ", with the API key"))
 
 
 def stop():

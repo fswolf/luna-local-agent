@@ -151,6 +151,7 @@ class Jellyfin:
 
 class Case(unittest.TestCase):
     deaf = False
+    key_refused = True        # the server refuses session commands from an API key (as some versions have)
     credentials = {"username": "ryan", "password": "hunter2"}
 
     def sign_in(self, data):
@@ -159,7 +160,7 @@ class Case(unittest.TestCase):
 
     def setUp(self):
         self.jf = Jellyfin(deaf=self.deaf)
-        jf = self.jf
+        jf, case = self.jf, self
 
         class Handler(BaseHTTPRequestHandler):
             def _go(self, method):
@@ -177,8 +178,8 @@ class Case(unittest.TestCase):
                     self.send_response(401)
                     self.end_headers()
                     return
-                elif 'Token="secret-key"' in auth and method == "POST" and u.path.startswith("/Sessions/"):
-                    # Jellyfin 10.9+: a session command needs a user behind it, and an API key has none
+                elif case.key_refused and 'Token="secret-key"' in auth and method == "POST" and u.path.startswith("/Sessions/"):
+                    # the 10.9.0-10.9.2 bug: a session command from an API key found no user
                     data = b"Guid can't be empty (Parameter 'id')"
                     self.send_response(500)
                     self.send_header("Content-Length", str(len(data)))
@@ -250,8 +251,8 @@ class Starting(Case):
 
 
 class ApiKeyOnly(Case):
-    """An API key reads the library, but Jellyfin 10.9+ refuses its session
-    commands (no user behind it): she says what to do instead of 'HTTP 500'."""
+    """An API key alone, on a server that refuses its session commands: the
+    library works, and a command says what the server said and what to do."""
     credentials = {"api_key": "secret-key"}
 
     def test_a_named_user_and_one_that_isnt_there(self):
@@ -263,10 +264,11 @@ class ApiKeyOnly(Case):
         self.assertIn("ryan", msg)
 
     def test_the_library_works_and_remote_control_says_why_not(self):
-        self.assertIn("playing and pausing won't work", jellyfin.start()[1])
+        self.assertIn("with the API key", jellyfin.start()[1])
         self.assertIn("A hacker", jellyfin.find("search", "matrix"))
         out = jellyfin._tool(jellyfin.play)(what="frieren", where="tv")
-        self.assertIn("won't take remote control from an API key", out)
+        self.assertIn("refused that command from the API key: HTTP 500", out)
+        self.assertIn("Guid can't be empty", out)
         self.assertIn("username and password", out)
 
     def test_a_wrong_key(self):
@@ -278,6 +280,28 @@ class ApiKeyOnly(Case):
         jellyfin.stop()
         run = jellyfin._tool(jellyfin.play)
         self.assertIn("/jellyfin on", run(what="Frieren"))
+
+
+class ApiKeyWorks(Case):
+    """A server that takes session commands from an API key: the key does it all."""
+    credentials = {"api_key": "secret-key"}
+    key_refused = False
+
+    def test_play_and_pause_with_the_key(self):
+        self.assertIn("Playing Frieren S1E2", jellyfin.play("frieren", where="tv"))
+        self.assertEqual(jellyfin._token, "")
+        self.assertIn("paused", jellyfin.control("pause", where="tv"))
+
+
+class KeyThenSignIn(Case):
+    """A key and a sign-in: the key first, and the sign-in once the server refuses a command from it."""
+    credentials = {"api_key": "secret-key", "username": "ryan", "password": "hunter2"}
+
+    def test_the_key_is_used_until_refused(self):
+        self.assertEqual(jellyfin._token, "")
+        self.assertIn("with the API key", jellyfin.start()[1])
+        self.assertIn("Playing Frieren S1E2", jellyfin.play("frieren", where="tv"))
+        self.assertEqual(jellyfin._token, "user-token")          # fell back, and stays signed in
 
 
 class Playing(Case):

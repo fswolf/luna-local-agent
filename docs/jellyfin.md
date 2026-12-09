@@ -14,15 +14,20 @@ The library side is there so "play X" can find X.
 
 ## Setting it up
 
-1. **Put your Jellyfin sign-in outside the repo**, in
-   `~/.config/ai-voice/jellyfin.json`:
+1. **Make an API key** (Jellyfin's Dashboard → API Keys → +) and put it
+   outside the repo, in `~/.config/ai-voice/jellyfin.json`:
 
    ```
-   {"username": "ryan", "password": "your password"}
+   {"api_key": "the key"}
    ```
 
-   Luna signs in as that user, the way the Jellyfin app on your phone
-   does, and shows up in Jellyfin's dashboard as a device called Luna.
+   (`JELLYFIN_API_KEY` works too.) The key does everything: searching,
+   playing and remote control. Next up, continue watching and watched
+   marks are `user`'s (empty: the first admin).
+
+   Or sign in as a user instead, the way the Jellyfin app on your phone
+   does: `{"username": "ryan", "password": "your password"}`. Luna then
+   shows up in Jellyfin's dashboard as a device called Luna.
 2. **Point Luna at the server** in the settings page's Jellyfin section,
    or in config.json, then `/jellyfin on`:
 
@@ -40,12 +45,12 @@ The library side is there so "play X" can find X.
 `/jellyfin` shows the server, the user and every player that's open right
 now. `/jellyfin devices` lists what each one is playing.
 
-**Why not an API key?** Remote control needs a user behind it. Since
-Jellyfin 10.9 a play, pause or seek sent with an API key fails on the
-server (HTTP 500: "Guid can't be empty"), because an API key belongs to
-no user. An API key (`{"api_key": "..."}`, or `JELLYFIN_API_KEY`) still
-works for the library side, and with only a key Luna says plainly that
-playing and pausing need a username and password.
+**A key and a sign-in together:** the key is used, and the username and
+password are only a fallback. If the server ever refuses a remote-control
+command from the key (Jellyfin 10.9.0 to 10.9.2 had a bug that did that,
+"Guid can't be empty", fixed in 10.9.3), Luna signs in as the user once,
+carries on, and the log says so. With a key alone and a refusal, she
+passes on exactly what the server said.
 
 ## What she can do
 
@@ -81,8 +86,8 @@ When you don't name a player, she only looks at players signed in as
 house) never gets paused by "pause the TV". She can still control theirs
 if you name it.
 
-Her "next up", "continue watching" and watched marks are the signed-in
-user's.
+Her "next up", "continue watching" and watched marks are `user`'s with a
+key, or the signed-in user's.
 
 ## What it can't do
 
@@ -100,7 +105,7 @@ user's.
 |---|---|---|
 | `plugins.jellyfin.enabled` | `false` | Connect at startup |
 | `plugins.jellyfin.url` | `http://localhost:8096` | Your Jellyfin server |
-| `plugins.jellyfin.user` | empty (first admin) | API key only: whose next up and watched marks to use. Signed in, it's always that user |
+| `plugins.jellyfin.user` | empty (first admin) | With an API key: whose next up and watched marks to use, and whose players count as yours. Signed in, it's always that user |
 | `plugins.jellyfin.default_player` | empty | The player to use when none is named and nothing is playing |
 | `plugins.jellyfin.players` | `{}` | Your own names for players |
 | `plugins.jellyfin.results` | `8` | How many library results she gets (1 to 25) |
