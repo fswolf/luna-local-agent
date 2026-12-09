@@ -1,6 +1,7 @@
 **[Luna](README.md)**
 
 - [Install](install.md)
+- [Platforms: Linux, macOS, Windows](platforms.md)
 - [Models](models.md)
 - [Fitting her to your model](tuning.md)
 - [What she runs on](parts.md)

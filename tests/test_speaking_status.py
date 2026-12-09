@@ -66,5 +66,26 @@ class SpeakingStatus(unittest.TestCase):
         self.assertEqual(ui.state["status"], "Idle")
 
 
+
+class TurnStatus(unittest.TestCase):
+    """Every turn puts the status back when it's done, not only the typed and
+    spoken ones: a relay station's turn left "Thinking..." up for good."""
+
+    def test_a_station_turn_ends_idle(self):
+        from core import assistant
+
+        def fake(*a, **kw):
+            ui.set_status("Thinking...")
+            return "hi"
+
+        saved = ui.state.get("status")
+        self.addCleanup(lambda: ui.state.__setitem__("status", saved))
+        with mock.patch.object(assistant, "_respond", side_effect=fake), \
+                mock.patch.object(assistant, "_gone", return_value=None), \
+                mock.patch.object(assistant, "_drift_mood"):
+            assistant.respond("hello", None, source="station", sink=lambda s: None)
+        self.assertEqual(ui.state["status"], "Idle")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -197,7 +197,8 @@ your memory, history or settings.
 macOS and Windows she installs and runs as a voice and text companion.
 The Linux-only parts (the global hotkey through evdev, Hyprland window
 tools, grim screenshots) say "not available" instead of working, and
-nobody has run her there much yet, so reports are welcome.
+nobody has run her there much yet, so reports are welcome. The full list
+of what differs, and what's planned, is on [Platforms](platforms.md).
 
 ### By hand
 

@@ -201,6 +201,11 @@ def respond(text, model, source="typed", speaker=None, sink=None, approver=None,
                 return answer
             finally:
                 _hold(None)
+                # the turn is over, however it came in: a relay station's turn
+                # (its phone speaks the reply, so no voice here ever ends) left
+                # "Thinking..." up for good when only the typed and spoken paths
+                # put it back
+                ui.set_status("Idle")
 
 
 def busy():

@@ -9,6 +9,7 @@ streamer are faces on that same agent, picked with presets.
 Everything the README only touches on, one subject per page.
 
 - [Install](install.md): the installer, the model picked for your GPU, LM Studio or llama.cpp, the voice server, first run
+- [Platforms](platforms.md): what works on Linux, macOS and Windows, what doesn't yet, and the plan to fix it
 - [Models](models.md): which models work, what's been tested, graphics memory, quants, context, using your own
 - [Fitting her to your model](tuning.md): what to set for your model's quant and context, what small models get wrong, why roleplay is mostly the agent file
 - [What she runs on](parts.md): the six pieces (chat model, vision, embedding, reranker, hearing, voice), what each costs, how to leave one out or move it, and how she scales from a 9B on your desktop to a 70B on a server
