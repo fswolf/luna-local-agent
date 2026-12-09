@@ -172,6 +172,8 @@ idle time, about once an hour once nobody has said anything for ten
 minutes, and keeps what she finds in `agent/netmap.db`: each device's IP,
 MAC, name, and when it was first and last seen.
 
+<img width="1011" alt="The Network page: the 192.168.0.0/24 subnet in the middle with fifteen devices on a ring around it, the gateway as a square, named devices, offline ones in grey and this computer in pink" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/network-map.png" />
+
 - **The Network page** (her menu's **Network**, shown while the map is on) draws
   it: this computer in the middle, a hub for each subnet, a dot for each device
   (green online, grey offline, ringed pink when new today). Under it is a card

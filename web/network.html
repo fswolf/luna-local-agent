@@ -176,7 +176,7 @@ function drawMap() {
         const anchor = cx > 0.35 ? "start" : cx < -0.35 ? "end" : "middle";
         const named = d.me ? "this computer" : isGateway(d) ? gwName(d) : (d.name ? nice(d.name) : d.said || "");
         const t = mk("text", {x: lx.toFixed(1), y: ly.toFixed(1), "text-anchor": anchor}, dg);
-        t.textContent = named ? (named.length > 16 ? named.slice(0, 15) + "…" : named) : d.ip;
+        t.textContent = named ? (named.length > 22 ? named.slice(0, 21) + "…" : named) : d.ip;
         if (named) {
           const ip = mk("text", {class: "ip", x: lx.toFixed(1), y: (ly + 12).toFixed(1), "text-anchor": anchor}, dg);
           ip.textContent = d.ip;
