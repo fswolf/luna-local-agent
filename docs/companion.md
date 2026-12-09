@@ -758,7 +758,9 @@ say. A model with a skirt you can see up would use `"covers": {"top":
 ["bra"]}`, and `"covers": {}` turns it off.
 
 **Underwear sets** are the same bra and panties in other pictures. Her own
-white set is built into `human.vrm`; the others (midnight sparkle, sakura
+white set is built into `human.vrm` (Dot's white rose, from
+`portrait/source/templates/dot/white-rose-*.png`, put in with
+`portrait/source/fixes/swap_default_set.py`); the others (midnight sparkle, sakura
 pinstripe, mint microdot, lavender rib and cream cotton, named midnight,
 sakura, mint, lavender and cream) are pictures in `models/luna/sets/`,
 listed in `human.outfits.json`. They're copies of the ones in
