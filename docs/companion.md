@@ -762,7 +762,8 @@ white set is built into `human.vrm`; the others (midnight sparkle, sakura
 pinstripe, mint microdot, lavender rib and cream cotton, named midnight,
 sakura, mint, lavender and cream) are pictures in `models/luna/sets/`,
 listed in `human.outfits.json`. They're copies of the ones in
-`portrait/source/templates/dot/`. They follow VRoid's own bra outline, which
+`portrait/source/templates/dot/` (the bras from its `*-bra-logo-centered.png`
+files). They follow VRoid's own bra outline, which
 reaches past the edge of `human.vrm`'s bra mesh at the outer top of each cup,
 so the bra mesh there was extended to match (made in Blender, following the
 skin 1.5 mm out with the skin's own weights, and put into the model with
