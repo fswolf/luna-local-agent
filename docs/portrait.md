@@ -139,9 +139,15 @@ in the middle of a gesture), at any framing and any screen size, and a
 part that's out of frame can't be touched (no legs in the bust view).
 
 What she does is `portrait/touch.json`: for each zone, a reaction per
-mood band, from how warm she's feeling. [touch-map.html](touch-map.html)
-shows it all on one page (open it in a browser): every zone, every band,
-and the moves that can play.
+mood band, from how warm she's feeling, and an aroused pool that takes
+over while she's aroused, whatever the mood. [touch-map.html](touch-map.html)
+shows it all on one page (open it in a browser, or see it on the
+[website](https://luna.imbored.me/info/touch-map)): the zones on a figure,
+a table of every zone by mood, the aroused pool on its own, and the idle
+and offered moves. After changing touches or gestures, refresh it with
+`python portrait/source/touch_map_data.py docs/touch-map.html`.
+
+<img width="1200" alt="The touch map: a plain figure, front and back, with its touch zones and labels, beside the steps a touch goes through, and the zone by mood table underneath" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/touch-map.png" />
 
 - `cool` (warmth below -0.2), `neutral`, `warm` (above 0.35), `loving`
   (above 0.66), the same edges as `agent/moods.json`.
