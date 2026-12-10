@@ -1,10 +1,10 @@
 # Cards
 
-A card is a picture of her that is also her whole look. In any image viewer it's
-a trading card with her on it; in Luna's Cards tab it's a look she can put on.
-Save one for each look you like (her robot body, her human model in white, a
+A card is a picture of the avatar that is also its whole look. In any image viewer it's
+a trading card with the avatar on it; in Luna's Cards tab it's a look you can load.
+Save one for each look you like (the robot body, the human model in white, a
 room for the season) and switch between them with a click, or send one to
-someone and their Luna can wear it too.
+someone and their Luna can load it too.
 
 <img width="1210" alt="Saving a card: the control panel's Cards tab on the left with the new card in its grid, and the saved card open in an image viewer on the right, framed in pink and purple with its name on a plate underneath" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/cards-saved.jpg" />
 
@@ -16,7 +16,7 @@ On the debug viewer, in the control panel's **Cards** tab. Open the viewer with
 [pose studio](portrait.md#the-pose-studio-making-gestures-without-code) on the
 right.
 
-<img width="1210" alt="The debug viewer: the control panel on the left open on its Cards tab, her model in the middle, and the pose studio on the right" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/cards-panel.jpg" />
+<img width="1210" alt="The debug viewer: the control panel on the left open on its Cards tab, the avatar in the middle, and the pose studio on the right" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/cards-panel.jpg" />
 
 ## What a card carries
 
@@ -27,7 +27,7 @@ You tick what goes on a card when you save it:
 | model | the model file itself, as big as the model (Luna's are 16-22 MB). Untick it for a light card, for someone who has the model already | yes |
 | look | background, framing, light from the room, hologram, and the light strip settings for Luna's robot model (the only model that has strips) | yes |
 | clothes and sets | the model's `<model>.outfits.json` (its pieces, what covers what, its underwear sets) and the sets' pictures | yes |
-| voice | her Kokoro voice and speed | no |
+| voice | the Kokoro voice and speed | no |
 | your gestures | any you tick, from the ones you made yourself | none |
 
 **Gestures:** only the ones you made are listed, since everyone has the ones that
@@ -35,14 +35,14 @@ come with Luna already. "Yours" means a file in `portrait/gestures/` that isn't
 in Luna's git. In a copy of Luna that didn't come from git, every gesture is
 listed and you pick the ones you made.
 
-**Never on a card:** who she is. Her personality, moods and memory stay yours
-whatever she's wearing. A card also can't hold what she knows about you or other
+**Never on a card:** the persona. The personality, moods and memory stay yours
+whatever the avatar is wearing. A card also can't hold the stored facts about you or other
 people, people's prints, keys or tool settings: only the parts in the table can
 be on one, and only those are put on.
 
 ## Saving one
 
-1. Pose and frame her. The picture is what you see, background included.
+1. Pose and frame the avatar. The picture is what you see, background included.
 2. In the **Cards** tab, give the card a name and tick what it carries.
 3. Press **save card** (or Enter).
 
@@ -71,8 +71,8 @@ as that look. Anything left out is listed:
   leaves the model as it is.
 
 Hover a card for **⤓** (the card file, to share it) and **✕** (delete it, after
-asking; a model it brought in stays in `portrait/models/cards/`, since she may be
-wearing it).
+asking; a model it brought in stays in `portrait/models/cards/`, since it may still be
+in use).
 
 ## Sharing
 
@@ -92,8 +92,8 @@ save, never as code, and nothing outside the table above is read from it.
 |---|---|
 | "not saved" or "not added" with a network error, or every gesture listed as yours, after updating Luna | The server is still the old one: restart Luna (or `./studio.sh`) and reload the page |
 | "a picture, but not a Luna card" | Only the picture made it: it was re-saved on the way. Ask for the file itself |
-| "clothes map: this model doesn't have one" | Nothing's wrong: its clothes are found by where they sit on her, so there's no map to carry |
-| Her new look has the old background | The card carries the background saved in settings, not a preview: save it there and make the card again |
+| "clothes map: this model doesn't have one" | Nothing's wrong: its clothes are found by where they sit on the body, so there's no map to carry |
+| The new look has the old background | The card carries the background saved in settings, not a preview: save it there and make the card again |
 
 ## Where things are kept
 

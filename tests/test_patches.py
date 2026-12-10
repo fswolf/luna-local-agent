@@ -121,7 +121,7 @@ class OnDisk(unittest.TestCase):
             cmd.handle("/patches")
         text = say.call_args[0][1]
         self.assertIn("model: her model server", text)
-        self.assertIn("habit-qwen-9b-n14  loaded on her model server, id 0, strength 1", text)
+        self.assertIn("habit-qwen-9b-n14  loaded on the model server, id 0, strength 1", text)
         self.assertNotIn("none trained yet", text)
 
 

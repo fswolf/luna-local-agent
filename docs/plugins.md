@@ -1,6 +1,6 @@
 # Plugins
 
-An add-on connects her to something the core has no business knowing
+An add-on connects Luna to something the core has no business knowing
 about: a stream chat, a game, a piece of hardware. Drop a `.py` file in
 `plugins/` and it's found; delete it and it's gone. Nothing in the core
 names a plugin, which is what makes them droppable.
@@ -28,13 +28,13 @@ Plugins:
 `[--]` is loaded but can't run and says why; `[!!]` didn't import at
 all. Neither stops the app starting.
 
-**The connections page** (her menu's *Connections*, or `/connections`;
+**The connections page** (the menu's *Connections*, or `/connections`;
 in the terminal, the connections pane, Tab four times) lists the same: every plugin with its summary, whether it's on, why one
-can't start, and a switch that does `/<name> on|off` (saved). Her MCP
+can't start, and a switch that does `/<name> on|off` (saved). The MCP
 servers from config.json are on it too. Nothing on it is written down
 by hand: a plugin file you add has a row after the next start, and a
 server added to config.json shows straight away. A plugin and a server
-that give her the same tools (the REALITI plugin and a REALITI city
+that provide the same tools (the REALITI plugin and a REALITI city
 server) are both flagged, worked out from the tools themselves.
 
 **Plugins are tracked in git, all of them**, including any you add
@@ -55,15 +55,15 @@ A module with a `NAME` and whichever of these it needs:
 | `start(model)` / `stop()` | `(ok, message)` |
 | `running()` / `status()` | state, and the block `/<name>` prints |
 | `command(text)` | anything else after `/<name>`: `/minecraft goal build a hut` calls `command("goal build a hut")` |
-| `prompt_line(private)` | a line for her prompt while it runs ("a toy is connected") |
-| `on_user_text(text)` | sees each of your messages before she does |
-| `panic()` | you interrupted her (HOME): stop anything physical |
+| `prompt_line(private)` | a line for the prompt while it runs ("a toy is connected") |
+| `on_user_text(text)` | sees each of your messages before the model does |
+| `panic()` | you interrupted the turn (HOME): stop anything physical |
 | `on_camera_open(device)` / `on_camera_close(device)` | the webcam is opening / has closed again; keep it quick ([camera light](vision.md#the-camera-light-and-hooks), `plugins/camera_led.py`) |
 
 A plugin can also bring an MCP server with it and drop it again:
 `mcpclient.connect_server(name, spec)` starts the server and registers
 its tools while the plugin is on, and `mcpclient.disconnect_server(name)`
-takes them back out of her prompt. That's how the Minecraft tools only
+takes them back out of the prompt. That's how the Minecraft tools only
 exist while `/minecraft` is on.
 
 Everything missing gets a sensible default, so a plugin that only needs
@@ -72,9 +72,9 @@ keyed by `NAME`, read with `config.plugin_settings(NAME)`: the core
 never learns what those keys mean.
 
 A game gets most of its machinery from `plugins/_game.py`: the loop
-that takes her turns while you're quiet (`_game.Loop`), settings over
+that takes game turns while you're quiet (`_game.Loop`), settings over
 defaults, guides from `agent/knowledge/<game>/`, and `record()`, which
-writes each turn to the playlog and her memory of the session. A game
+writes each turn to the playlog and the session record. A game
 keeps only its own prompt, tools and rules.
 
 A plugin that fails to import, or explodes on start, is reported and
@@ -118,17 +118,17 @@ credential; that stays in `config.json` with the rest of the behaviour.
 | Page | What's on it |
 |------|--------------|
 | [Stream chat](chat.md) | pomf.tv, Twitch, YouTube and IRC: answering your stream's chat, flood defences, what viewers can reach |
-| [Games](games.md) | Minecraft, the text adventures (`/adventure`), Vibe City, REALITI, chess, Game Boy: playing on her own, her notes, watching her play |
+| [Games](games.md) | Minecraft, the text adventures (`/adventure`), Vibe City, REALITI, chess, Game Boy: unattended play, notes, watching a game |
 | [Home and devices](devices.md) | Home Assistant, Lovense, Intiface Central toys |
-| [Asking a bigger model](ask.md) | Claude, Grok and ChatGPT: she asks one a question when you tell her to, or on her own when stuck if you switch that on |
+| [Asking a bigger model](ask.md) | Claude, Grok and ChatGPT: the agent asks one a question when you tell it to, or unprompted when stuck if you switch that on |
 | [Offline library](library.md) | Kiwix: Wikipedia and other reference books on your own disks, searched and read with no internet |
 | [Cron and Discord](#sysadmin-cron-and-discord) | scheduled jobs, and the same Luna from your phone (below) |
 
 ## Sysadmin: cron and Discord
 
-Every other plugin connects her to a *conversation*. These two give
-her a sysadmin side: she looks after the machine on a schedule, and
-she can be reached from anywhere, the way a homelab bot would be.
+Every other plugin connects Luna to a *conversation*. These two give
+it a sysadmin side: checks on the machine on a schedule, and
+remote access from anywhere, the way a homelab bot would have.
 For putting them to work, with ready-made jobs, see [Sysadmin](sysadmin.md).
 They're adapted from CR0N, a friend's Discord sysadmin bot. Its
 scheduler and remote control came over; its regex-gated shell didn't
@@ -136,8 +136,8 @@ scheduler and remote control came over; its regex-gated shell didn't
 
 | Layer | What it is | Out of the box |
 |-------|------------|----------------|
-| **Scheduler**: `plugins/cron.py` | Jobs she runs on her own on a timer, reporting out loud and in the TUI | off |
-| **Discord**: `plugins/discord.py` | Remote access: the owner talks to her from a private channel or DM | off, and its writes ask |
+| **Scheduler**: `plugins/cron.py` | Jobs that run unattended on a timer, reporting out loud and in the TUI | off |
+| **Discord**: `plugins/discord.py` | Remote access: the owner talks to the agent from a private channel or DM | off, and its writes ask |
 
 **Both are off until you switch them on**, and neither does anything
 on a fresh install. `/cron on` and `/discord on` save `"enabled": true`
@@ -166,9 +166,9 @@ A walkthrough, from key login to a weekly backup copy, is in
 [Scheduled jobs](jobs.md).
 
 Ask for one in plain words: *"every weekday at 8, check disk and VRAM
-and note anything low in ~/luna-jobs/disk.md"*. She calls
+and note anything low in ~/luna-jobs/disk.md"*. The model calls
 `schedule_job`, and **you approve it in the popup** before it's saved.
-This is the step where you hand her permission to act later, so it's
+This is the step where you give the scheduler permission to act later, so it's
 the step that asks. `list_jobs` and `cancel_job` cover the rest. All
 three sit in the **Jobs** group of the tools pane, and they're only
 offered while `/cron` is on.
@@ -198,7 +198,7 @@ be edited by hand:
 * **A broken `agent/cron.json` stops `/cron on`** with the parse error
   rather than starting with no jobs, so a stray comma doesn't look like
   everything got cancelled. A single bad entry is skipped, shown in
-  `/cron`, and kept in the file when she saves.
+  `/cron`, and kept in the file when it's saved.
 
 ### What a job turn is
 
@@ -232,12 +232,12 @@ A job turn can't run commands: `run_command` asks every time, and at
 
 * **You read and approve the whole script** in the `schedule_job`
   popup, and that exact text is pinned by its hash.
-* **The scheduler runs it, not her.** At each firing it runs the
+* **The scheduler runs it, not the model.** At each firing it runs the
   approved text with `bash` from your home folder, with nothing on its
-  input, then her job turn gets what it printed (labelled untrusted)
-  and the task. She never picks a command.
+  input, then the job turn gets what it printed (labelled untrusted)
+  and the task. The model never picks a command.
 * **A changed script doesn't run.** Edit it and the next firing skips
-  it and tells you why. Ask her to approve the script for that job
+  it and tells you why. Ask the agent to approve the script for that job
   (`approve_job_script`) and the popup shows the new text for a yes or
   no. A `script` written into `cron.json` by hand waits for that
   approval too. `/cron` shows each script as approved, changed or not
@@ -246,7 +246,7 @@ A job turn can't run commands: `run_command` asks every time, and at
   most: a script you can read in a popup. Nothing inside Luna's folder
   can be a `job_write_dirs` folder, so no job can rewrite one.
 * **`script_timeout`** (seconds, default 3600) stops a script that
-  hangs, along with anything it started. She gets the last 6000
+  hangs, along with anything it started. The job turn gets the last 6000
   characters it printed, where the summary is.
 * **A job can't approve a script.** `approve_job_script` is never in a
   job's tools, like `schedule_job`.
@@ -269,12 +269,12 @@ without the popup and is logged as `job_write_dirs, not asked`.
 Everything else is unchanged:
 
 * **Anywhere else asks.** Away from the keyboard that times out as a
-  no, and her report says what she would have written.
+  no, and the report says what would have been written.
 * **The deny list still wins.** `.ssh`, `.env`, keys and the rest are
   refused before this check is ever reached.
 * **`~` itself is ignored,** since that would be every file you own,
   and so is **anything overlapping this app's folder**. A job that can
-  quietly rewrite her own code can switch this check off. (That's the
+  quietly rewrite Luna's own code can switch this check off. (That's the
   exact hole CR0N had.)
 * **Only job turns get it.** The flag is thread-local and set only by
   `assistant.respond_to_job`, under the turn lock. A reminder firing
@@ -339,7 +339,7 @@ ids, `/plugins` shows it as `[--]` and says which is missing.
 
 | Key | |
 |-----|--|
-| `channel` | name or id of the one server channel she listens in. `""` = DMs only |
+| `channel` | name or id of the one server channel the bot listens in. `""` = DMs only |
 | `speak` | also read replies aloud at the desk. Off: whoever's in the room didn't ask |
 | `remember` | `true` = part of your normal history, like a typed turn |
 | `tools` | `null` = every tool. A list narrows it. **Don't delete the key**: missing, it falls back to the stream-chat list |
@@ -357,12 +357,12 @@ a non-owner it's been ignoring.
 
 #### Writes and commands from Discord: approval
 
-When a Discord turn wants to write a file or run a command, the
+When a Discord turn calls a file write or a command, the
 plugin's `approval` setting decides who says yes:
 
 | Mode | What happens |
 |------|--------------|
-| `discord` (default) | She asks in the same chat: the command or the file change, then **y** / **n** (or tap ✅ / ❌). Only owner replies count. No answer in `approval_timeout` seconds (300) is a no |
+| `discord` (default) | The bot asks in the same chat: the command or the file change, then **y** / **n** (or tap ✅ / ❌). Only owner replies count. No answer in `approval_timeout` seconds (300) is a no |
 | `auto` | Nobody is asked: it goes straight through. For automation |
 | `desk` | The popup on the desk screen, as if you'd asked at the keyboard. From your phone that times out as a no |
 
@@ -381,7 +381,7 @@ log.
 
 On `auto`, security is the owner's to assume: **whoever holds the bot
 token, or an owner's Discord account, has a shell on this machine,** and
-so does a web page she reads during a Discord turn if it talks her into
+so does a web page read during a Discord turn if it talks the model into
 running something. These guards stay on in every mode:
 
 | Guard | Why |
@@ -402,7 +402,7 @@ Discord doesn't need them any more.
 | From CR0N | Here |
 |-----------|------|
 | Scheduled autonomous tasks, 👍 before scheduling | `schedule_job` + popup approval |
-| Reminders vs tasks ("who holds the verb?") | `set_reminder` pings *you*; `schedule_job` is work *she* does |
+| Reminders vs tasks ("who holds the verb?") | `set_reminder` pings *you*; `schedule_job` is work *the agent* does |
 | Every action logged | logbook, plus the `Job:` line on screen |
 | Turn budget and stuck-loop detection | not yet. Jobs run under the normal tool-round limit |
 | `!kill` mid-run | `!stop` in Discord |

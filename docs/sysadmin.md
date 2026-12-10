@@ -2,9 +2,9 @@
 
 Luna can look after your machines: check on them at the desk, keep an
 eye on them on a schedule, and answer from your phone. Nothing here is
-a separate product. It's the tools she already has, put together:
+a separate product. It's the existing tools, put together:
 
-| Piece | What it gives her | Asks first? |
+| Piece | What it adds | Asks first? |
 |-------|-------------------|-------------|
 | `system_status` | VRAM, GPU temp and load, RAM, disk, the loaded model | no, it only reads |
 | `system_health` | load, RAM and swap, every disk, CPU and GPU temperatures, failed services, errors since boot by program | no, it only reads |
@@ -15,7 +15,7 @@ a separate product. It's the tools she already has, put together:
 | `run_command` | a shell, as you (off on a fresh install: switch it on in the tools pane) | **every command** |
 | `read_file` / `list_files` | logs, configs, reports, anywhere under `~` minus the deny list | no (yours to change in the tools pane) |
 | `write_file` / `edit_file` | notes and reports | yes, except a job writing inside `job_write_dirs` |
-| [Scheduled jobs](plugins.md#scheduled-jobs) | work she does on her own, on a timer | once, when the job is created |
+| [Scheduled jobs](plugins.md#scheduled-jobs) | unattended work on a timer | once, when the job is created |
 | [Discord](plugins.md#discord-remote-access) | the same Luna from your phone | per the `approval` setting |
 | [Home Assistant](home.md) | power, plugs and sensors on your network | locks, doors and alarms always |
 
@@ -66,7 +66,7 @@ there's no journal for it to read.
 ## Running commands
 
 Each command shows up in the popup exactly as it will run, with the
-folder and her reason. Read it before you press `Y`: the command can
+folder and the model's reason. Read it before you press `Y`: the command can
 read anything you can. See [Files and commands](files.md#running-commands)
 for the details.
 
@@ -109,7 +109,7 @@ Each of these can be asked for out loud or pasted into
  "speak": true}
 ```
 
-**Weekly log read.** She reads, you get the summary.
+**Weekly log read.** The job reads, you get the summary.
 
 ```json
 {"name": "log-review", "schedule": "0 9 * * 1",
@@ -125,15 +125,15 @@ Each of these can be asked for out loud or pasted into
  "speak": false}
 ```
 
-`/cron` lists the jobs and the last result of each. Ask her "what did
-the morning check say?" and she can read the report back.
+`/cron` lists the jobs and the last result of each. Ask "what did
+the morning check say?" and the agent can read the report back.
 
 ## Finding machines on your network
 
 "Find the Unraid server" or "what's my desktop's IP" gets an answer
 without you opening the router page. `find_device` looks, in order:
 
-1. **What she remembers.** A fact like "Ryan's Unraid server has MAC
+1. **The stored facts.** A fact like "Ryan's Unraid server has MAC
    aa:bb:cc:dd:ee:ff" finds it wherever DHCP has moved it. MACs don't
    change; IPs do.
 2. **Its own name.** `name.local` (mDNS: Unraid answers as
@@ -143,7 +143,7 @@ without you opening the router page. `find_device` looks, in order:
    everything that's on shows up in the neighbor table, even machines
    that ignore ping. Then names: your router's DNS, and each machine
    asked directly over mDNS what it calls itself, since the router rarely
-   knows that Unraid is `UnraidTower.local` and the tower does. Anything
+   has the name `UnraidTower.local` for Unraid, and the tower does. Anything
    still unnamed is asked over NetBIOS (Windows machines, Samba and NAS
    boxes give their SMB name) and UPnP (smart TVs, Chromecasts, printers
    and routers give their own friendly name, like "[TV] Samsung 5 Series").
@@ -152,13 +152,13 @@ without you opening the router page. `find_device` looks, in order:
    About four seconds.
 
 A program isn't a machine: Jellyfin, Plex or Home Assistant runs on one
-(often the Unraid server), so ask for the server, or tell her once
-"Jellyfin runs on the Unraid server" and she'll remember.
+(often the Unraid server), so ask for the server, or say once
+"Jellyfin runs on the Unraid server" and it's stored.
 
-When she finds one she offers to remember it, MAC and all, in her
+When one is found, the agent offers to remember it, MAC and all, in the
 [long-term memory](memory.md). Say yes and next time it's instant.
 `scan_network` lists everything that's on, for the "which one is the
-printer?" moments; name the unknown ones and she remembers those too.
+printer?" moments; name the unknown ones and they're stored too.
 
 What it doesn't do: no port scans, no root, nothing outside the private
 ranges (192.168, 10, 172.16-31), and nothing beyond your own network
@@ -167,14 +167,14 @@ ranges (192.168, 10, 172.16-31), and nothing beyond your own network
 ### The network map
 
 `scan_network` looks once and forgets. Switch on **Network map** in
-settings (`network_map.enabled`) and Luna runs the same quiet look in her
+settings (`network_map.enabled`) and Luna runs the same quiet look in
 idle time, about once an hour once nobody has said anything for ten
-minutes, and keeps what she finds in `agent/netmap.db`: each device's IP,
+minutes, and keeps the results in `agent/netmap.db`: each device's IP,
 MAC, name, and when it was first and last seen.
 
 <img width="1011" alt="The Network page: the 192.168.0.0/24 subnet in the middle with fifteen devices on a ring around it, the gateway as a square, named devices, offline ones in grey and this computer in pink" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/network-map.png" />
 
-- **The Network page** (her menu's **Network**, shown while the map is on) draws
+- **The Network page** (the menu's **Network**, shown while the map is on) draws
   it: this computer in the middle, a hub for each subnet, a dot for each device
   (green online, grey offline, ringed pink when new today). Under it is a card
   per device with its address, MAC, what answered on it and when it was seen.
@@ -183,17 +183,17 @@ MAC, name, and when it was first and last seen.
   been on the network today?", "what's offline?", "anything new?".
 - **`find_device`** finds machines that are off right now too: "the TV
   isn't answering; it was at 192.168.0.248, last seen 3 days ago".
-- **New devices:** a MAC she has never seen gets a line in the
-  conversation, and she knows about it for a day, so she can bring it up
-  ("something new joined the Wi-Fi at 192.168.0.77"). Tell her what it is
-  and she remembers it by its MAC, which also names it on the map. The
+- **New devices:** a MAC that's never been seen gets a line in the
+  conversation and in the prompt for a day, so the agent can bring it up
+  ("something new joined the Wi-Fi at 192.168.0.77"). Say what it is
+  and it's stored by its MAC, which also names it on the map. The
   first look is the baseline: nothing on it counts as new.
 - **Watched devices:** "watch the NAS", or **watch** on its card on the
   Network page. Each one is checked every few minutes
   (`network_map.watch_every`, 5 by default) with a ping, then a few common
   ports. Two misses in a row and you're told it went down: a line in the
   chat, and a DM from the Discord bot if that's on. You hear again when
-  it's back. A watched device that's down is in her situation too, so she
+  it's back. A watched device that's down is in the situation block too, so the agent
   can bring it up. On the map it has a dashed ring, red while it's down.
   Servers, the router, the NAS and cameras make good watches; phones
   sleep, so they don't.
@@ -203,7 +203,7 @@ MAC, name, and when it was first and last seen.
     "enabled": false,
     "every": 60,           # minutes between looks
     "idle_minutes": 10,    # quiet this long first (or when four looks are overdue)
-    "alert": true,         # say when a device she's never seen joins
+    "alert": true,         # say when a never-seen device joins
     "keep_days": 365       # forget a device not seen for this long (0 = never)
 }
 ```
@@ -215,7 +215,7 @@ to a /20; container and VM bridges and VPN tunnels are skipped), by ARP,
 so every device has its MAC.
 
 **Other subnets** (VLANs, anything behind a router) can't be seen by ARP.
-She looks at them by what answers instead: a TCP connect to a few common
+Luna looks at them by what answers instead: a TCP connect to a few common
 ports (web UIs, SSH, Windows, SIP phones, cameras, printers, telnet). A
 refused connection counts too, since only a machine that's there can
 refuse. Each machine that answered is asked what it is: its web page's
@@ -225,11 +225,11 @@ have no MAC. Which subnets:
 - the ones in `network_map.subnets` (private, /16 or narrower), and
 - any private subnet your routing table sends through a gateway.
 
-She takes `sweep_per_look` addresses (1024) per look and carries on
+Each look takes `sweep_per_look` addresses (1024) and carries on
 from there next time, so a big subnet fills in over a few looks without
 flooding anything. A subnet's first full pass is its baseline; after that,
 a new machine on it is news like any other. When nearly every address
-answers alike, a firewall or proxy is answering for them, and she ignores
+answers alike, a firewall or proxy is answering for them, and it's ignored
 it rather than mapping 254 ghosts.
 
 **A router or switch over SNMP** gives MACs for every VLAN it routes, in
@@ -239,7 +239,7 @@ one read. Put it outside the repo, in `~/.config/ai-voice/netmap.json`:
 {"snmp": [{"host": "10.0.0.1", "community": "public"}]}
 ```
 
-Read-only SNMP v2c, the ARP table only. A machine she'd only known by IP
+Read-only SNMP v2c, the ARP table only. A machine only known by IP
 gets its MAC from it.
 
 ```
@@ -263,16 +263,16 @@ across whole subnets right now, by the port it answers on, many at once.
 Kinds: phone or sip (also asked over UDP, where most phones answer),
 camera, printer, web, ssh, windows, rdp, router, nas, access control,
 mqtt, telnet, database; or any port. Without a subnet it looks in every
-one she knows of: your own, the listed and routed ones. A /24 takes a few
+one on the map: your own, the listed and routed ones. A /24 takes a few
 seconds; a /16 on one port, a minute or two. It's off on a fresh install,
 like the other network tools (the tools pane switches it on). With the
 map on, what it finds goes on the map too.
 
 Only private addresses are ever touched, and nothing wider than a /16.
-What a device says about itself is its own words: she reads it, never
+What a device says about itself is its own words: it's read, never
 follows it.
-Phones on Wi-Fi often use a made-up MAC per network; she says so when
-she sees one, since remembering it may not stick.
+Phones on Wi-Fi often use a made-up MAC per network; the tool result says so when
+it sees one, since remembering it may not stick.
 
 ## Checking other machines
 
@@ -280,8 +280,8 @@ A job turn can't run commands: `run_command` asks every time, and a
 job firing at night has nobody to ask. So the shell part goes in a
 script of yours in `agent/jobs/`, and the job runs that script: you
 read and approve the whole text once, the scheduler runs exactly that
-text at each firing, and her job turn reads what it printed and tells
-you what matters. She never picks a command, and a script that changes
+text at each firing, and the job turn reads what it printed and tells
+you what matters. The model never picks a command, and a script that changes
 doesn't run until you've approved the new text
 ([details](plugins.md#a-job-that-runs-a-script)).
 
@@ -304,17 +304,17 @@ prompt. Swap in your own host and the containers you care about.
 
 At the desk you don't need any of this. "Is Plex running on the
 tower?" becomes `ssh root@tower docker ps` in a popup, and you approve
-it. SSH uses your key on its own. She can't read `~/.ssh` herself,
+it. SSH uses your key on its own. The file tools can't read `~/.ssh`,
 and doesn't need to.
 
 For a check you ask for often, put the commands in a script of your
 own in `agent/jobs/` (gitignored, so your host names stay yours), say
 `agent/jobs/vm-health.sh` that SSHes in and prints uptime, memory,
-disks, failed services and errors since boot. Ask her once to run it
+disks, failed services and errors since boot. Ask once to run it
 by its full path (`bash ~/ai-voice/agent/jobs/vm-health.sh`, wherever
-Luna lives: a command runs from your home folder unless she picks
-another), then tell her to remember how she
-did it: she saves a recipe, and "check the VM's health" finds it from
+Luna lives: a command runs from your home folder unless the model picks
+another), then ask the agent to remember how it
+did it: it saves a recipe, and "check the VM's health" finds it from
 then on. Each run is still a `run_command` you approve. The whole
 thing, step by step: [Skills (recipes)](skills.md#walkthrough-check-vm-health).
 
@@ -329,7 +329,7 @@ Reports from scheduled jobs go in a folder of their own outside it.
 ## Helper scripts
 
 Anything with more than a step or two goes in a script in
-`agent/jobs/`: she runs it and reads what it printed, instead of
+`agent/jobs/`: the agent runs it and reads what it printed, instead of
 writing twenty commands on the spot. The same check gives the same
 answer every time, and a small model only has to explain a report.
 These six are from the setup Luna is built on (a desktop, a VM with the
@@ -347,7 +347,7 @@ reports what it can); `find_device` and `run_command` work everywhere.
 
 | Script | What it does | Changes anything? | Used as |
 |--------|--------------|-------------------|---------|
-| `vm-health.sh` | the VM her model runs on: up, load, memory, disks, the GPU (busy, VRAM, temperatures, power), llama-server (`/health`, `/props`, `/slots`: model, context, busy slots), failed services, driver warnings, errors since boot | no | recipe: "check vm health" |
+| `vm-health.sh` | the VM the model runs on: up, load, memory, disks, the GPU (busy, VRAM, temperatures, power), llama-server (`/health`, `/props`, `/slots`: model, context, busy slots), failed services, driver warnings, errors since boot | no | recipe: "check vm health" |
 | `web-health.sh` | the web server: the basics, Apache and MariaDB, certbot's timer, every site Apache serves with its answer and certificate days left | no | recipe |
 | `backups-to-nas.sh` | copies the nightly `*.sql.gz` dumps to the NAS (`.part`, `gzip -t`, rename), then thins the share: 30 days, the first of each month for a year, never under 7 per database. `--dry-run` | writes to the NAS only | job, Sundays 4am ([walkthrough](jobs.md)) |
 | `cve-check.sh` | security fixes each machine is missing, from its own package manager: debsecan on Debian (urgency, remotely exploitable), apt on Ubuntu, dnf on Fedora, arch-audit on Arch, the version on Unraid. A kernel waiting on a reboot. `local` checks this computer | no | recipe |
@@ -355,7 +355,7 @@ reports what it can); `find_device` and `run_command` work everywhere.
 | `site-check.sh` | a website's security from outside, with the fix for every finding (below) | no | recipe |
 
 Each one uses SSH key login with `BatchMode=yes`, so it fails instead
-of waiting for a password, and marks problems in words she can find:
+of waiting for a password, and marks problems in words the model can find:
 `FAILED`, `[HIGH]`, `reboot waiting`. Turn one into a one-sentence
 check with a [recipe](skills.md#walkthrough-check-vm-health), or run it
 on a timer as a [script job](plugins.md#a-job-that-runs-a-script).
@@ -395,12 +395,12 @@ and most have a `fix:` line under it, written for what serves the site
        fix: allow=<your IP> in /etc/webmin/miniserv.conf, then sudo systemctl restart webmin
 ```
 
-The fix lines are there because she made them up without them: a
+The fix lines are there because the model made them up without them: a
 config file that doesn't exist, nginx on an Apache box, a CAA record as
 TXT. `--report` prints the same findings grouped worst first, each a
 bullet with a bold title and its fix, in plain text with `**bold**`
-(what her chat and Discord both show). She passes it on as printed:
-asked to tidy a report herself, a small model copies the look of the
+(what the chat and Discord both show). The agent passes it on as printed:
+asked to tidy a report itself, a small model copies the look of the
 last one in the chat, good or bad.
 
 **From inside your own network.** For a site hosted at home, scanned
@@ -427,13 +427,13 @@ by asking, then send this as a message of its own:
 "Scan example.com" is the whole request after that. Each scan is
 still a popup you allow:
 
-![The approval popup for a scan: the site-check.sh command, the folder, a 60 second timeout and her reason, with Allow and Deny](https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/approval-site-check.png)
+![The approval popup for a scan: the site-check.sh command, the folder, a 60 second timeout and the model's reason, with Allow and Deny](https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/approval-site-check.png)
 
 ## From your phone
 
 With [Discord](plugins.md#discord-remote-access) on, the same questions
 work from a private channel: "how's the machine?", "is the tower
-check happy?", "restart kokoro". What happens when she wants to run a
+check happy?", "restart kokoro". What happens when the model calls for a
 command is the `approval` setting:
 
 | `approval` | A command from Discord... |
@@ -442,26 +442,26 @@ command is the `approval` setting:
 | `desk` | pops up at the keyboard, which is no use if you're out |
 | `auto` | runs without asking. Only for a channel nobody else can post in |
 
-Her own folder, `~/.config` and `~/.local` always get a question, even
+Luna's own folder, `~/.config` and `~/.local` always get a question, even
 on `auto`. `!stop` in Discord ends a turn that's going wrong.
 
-## What she won't do
+## What it won't do
 
 - **Know your password, or answer prompts.** Commands run with nothing
   on their input, so a y/n prompt fails instead of hanging. sudo is off
   unless you turn on `shell.sudo`; then each sudo opens a password box
-  on your screen and the password goes straight to sudo, never to her.
+  on your screen and the password goes straight to sudo, never to the model.
   See [Files and commands](files.md#running-commands).
 - **Run a command without you.** No allow-all and no "safe list". On
   Discord, only `auto` skips the question, and only because you set it.
   A scheduled job's script runs on its own, but it's text you read and
-  approved, byte for byte, and she never chooses it.
+  approved, byte for byte, and the model never chooses it.
 - **Touch the deny list.** `~/.ssh`, `~/.gnupg`, keys, shell startup
-  files and her own credentials are refused, reading included.
+  files and Luna's own credentials are refused, reading included.
 - **Let a job make jobs,** or approve a script: `schedule_job` and
   `approve_job_script` are never in a job's tools.
 - **Catch up.** Runs missed while Luna was closed are skipped.
 
 Job reports show in the conversation, the logbook and `/cron`, and are
 spoken unless `speak` is off. They aren't posted to Discord on their
-own. Ask her from Discord and she'll read the latest one.
+own. Ask from Discord and the agent will read the latest one.

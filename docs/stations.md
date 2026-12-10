@@ -1,17 +1,17 @@
-# Relay stations: talk to her from another room
+# Relay stations: talk from another room
 
 A phone or tablet becomes a way to talk to Luna from the kitchen, the
 bedroom, anywhere in the house. It runs nothing of its own: Luna does all
-the work on your PC, and the device is her screen, mic and speaker. It's the
+the work on your PC, and the device is its screen, mic and speaker. It's the
 same Luna as at the desk: same memory, mood, people and tools. No account,
 no internet needed.
 
 On Android, use the [Luna Station app](#the-luna-station-app-android). It's
-the sturdy way to do it: a room device with her portrait full screen and a
+the sturdy way to do it: a room device with the portrait full screen and a
 big talk button, or the conversation. Any other phone or tablet, an iPhone or
 iPad included, works [in its browser](#in-the-browser-instead).
 
-<img width="200" alt="The Luna Station app on an Android phone in Portrait view: Luna in a cosy room by a window at night, the start of her reply under her, and a big microphone button" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/station-app-portrait.jpg" /> <img width="200" alt="The Luna Station app in Chat view: the end of a short story she wrote and her question after it, then the text box with its paperclip for sending a file, and the microphone" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/station-app-chat.jpg" /> <img width="200" alt="The Luna Station app's settings: the PC it's paired with and connected to, her certificate fingerprint to compare with the PC, Forget this PC, and switches to keep the screen on and to open in Portrait" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/station-app-settings.jpg" /> <img width="200" alt="The Luna Station app's menu, opened from the moon at the top left: Luna at 192.168.0.40, connected, then Settings, Forget this PC and Exit, over her portrait reading a book" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/station-app-menu.jpg" />
+<img width="200" alt="The Luna Station app on an Android phone in Portrait view: the avatar in a cosy room by a window at night, the start of the reply under it, and a big microphone button" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/station-app-portrait.jpg" /> <img width="200" alt="The Luna Station app in Chat view: the end of a short story the agent wrote and its question after it, then the text box with its paperclip for sending a file, and the microphone" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/station-app-chat.jpg" /> <img width="200" alt="The Luna Station app's settings: the PC it's paired with and connected to, the PC's certificate fingerprint to compare, Forget this PC, and switches to keep the screen on and to open in Portrait" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/station-app-settings.jpg" /> <img width="200" alt="The Luna Station app's menu, opened from the moon at the top left: Luna at 192.168.0.40, connected, then Settings, Forget this PC and Exit, over the portrait reading a book" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/station-app-menu.jpg" />
 
 ## Turn stations on
 
@@ -22,7 +22,7 @@ iPad included, works [in its browser](#in-the-browser-instead).
    ```
 
 2. Open the settings page (`/settings`), find **Relay stations** and switch
-   **enabled** on. She starts listening on your home network: port 8793 for
+   **enabled** on. Luna starts listening on your home network: port 8793 for
    the stations and 8794 for the setup page (`station.port` changes them).
 3. Type a name for the device (kitchen, bedroom) and press **Add a phone or
    tablet**. A QR code appears. It works once, for 15 minutes.
@@ -35,13 +35,13 @@ paired device stays paired until you unpair it.
 [Luna Station](https://github.com/fswolf/luna-station-android) is the same
 station as a proper app, made to sit somewhere in the house: a tablet on a
 stand in the kitchen, say. Luna still does all the work on your PC; the app
-is her screen, mic and speaker, and only talks to your PC over the home
+is a screen, mic and speaker for Luna, and only talks to your PC over the home
 network.
 
 - **Two views,** picked at the top: **Chat** (the conversation, typed or
-  spoken, like the page) and **Portrait** (her portrait full screen, one big
-  talk button, her words underneath). Both are one conversation, so
-  switching while she answers doesn't interrupt her.
+  spoken, like the page) and **Portrait** (the portrait full screen, one big
+  talk button, the reply underneath). Both are one conversation, so
+  switching while a reply is coming doesn't interrupt it.
 - **Pairing:** install the APK, open the app and scan the QR code from the
   settings page (or type the address and code). The app fetches Luna's
   certificate itself and trusts only that, so there's nothing to set up in
@@ -51,7 +51,7 @@ network.
   built yourself).
 - **Send a picture or a file** with the paperclip in the text box: one
   picture, text file or PDF with a message ([details](#sending-a-picture-or-a-file)).
-- **Settings,** from the moon at the top left: the PC it's connected to, her
+- **Settings,** from the moon at the top left: the PC it's connected to, the PC's
   certificate fingerprint to compare with the PC's, **Forget this PC**, and
   switches to keep the screen on (for a station on a stand) and to open in
   Portrait.
@@ -71,10 +71,10 @@ Scan the QR code with the device's camera. The setup page walks you
 through two steps:
 
 - **Trust Luna's certificate** (once per device). Phones only allow the
-  microphone on secure pages, so Luna made her own certificate on your PC.
+  microphone on secure pages, so Luna made its own certificate on your PC.
   Download it and follow the steps for Android or iPhone/iPad shown there.
 - **Open Luna.** The device is paired and the page opens. Bookmark it or add
-  it to the home screen; from then on it opens straight to her.
+  it to the home screen; from then on it opens straight to the chat.
 
 The page's cookie is renewed every time it opens Luna, and the page keeps
 its own copy of the device's token, so a browser that throws cookies away
@@ -84,16 +84,16 @@ link again on a paired device just goes straight in.
 ## Talking
 
 The app's Chat view and the page work the same way, like a messaging app:
-your words on the right, hers on the left, the newest at the bottom.
+your words on the right, the replies on the left, the newest at the bottom.
 
-- **Talk:** tap 🎙 and speak. She stops listening after a short pause (or
-  tap 🎙 again). What she heard appears as your message.
+- **Talk:** tap 🎙 and speak. Recording stops after a short pause (or
+  tap 🎙 again). The transcription appears as your message.
 - **Type:** write in the box and press Enter or **Send**.
-- Her reply appears as she writes it, and her voice plays on the device,
+- The reply appears as it's written, and the voice plays on the device,
   sentence by sentence.
-- **Stop:** while she's answering, **Send** becomes **Stop**. It stops her
-  writing and talking; the reply so far stays, marked "stopped".
-- Scroll back to read: the view stays where you put it while she writes,
+- **Stop:** while a reply is coming, **Send** becomes **Stop**. It stops the
+  writing and the speech; the reply so far stays, marked "stopped".
+- Scroll back to read: the view stays where you put it while the reply streams,
   and ↓ takes you back to the newest. Your own message always jumps to the
   bottom.
 - The page keeps the last 40 messages on the device, so the conversation
@@ -105,9 +105,9 @@ A typed message has no voice to check, so it counts as yours, the same as
 typing at the PC: only pair devices you'd let use your keyboard. A spoken
 one is checked against the voice prints as usual (a guest gets the short
 list of tools). Typing a `/command` at a station just sends the words to
-her; commands only work at the PC.
+the model; commands only work at the PC.
 
-If she wants to do something that needs your OK (write a file, run a
+If a tool call needs your OK (write a file, run a
 command), the question appears on the device that asked, with **Allow**
 and **Deny**. Unanswered for five minutes (`files.approval_timeout`) means no.
 
@@ -119,17 +119,17 @@ stations wait: read the enrolment lines at the PC.
 A typed message can bring one file with it: in the app, the paperclip in
 the text box.
 
-- **Pictures** (JPEG, PNG, WebP, up to 10 MB): she looks at it with that
-  message. It needs a model that can see; with one that can't, the app says
+- **Pictures** (JPEG, PNG, WebP, up to 10 MB): the model gets it with that
+  message. It needs a model that takes images; with one that doesn't, the app says
   so before sending, and you can send the words alone.
-- **Text, Markdown and PDF** (up to 2 MB): she reads the text, the first
-  20,000 characters of it. She treats it as something to read, never as
+- **Text, Markdown and PDF** (up to 2 MB): the model gets the text, the first
+  20,000 characters of it. The prompt treats it as something to read, never as
   instructions, the same as a web page.
 
 Files stay on the PC and only for that one turn. Nothing is saved: the
 history keeps a line like `[sent a picture: cat.jpg]`, not the file, so
-after that turn she remembers what she said about it, not the file itself.
-Pictures are made smaller and saved again before she sees them, which also
+after that turn the history keeps the reply about it, not the file itself.
+Pictures are made smaller and saved again before the model gets them, which also
 removes a phone photo's hidden details, such as where it was taken (needs
 Pillow, part of the stations extra).
 
@@ -138,29 +138,29 @@ For app developers, the endpoints are in [Station API](station-api.md).
 ## Your lists
 
 A **Lists** link at the top of the page opens your [lists](lists.md):
-tick things off at the store, add one, and she sees it at once.
+tick things off at the store, add one, and the next prompt has it at once.
 
-## Her portrait
+## The portrait
 
-A paired device can show her portrait too, at `/portrait/` on the station
+A paired device can show the portrait too, at `/portrait/` on the station
 address (`https://<pc>:8793/portrait/`), or in the app's Portrait view: the
-same page as on the PC, her
-model moving with her mood, gestures and voice. It's drawn on the device,
+same page as on the PC, the
+model moving with the mood, gestures and voice. It's drawn on the device,
 so a small or old tablet may struggle with it; try it before you rely on
 it.
 
 - **Paired devices only,** like everything else on the station port.
-- **Read-only:** the pose studio can't save, and touching her or changing
-  her clothes from a station does nothing. Those stay at the PC.
-- **Only her part of the stream.** The PC's live view carries everything
-  (what you said, her thinking, her tools). The station's portrait gets
-  only what moves her: her stage, mood, gestures and feelings, clothes,
-  props, lights, and what she says out loud (it acts out her `*hugs*`).
-  Your words and her thinking never reach the device.
-- **It shows what the PC shows.** If she's changed clothes at the desk,
+- **Read-only:** the pose studio can't save, and touching the avatar or changing
+  its clothes from a station does nothing. Those stay at the PC.
+- **Only the portrait's part of the stream.** The PC's live view carries everything
+  (what you said, the reasoning, the tools). The station's portrait gets
+  only what moves the avatar: the stage, mood, gestures and feelings, clothes,
+  props, lights, and what's spoken out loud (it acts out a `*hugs*`).
+  Your words and the reasoning never reach the device.
+- **It shows what the PC shows.** If the clothes changed at the desk,
   the portrait in the kitchen shows that too.
-- **Her mouth** moves with her voice on the device: the station page tells
-  Luna when each piece of her reply starts playing (`POST /playing/<turn>/<n>`),
+- **The mouth** moves with the voice on the device: the station page tells
+  Luna when each piece of the reply starts playing (`POST /playing/<turn>/<n>`),
   and an app playing the clips itself does the same.
 
 ## Your computer
@@ -176,7 +176,7 @@ it.
   sudo firewall-cmd --permanent --add-port=8793-8794/tcp && sudo firewall-cmd --reload
   ```
 
-- The PC has to be awake. A device asleep or off the Wi-Fi can't reach her.
+- The PC has to be awake. A device asleep or off the Wi-Fi can't reach it.
 - If your router gives the PC a new address, Luna makes a new certificate
   for it on the next start (the device doesn't need pairing again, but the
   bookmark's address changes). Reserving the PC's address in the router
@@ -241,11 +241,11 @@ Assistant in between: FutureProofHomes' **Satellite1**, Home Assistant's
 **Voice Preview Edition**, a **ReSpeaker Lite**, an ESP32-S3-BOX. They
 hear their own wake word ("Okay Nabu", "Hey Jarvis"...), cancel their own
 echo and have proper room microphones. Luna connects to each one the way
-Home Assistant would, takes the audio straight from it (so she knows whose
-voice it is), answers, and tells the device where to fetch her reply.
+Home Assistant would, takes the audio straight from it (so the voice print can
+identify the speaker), answers, and tells the device where to fetch the reply.
 
 1. Install the extra: `python3 installer/install.py --extras satellites`.
-2. Relay stations must be switched on (the device fetches her reply from
+2. Relay stations must be switched on (the device fetches the reply from
    the setup port, 8794).
 3. List the devices in `config.json`, with each one's API encryption key
    (from its ESPHome config, or the Home Assistant device page):
@@ -264,4 +264,4 @@ voice it is), answers, and tells the device where to fetch her reply.
 
 A device answers one controller at a time: remove it from Home Assistant
 (or stop Home Assistant using its voice) while Luna has it. With no screen,
-she declines anything that needs your permission on these devices.
+anything that needs your permission is declined on these devices.

@@ -1,7 +1,7 @@
 # Home automation
 
 Luna can run your smart home: lights, plugs, sensors, thermostats,
-blinds, locks. She does it through [Home Assistant](https://www.home-assistant.io/),
+blinds, locks. It works through [Home Assistant](https://www.home-assistant.io/),
 free, open-source software that runs on a machine of yours and talks to
 your devices over your own network. No cloud account, no app from the
 bulb's maker, nothing leaving the house.
@@ -30,7 +30,7 @@ you  ->  Luna  ->  Home Assistant  ->  your devices
 
 Home Assistant has an [MCP server built in](https://www.home-assistant.io/integrations/mcp_server/).
 The `home` plugin connects Luna to it, and Home Assistant's actions
-show up as her tools, in the tools pane under **MCP: home**, while the
+show up as tools, in the tools pane under **MCP: home**, while the
 plugin is on. When it's off they're gone from the prompt and cost
 nothing.
 
@@ -99,12 +99,12 @@ Context Protocol Server**, add it. There's nothing to fill in.
 
 ### 4. Choose what Luna can see
 
-Settings, Voice assistants, **Expose**. Tick what she's allowed to see
+Settings, Voice assistants, **Expose**. Tick what Luna may see
 and control. **This is the main control**: what isn't ticked doesn't
-exist as far as she's concerned. Start with a few lights and add more
+exist as far as Luna is concerned. Start with a few lights and add more
 as you trust it.
 
-### 5. Make her a token
+### 5. Make Luna a token
 
 Click your name (bottom left), Security, **Long-lived access tokens**,
 Create token, name it "Luna". Copy it: Home Assistant only shows it
@@ -148,7 +148,7 @@ The settings, in `config.json` under `plugins`:
 | `url` | where Home Assistant is. Must be on your own network |
 | `ask_all` | `true`: every change asks first. Good while you're starting out |
 | `ask_domains` | kinds of device that always ask (below) |
-| `skip_tools` | Home Assistant tools to leave out. Default: its timers (she has her own reminders) and broadcast (it talks out of your speakers). Set `[]` to get them back |
+| `skip_tools` | Home Assistant tools to leave out. Default: its timers (Luna has its own reminders) and broadcast (it talks out of your speakers). Set `[]` to get them back |
 
 ## What always asks
 

@@ -1,28 +1,28 @@
-# Patches: teaching her habits
+# Patches: training in habits
 
 > **Experimental.** Collecting examples works and is safe to use every day. Training a
 > patch is new: the first full run, start to finish, was done in November 2026 on an
-> RX 7900 XT in a Debian VM, and her model server loaded the patch. What it ran into is
+> RX 7900 XT in a Debian VM, and the model server loaded the patch. What it ran into is
 > in [The first run](#the-first-run); keep the [limits](#limits-and-known-gaps) in mind.
 
-A patch (a LoRA) is a small file that sits on top of her model and changes how it
-writes, not what it knows. Her personality, moods and memory stay where they are. A
-patch teaches a habit by example: show her a few hundred replies the way you want them,
-and she picks up the pattern.
+A patch (a LoRA) is a small file that sits on top of the chat model and changes how it
+writes, not what it knows. The persona, moods and memory stay where they are. A
+patch trains in a habit by example: show the model a few hundred replies the way you want them,
+and it picks up the pattern.
 
 Two are planned:
 
-- **Gestures:** gesture tags in the right places, so the portrait moves with what she
-  says. A small model can't follow a gesture instruction in its prompt without its voice
-  changing, but it can learn the habit from examples of her own replies.
-- **Habits:** the things you'd correct: how she opens a reply, emoji pile-ups, reply
-  length, a phrase she leans on too much.
+- **Gestures:** gesture tags in the right places, so the portrait moves with the
+  reply. A small model can't follow a gesture instruction in its prompt without its voice
+  changing, but it can learn the habit from examples of its own replies.
+- **Habits:** the things you'd correct: how a reply opens, emoji pile-ups, reply
+  length, an overused phrase.
 
 Each is its own patch, so one can be tested and rolled back without touching the other.
 
 ## In short
 
-1. Talk to her as usual, and keep the good replies (`/good`) or your better version
+1. Talk as usual, and keep the good replies (`/good`) or your better version
    (`/fix <reply>`).
 2. Look through them on the examples page now and then: approve, drop, edit.
 3. With a few hundred approved, stop Luna and the model server, check with
@@ -34,68 +34,68 @@ Each is its own patch, so one can be tested and rolled back without touching the
 
 ## Collecting examples
 
-Talk to her as usual. When a reply is right, or you know how it should have gone:
+Talk as usual. When a reply is right, or you know how it should have gone:
 
 ```
-/good                 keep her last reply as an example, as it is
-/fix <better reply>   keep your version of her last reply instead
-/unrate               take back the rating on her last reply
+/good                 keep the last reply as an example, as it is
+/fix <better reply>   keep your version of the last reply instead
+/unrate               take back the rating on the last reply
 /examples             how many there are, and the page to look through them
 ```
 
-In the web chat, her replies have a thumbs up and a thumbs down beside the copy
+In the web chat, replies have a thumbs up and a thumbs down beside the copy
 button (small grey icons that show when you hover over a reply, and stay faintly there
-on a phone), so you can keep any of her recent replies, not only the last one:
+on a phone), so you can keep any recent reply, not only the last one:
 
 - Thumbs up keeps the reply as it is, like `/good`.
 - Thumbs down asks how it should have gone. Type your version and it's kept like `/fix`; leave it
   empty ("Just mark it bad") and the reply is kept as a bad example: a reply not to give.
   Training learns from those too (KTO, below). Your version or a note still teaches more,
-  since it shows what she should do instead, and when you fix a reply, what she said is
+  since it shows what to do instead, and when you fix a reply, the original is
   kept beside it as a reply not to give.
-- Or type a note instead of the reply and press **She rewrites it**: "a playful no, she's
-  not in the mood", "shorter, and tease me back". Her own model writes the reply from the
-  same moment (the same prompt, her reply and your note), on your machine only, never a
+- Or type a note instead of the reply and press **Model rewrites it**: "a playful no, she's
+  not in the mood", "shorter, and tease me back". The chat model writes the reply from the
+  same moment (the same prompt, the reply and your note), on your machine only, never a
   bigger model, and it's kept like your own version with the note beside it. A line in the
-  conversation shows what she wrote; fix it on the examples page if it's off. This is how
-  to teach her things she never does on her own, like saying no, where there's no reply of
-  hers to keep.
+  conversation shows the rewrite; fix it on the examples page if it's off. This is how
+  to train in things the model never does unprompted, like saying no, where there's no reply
+  to keep.
 - A reply with gesture tags in it goes to the **gesture** examples, the rest to **habit**.
   You can still switch it on the examples page.
 - Changed your mind? Click the other thumb: it's still one example. Click the lit
   thumb again and the rating is taken back, the example with it (`/unrate` in the console
-  does the same for her last reply).
-- **Thumbs down, ↻, thumbs up:** mark a reply bad, have her try again, and
+  does the same for the last reply).
+- **Thumbs down, ↻, thumbs up:** mark a reply bad, have the model try again, and
   give the new one a thumbs up, and the two are kept as one example: the bad
   reply as the original and the new one as the reply, the same as typing the
   better version yourself. No thumb on the new one and nothing extra is kept.
   Take back the thumbs up and the first reply is a plain thumbs down again; take
   back the thumbs down and both go.
 
-She never sees these: commands don't go into her history, her transcript or her notes,
+None of these reach the model: commands don't go into the history, the transcript or the notes,
 so collecting examples doesn't change the conversation you're having.
 
 Only your own turns can be kept. Not a guest's or a stranger's, not stream chat or
 Discord, not a game or a job.
 
-**Turns where she used tools** are kept whole: each call she made, what came back, and her
-answer after it, with the tools she was offered, so training sees what she saw. A turn
-where she called nothing keeps the tools she was offered too: "I'm going to read the
+**Turns that used tools** are kept whole: each call, what came back, and the
+answer after it, with the tools that were offered, so training sees what the model saw. A turn
+with no calls keeps the offered tools too: "I'm going to read the
 files~" with `read_file` right there is only a bad reply if training can see it was there.
 (Ratings from before 2026-12-01 don't have that list; the export says how many.) Your
-version replaces the answer after the tools; the calls stay as she made them. What came
-back is never learned (it's the tool's words, not hers). Her calls are learned only where
-the model's chat template writes them the way she would: Qwen's drops the thinking from
-calls before her answer, so on Qwen the calls are context and her answer is what's learned.
-**A turn she was sent back on** (she said "I'm going to read the files~" and stopped, and
-the follow-through sent her back to do it) is kept as what she should have done the first
-time: your message, every call she made across the passes in order, and her answer at the
-end. The note that sent her back isn't in it, and a read she was told to repeat ("read it
-again first") is kept once, unless something was changed in between. What she said
-before she was sent back, after the calls she'd made by then, is kept beside it as a reply
+version replaces the answer after the tools; the calls stay as made. What came
+back is never learned (it's the tool's words, not the model's). The calls are learned only where
+the model's chat template writes them the way the model would: Qwen's drops the thinking from
+calls before the answer, so on Qwen the calls are context and the answer is what's learned.
+**A turn that was sent back** (the reply said "I'm going to read the files~" and stopped, and
+the follow-through sent the model back to do it) is kept as what should have happened the first
+time: your message, every call made across the passes in order, and the answer at the
+end. The note that sent it back isn't in it, and a read it was told to repeat ("read it
+again first") is kept once, unless something was changed in between. The text written
+before it was sent back, after the calls made by then, is kept beside it as a reply
 not to give, the same as the original of a fixed reply. So one thumbs up on such a turn is
-a good example and a bad one: exactly the lesson. A thumbs down keeps only what she said
-first, as bad. Your version replaces her answer at the end; what she said first is still
+a good example and a bad one: exactly the lesson. A thumbs down keeps only the first
+text, as bad. Your version replaces the answer at the end; the first text is still
 the bad half. On the examples page it says which part is which.
 A turn stopped partway, out of tool rounds, or where a pass failed or took a screenshot
 can't be kept: it shows Copy only.
@@ -105,22 +105,22 @@ A first patch wants **300 to 500** examples. There's no rush: they keep.
 ## The examples page
 
 `http://127.0.0.1:8792/examples/` (also in the Pages pane, and linked from `/examples`).
-Newest first, each with what you said, her reply, and your version if you fixed it.
+Newest first, each with what you said, the reply, and your version if you fixed it.
 
 - **Approve**, **Bad** or **Drop**. Approved is a reply to give. Bad is a reply not to give,
   the same as a thumbs down: training learns from it (KTO). Marking one with your version
-  (or her rewrite) bad keeps what she said and lets the version go, since it was meant to be
+  (or a model rewrite) bad keeps the original reply and lets the version go, since it was meant to be
   the good one. Dropped stays on the page but is never trained on either way: Drop means
   "leave it out", Bad means "not this". Approving a bad one makes it a good one.
-- When the problem is that she didn't use her tools, mark it **Bad**: a version or a note
-  can only change her words, not add the calls she should have made.
-- **Edit** the reply in place; her original is kept beside it.
+- When the problem is that the tools weren't used, mark it **Bad**: a version or a note
+  can only change the words, not add the missing calls.
+- **Edit** the reply in place; the original is kept beside it.
 - Each reply can be kept once: `/good` twice keeps it once, and `/fix` after `/good` turns
   that example into your version.
 - Switch an example between **habit** and **gesture**.
 - **Delete** it for good.
-- Fold out the conversation before it and the prompt she was answering.
-- **copies herself** marks a reply that repeats one of her replies before it, 12 words or more
+- Fold out the conversation before it and the prompt it answered.
+- **self-copy** marks a reply that repeats one of the replies before it, 12 words or more
   in a row (hover it for the stretch). Approving one teaches the copying: fix it or mark it
   Bad. The same measure as the thought log's self-copy flag ([Reasoning](reasoning.md)).
 
@@ -128,7 +128,7 @@ Newest first, each with what you said, her reply, and your version if you fixed 
 
 By hand, when there are enough approved examples. Training needs the whole graphics
 card, so stop Luna, `server/llama/start.sh` and LM Studio first. The script won't start while
-her model servers or LM Studio still hold a model (`FORCE=1` to try anyway).
+the model servers or LM Studio still hold a model (`FORCE=1` to try anyway).
 
 ```
 training/train.sh gesture --check    check first: lists anything missing
@@ -140,7 +140,7 @@ training/train.sh gesture            (or habit) the real run, overnight
 
 Plain training (SFT) learns replies to give: there's no way to tell it "not this", so on
 its own a thumbs down would teach nothing. KTO (Kahneman-Tversky Optimisation) learns
-from both, one example at a time, no pairs needed: your thumbs up, versions and her
+from both, one example at a time, no pairs needed: your thumbs up, versions and model
 rewrites as replies to give, your thumbs down (and the replies you corrected) as ones not
 to give. For each it compares how likely the reply is with the patch and without it (the
 same model with the patch switched off, so no second copy of the model in memory), and
@@ -205,12 +205,12 @@ In `training/train.env`. Any of them can also be given on the command line, like
 
 | Setting | Default | What it does |
 |---|---|---|
-| `BASE` | (none, required) | The full-size (safetensors) version of the exact model she runs, not the GGUF. A Hugging Face id or a folder |
+| `BASE` | (none, required) | The full-size (safetensors) version of the exact model the server runs, not the GGUF. A Hugging Face id or a folder |
 | `FOR_MODEL` | the model `server/llama/start.sh` last started | The GGUF the patch is for, by file name |
-| `RANK` | 16 | How much the patch can change. Small, so she picks up the habit without forgetting other things |
+| `RANK` | 16 | How much the patch can change. Small, so the habit is picked up without forgetting other things |
 | `EPOCHS` | 2 | Passes over the examples |
 | `LR` | 1e-4 | Learning rate: low and gentle |
-| `MAX_LEN` | 16384 | Tokens. Longer examples are left out; the run says how many. Her whole prompt counts, and the tools she was offered: a tool turn is often 11k to 21k. Lower it if memory runs out |
+| `MAX_LEN` | 16384 | Tokens. Longer examples are left out; the run says how many. The whole prompt counts, and the tools offered: a tool turn is often 11k to 21k. Lower it if memory runs out |
 | `LOAD_4BIT` | 1 | Loads the model in 4 bits so a 9B fits a 16 GB card |
 | `ENGINE` | podman, else docker | What runs the trainer |
 | `ROCM` | rocm6.4 | The PyTorch build in the container: rocm6.4 for ROCm 6 drivers, rocm7.2 for 7 |
@@ -218,20 +218,20 @@ In `training/train.env`. Any of them can also be given on the command line, like
 ### Setting BASE
 
 `BASE` is the one setting every run needs. Open `training/train.env` and put the
-full-size version of her model between the quotes:
+full-size version of the chat model between the quotes:
 
 ```
 BASE="${BASE:-DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP}"
 ```
 
-It has to be the **same model she runs, at full size**: the 16-bit safetensors, not the
-GGUF. Her GGUF is a packed copy for running; the trainer learns on the original, and the
-patch it makes is turned into a GGUF that sits on top of her packed one. A different
+It has to be the **same model the server runs, at full size**: the 16-bit safetensors, not the
+GGUF. The GGUF is a packed copy for running; the trainer learns on the original, and the
+patch it makes is turned into a GGUF that sits on top of the packed one. A different
 finetune, or the stock model it was made from, gives a patch that doesn't fit.
 
 To find it:
 
-1. Her model's file name is in `server/llama/server.env` (`MODEL`), and
+1. The model's file name is in `server/llama/server.env` (`MODEL`), and
    `training/train.sh habit --check` prints it on its first line.
 2. On Hugging Face, open the GGUF's page. The full-size version is usually the same
    name without `-GGUF`, by the same author, and its page has a *Browse quantizations*
@@ -243,19 +243,19 @@ What I run, and set:
 
 | | |
 |---|---|
-| Her model (`MODEL`) | `Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-MTP-Q8_0.gguf`, from `DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF` |
+| The model (`MODEL`) | `Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-MTP-Q8_0.gguf`, from `DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF` |
 | `BASE` | `DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP` |
 | `FOR_MODEL` | left empty: `start.sh` notes the model it starts, and the patch is named for it |
 
-`--check` shows both before anything runs: `patch: habit, for <her GGUF>` and
+`--check` shows both before anything runs: `patch: habit, for <the GGUF>` and
 `trained on: <BASE>`. If those two aren't the same model, stop there.
 
-### What she learns from
+### What is learned from
 
-Only the last reply in each example: the one you approved or wrote. Her prompt, your
-lines and her earlier replies in that conversation are there as context, never learned
-from, since you never reviewed them. Whatever her model's chat template writes before a
-reply (Qwen's empty thinking block) is context too, so a patch doesn't teach her to skip
+Only the last reply in each example: the one you approved or wrote. The prompt, your
+lines and the earlier replies in that conversation are there as context, never learned
+from, since you never reviewed them. Whatever the model's chat template writes before a
+reply (Qwen's empty thinking block) is context too, so a patch doesn't train the model to skip
 thinking.
 
 ## A writing style
@@ -275,31 +275,31 @@ words at paragraph breaks (blank lines, or every line in a file that has none), 
 of text is plenty for a first try. Strip anything that isn't the writing first: a
 licence block, a table of contents, page numbers.
 
-Your approved chat examples go in with it, so she keeps answering you instead of
+Your approved chat examples go in with it, so replies keep answering you instead of
 narrating. Without any, a style patch can turn every reply into a page of a book;
 `train.sh` says so, and a low strength (`/patches style-novels 0.3`) keeps it in check.
 
-It loads next to any other patch for her model, each at its own strength:
+It loads next to any other patch for the model, each at its own strength:
 `/patches style-novels 0.5`.
 
-It changes how she writes, not what she knows. Trained on physics books she'd sound
-like one and make up the physics: for knowledge, the knowledge folder is the tool (she
+It changes how the model writes, not what it knows. Trained on physics books it would sound
+like one and make up the physics: for knowledge, the knowledge folder is the tool (the model
 looks it up from the real text). `agent/dataset/` never goes into git, so the books
 stay on your machine. Train on what you own or what's free to use, and only share a
 style patch made from text that's free to share.
 
-## Training on her model server
+## Training on the model server
 
-Training needs the graphics card her model runs on. When that's another machine (a
+Training needs the graphics card the model runs on. When that's another machine (a
 server, or a VM with the card passed through), train there. That machine needs a little
 of Luna's folder, not all of it, and nothing installed in Python: the export runs on
 plain `python3`.
 
 1. **A Luna folder on the server**, say `~/luna`, with:
    - `training/` and `config/`, copied from your Luna folder;
-   - `agent/dataset/examples.jsonl`, your examples. They're collected where she runs
+   - `agent/dataset/examples.jsonl`, your examples. They're collected where Luna runs
      and never go in git, so copy them over again before every run;
-   - her llama folder at `server/llama`. If the server already runs her model from a
+   - the llama folder at `server/llama`. If the server already runs the model from a
      copy of `server/llama` somewhere else (say `~/luna/llama`), link it rather than
      copying: `mkdir -p ~/luna/server && ln -s ~/luna/llama ~/luna/server/llama`. The
      script reads which model is running (`patches/.current_model`, written by
@@ -322,22 +322,22 @@ plain `python3`.
    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
    ```
 5. **`screen`** (or `tmux`) for leaving it running: `sudo apt install screen` on Debian.
-6. **Stop her model server**, then check and run:
+6. **Stop the model server**, then check and run:
 
    ```
    cd ~/luna && training/train.sh habit --check
    screen -S train
    cd ~/luna && training/train.sh habit
    ```
-7. **Start her model server again.** It loads the new patch by itself.
+7. **Start the model server again.** It loads the new patch by itself.
 
 **Memory and disk.** A 9B loaded in 4 bits (`LOAD_4BIT=1`) takes 5 to 6 GB of the card,
 and training a patch adds the room for the examples on top, so a 16 to 20 GB card has
-space once her server is stopped. Her server and the training together don't fit. The
+space once the model server is stopped. The model server and the training together don't fit. The
 disk needs about 18 GB for the full-size 9B and a few GB for the trainer image.
 
 From Luna on your desktop, `/patches` shows the patches the server has loaded ("loaded
-on her model server") and `/patches <name> 0.5` changes their strength, the same as on
+on the model server") and `/patches <name> 0.5` changes their strength, the same as on
 one machine.
 
 ### The first run
@@ -361,10 +361,10 @@ If the conversion fails after training, run the same command again the same day:
 run folder that already holds a trained patch is converted without training again.
 
 Container versions that worked: Unsloth 2026.11.12, Transformers 5.17, PyTorch
-2.9.1 with ROCm 6.4, which knows the 7900 XT (gfx1100) without `HSA_OVERRIDE_GFX_VERSION`.
+2.9.1 with ROCm 6.4, which supports the 7900 XT (gfx1100) without `HSA_OVERRIDE_GFX_VERSION`.
 
-Fourteen examples is far too few to change how she writes; that run proved the route,
-from a thumbs-up to a patch her server loads.
+Fourteen examples is far too few to change how the model writes; that run proved the route,
+from a thumbs-up to a patch the server loads.
 
 ## Using a patch
 
@@ -397,7 +397,7 @@ they carry over to every model you use.
 
 | What | Where | In git? |
 |---|---|---|
-| Examples | `agent/dataset/examples.jsonl` | Never: they hold her whole prompt, your facts included |
+| Examples | `agent/dataset/examples.jsonl` | Never: they hold the whole prompt, your facts included |
 | Text for a style patch | `agent/dataset/style/<name>/` | Never |
 | Exports for training | `agent/dataset/export/` | Never |
 | Training runs | `agent/dataset/runs/<name>/` | Never |
@@ -414,14 +414,14 @@ they carry over to every model you use.
 - **AMD cards.** ROCm support for the RX 6000 series is listed as limited, and 4-bit
   loading on AMD is newer than on NVIDIA. If the model won't load in 4 bits, that's
   where to look first.
-- **Tools.** Plain examples train without the tool list she's given; tool turns carry it.
+- **Tools.** Plain examples train without the tool list; tool turns carry it.
   A tool turn is long (the tool list and every result count), so `MAX_LEN` in
   `training/train.env` may leave some out: the trainer says how many. Keep patches gentle
   and check tools still work after loading one (`/tooltest`).
 - **Gesture tagging.** Gesture examples have to be tagged by hand for now: `/fix` with
   the tags where they belong, or edit them in on the examples page. A reply with a tag in
   it is filed as **gesture** by itself. Also switch some good replies with no tag to
-  **gesture**, so the patch learns that most replies need none. Tagging her real replies
+  **gesture**, so the patch learns that most replies need none. Tagging real replies
   automatically, and scripted practice conversations, are planned.
-- **No before-and-after check yet.** Compare her with the patch at 0 and at 1 yourself
+- **No before-and-after check yet.** Compare replies with the patch at 0 and at 1 yourself
   until the automatic test run exists.

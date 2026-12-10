@@ -24,8 +24,8 @@ something you ticked off earlier puts it back on.
 A paired [relay station](stations.md) has a **Lists** link at the top of
 Luna's page (or go to `/lists` on the station's address). Every list is a
 tab, with a box to tick per item and a box to add one. Changes show up
-everywhere straight away: tick the milk at the store and she knows; ask
-her to add bread and it appears there too.
+everywhere straight away: tick the milk at the store and the next prompt has it; ask
+the agent to add bread and it appears there too.
 
 The station server only answers on your home network. Away from home,
 reach it through a VPN like Tailscale with your home subnet shared.

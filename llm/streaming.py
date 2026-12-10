@@ -549,7 +549,7 @@ def _stopped(why):
     logbook.error("llm", "stream dropped mid-reply: %s", why)
     livefeed.emit("cut", why=str(why)[:160])
     return RuntimeError(
-        f"{config.llm_backend_label()} stopped answering mid-reply ({why}) - her reply was cut off "
+        f"{config.llm_backend_label()} stopped answering mid-reply ({why}) - the reply was cut off "
         "there. Check that the server is still running and the model loaded, then say it again.")
 
 

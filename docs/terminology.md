@@ -20,6 +20,7 @@ the README all follow it, whoever writes them, people or agents.
 | **memory** | The stored facts, episode notes and pages, and the step that selects them for the prompt. | `agent/notebook.db` |
 | **mood** | A stored value that selects prompt lines and portrait face weights. It is a variable, not an emotion. | `agent/moods.json` |
 | **portrait** | A renderer (3D, Live2D or line face) driven by the harness's event stream. | `portrait/` |
+| **the avatar** | The character model the portrait draws. Body parts and movements belong to it: "the avatar's hand", "the avatar waves". | `portrait/models/` |
 | **station** | A remote input/output device (phone, tablet, satellite) that relays audio and text to the harness. | `web/station.py` |
 | **reminder, alarm, task, job** | Scheduled turns or messages. See [Scheduling](scheduling.md). | |
 
@@ -30,8 +31,9 @@ user can change it.
 
 ## Rules
 
-- **Pronouns.** The harness, the agent and the model are "it". Persona
-  pronouns belong only inside persona text (`agent.json`, example personas).
+- **Pronouns.** The harness, the agent, the model and the avatar are "it".
+  Persona pronouns belong only inside persona text (`agent.json`, example
+  personas) and in quoted lines the agent says.
 - **No mental-state verbs for software.** Not "thinks", "wants", "feels",
   "notices", "decides", "knows", "remembers", "likes" or "is allowed".
   Say what the code does: "the prompt includes", "the harness stores",
@@ -47,7 +49,7 @@ user can change it.
 | Instead of | Write |
 |---|---|
 | Every turn, before she answers, Luna works out who said it. | Every turn, the harness identifies the speaker before calling the model. |
-| Who she is (settings section) | Persona |
+| Who she is (settings section) | Personality |
 | her memory | the memory store |
 | She notices the disk is nearly full and offers to help. | A watcher checks disk usage every 10 minutes; above the limit, an offer line is added to the next prompt. |
 | Scheduled jobs: nobody, she's starting the turn herself. | Scheduled jobs: no speaker; the scheduler starts the turn. |

@@ -3,7 +3,7 @@
 | Key | Action |
 |------|--------|
 | Home | Push to talk: depends on the voice mode below |
-| Home *(while she's thinking or talking)* | Cancel the turn |
+| Home *(while the model is generating or the reply is playing)* | Cancel the turn |
 | Enter | Send typed message |
 | PgUp / PgDn | Scroll the conversation, or move in an open pane |
 | Tab | Cycle conversation → pages → tools → settings → connections; the input bar names the next stop |
@@ -12,19 +12,19 @@
 | Esc | Close a pane or popup and go back to the conversation; in the conversation it does nothing |
 | Ctrl+Q | Quit (Ctrl+C too) |
 
-**Pages** (Tab once) opens her pages, in the same order as her menu in
+**Pages** (Tab once) opens Luna's pages, in the same order as the menu in
 the browser: the chat, the portrait, the OBS address, the pose studio
 (the debug viewer, for making and trying gestures) and the live monitor;
-then projects, her thoughts, her memory and any page a plugin adds, like
+then projects, thoughts, memory and any page a plugin adds, like
 the examples or the chess board; then settings, connections and the help
 (every command and key, searchable). The browser menu puts a line between
 those three groups. The chat, the portrait, the pose studio and the live
 monitor open in windows of their own; the rest in your browser. Up/down or the wheel picks one; Enter, space or a click
 opens it. `/help` opens the help page straight away.
 
-<img width="1210" alt="The pages pane: her portrait, the OBS address, settings, the live monitor, thoughts, memory and help, each opening in your browser" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/ui-pages.png" />
+<img width="1210" alt="The pages pane: the portrait, the OBS address, settings, the live monitor, thoughts, memory and help, each opening in your browser" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/ui-pages.png" />
 
-**Connections** (Tab four times) lists every plugin and MCP server she
+**Connections** (Tab four times) lists every plugin and MCP server Luna
 can reach, the terminal's side of the connections page (`/connections`):
 each with whether it's on, why one can't start, and a switch. Space
 switches one on or off (now, and saved), `r` tries one again that's on
@@ -33,16 +33,16 @@ settings pane.
 
 ## Chatting in the browser
 
-<img width="1210" alt="Luna's chat window with her menu open beside her portrait reading in her room" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/web-ui-menu.jpg" />
+<img width="1210" alt="Luna's chat window with the menu open beside the portrait, which is reading in its room" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/web-ui-menu.jpg" />
 
 With Luna running, type /chat (or pick Chat in the Tab pane): it opens in a
-window of its own, like her portrait. Or open `http://127.0.0.1:8792/chat/`
+window of its own, like the portrait. Or open `http://127.0.0.1:8792/chat/`
 in any browser. It's the same conversation as the terminal, not a second one: what
-you type in either shows up in both, her reply streams into both, and the page
+you type in either shows up in both, the reply streams into both, and the page
 starts with the conversation as it stands.
 
 - Enter sends, Shift+Enter starts a new line. A /command works here too.
-- The mic in the text box dictates: click it and talk, through the mic she
+- The mic in the text box dictates: click it and talk, through the mic Luna
   already uses on this PC, and what you said lands in the text box (after
   anything already typed) for you to fix and send. It lights up while it's
   listening; in manual mode click it again when you're done. Your words show
@@ -50,49 +50,49 @@ starts with the conversation as it stands.
   full transcription replaces them, as accurate as ever (`stt.live_text`; off,
   it all lands at the end). It has no time limit of its own (an hour at most, in
   case the mic is left on): `max_seconds` and `manual_max_seconds` are for what
-  you say to her, not dictation. While she's answering, a click
-  stops her, as HOME does. In hands-free mode (`open`) it still switches
+  you say to the agent, not dictation. While a reply is being generated or spoken, a click
+  stops it, as HOME does. In hands-free mode (`open`) it still switches
   hands-free on and off. HOME, the tray's Talk and the terminal send what you
-  say straight to her.
-- While she's answering, the send button turns into Stop.
-- Under each of her replies: copy, **say it again** (the speaker plays that
-  reply through your speakers in her voice; click it again, or Stop, to
-  end it, and a new turn cuts it off; it works with her voice off too), and the thumbs. In her replies,
+  say straight to the agent.
+- While a reply is being generated, the send button turns into Stop.
+- Under each reply: copy, **say it again** (the speaker plays that
+  reply through your speakers in the configured voice; click it again, or Stop, to
+  end it, and a new turn cuts it off; it works with speech off too), and the thumbs. In replies,
   code shows in a box with its own copy button.
-- **↻ try again**, on her latest reply (or `/retry`): that reply is thrown
-  away and she answers your message again. Only where that's safe to do
+- **↻ try again**, on the latest reply (or `/retry`): that reply is thrown
+  away and the model answers your message again. Only where that's safe to do
   twice: not after a reply that used a tool (it would run the command, send
   the email or set the reminder again), not when your message had a file,
-  and not after a guest's turn or once something else has come since. Her
+  and not after a guest's turn or once something else has come since. The
   mood doesn't read the message a second time, and nothing is picked out
-  of it for her memory or reminders again; the thought log keeps both
-  replies. It works while she's still speaking the old reply (that's cut
-  off), not while she's still writing it, and not while she's walked away.
-  If the new reply fails, the server down say, her first reply comes back.
+  of it for the memory store or reminders again; the thought log keeps both
+  replies. It works while the old reply is still playing (that's cut
+  off), not while it's still being generated, and not while the agent has walked away.
+  If the new reply fails, the server down say, the first reply comes back.
 - The paperclip sends one picture (jpg, png, webp, up to 10 MB) or one text,
   Markdown or PDF file with your message. Pasting a picture or dropping a file
   on the page works too. A picture needs a model that can see.
 - When a tool asks first (writing a file, running a command), the question
   shows in the page with Allow and Deny. Answering it in either place answers
-  it in both. If you're in another window when she asks, a desktop notification
-  says so; clicking it brings her chat back. Your browser asks once whether to
-  allow notifications, the first time you click in her chat. `tools.notify_asks`
+  it in both. If you're in another window when a tool asks, a desktop notification
+  says so; clicking it brings the chat back. Your browser asks once whether to
+  allow notifications, the first time you click in the chat. `tools.notify_asks`
   in settings turns it off.
-- Your messages are on the left, hers in the middle, and her own notes (a
-  tool she ran, a vote, a summary of last time) in small yellow boxes on the
+- Your messages are on the left, the agent's in the middle, and its notes (a
+  tool that ran, a vote, a summary of last time) in small yellow boxes on the
   right; click a long one to open it.
-- Her header is the same on every one of her pages. Her logo opens the menu:
+- The header is the same on every page. The logo opens the menu:
   Chat, Portrait, Pose studio and Live monitor (the last three in windows of
   their own, the same as /portrait, /pose and /monitor); then Projects,
   Thoughts, Memory, Examples and any plugin's page; then Settings,
-  Connections and Help; and Exit (click it twice: it quits her, the same as
-  /quit). A line sits between each group. Her name and mood sit beside the
-  logo, what she's doing is in the middle (on another page it links back to
+  Connections and Help; and Exit (click it twice: it quits Luna, the same as
+  /quit). A line sits between each group. The persona's name and mood sit beside the
+  logo, the current stage is in the middle (on another page it links back to
   the chat, handy when a tool is waiting for you), and Online, top right,
-  opens what she's running on: status, mood, voice, memory, speech,
-  model, and how fast the model wrote her last reply (tok/s, also shown
+  opens what Luna is running on: status, mood, voice, memory, speech,
+  model, and how fast the model wrote the last reply (tok/s, also shown
   after the model's name in the terminal). It turns red and says Offline
-  when the page can't reach her.
+  when the page can't reach Luna.
 - Alt+Left goes back, as in any browser. Right click gives Copy and Select
   all (all of the conversation); in the text box Cut, Copy, Paste and
   Select all, and on a misspelt word its likely spellings at the top: click
@@ -102,13 +102,13 @@ starts with the conversation as it stands.
   browser's own menu. The first Paste may ask to allow the clipboard.
 - As the text box grows, the conversation moves up with it.
 
-Like her other pages it only answers on this computer (127.0.0.1).
+Like Luna's other pages it only answers on this computer (127.0.0.1).
 
-To use only this page, with no terminal screen at all, start her with
+To use only this page, with no terminal screen at all, start Luna with
 `./start_web.sh` (`start_web.cmd` on Windows; the same as `./start.sh --web`):
 the page opens in a window of its own, without an address bar, the terminal
-can close, and her icon sits in the system tray. Closing the window leaves
-her running there; with no tray to show it in, closing the window quits her
+can close, and the icon sits in the system tray. Closing the window leaves
+Luna running there; with no tray to show it in, closing the window quits it
 ([install](install.md) has the rest). Plain `./start.sh` is the terminal, and both stay: the terminal is the
 one for a server or an SSH session.
 
@@ -139,9 +139,9 @@ Slash commands:
 |---------|--------|
 | `/mode` | `auto`, `manual` or `open`: switch without restarting |
 | `/mic` | What the voice detector measured on the last recording |
-| `/barge` | Whether talking over her will work, and the levels |
+| `/barge` | Whether talking over the speech will work, and the levels |
 | `/wake` | Wake word status and live scores |
-| `/hear` | Whether her model gets the recording of what you said |
+| `/hear` | Whether the model gets the recording of what you said |
 | `/reminders` | List what's scheduled, with countdowns |
 | `/calendar` | The next seven days from your calendars ([calendar.md](calendar.md)); `/calendar refresh` reads them again; `/calendar connect` signs in to Google Calendar for writing |
 | `/cancel N` | Cancel reminder N |
@@ -153,29 +153,29 @@ Slash commands:
 | `/look` | List windows, or test a screenshot |
 | `/camera` | Webcam: `/camera on`, `off`, `list`, `test` |
 | `/presence` | Webcam presence: `/presence on`, `off`, or status |
-| `/coffee` | Her morning coffee ([portrait.md](portrait.md#gestures)): `/coffee` pours one now, `/coffee sip`, `/coffee off` |
-| `/read` | She reads a book ([portrait.md](portrait.md#gestures)); it happens on its own when you're quiet. `/read` now, `/read off`, `/read page`, `/read look` |
-| `/music` | What's playing. `/music play <song, artist, album or folder>` (nothing after it: everything, shuffled), `queue`, `pause`, `resume`, `next`, `back`, `stop`, `volume <0-100>`, `library`: her music player ([music.md](music.md#playing-your-music)). With `music.url` set, also what she heard (style, tempo); `/music now` listens again |
-| `/plushie` | She hugs Mochi, her moon-cat plushie ([portrait.md](portrait.md#gestures)); it happens on its own when she's feeling low. `/plushie` now, `/plushie off`, `/plushie squeeze` |
-| `/doze` | She pulls her blanket round her and dozes off ([portrait.md](portrait.md#gestures)); it happens on its own late at night. `/doze` now, `/doze off` wakes her |
-| `/people` | People she knows ([people.md](people.md)): `/people enroll face\|voice <name>`, `/people forget <name> [face\|voice]`, `/people cancel` |
+| `/coffee` | The avatar's morning coffee ([portrait.md](portrait.md#gestures)): `/coffee` pours one now, `/coffee sip`, `/coffee off` |
+| `/read` | The avatar reads a book ([portrait.md](portrait.md#gestures)); it starts by itself when you're quiet. `/read` now, `/read off`, `/read page`, `/read look` |
+| `/music` | What's playing. `/music play <song, artist, album or folder>` (nothing after it: everything, shuffled), `queue`, `pause`, `resume`, `next`, `back`, `stop`, `volume <0-100>`, `library`: the music player ([music.md](music.md#playing-your-music)). With `music.url` set, also what the music listener reported (style, tempo); `/music now` listens again |
+| `/plushie` | The avatar hugs Mochi, the moon-cat plushie ([portrait.md](portrait.md#gestures)); it starts by itself when the mood value is low. `/plushie` now, `/plushie off`, `/plushie squeeze` |
+| `/doze` | The avatar pulls a blanket round itself and dozes off ([portrait.md](portrait.md#gestures)); it starts by itself late at night. `/doze` now, `/doze off` ends it |
+| `/people` | Known people ([people.md](people.md)): `/people enroll face\|voice <name>`, `/people forget <name> [face\|voice]`, `/people cancel` |
 | `/log` | Tail the debug log without leaving the app |
-| `/mood` | How she's feeling, and what moved it: `/mood reset` to clear |
-| `/pages` | Her joined-up notes per subject ([memory.md](memory.md#pages)): `/pages <subject>`, `rebuild`, `forget <subject>` |
-| `/conclusions` | What she's concluded about each person from talking to them ([memory.md](memory.md#conclusions)): `/conclusions <name>` (or `me`), `why <n>`, `wrong <n>`, `restore <n>` |
-| `/profile` | Her short profile of you and each person she knows ([memory.md](memory.md#profiles)): `/profile <name>` (or `me`), `rebuild`, `forget <name>` |
-| `/offers` | What she's noticed on her own to offer you ([offers.md](offers.md)): `/offers now`, `on`, `off`, `unmute` |
-| `/good`, `/fix <reply>` | Keep her last reply, or your better version, as an example for her patches ([patches.md](patches.md)); `/examples` shows the count and the page. |
-| `/retry` | Her last reply again, like ↻ on the chat page |
-| `/facts` | What she remembers: `/facts all`, `/facts retired`, `/facts unsure`, `/facts log` (every change and who made it; `/facts log 42` for one fact), `/facts pin 42` (always in front of her; `unpin`, `pinned`) |
-| `/skills` | Recipes she's saved: `/skills show`, `forget`, `restore <n>` |
+| `/mood` | The current mood values, and what moved them: `/mood reset` to clear |
+| `/pages` | Joined-up notes per subject ([memory.md](memory.md#pages)): `/pages <subject>`, `rebuild`, `forget <subject>` |
+| `/conclusions` | Stored conclusions about each person, drawn from past conversations ([memory.md](memory.md#conclusions)): `/conclusions <name>` (or `me`), `why <n>`, `wrong <n>`, `restore <n>` |
+| `/profile` | The short profile of you and each known person ([memory.md](memory.md#profiles)): `/profile <name>` (or `me`), `rebuild`, `forget <name>` |
+| `/offers` | Things the watchers have found to offer you ([offers.md](offers.md)): `/offers now`, `on`, `off`, `unmute` |
+| `/good`, `/fix <reply>` | Keep the last reply, or your better version, as an example for patches ([patches.md](patches.md)); `/examples` shows the count and the page. |
+| `/retry` | The last reply again, like ↻ on the chat page |
+| `/facts` | The stored facts: `/facts all`, `/facts retired`, `/facts unsure`, `/facts log` (every change and who made it; `/facts log 42` for one fact), `/facts pin 42` (always in the prompt; `unpin`, `pinned`) |
+| `/skills` | Saved recipes: `/skills show`, `forget`, `restore <n>` |
 | `/projects` | Ongoing work: `/projects show`, `done`, `pause`, `resume`, `drop <n>`, `wrong <note>`, `unplan <n>` |
-| `/situation` | The live lines she sees each turn (window, music, load, plugins, next reminder, what's in her hands, clothes that are off) |
-| `/outfit` | Her clothes on a human model: `dressed`, `underwear`, `off <piece>`, `on <piece>`; alone, what she's wearing |
-| `/rave` | The rave set: a pacifier and a glow stick in each hand (pink and blue). `on`, `off`, or alone to swap. Her fists stay closed round the sticks whatever she's doing, and music gets the glow stick dance |
-| `/blanket` | A blanket round her shoulders: `on`, `off`, or alone to swap. It's rigged, so it moves with her arms, and it fits the human and robot models |
+| `/situation` | The live lines added to every prompt (window, music, load, plugins, next reminder, what the avatar is holding, clothes that are off) |
+| `/outfit` | The avatar's clothes on a human model: `dressed`, `underwear`, `off <piece>`, `on <piece>`; alone, what it's wearing |
+| `/rave` | The rave set: a pacifier and a glow stick in each hand (pink and blue). `on`, `off`, or alone to swap. The fists stay closed round the sticks whatever gesture plays, and music gets the glow stick dance |
+| `/blanket` | A blanket round the avatar's shoulders: `on`, `off`, or alone to swap. It's rigged, so it moves with the arms, and it fits the human and robot models |
 | `/portrait sounds` | The sounds some gestures make: `on`, `off`, or a volume like `50%` |
-| `/portrait clothes <mode>` | How the conversation changes her clothes: `gestures` (follow the gesture setting), `tags`, `keywords`, `off` |
+| `/portrait clothes <mode>` | How the conversation changes the avatar's clothes: `gestures` (follow the gesture setting), `tags`, `keywords`, `off` |
 | `/voice` | List voices, or switch: blends too |
 | `/context` | What every turn sends, in tokens, against the model's context length |
 | `/mouse` | Wheel scrolling vs. being able to select text |
@@ -189,18 +189,18 @@ Slash commands:
 | `/plugins` | What's installed, then `/<name> on`, `off`, or status |
 | `/allow` | Whether file changes are asking; `/allow off` ends a session allow-all |
 | `/minecraft ...` | `on`, `off`, `goal <what>`, `pause`, `resume`: see [Games](games.md#minecraft) |
-| `/adventure ...` | `games`, `game <name>`, `on`, `off`, `play`, `pause`: her library of text adventures (Zork, Starcross...) in `games/`, see [Games](games.md#text-adventures) |
-| `/vibecity ...` | `on`, `off`, `play`, `pause`, `goal <what>`: she plays mayor in your open Vibe City window, see [Games](games.md#vibe-city) |
+| `/adventure ...` | `games`, `game <name>`, `on`, `off`, `play`, `pause`: the library of text adventures (Zork, Starcross...) in `games/`, see [Games](games.md#text-adventures) |
+| `/vibecity ...` | `on`, `off`, `play`, `pause`, `goal <what>`: the agent plays mayor in your open Vibe City window, see [Games](games.md#vibe-city) |
 | `/ask ...` | `on`, `off`, `use claude`, `auto on`/`off`, or a question: asking a bigger model, see [Asking a bigger model](ask.md) |
 | `/home ...` | `on`, `off`, `refresh`: your smart home through Home Assistant, see [Home automation](home.md) |
 | `/discord approval ...` | `auto`, `discord` or `desk`: who approves Discord's commands and file changes |
 | `/cron` | Scheduled jobs, and when each last ran |
-| `/mcp` | MCP servers: connected or not, and their tools. `/mcp <name>` shows one with every tool it gives her, `/mcp <name> on\|off` connects or disconnects it (saved) |
-| `/chat` | Her chat page in a window of its own: the same conversation as here |
-| `/portrait` | Her animated portrait; `/portrait obs` for an OBS source |
+| `/mcp` | MCP servers: connected or not, and their tools. `/mcp <name>` shows one with every tool it provides, `/mcp <name> on\|off` connects or disconnects it (saved) |
+| `/chat` | The chat page in a window of its own: the same conversation as here |
+| `/portrait` | The animated portrait; `/portrait obs` for an OBS source |
 | `/pose` | The pose studio in a window of its own |
 | `/monitor` | The live view in a window of its own |
-| `/thoughts`, `/memory` | The browser pages: her reasoning, her memory |
+| `/thoughts`, `/memory` | The browser pages: the reasoning log, the memory store |
 | `/help` | Points at Tab, and says which mode you're in |
 | `/keys` | Hotkey + socket diagnostics |
 | `/clear` | Wipe the conversation and saved history |
@@ -254,33 +254,33 @@ difference is decided by whether the microphone is open:
 
 In manual mode the second press is a request for an answer, not a
 change of mind, so it ends the recording and leaves the turn alone. If
-you do want to abandon one, press again once she's thinking. A cancel
+you do want to abandon one, press again once the model is generating. A cancel
 during recording throws the audio away rather than transcribing it and
 then refusing to answer.
 
-Pressing HOME to talk also quiets anything she's saying at the time (a
-reminder, a stream-chat reply), so the mic hears you and not her. And a
-HOME pressed right after you hit Enter, while she's still finishing the
-last reply, cancels the message you just sent too.
+Pressing HOME to talk also stops any speech playing at the time (a
+reminder, a stream-chat reply), so the mic hears you and not the speakers. And a
+HOME pressed right after you hit Enter, while the last reply is still being
+generated, cancels the message you just sent too.
 
 Open mode only records *between* turns, never while Luna is speaking,
-and waits `settle_seconds` after she finishes before re-arming:
-otherwise her own voice out of the speakers retriggers the mic and she
-talks to herself. Headphones make it moot.
+and waits `settle_seconds` after the speech ends before re-arming:
+otherwise the voice out of the speakers retriggers the mic and the agent
+answers itself. Headphones make it moot.
 
 Barge-in is the exception to that rule, and it has its own section
-below. With a wake word loaded, open mode waits for her name instead of
+below. With a wake word loaded, open mode waits for the wake word instead of
 starting on any speech at all.
 
-## Keeping her quiet
+## Keeping it quiet
 
 Switch off `tts.enabled` (the settings pane, Tab three times, or
-`/set tts.enabled false`) and her replies stay on screen only. The
+`/set tts.enabled false`) and the replies stay on screen only. The
 speech server keeps running, so switching it back on is instant.
-Switched off while she's talking, she stops at the end of the sentence,
+Switched off while speech is playing, it stops at the end of the sentence,
 and the TTS line at the top says "voice off". Alarms still ring, and
 stations speak on their own. The speaker under a reply still plays it:
-off means she doesn't say every reply, not that you can't hear one.
+off means not every reply is spoken, not that you can't hear one.
 
 ---
 
@@ -340,14 +340,14 @@ Triggering on background noise? Raise it to 0.5-0.6.
 
 # Barge-in
 
-Start talking while she's speaking and she stops.
+Start talking while a reply is playing and the speech stops.
 
-The problem is that your microphone hears *her* too, and Silero is quite
+The problem is that your microphone hears the speech too, and Silero is quite
 right to call that speech. There's no acoustic echo cancellation here, so
-the only honest discriminator left is loudness: her voice reaches the mic
+the only honest discriminator left is loudness: the speakers reach the mic
 attenuated by the room, yours doesn't.
 
-So the first half-second of playback measures how loud she is **at your
+So the first half-second of playback measures how loud the speech is **at your
 microphone**, and after that it takes both a confident speech
 classification and a level well above that baseline, held for
 `barge_in_seconds`, to count as an interruption. On headphones the
@@ -357,11 +357,11 @@ depends on your volume.
 `/barge` shows you the numbers:
 
 ```
-barge-in on | her level at your mic=0.0061 | you need 0.0153 to cut in |
+barge-in on | speech level at your mic=0.0061 | you need 0.0153 to cut in |
 loudest you hit=0.0402 | best speech score=0.91
 ```
 
-Interrupting herself? Raise `barge_in_margin`. Won't trigger no matter
+Cutting itself off? Raise `barge_in_margin`. Won't trigger no matter
 how loud you are? Lower it, or wear headphones.
 
 ```json
@@ -376,9 +376,9 @@ how loud you are? Lower it, or wear headphones.
 | Key | Default | Purpose |
 |-----|---------|---------|
 | `barge_in` | `true` | Needs Silero: the energy detector can't do this |
-| `barge_in_seconds` | `0.35` | How long you must keep talking. Lower and a cough cuts her off |
-| `barge_in_margin` | `2.5` | How much louder than her own bleed you have to be |
-| `barge_in_boost` | `0.25` | Added to the VAD threshold while she's talking |
+| `barge_in_seconds` | `0.35` | How long you must keep talking. Lower and a cough cuts the speech off |
+| `barge_in_margin` | `2.5` | How much louder than the speaker bleed you have to be |
+| `barge_in_boost` | `0.25` | Added to the VAD threshold while a reply is playing |
 
 In open mode a barge-in skips the settle pause, because you're already
 mid-sentence and waiting would eat the start of it.
@@ -392,11 +392,11 @@ answer. Pressing HOME is the one that stops both.
 
 # Hearing How You Said It (Optional)
 
-Normally she gets your words and nothing else: Whisper writes down what
+Normally the model gets your words and nothing else: Whisper writes down what
 you said, and a sigh, a laugh or a sarcastic tone are gone by the time
 the model sees it. An omni model can take the sound itself. Turn this on
 and the recording goes to the model along with Whisper's words, the same
-way a screenshot goes along when she looks at your screen.
+way a screenshot goes along when the model looks at your screen.
 
 ```json
 "stt": {
@@ -412,7 +412,7 @@ way a screenshot goes along when she looks at your screen.
 
 What it needs:
 
-- **llama.cpp.** LM Studio doesn't take audio, so with LM Studio she
+- **llama.cpp.** LM Studio doesn't take audio, so with LM Studio the model
   gets words only.
 - **An omni model with its mmproj file.** Models llama.cpp can hear with
   include Qwen3-Omni 30B-A3B, Qwen2.5-Omni 3B and 7B, and Gemma 4 E2B
@@ -423,7 +423,7 @@ What stays the same:
 
 - Whisper still runs on every recording. Commands, history, memory and
   the transcript are all built from the words, so none of them change.
-- Her voice still comes from Kokoro or ElevenLabs. llama.cpp takes audio
+- The voice still comes from Kokoro or ElevenLabs. llama.cpp takes audio
   in but doesn't make it.
 - With a model that can't hear, nothing is sent. llama-server says
   whether the loaded model takes audio, so this switch can stay on when
@@ -443,7 +443,7 @@ words and recordings stay off for ten minutes before it checks again.
 
 # Wake Word
 
-Optional. Replaces HOME in open mode: say her name and she listens.
+Optional. Replaces HOME in open mode: say the wake word and recording starts.
 
 [openWakeWord](https://github.com/dscripka/openWakeWord) runs a small
 ONNX classifier over 80ms frames, cheap enough to leave running all day
@@ -454,7 +454,7 @@ one. Two options:
 
 - **Use a stock phrase.** `hey_jarvis`, `alexa`, `hey_mycroft` and
   `hey_rhasspy` ship with the package and work immediately.
-- **Train her name.** openWakeWord's training notebook turns synthetic
+- **Train your own.** openWakeWord's training notebook turns synthetic
   samples into an `.onnx` you point `model` at. It takes about an hour
   and is the only way to get "hey Luna".
 
@@ -473,7 +473,7 @@ one. Two options:
 | `enabled` | `false` | Off unless you ask for it |
 | `model` | `hey_jarvis` | A built-in name, or a path to one you trained |
 | `threshold` | `0.5` | Raise if it fires at the television, lower if it ignores you |
-| `follow_up_seconds` | `12` | How long she keeps listening afterwards, so a follow-up doesn't need her name again |
+| `follow_up_seconds` | `12` | How long recording stays armed afterwards, so a follow-up doesn't need the wake word again |
 | `cooldown_seconds` | `1.0` | Deaf period after a detection, so the tail of the phrase isn't heard as a second one |
 
 `/wake` shows live scores for tuning the threshold. If the package or the
@@ -505,7 +505,7 @@ hl.bind("SUPER + HOME", hl.dsp.exec_cmd("python3 ~/luna-ai/ai-voice-ctl.py ptt")
 `ai-voice-ctl.py` is stdlib-only and needs no virtualenv, which matters
 because `exec` runs outside it. It takes `ptt`, `stop` or `quit`, so any
 script or panel button can drive the assistant. `stop` never starts a
-turn: it stops whatever she's doing, a reminder or a chat reply as well
+turn: it stops whatever is running, a reminder or a chat reply as well
 as your own turn.
 
 > Keep a modifier. A bare `HOME` bind is swallowed compositor-wide, so
@@ -514,7 +514,7 @@ as your own turn.
 
 This is also the better way to use vision: focus the window you care
 about, hit the bind, and talk. The assistant never takes focus, so the
-screenshot is of what you were actually looking at rather than of her
+screenshot is of what you were actually looking at rather than of Luna's
 own terminal. See [Vision](vision.md#vision).
 
 The same socket works on Sway, KDE or GNOME; only the bind syntax
@@ -524,7 +524,7 @@ changes.
 random localhost port instead, and writes the port and a random key to
 `%LOCALAPPDATA%\ai-voice\control.json`. `ai-voice-ctl.py` reads that
 file, so the commands are the same. A command without the key is
-ignored, which keeps a web page that finds the port from driving her.
+ignored, which keeps a web page that finds the port from driving Luna.
 Bind it with [AutoHotkey](https://www.autohotkey.com/) (v2):
 
 ```ahk

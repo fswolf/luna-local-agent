@@ -6,7 +6,7 @@ account and no API key, with forecasts from the national weather services.
 
 ## Setting it up
 
-Tell her where you are, in the settings page's Weather section or in
+Set where you are, in the settings page's Weather section or in
 config.json:
 
 ```
@@ -16,18 +16,18 @@ config.json:
 }
 ```
 
-With no location she asks where you are when you ask about the weather.
+With no location the agent asks where you are when you ask about the weather.
 Any other place works too: "what's it like in Tokyo?"
 
-## What she knows
+## What it provides
 
 - **The `weather` tool:** now (temperature, feels-like, sky, wind and
   gusts, humidity), today with the next few hours, tomorrow, or the week:
   highs and lows, chance of rain or snow, how much, strong gusts,
   sunrise and sunset.
 - **Without asking:** with a location set, today's weather is a line in
-  [her situation](controls.md), refreshed every half hour in the
-  background, so she can bring up the snow in her good morning or say "take
+  [the situation block](controls.md), refreshed every half hour in the
+  background, so the agent can bring up the snow in the morning greeting or say "take
   an umbrella" when you mention going out. `situation.weather` switches
   that line off.
 

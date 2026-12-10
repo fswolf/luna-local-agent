@@ -112,7 +112,7 @@ def handle(text):
                      "fits, not loaded (restart server/llama/start.sh)" if p["fits"] else f"left out: made for {p['for'] or 'unknown'}")
             lines.append(f"  {p['name']}  [{p['kind']}, {p['examples'] or '?'} examples]  {state}")
         for r in away:
-            lines.append(f"  {os.path.basename(r['path'])[:-5]}  loaded on her model server, id {r['id']}, "
+            lines.append(f"  {os.path.basename(r['path'])[:-5]}  loaded on the model server, id {r['id']}, "
                          f"strength {r['scale']:g}")
         if live is None:
             lines.append("  (llama-server isn't answering, so what's loaded is unknown)")

@@ -331,15 +331,15 @@ function better(el, bar, idx) {
   if (el.querySelector('.better')) return;
   bar.classList.add('open');
   const f = document.createElement('div'); f.className = 'better';
-  f.innerHTML = `<textarea placeholder="Her reply as it should have been, or a note on how (optional)"></textarea>
-    <div class=hint2><b>Keep my version:</b> what you typed is her reply, word for word.
-    <b>She rewrites it:</b> what you typed is a note ("a playful no, she's not in the mood"); her own model writes the reply on this machine and it's kept. Fix it on the examples page if it's off.
+  f.innerHTML = `<textarea placeholder="The reply as it should have been, or a note on how (optional)"></textarea>
+    <div class=hint2><b>Keep my version:</b> what you typed is the reply, word for word.
+    <b>Model rewrites it:</b> what you typed is a note ("a playful no, she's not in the mood"); the chat model writes the reply on this machine and it's kept. Fix it on the examples page if it's off.
     <b>Just mark it bad:</b> kept as a reply not to give; training learns from it (KTO). A version or a note teaches more: what to do instead.</div>
-    <div class=row><button class=btn>Keep my version</button><button class=btn data-note>She rewrites it</button>
+    <div class=row><button class=btn>Keep my version</button><button class=btn data-note>Model rewrites it</button>
     <button class="btn no" data-bad>Just mark it bad</button><button class="btn no" data-x>Cancel</button></div>`;
   const ta = f.querySelector('textarea'), close = () => { f.remove(); bar.classList.remove('open'); };
   f.querySelector('.btn').onclick = () => { if (ta.value.trim()) rate(idx, false, ta.value).then(ok => ok && close()); else ta.focus(); };
-  f.querySelector('[data-note]').onclick = () => { if (ta.value.trim()) rate(idx, false, ta.value, true).then(ok => ok && (close(), toast('She\'s rewriting it from your note...'))); else ta.focus(); };
+  f.querySelector('[data-note]').onclick = () => { if (ta.value.trim()) rate(idx, false, ta.value, true).then(ok => ok && (close(), toast('Rewriting it from your note...'))); else ta.focus(); };
   f.querySelector('[data-bad]').onclick = () => rate(idx, false, '').then(ok => ok && close());
   f.querySelector('[data-x]').onclick = close;
   f.onclick = ev => ev.stopPropagation();

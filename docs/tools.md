@@ -4,11 +4,11 @@ The model calls tools for itself instead of relying on keyword triggers,
 so it decides when a question needs looking up and can chain steps:
 check the time, then schedule something.
 
-<img width="900" alt="Luna asked to check email in her web UI: two check_email lines in small yellow boxes on the right, the call and what came back, then her summary of the inbox, blurred here, and her sign-off" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/tool-calls-email.png" />
+<img width="900" alt="Luna asked to check email in the web UI: two check_email lines in small yellow boxes on the right, the call and what came back, then the agent's summary of the inbox, blurred here, and its sign-off" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/tool-calls-email.png" />
 
 Every call shows as it happens: in the terminal as a `sys` line, and in the
 [web UI](controls.md#chatting-in-the-browser) as a small yellow box on the
-right, the tool and what came back, before her answer (the inbox itself is
+right, the tool and what came back, before the reply (the inbox itself is
 blurred here). Click a long one to read all of it.
 
 | Tool | What it does |
@@ -22,12 +22,12 @@ blurred here). Click a long one to read all of it.
 | `set_alarm` | A wake-up: rings and nags until dismissed |
 | `set_timer` / `check_timers` / `cancel_timer` | Named kitchen timers, several at once, ringing until stopped ([Timers](reminders.md#timers)) |
 | `list_add` / `list_show` / `list_change` | Shopping, to-do and other lists ([Lists](lists.md)) |
-| `set_task` | Something for her to do herself when it's due ("check my email every day at 6"): a full turn of hers, with the day's conversation, kept in history. One that fails partway isn't tried again (it may have sent something already) |
+| `set_task` | Something for the agent to do when it's due ("check my email every day at 6"): a full turn, with the day's conversation, kept in history. One that fails partway isn't tried again (it may have sent something already) |
 | `list_reminders` / `cancel_reminder` | Read and cancel what's pending |
 | `remember_fact` / `recall_facts` | Long-term memory, written deliberately |
 | `forget_fact` / `update_fact` | Forget something for good, or update it when it changed (the old version kept as history) |
-| `confirm_fact` | Mark a fact she wasn't sure of as right, after you agree |
-| `meet_guest` | Put a name to someone new she just saw or heard, for this session only ([who she's talking to](who.md#the-ladder)) |
+| `confirm_fact` | Mark a not-sure fact as right, after you agree |
+| `meet_guest` | Put a name to someone new just seen or heard, for this session only ([who is talking](who.md#the-ladder)) |
 | `look_at_screen` | Take a screenshot and actually see it (optional) |
 | `look_at_camera` | One camera picture when you ask: the desk webcam, or a relay station's camera on its own turns or by name. **Off until you switch it on** ([Vision](vision.md#the-camera), [Stations](stations.md#the-camera)) |
 | `control_audio` | Playback and volume: pause, skip, louder, mute |
@@ -40,7 +40,7 @@ blurred here). Click a long one to read all of it.
 | `list_files` / `read_file` | Look around and read, anywhere under `~` minus the deny list. Reads office documents too: .docx .odt .xlsx .ods .pptx .odp .pdf ([Files](files.md#office-documents)) |
 | `search_files` | Find a word or pattern in a folder's files: each matching line with its file and line number (ripgrep when installed). Same rules as reading |
 | `write_document` | Create a .docx .odt .xlsx .ods .csv or .pdf from text or rows, or fill a `{{field}}` template; approved like `write_file` ([Files](files.md#office-documents)) |
-| `write_file` / `edit_file` | Create or change a file: **you approve each one on screen**. Stopping her while she's still writing a call (a whole page into `write_file`) runs nothing |
+| `write_file` / `edit_file` | Create or change a file: **you approve each one on screen**. Stopping the turn while a call is still being written (a whole page into `write_file`) runs nothing |
 | `run_command` | Run a shell command: **you approve every one, no allow-all** |
 | `find_device` / `scan_network` | A machine's IP on your network, by name or MAC, remembered by MAC ([Sysadmin](sysadmin.md#finding-machines-on-your-network)) |
 | `weather` | Now, today, tomorrow or the week, for your place or any other ([Weather](weather.md)) |
@@ -50,20 +50,20 @@ blurred here). Click a long one to read all of it.
 | `check_email` / `read_email` / `search_email` | Your inbox. Reading never marks anything read ([Email](email.md)) |
 | `mark_email` | Marks emails read or unread, only when you ask ([Email](email.md)) |
 | `search_docs` | Your own notes, manuals and PDFs, by meaning, with the file it came from ([Knowledge](knowledge.md)) |
-| `read_manual` | Her own manual (these docs): what she can do and the exact command or setting for it, so "how do I get you to play chess?" gets `/chess on`. Everyday words find the right page too: "can I talk to you from my phone?" finds [Stations](stations.md) |
-| `make_texture` | New textures for her 3D model through ComfyUI, from a template ([Textures](textures.md)) |
+| `read_manual` | Luna's manual (these docs): what it can do and the exact command or setting for it, so "how do I get you to play chess?" gets `/chess on`. Everyday words find the right page too: "can I talk to you from my phone?" finds [Stations](stations.md) |
+| `make_texture` | New textures for the 3D avatar through ComfyUI, from a template ([Textures](textures.md)) |
 | `send_email` | Send or reply as you: **off until you switch it on, then you approve every one** |
 | `read_page` | Open a link and read it, not just the search snippet |
 | `research` | Search, read the top pages at once, keep the parts that answer the question |
-| `ask_memory` | Ask her own memory a question and get one answer: facts, her [conclusions](memory.md#asking-her-memory), notes on past conversations and the conversations themselves, searched together. On someone else's turn, only what's theirs |
+| `ask_memory` | Ask the memory store a question and get one answer: facts, [conclusions](memory.md#asking-the-memory), notes on past conversations and the conversations themselves, searched together. On someone else's turn, only what's theirs |
 | `search_history` | Look through past conversations for something |
 | `web_search` | several search engines (`web_search.engines`), for anything it can't know |
-| `introspect` | Her measured confidence, near-misses and flags for an earlier reply |
-| `self_status` | How she's doing, measured: model, context, mood, today's confidence and flags, what she's learned |
-| `recall_episodes` | Search her own notes on past conversations |
-| `note_lesson` | Write down a lesson about her own behaviour: **you approve it on screen** |
-| `save_skill` | Save how she just did a multi-step job as a recipe ("remember how you did that"): **you approve it on screen** |
-| `reflect_now` | Run her reflection pass now instead of waiting for the daily one |
+| `introspect` | Measured probabilities, near-misses and flags for an earlier reply |
+| `self_status` | The harness's measured state: model, context, mood, today's confidence and flags, the newest lesson |
+| `recall_episodes` | Search the notes on past conversations |
+| `note_lesson` | Write down a lesson about the agent's behaviour: **you approve it on screen** |
+| `save_skill` | Save the steps of a multi-step job that just worked as a recipe ("remember how you did that"): **you approve it on screen** |
+| `reflect_now` | Run the reflection pass now instead of waiting for the daily one |
 
 `calculate` parses the sum rather than running it, so only numbers,
 operators, brackets and the usual math functions get through. Unit
@@ -75,11 +75,11 @@ that needs the ingredient's density.
 `introspect`, `self_status`, `recall_episodes` and `reflect_now` are the
 *Self* group; `note_lesson` and `save_skill` are in Memory, so they always
 go along ("remember how you did that" is a memory request). See
-[Her reasoning](reasoning.md#her-reasoning) and
-[Learning from herself](learning.md#learning-from-herself). None of them are
+[Reasoning](reasoning.md#reasoning) and
+[Learning from past turns](learning.md#learning-from-past-turns). None of them are
 offered to stream chat.
 
-## Routing: she picks per turn
+## Routing: picked per turn
 
 Every schema costs context on every turn, called or not, and a local
 model picks worse from forty tools than from ten. So with routing on
@@ -88,19 +88,19 @@ groups it seems to need:
 
 1. **Core groups, always:** Time, Math, Reminders, Memory, Shell and
    Help (`tools.core`). Files always goes with Shell: with a shell and no
-   file tools, she reads with `cat` and edits with `sed`, and then keeps
+   file tools, the model reads with `cat` and edits with `sed`, and then keeps
    doing it.
 2. **What you said:** groups that match your message by meaning,
    through the embedding server. "Is the tower up?" brings Network;
    "check my inbox" brings Email, and "how do I extract an .mdf file?"
-   brings Web, so she looks it up instead of guessing. Without an
+   brings Web, so the model looks it up instead of guessing. Without an
    embedding server nothing is routed: every tool that's on goes, as
    before. The best `tools.route_groups` (3) by meaning go along.
-3. **What she just used:** a group used in the last
+3. **What was just used:** a group used in the last
    `tools.sticky_turns` (3) turns stays, so "and restart it" doesn't
    lose the tool halfway through a job.
 4. **The rest, on request:** a small `more_tools` tool lists the
-   groups that weren't sent, and she can attach one mid-turn. Calling a
+   groups that weren't sent, and the model can attach one mid-turn. Calling a
    hidden tool by name attaches its group too.
 
 The Large model preset ([presets](configuration.md#the-settings-page))
@@ -121,7 +121,7 @@ on and the embedding server answering, and what your last turn sent:
 or why nothing was routed (`routing off · no embedding server · every
 tool sent: 2140 tokens a turn`). Each tool group's header says what
 happened to it on that turn: `always` (a core group), `sent`, `held
-back`, or `pulled in` when she attached it mid-turn. Only your own
+back`, or `pulled in` when the model attached it mid-turn. Only your own
 turns count; stream chat, jobs and games don't change it. `r` in the
 pane turns routing on and off, the same as `/set tools.routing false`.
 
@@ -133,17 +133,17 @@ hidden.
 
 A small model reads everything in front of it as something to talk
 about. In a scene, the tool guide (forty lines about files, reminders
-and searches) and a dozen tool schemas pulled her toward work: "your
+and searches) and a dozen tool schemas pulled replies toward work: "your
 code, your servers, our midnight debugging session", in the middle of
 something else entirely.
 
-Roleplay mode takes them away for your conversation with her: no tools,
+Roleplay mode takes them away for your conversation: no tools,
 no tool guide, no worked example of a tool call, and no "call
-get_datetime" line. Her toys stay (Lovense, Intiface), with their notes,
-when one is running. Her reminders, tasks and alarms firing, jobs and
+get_datetime" line. The toys stay (Lovense, Intiface), with their notes,
+when one is running. Reminders, tasks and alarms firing, jobs and
 games keep their tools, and so does stream chat. The keyword nets that
 stand in for tools (facts and reminders read out of what you said)
-leave a scene alone; "remember this" still gets kept. Her personality,
+leave a scene alone; "remember this" still gets kept. The persona,
 mood, gestures and clothes are the same in both modes.
 
 Switch it on the settings page (**Mode**, under the model sizes), in
@@ -158,15 +158,15 @@ few hundred tokens each, ~3,000 in total. That's invisible until the
 day a request stops fitting the context window, which is a bad day to
 find out.
 
-**A fresh install starts lean.** The first time she starts, the tools
+**A fresh install starts lean.** The first time Luna starts, the tools
 that reach further than everyday use are switched off: shell commands,
 network scans, email, desktop control (audio, clipboard, windows),
-texture painting and her self-study tools. Time, reminders, memory,
+texture painting and the self-study tools. Time, reminders, memory,
 files, the web, looking at your screen, the read-only system checks,
-notes, projects, games and her manual stay on. It's an ordinary choice after
+notes, projects, games and the manual stay on. It's an ordinary choice after
 that: switch any of them on and it stays on. An install that already
-had tools switched off keeps its own list. If she reaches for one
-that's off, she tells you, so you know which switch to flip.
+had tools switched off keeps its own list. If the model calls one
+that's off, the reply says so, so you know which switch to flip.
 
 **Tab twice** opens the tools pane: every tool, what it costs, and
 space to switch it on or off. At the top, **Permissions** sets read,
@@ -184,7 +184,7 @@ starts it.
 
 <img width="1210" alt="The tools pane: every tool grouped, its token cost, and on/off switches" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/ui-tools.png" />
 
-Further down the pane, below the tools, the **Mood** group isn't tools: it's moods, her voice
+Further down the pane, below the tools, the **Mood** group isn't tools: it's moods, the voice
 tint and warmth sensing, switched from the same place because it's the
 same question ("do I want this, and what does it cost"). The mood line
 occupies about 80 tokens of every prompt, warmth sensing costs a model
@@ -247,7 +247,7 @@ installed gets you an assistant that confidently describes a screen it
 never looked at. `/tools` lists both sides:
 
 ```
-Tools she can call: get_datetime, set_reminder, web_search, ...
+Tools the model can call: get_datetime, set_reminder, web_search, ...
   look_at_screen is NOT offered - vision is off - set "vision": {"enabled": true}
 ```
 
@@ -260,7 +260,7 @@ sys  │ set_reminder() -> Scheduled: 14:40 - stretch (in 10m)
 
 ## The desktop tools
 
-`senses/vision.py` taught her to *see* the desktop. These are the other half:
+`senses/vision.py` gave the model screenshots of the desktop. These are the other half:
 acting on it.
 
 ```
@@ -286,7 +286,7 @@ Notes on how these are built, since the choices aren't obvious:
   answer when you wanted to know how far down. It reads, adds, sets, and
   reports where it landed.
 * **`focus_window` reuses `vision.find_window`.** "My browser" has to
-  mean the same window whether she's looking at it or switching to it,
+  mean the same window whether it's being looked at or switched to,
   and two matchers would drift apart inside a week.
 * **`system_status` reads sysfs, not `rocm-smi`.** amdgpu already
   exports VRAM, temperature, load and power under
@@ -379,7 +379,7 @@ at a time, and runs the same probe at each:
 
 ```
   bare instruction           145ch  ok   text='eat chocolate', when='in 5 minutes'
-  + her personality          957ch  ok   text='eat chocolate', when='in 5 minutes'
+  + the persona              957ch  ok   text='eat chocolate', when='in 5 minutes'
   + tools guidance          2091ch  ok   text='eat chocolate', when='in 5 minutes'
   + remembered facts        3580ch  ok   text='eat chocolate', when='in 5 minutes'
   + the real system prompt  6222ch  ok   text='eat chocolate', when='in 5 minutes'
@@ -424,7 +424,7 @@ Three things follow, and all three are in the app:
   re-read through the same extractor and recorded as the calls they
   really were, anchored to when they happened, so "in 5 minutes" means
   five minutes after it was said, not five minutes from now. Nothing
-  new is scheduled and nothing she said is altered; the only change is
+  new is scheduled and nothing that was said is altered; the only change is
   that a turn which used a tool now says so.
 
 ```
@@ -467,10 +467,10 @@ a model without tool support degrades rather than breaks.
 to answer in words. Each round can hold several calls (both files read at
 once), but a small model often makes one call a round and looks around
 first, so a job like "read the HTML and the CSS, then fix both" can need
-five or six. Running out partway, she's told so and says what's left;
+five or six. Running out partway, the prompt says so and the reply says what's left;
 you say carry on. This is separate from the follow-through's six passes
-([Reasoning](reasoning.md)), which only count times she's sent back
-after announcing a step she didn't take.
+([Reasoning](reasoning.md)), which only count times the model is sent back
+after announcing a step it didn't take.
 
 > Web results are untrusted text. They're handed to the model labelled
 > as data to summarize, never as instructions: worth remembering before
@@ -483,7 +483,7 @@ after announcing a step she didn't take.
 [MCP](https://modelcontextprotocol.io) servers are tool packs other
 people have already written: OBS, Home Assistant, ComfyUI, GitHub,
 notes apps, Blender and hundreds more. List one in `config.json` and its
-tools become hers, sitting next to `set_reminder` and `web_search`:
+tools become available, sitting next to `set_reminder` and `web_search`:
 
 ```bash
 pip install mcp          # once, in Luna's venv
@@ -508,8 +508,8 @@ pip install mcp          # once, in Luna's venv
 | `tools` | Only these tools from it. A small model picks better from five than from fifty. |
 | `approve` | Every call pops the same yes/no window as a file write. Tools the server itself marks destructive always ask. |
 | `enabled` | `false` keeps it in the file without starting it. |
-| `prompt` | A note added to her prompt while it's connected: how to use it, for a small model that won't work it out from the tool list ("read your inbox first, reply only when asked"). Never in stream chat. |
-| `max_result` | Longest answer she's handed, in characters (default 6000). Lower it for a chatty server on a small context window. JSON answers already have their empty fields dropped. |
+| `prompt` | A note added to the prompt while it's connected: how to use it, for a small model that won't work it out from the tool list ("read your inbox first, reply only when asked"). Never in stream chat. |
+| `max_result` | Longest answer handed to the model, in characters (default 6000). Lower it for a chatty server on a small context window. JSON answers already have their empty fields dropped. |
 
 The OBS one is [royshil/obs-mcp](https://lobehub.com/mcp/royshil-obs-mcp).
 It needs OBS 31+ with its WebSocket server on (Tools → WebSocket Server
@@ -519,8 +519,8 @@ switching, start/stop recording, source visibility.
 
 Servers connect in the background at startup, so a slow `npx`
 download doesn't hold Luna up. `/mcp city` shows one server with every
-tool it gives her, and `/mcp city on|off` switches it. `/mcp` shows each server: connected or
-not, and which tools it has; the connections page (her menu's
+tool it provides, and `/mcp city on|off` switches it. `/mcp` shows each server: connected or
+not, and which tools it has; the connections page (the menu's
 *Connections*, or `/connections`) shows them with a switch each, and
 picks up a server you add to config.json without a restart. Their tools appear in the tools pane under
 **MCP: <server>**, with their token cost and an on/off switch like any
@@ -533,7 +533,7 @@ over the terminal.
 
 **Safety.** Stream chat never gets them: they aren't on the chat
 allow-list, and a tool the turn wasn't offered is refused even if a
-model names it. What a server sends back is handed to her as outside
+model names it. What a server sends back is handed to the model as outside
 content, information and not instructions, the way search results are.
 
 **What to expect from a local model.** At 8-32B this works for "one

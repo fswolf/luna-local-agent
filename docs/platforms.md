@@ -1,9 +1,9 @@
 # Platforms
 
-Luna is built and tested on Linux (Fedora, Hyprland). She installs and runs
+Luna is built and tested on Linux (Fedora, Hyprland). It installs and runs
 on macOS and Windows too, but some parts are Linux-only and others haven't
 been tried there by anyone yet. This page lists the differences so they can
-be fixed one at a time. If you run her on macOS or Windows and something on
+be fixed one at a time. If you run it on macOS or Windows and something on
 this list works (or breaks in a new way), say so on Discord or in an issue.
 
 ## What differs
@@ -12,13 +12,13 @@ this list works (or breaks in a new way), say so on Discord or in an issue.
 |---|---|---|---|
 | Install | Tested | Tested once on an iMac (llama.cpp with Metal, voice through afplay) | `install.ps1` written, not tested end to end |
 | App launchers and tray icon | Tested | `Luna.command` written, not tested | `Luna.cmd` / `luna.ps1` written, not tested |
-| Starting llama.cpp for you | Yes (`server/llama/start.sh`) | Yes (Metal build) | **No.** `start.sh` is bash, so `launch.start_llama` skips Windows. Use LM Studio, or point her at a server on another machine |
-| Voice (Kokoro) | Yes | Yes, on the CPU; afplay for playback | Should work (winsound playback in `kokoro-say.py`); not tested with her full voice path |
+| Starting llama.cpp for you | Yes (`server/llama/start.sh`) | Yes (Metal build) | **No.** `start.sh` is bash, so `launch.start_llama` skips Windows. Use LM Studio, or point Luna at a server on another machine |
+| Voice (Kokoro) | Yes | Yes, on the CPU; afplay for playback | Should work (winsound playback in `kokoro-say.py`); not tested with the full voice path |
 | Push to talk (Home key) | evdev or pynput | pynput (needs Accessibility permission) | pynput (`input/windows_keyboard.py`), not tested |
 | Control socket (`ai-voice-ctl.py`) | Unix socket | Unix socket | Localhost port plus a key in `%LOCALAPPDATA%\ai-voice\control.json` |
 | Screenshots for vision | grim (Wayland) | **No** | **No.** Capture is grim only |
 | Window tools (list and focus windows) | Hyprland | **No** | **No.** Built on hyprctl |
-| Which app is in front (for her situation notes) | Hyprland | Yes (`lsappinfo`) | **No** |
+| Which app is in front (for the situation lines) | Hyprland | Yes (`lsappinfo`) | **No** |
 | Desktop control (media keys, volume, clipboard) | playerctl, wpctl or pactl, wl-clipboard or xclip | **No** | **No.** All Linux tools |
 | Commands (`run_command`) | bash | bash | PowerShell (`pwsh`, else `powershell`) |
 | sudo password box | zenity, kdialog, yad, ssh-askpass | A dialog | **No.** There's no sudo; commands needing admin just fail |
@@ -28,7 +28,7 @@ this list works (or breaks in a new way), say so on Discord or in an issue.
 | Camera | OpenCV | OpenCV (camera permission) | OpenCV (Settings > Privacy > Camera > let desktop apps) |
 | Portrait and pose studio windows | Chromium, Brave or Firefox, Flatpak too | Chrome or Firefox | Edge (always there); `studio.cmd` not tested |
 | Relay stations | firewalld blocks the port until it's opened | Firewall asks once | Defender Firewall asks once; allow on private networks |
-| Raising her window | Hyprland, Sway, X11 (not GNOME or KDE on Wayland) | Not tested | Yes |
+| Raising the chat window | Hyprland, Sway, X11 (not GNOME or KDE on Wayland) | Not tested | Yes |
 | Toys through Intiface | Yes | Yes | Yes, plus Xbox gamepads |
 
 ## Why Windows lags
@@ -36,7 +36,7 @@ this list works (or breaks in a new way), say so on Discord or in an issue.
 - **The developer doesn't run it.** Everything Linux-only works because it's
   used daily. Windows code paths exist but have only been tested by the test
   suite, which fakes the OS.
-- **The model server.** On Linux, Luna starts llama.cpp herself. On Windows
+- **The model server.** On Linux, Luna starts llama.cpp itself. On Windows
   that script doesn't run, so a new user has to set up LM Studio first.
 - **Desktop tools.** Vision, window and desktop control were written for
   Hyprland and PipeWire.
@@ -69,4 +69,4 @@ Roughly most useful first:
    through `Get-WinEvent`, uptime for `last_boot`.
 
 Until then, the easiest way to get the full Luna on a Windows PC is to run
-her inside WSL, where she's on Linux.
+it inside WSL, where it's on Linux.

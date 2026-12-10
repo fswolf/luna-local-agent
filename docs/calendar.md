@@ -24,12 +24,12 @@ and copy the **Secret address in iCal format**. Paste it into
 `calendar.google` on the settings page (Calendar). That link is a
 password to your calendar: anyone who has it can read it, so it's kept
 masked on the settings page, lives in your `config.json` (never in git),
-and never appears in her logs or status lines. If it ever leaks, Google's
+and never appears in the logs or status lines. If it ever leaks, Google's
 **Reset** button next to it makes a new one.
 
-**calcurse.** Set `calendar.calcurse` to `true`. She reads it with
+**calcurse.** Set `calendar.calcurse` to `true`. Luna reads it with
 `calcurse --read-only --export=ical`, so whatever you add in calcurse shows up
-for her on the next read.
+on the next read.
 
 **Anything else.** `calendar.ics` takes a list of iCal links or `.ics`
 files: a holidays feed, a shared family calendar, a work calendar's
@@ -51,16 +51,16 @@ Then switch `calendar.enabled` on. It needs two Python packages,
 }
 ```
 
-## What she does with it
+## What the harness does with it
 
 - **Answers about it.** The `calendar` tool reads a day ("tomorrow",
   "friday", "december 3"), a stretch of days ("this week", "next week",
   "the weekend"), or finds an event by name over the next year ("the
   dentist"). A weekday that's today means today.
-- **Knows the day.** What's still on today (or the next thing, when
-  today's done) is one of the few live lines she gets each turn
+- **Today in the prompt.** What's still on today (or the next thing, when
+  today's done) is one of the few live lines added to every prompt
   (`situation.calendar`), so "you've got the call at 3" comes without
-  asking. Her hello when you come back sees it too.
+  asking. The greeting when you come back gets it too.
 - **Offers a reminder.** A timed event in the next two days with no
   reminder of yours before it gets offered one, once or twice, through
   [offers](offers.md). One with an alarm of its own (Google's, your
@@ -159,12 +159,12 @@ the settings page and live only in `config.json`.
 
 Each calendar is read at most every `calendar.refresh_minutes` (30) in
 the background and kept in memory, so a turn never waits on Google. Only
-while you're using her: a read is started by a turn or the tool, so a
+while Luna is in use: a read is started by a turn or the tool, so a
 Luna nobody's talking to doesn't poll Google all night, and the first
 turn after a quiet spell reads again. Only the
 tool, asked outright before anything's been read, waits for a first
 read. A calendar that fails (no network, a wrong link, calcurse not
-installed) keeps its last good copy, and her answer says it couldn't be
+installed) keeps its last good copy, and the reply says it couldn't be
 read, so a server that's down for a minute doesn't read as an empty week.
 
 ```

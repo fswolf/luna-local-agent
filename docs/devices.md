@@ -1,9 +1,9 @@
 # Home and devices
 
-Things in the room she can switch: your smart home through Home
+Things in the room the agent can switch: your smart home through Home
 Assistant, and toys through the Lovense Remote app or Intiface
 Central. All of it stays on your own network, and anything
-physical has limits, a stop that doesn't go through her, and never
+physical has limits, a stop that doesn't go through the model, and never
 starts from someone else's words. How plugins work in general is on
 [Plugins](plugins.md).
 
@@ -13,8 +13,8 @@ starts from someone else's words. How plugins work in general is on
 /home on        /home off        /home        /home refresh
 ```
 
-Connects her to a [Home Assistant](https://www.home-assistant.io/) on
-your own network, so she can run your lights, plugs, sensors and
+Connects Luna to a [Home Assistant](https://www.home-assistant.io/) on
+your own network, so the agent can run your lights, plugs, sensors and
 thermostat. Local only, and locks and garage doors always ask first.
 Setup, safety and which devices to buy are on their own page:
 [Home automation](home.md).
@@ -25,10 +25,10 @@ Setup, safety and which devices to buy are on their own page:
 /jellyfin on    /jellyfin off    /jellyfin    /jellyfin devices
 ```
 
-Connects her to your own [Jellyfin](https://jellyfin.org) media server,
-so she can play shows, movies and music on the TVs and players watching
+Connects Luna to your own [Jellyfin](https://jellyfin.org) media server,
+so the agent can play shows, movies and music on the TVs and players watching
 it, and pause, seek, change the volume or the subtitles. Setup and how
-she picks the player: [Jellyfin (TV remote)](jellyfin.md).
+the player is picked: [Jellyfin (TV remote)](jellyfin.md).
 
 ## Mesh radio: Meshtastic
 
@@ -36,8 +36,8 @@ she picks the player: [Jellyfin (TV remote)](jellyfin.md).
 /mesh on    /mesh off    /mesh    /mesh nodes
 ```
 
-Connects her to a [Meshtastic](https://meshtastic.org) radio over USB,
-Wi-Fi or Bluetooth. She logs every message it hears, reads and searches
+Connects Luna to a [Meshtastic](https://meshtastic.org) radio over USB,
+Wi-Fi or Bluetooth. It logs every message the radio hears, the agent reads and searches
 them, lists the nodes, sends messages, and answers direct messages from
 your own handheld, all with no internet: [Meshtastic (mesh radio)](mesh.md).
 
@@ -59,7 +59,7 @@ paired with Intiface, use the Intiface Central plugin. Lovense toys work
 either way.
 
 **Two names, two things.** *Buttplug.io* is the open protocol and
-library that knows how to talk to hundreds of devices. *Intiface
+library with drivers for hundreds of devices. *Intiface
 Central* is the app you run: it talks to the toys over Bluetooth and
 serves the Buttplug protocol to programs like Luna. Luna's plugin is
 called after the app, because that's what you open and connect to.
@@ -82,32 +82,32 @@ Lovense Gravity, runs both at once, and each part stops when its own
 time is up. Multi-motor vibrators run all their motors at the same
 level.
 
-### Talking to her about it
+### Talking to the agent about it
 
-Plain words work; she picks the tools and the numbers:
+Plain words work; the model picks the tools and the numbers:
 
 - "Vibrate the plug at 40 for a minute"
 - "Run a wave pattern on everything"
 - "Start the machine slowly and build up"
 - "Both toys on max" → vibration at 100 (or your `max_intensity`), the
   machine at its `max_motion` cap, which is 50% unless you've raised it
-- "Stop" → everything stops at once, before she even reads it
-- "Turn it up" or "a bit lower" → she starts it again at a new level;
-  `toy_list` tells her what's running and how long it has left
+- "Stop" → everything stops at once, before the model even reads it
+- "Turn it up" or "a bit lower" → the toy starts again at a new level;
+  `toy_list` tells the model what's running and how long it has left
 
 In a scene it works the same way: "faster", "harder", "tease me a
-little more" mean the toy, and her prompt tells her that describing it
-isn't doing it - she calls the tool. Her instructions say "when she
+little more" mean the toy, and the prompt tells the model that describing it
+isn't doing it - it has to call the tool. The prompt says "when she
 asks" or "when he asks" from the `user` block in `agent/agent.json`
-(see [configuration](configuration.md#whos-she-talking-to)).
+(see [configuration](configuration.md#who-the-agent-is-talking-to)).
 
-If you don't say how long, it keeps going until you (or she) change or
+If you don't say how long, it keeps going until you (or the agent) change or
 stop it, up to `max_seconds` (an hour by default). Ask for "ten
-seconds" and you get a short burst. The caps are always yours, in `config.json`: she
-can ask for 100, but she can't raise a ceiling. The settings page's
+seconds" and you get a short burst. The caps are always yours, in `config.json`: the model
+can ask for 100, but it can't raise a ceiling. The settings page's
 Everyday tab has a panel for each way of connecting (on at startup, the
 strongest vibration and motion, the longest run), and a changed limit
-applies to her next command, no restart needed.
+applies to the next command, no restart needed.
 
 ## Lovense
 
@@ -115,8 +115,8 @@ applies to her next command, no restart needed.
 /lovense on     /lovense off     /lovense     /lovense stop     /lovense toys     /lovense find
 ```
 
-Connects her to Lovense toys through the Lovense Remote app on your own
-network, the same bridge many Second Life toys use. While it's on she
+Connects Luna to Lovense toys through the Lovense Remote app on your own
+network, the same bridge many Second Life toys use. While it's on the model
 has five tools:
 
 | Tool | What it does |
@@ -154,7 +154,7 @@ for you (if it finds more than one, `/lovense use <number>` picks).
 connects and says so, which is a good way to check the network path
 first. `"enabled": true` connects at startup.
 
-**Limits.** `max_strength` (0-20) and `max_seconds` cap whatever she
+**Limits.** `max_strength` (0-20) and `max_seconds` cap whatever the tool call
 asks for, whatever the model writes.
 
 **Machines get their own, stricter limits.** Thrusting and stroking
@@ -165,32 +165,32 @@ vibration command:
   vibration, so a high vibration setting never becomes a machine at
   full speed. Raise it yourself once you know the machine.
 - Motion always **builds up from slow** over `ramp_seconds` (default
-  3), even if she asks for full speed straight away.
+  3), even if the tool call asks for full speed straight away.
 - A toy that does both (Gravity vibrates and thrusts) runs both at once,
   and each part stops when its own time is up.
 - The app is only ever given a minute at a time, renewed while it
   should go on, so if Luna crashes or the network drops, the toy stops
   on its own within a minute.
 
-`lovense_toys` lists what each toy can do, so she knows which one moves.
+`lovense_toys` lists what each toy can do, so the model can tell which one moves.
 
 **Stopping.** Any of these stops every toy, straight to the app,
-without going through her:
+without going through the model:
 
 - a **stop word** in your message: "stop", "red", "safeword", "enough",
-  "too much", "pause", "ow", "ouch". It happens before she reads it, so
+  "too much", "pause", "ow", "ouch". It happens before the model reads it, so
   it doesn't depend on the model noticing. Set your own with
   `"stop_words": [...]`.
-- **interrupting her** (HOME, or `ai-voice-ctl.py stop`). Turn that off
+- **interrupting the turn** (HOME, or `ai-voice-ctl.py stop`). Turn that off
   with `"stop_on_interrupt": false`.
-- **her walking away** (see [Moods](moods.md#walking-away)): everything
-  stops the moment she leaves, even with `"stop_on_interrupt": false`.
+- **walking away** (see [Moods](moods.md#walking-away)): everything
+  stops the moment the agent walks away, even with `"stop_on_interrupt": false`.
 - `/lovense stop`, `/lovense off`, or quitting Luna.
 
-**In a roleplay.** While it's on and you're talking to her yourself, her
+**In a roleplay.** While it's on and you're talking to the agent yourself, the
 system prompt says which toy is connected and which tools drive it, so
-she can use it when you ask or when it fits the scene, and is told to
-say what she's doing and to stop when you say so. Stream chat and
+the model can call it when you ask or when it fits the scene, and is told to
+say what it's doing and to stop when you say so. Stream chat and
 Discord turns without memory never get that line.
 
 **Who can use it.**
@@ -306,7 +306,7 @@ Bluetooth settings (see [Bluetooth trouble](#bluetooth-trouble) below).
    means a remembered device that isn't connected right now; scanning
    connects it. Tap a device for its sliders: they're for testing by
    hand. When Luna drives it, the sliders don't move; the graph under
-   each one shows what she sent.
+   each one shows what Luna sent.
 
 ```json
 "plugins": {
@@ -327,14 +327,14 @@ Bluetooth settings (see [Bluetooth trouble](#bluetooth-trouble) below).
 Intiface can pretend to be any kind of device: **Devices → Advanced
 Device Management → Simulated Devices**, pick a type (1-motor vibrator,
 2-motor vibrator, oscillator, rotator, stroker), give it a name, and
-press **Add Simulated Device**. Luna sees it as a real toy, and
+press **Add Simulated Device**. Luna treats it as a real toy, and
 Intiface shows what it's being told to do, so the whole path can be
 checked before any hardware arrives. A good first test:
 
 1. Add a **2-motor vibrator** and an **oscillator**, then `/intiface on`
    and `/intiface`: both are listed, the oscillator with
    "stroke/thrust".
-2. Ask her to vibrate one and run the other at the same time: the
+2. Ask the agent to vibrate one and run the other at the same time: the
    vibrator holds its level while the oscillator starts low and climbs
    over about three seconds.
 3. Say "stop": both drop to zero at once.
@@ -376,15 +376,15 @@ Most "it won't connect" problems are Bluetooth, not Luna. In order:
 
 ### Limits
 
-- `max_intensity` (0-100) and `max_seconds` cap whatever she asks for,
+- `max_intensity` (0-100) and `max_seconds` cap whatever the tool call asks for,
   whatever the model writes.
 - **Machines and strokers have their own cap**, `max_motion` (0-100,
   default 50), so a vibration setting never becomes a machine at full
   speed. "Max" on a machine means this cap. To allow more, raise it on
-  the settings page or in `config.json`; it applies to her next
-  command. It's deliberately not something she can change.
+  the settings page or in `config.json`; it applies to the next
+  command. It's deliberately not something the model can change.
 - Motion always **builds up from slow** over `ramp_seconds` (default 3),
-  even when she asks for full speed straight away. `0` turns the ramp
+  even when the tool call asks for full speed straight away. `0` turns the ramp
   off.
 - When a new command replaces an old one, any device the new one
   doesn't cover is switched off, so nothing is left running unattended.
@@ -392,8 +392,8 @@ Most "it won't connect" problems are Bluetooth, not Luna. In order:
 ### Stopping, roleplay and who can use it
 
 These work as for [Lovense](#lovense): a stop word in your message,
-interrupting her, her walking away, `/intiface stop`, `/intiface off`
+interrupting the turn, walking away, `/intiface stop`, `/intiface off`
 and quitting Luna all stop every device (`stop_words` and `stop_on_interrupt` work the
-same); her prompt lists what's connected and what each device can do;
+same); the prompt lists what's connected and what each device can do;
 only your own turns can start one, never a turn that has read outside
 content or a scheduled job, and stopping is never blocked.

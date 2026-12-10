@@ -1,14 +1,14 @@
 # Gestures
 
-How Luna's 3D portrait moves its body, how she decides when to move it,
+How Luna's 3D portrait moves the avatar's body, how it's decided when to move it,
 and how to write your own gestures in a few lines of JavaScript.
 
 Everything here is about VRM (3D) models. Live2D models have their own
 motions and don't use any of this.
 
 - [What a gesture is](#what-a-gesture-is)
-- [From her reply to her body](#from-her-reply-to-her-body)
-- [How she picks one](#how-she-picks-one)
+- [From the reply to the avatar](#from-the-reply-to-the-avatar)
+- [How one is picked](#how-one-is-picked)
 - [What happens every frame](#what-happens-every-frame)
 - [The skeleton and its numbers](#the-skeleton-and-its-numbers)
 - [Anatomy of a gesture file](#anatomy-of-a-gesture-file)
@@ -16,18 +16,18 @@ motions and don't use any of this.
 - [Common mistakes](#common-mistakes)
 - [Code or a .vrma clip?](#code-or-a-vrma-clip)
 
-> **No code needed:** the debug viewer's pose studio poses her with sliders,
+> **No code needed:** the debug viewer's pose studio poses the avatar with sliders,
 > keyframes it, and saves the gesture file for you. See
 > [Portrait](portrait.md#the-pose-studio-making-gestures-without-code). Every
-> gesture she has, with its touches and moods, is listed in
+> gesture there is, with its touches and moods, is listed in
 > [The companion](companion.md#every-gesture).
 
 ## What a gesture is
 
 A gesture is a short list of **key poses** in time. A pose says where some
-of her bones point: "right upper arm raised, forearm bent up, hand turned
+of the avatar's bones point: "right upper arm raised, forearm bent up, hand turned
 so the palm faces you". The portrait eases smoothly from one key to the
-next and blends the whole thing over whatever she's already doing
+next and blends the whole thing over whatever the avatar is already doing
 (breathing, looking around, talking), so a gesture never snaps on or off.
 
 Each gesture is one file in `portrait/gestures/`:
@@ -46,19 +46,19 @@ portrait/
 The file name is the gesture's name: `wink.js` is `wink`. Files starting
 with `_` are helpers or notes and are never loaded as gestures.
 
-## From her reply to her body
+## From the reply to the avatar
 
 ```
  you: "I missed you"
         │
         ▼
- Luna's prompt offers her the tags     (life/gestures.py reads every gesture
+ Luna's prompt offers the model tags  (life/gestures.py reads every gesture
  [wave] [hug] [wink] ...                file: its "about" and "offer" lines)
         │
         ▼
- she replies "I missed you too [hug]"
+ the model replies "I missed you too [hug]"
         │
-        ├── the screen, the voice and her history get "I missed you too"
+        ├── the screen, the voice and the history get "I missed you too"
         │   (the tag is cut out before anything is shown or spoken)
         │
         └── the live monitor sends {"t": "gesture", "name": "hug"}
@@ -72,7 +72,7 @@ with `_` are helpers or notes and are never loaded as gestures.
 1. The portrait asks the server for `gestures/index.json`: a list of every
    `.js` file in `portrait/gestures/` except the `_` ones.
 2. It loads each file and reads its settings. `left: true` makes a mirrored
-   copy called `<name>_left`, `idle` adds it to her idle moves (in the bands
+   copy called `<name>_left`, `idle` adds it to the idle moves (in the bands
    and moods it lists),
    `private: true` keeps it away from stream chat.
 3. The viewer (`./studio.sh`) makes a button for every gesture it found. A
@@ -86,21 +86,21 @@ is enough.
 
 | Trigger | How |
 |---------|-----|
-| She chooses | In `tags` mode her prompt offers a few gestures that fit her mood (names only), and she writes the tag where it fits. Private ones are only offered in your own conversations |
+| The model picks | In `tags` mode the prompt offers a few gestures that fit the mood (names only), and the model writes the tag where it fits. Private ones are only offered in your own conversations |
 | Meaning | In `meaning` mode the embedding model compares what was said with each gesture's description |
-| Keywords | A word from a gesture's `keywords` inside an action she writes (`*beckons you closer*`), or its emoji anywhere. Also you saying hi or asking for a hug |
+| Keywords | A word from a gesture's `keywords` inside an action in the reply (`*beckons you closer*`), or its emoji anywhere. Also you saying hi or asking for a hug |
 | Chat | Viewers' `!wave`, `!hug`, a first "hi", "lol" (never private gestures) |
 | You | `/portrait wink`, or the button in the viewer |
-| On her own | Gestures with `idle`, every 25 to 55 seconds while she's idle, in the moods they're marked for |
-| Events | She waves when she wakes up and shrugs when a tool fails |
+| Idle | Gestures with `idle`, every 25 to 55 seconds while nothing else is happening, in the moods they're marked for |
+| Events | A wave on wake-up and a shrug when a tool fails |
 
 `/portrait gestures <mode>`, or the **gestures** row in the settings pane,
 switches between `tags`, `meaning`, `keywords` and `off`. See
-[Portrait](portrait.md#gestures) for the details of each. Her clothes
+[Portrait](portrait.md#gestures) for the details of each. The avatar's clothes
 follow the same setting unless `portrait.clothes` says otherwise; see
-*Her clothes* in [Companion](companion.md).
+*The avatar's clothes* in [Companion](companion.md).
 
-## How she picks one
+## How one is picked
 
 There are three ways, and you choose which with `/portrait gestures <mode>`
 or the **gestures** row in the settings pane. Every gesture file and clip
@@ -111,16 +111,16 @@ about: "sultry come-hither, teasing, inviting",          // tags and meaning
 keywords: ["beckon", "come hither", "crooks a finger"],  // keyword fallback
 ```
 
-### Tags: she decides
+### Tags: the model picks
 
-Not the default. Any line in her prompt about her body changes how a
+Not the default. Any line in the prompt about the avatar's body changes how a
 small model talks (more narrated actions, a different rhythm), so
-`keywords` is the default: gestures come from the actions she writes
-anyway, and her prompt stays exactly as her persona has it. Switch to
+`keywords` is the default: gestures come from the actions the model writes
+anyway, and the prompt stays exactly as the persona has it. Switch to
 `tags` for a bigger model that handles it well.
 
-Her system prompt gets one short line offering a few gestures that fit
-her mood right now, names only, and nothing about how to write:
+The system prompt gets one short line offering a few gestures that fit
+the mood right now, names only, and nothing about how to write:
 
 > You can move on screen: put one of these where it fits: [hug]
 > [blow_kiss] [giggle] [shy] [wink] [beckon_kiss] [bounce] [wave]. Most
@@ -135,10 +135,10 @@ offer: ['sad', 'hurt'],        // or in these moods by name
 
 The words are the mood's tags: a warmth band (cool, neutral, warm,
 loving), `grudge`, a mood by name from `agent/moods.json` (sad,
-flirty...), or an arousal word (`slightly aroused`, `aroused`, `very aroused`, `slightly put off`, `put off`, `very put off`; each matches that band and stronger, so `aroused` covers very aroused too). Gestures offered for arousal or her mood by
+flirty...), or an arousal word (`slightly aroused`, `aroused`, `very aroused`, `slightly put off`, `put off`, `very put off`; each matches that band and stronger, so `aroused` covers very aroused too). Gestures offered for arousal or the mood by
 name come first (sad puts `cry` and `hands_on_chest` up front; at very
 aroused, a `very aroused` one before an `aroused` one), then the ones for
-her band, the ones offered in fewest moods
+the band, the ones offered in fewest moods
 first, since those are the most this mood's own. `portrait.gestures_offered`
 (8) sets how many. The pose studio's Details tab has a box for each band
 and a field for mood names, so the whole list is sorted in the studio,
@@ -147,9 +147,9 @@ not in code; a clip's `offer` goes in `clips.json` the same way.
 A mood with too few gets topped up with gestures that have an `about` but
 no `offer` yet (ones nobody has sorted), never with a sorted one outside
 its moods. Gestures marked `lewd: true` are only offered, and only play
-on their own, while she's lewd (arousal in a band marked lewd: aroused and
-up; with moods switched off, always), never while she's tame on stream.
-Asked for by name (`/portrait`), one plays whatever her mood. Offering needs an
+on their own, while arousal is in a band marked lewd (aroused and
+up; with moods switched off, always), never while the stream is tame.
+Asked for by name (`/portrait`), one plays whatever the mood. Offering needs an
 `about`: the studio says so if you tick moods for a gesture without one.
 
 It used to list every gesture with what it's for. With forty-odd gestures
@@ -162,38 +162,38 @@ meaning mode.
 
 The language model reads the conversation and, when it fits, writes the
 tag into its reply like any other word. Nothing else chooses: it's the
-same reasoning that picks her words, so it understands the moment, not
+same generation that picks the words, so it fits the moment, not
 just the vocabulary. That's why it suits role-play: "come a little
 closer..." in a teasing scene gets `[sultry_beckon]` with no keyword in
 sight.
 
 As the reply streams in, the tag is cut out before anything is shown,
 spoken or saved, and the portrait is told to play it. Private gestures are
-left out of the line in chat rooms, so she can't pick them there.
+left out of the line in chat rooms, so the model can't pick them there.
 
-**A move she describes plays too.** If she still narrates one, an aside in
+**A described move plays too.** If the model still narrates one, an aside in
 parentheses or asterisks that clearly matches a gesture's `about` (and
 name) plays that gesture: "(beckons you over and blows a kiss)" is
-`beckon_kiss`, "*waves hello*" is `wave`. The words stay as she wrote
-them. An aside has to share at least two words with the gesture and be
+`beckon_kiss`, "*waves hello*" is `wave`. The words stay as written.
+An aside has to share at least two words with the gesture and be
 mostly about it, so "(poses, shifting between a few animations)" or
 "*giggles, realizing what he's doing*" play nothing. Each gesture plays
-once per reply, and only gestures she could be offered on that turn
+once per reply, and only gestures that could be offered on that turn
 (nothing private in chat, nothing lewd while tame).
 
 The `about` text is the whole interface: write it as "when to use this",
 short and concrete. A vague `about` gets picked at odd times; no `about`
-means she never picks it herself.
+means the model never picks it.
 
 Cost: about 60 tokens of prompt (cached by llama.cpp, so read once) plus a
-few output tokens when she uses one.
+few output tokens when one is used.
 
 ### Meaning: the embedding model decides
 
-After she answers, the embedding model (the one that recalls her memories)
+After the reply, the embedding model (the one that searches the memory store)
 turns two things into vectors, lists of numbers that capture meaning:
 
-- the exchange: "They said: ... She answered: ...";
+- the exchange: "They said: ... She answered: ..." (the text the code builds);
 - a short description of each gesture. The built-ins have hand-written
   ones; every other gesture or clip with an `about` gets "A moment for the
   gesture sultry beckon: sultry come-hither, teasing, inviting."
@@ -212,23 +212,23 @@ in your own conversations.
 ### Keywords: the safety net
 
 Underneath both modes (and alone in `keywords` mode), the portrait watches
-what she writes. A word from a gesture's `keywords` inside an action
+the reply. A word from a gesture's `keywords` inside an action
 (`*beckons*`, `*puts a finger to her lips*`) plays it; an emoji in the list
 (🤫) plays it anywhere. A keyword matches the start of a word, so `hug`
-catches hugs and hugging. A tag she wrote herself always wins over a
+catches hugs and hugging. A tag the model wrote always wins over a
 keyword, and the earliest match in the reply wins over later ones.
 
 Keywords only look inside `*actions*`, never at ordinary sentences, so
-"I hugged a tree today" doesn't make her hug.
+"I hugged a tree today" doesn't play a hug.
 
 For a `.vrma` clip, put `about` and `keywords` in `clips.json`.
 
 ## What happens every frame
 
-About 60 times a second the portrait builds her pose in layers:
+About 60 times a second the portrait builds the avatar's pose in layers:
 
-1. **Her own body language.** `portrait.js` sets her head and neck (where
-   she's looking), chest and shoulders (breathing), spine (sway).
+1. **Idle body language.** `portrait.js` sets the head and neck (where
+   the avatar is looking), chest and shoulders (breathing), spine (sway).
 2. **Rest pose.** Arms down, elbows soft, fingers a little curled, legs
    straight. Any other bone a gesture has touched goes back to straight.
 3. **Gestures on top.** For each playing gesture, the player:
@@ -246,7 +246,7 @@ About 60 times a second the portrait builds her pose in layers:
 Two consequences worth knowing:
 
 - **A gesture never has to return to rest itself.** The fade-out blends
-  it back into her normal pose.
+  it back into the normal pose.
 - **Starting a new gesture fades the old one out** while the new one fades
   in, so you can interrupt freely.
 
@@ -269,8 +269,8 @@ zeros means arms straight out to the sides, palms down.
 
 | Bone | x | y | z |
 |------|---|---|---|
-| `rightUpperArm` | rolls the whole arm | + swings it forward, − back | 0 straight out, + lowers (1.22 hangs at her side), − raises above the shoulder |
-| `rightLowerArm` | (use the 4th number instead) | + bends the forearm forward, towards her chest | − bends it up (−2.4 brings the hand near the shoulder), + down |
+| `rightUpperArm` | rolls the whole arm | + swings it forward, − back | 0 straight out, + lowers (1.22 hangs at the side), − raises above the shoulder |
+| `rightLowerArm` | (use the 4th number instead) | + bends the forearm forward, towards the chest | − bends it up (−2.4 brings the hand near the shoulder), + down |
 | `rightHand` | rolls the palm | swings the hand side to side | flexes the wrist up or down |
 | `'+head'`, `'+neck'` | + nods down | turns left or right | tilts towards a shoulder |
 | `'+spine'`, `'+chest'` | + leans forward | twists | leans sideways |
@@ -283,7 +283,7 @@ zeros means arms straight out to the sides, palms down.
 Use the right side's numbers with **y and z flipped**:
 
 ```js
-rightUpperArm: [0, 0.8, 1.15]    // right hand to her chest
+rightUpperArm: [0, 0.8, 1.15]    // right hand to the chest
 leftUpperArm:  [0, -0.8, -1.15]  // the same thing, left hand
 ```
 
@@ -301,17 +301,17 @@ Combine it with the hand's x for the rest of the turn.
 
 - **Plain** (`rightUpperArm`): "point this bone here". Used for arms, hands,
   fingers and legs.
-- **With `+`** (`'+head'`, `'+spine'`, `'+chest'`): "add this to what she's
-  already doing". Used for bones the portrait animates itself (her head
-  follows her gaze, her chest breathes), so the gesture adds a nod or a
+- **With `+`** (`'+head'`, `'+spine'`, `'+chest'`): "add this to what's
+  already playing". Used for bones the portrait animates itself (the head
+  follows the gaze, the chest breathes), so the gesture adds a nod or a
   lean without stopping the rest.
 
 ### Hips are special
 
 `hips: [x, y, z]` is a **position in metres**, not a rotation:
-`hips: [0, 0.15, 0]` lifts her 15 cm (the jump uses it), `[-0.025, 0, 0]`
-shifts her weight onto one leg. A `left: true` copy mirrors it too, so a
-sway to her right becomes a sway to her left.
+`hips: [0, 0.15, 0]` lifts the avatar 15 cm (the jump uses it), `[-0.025, 0, 0]`
+shifts the weight onto one leg. A `left: true` copy mirrors it too, so a
+sway to the avatar's right becomes a sway to its left.
 
 ## Anatomy of a gesture file
 
@@ -340,10 +340,10 @@ export default {
 | `dur` | How long it plays, in seconds |
 | `fade` | `[in, out]`: seconds to blend in and back out |
 | `keys` | `[[time, pose], ...]`, times in seconds from the start |
-| `expr` | Her face while it plays (below) |
+| `expr` | The face while it plays (below) |
 | `osc` | A wobble on top: `[[bone, axis, amount, speed], ...]`. The wave uses `['rightHand', 1, 0.3, 2.3]`: hand, y axis, 0.3 radians, 2.3 times a second |
 | `add` | Poses added on top for the whole gesture, like `{'+head': [0, 0, 0.14]}` |
-| `hips` | (inside a pose) Her position, metres |
+| `hips` | (inside a pose) The avatar's position, metres |
 | `sob` | `true`: little shoulder hitches, used by `cry` |
 | `then` | `'pant'`: another gesture that fades in as this one ends, used by `jog` |
 
@@ -351,21 +351,21 @@ export default {
 
 | Setting | What it does |
 |---------|--------------|
-| `about: "..."` | When to use it. Offers it to her as a tag in tags mode, and is what meaning mode compares with. Without it she won't choose it herself, but it still plays from buttons, commands and idle |
-| `keywords: [...]` | Words that play it when she writes them inside an `*action*`, and emoji that play it anywhere |
-| `lights: [[0, 0], [8, 0.9], [10, 0.3]]` | Her light strips throb while it plays: seconds and how hard (0 to 2, about 1.4 at a peak), joined smoothly; the throb gets faster as it gets brighter. A chain's curve runs over the whole chain. Only shows with light strips on |
-| `idle: true` or `idle: ['warm', 'loving', 'happy']` | One of the things she does on her own when nothing's happening: `true` in any mood, a list only for those tags: warmth bands (`cool`, `neutral`, `warm`, `loving`), `grudge`, moods by name (`happy`, from `agent/moods.json`) and arousal words (`aroused` matches aroused and very aroused). A band makes it an everyday idle there; a mood by name or an arousal word makes it that one's own, which she picks from half the time (the same as the mood's `idle` in `moods.json`, which still works). `loving` is both a band and a mood; in these lists it's the band (cuddly, loving and flirty). The pose studio's Details tab has a box for each band and arousal word, and a field for mood names. The control panel shows what she'd pick from in the mood you set, with **▶ play an idle** to try one |
-| `offer: ['warm', 'loving']` | The moods she's offered it as a `[tag]` in, in tags mode: bands or moods by name, as for `idle`. Needs an `about`. See *Tags: she decides* above |
-| `private: true` | Never triggered from stream chat, and only offered to her in your own conversations |
+| `about: "..."` | When to use it. Offers it to the model as a tag in tags mode, and is what meaning mode compares with. Without it the model never picks it, but it still plays from buttons, commands and idle |
+| `keywords: [...]` | Words that play it when the model writes them inside an `*action*`, and emoji that play it anywhere |
+| `lights: [[0, 0], [8, 0.9], [10, 0.3]]` | The light strips throb while it plays: seconds and how hard (0 to 2, about 1.4 at a peak), joined smoothly; the throb gets faster as it gets brighter. A chain's curve runs over the whole chain. Only shows with light strips on |
+| `idle: true` or `idle: ['warm', 'loving', 'happy']` | One of the idle moves played when nothing's happening: `true` in any mood, a list only for those tags: warmth bands (`cool`, `neutral`, `warm`, `loving`), `grudge`, moods by name (`happy`, from `agent/moods.json`) and arousal words (`aroused` matches aroused and very aroused). A band makes it an everyday idle there; a mood by name or an arousal word makes it that one's own, picked from half the time (the same as the mood's `idle` in `moods.json`, which still works). `loving` is both a band and a mood; in these lists it's the band (cuddly, loving and flirty). The pose studio's Details tab has a box for each band and arousal word, and a field for mood names. The control panel shows the idle pool for the mood you set, with **▶ play an idle** to try one |
+| `offer: ['warm', 'loving']` | The moods it's offered as a `[tag]` in, in tags mode: bands or moods by name, as for `idle`. Needs an `about`. See *Tags: the model picks* above |
+| `private: true` | Never triggered from stream chat, and only offered in your own conversations |
 | `left: true` | Also make a mirrored copy, `<name>_left` |
-| `full: true` | It only reads with all of her on screen (her legs): offered to her, and played as an idle move, only while the portrait is framed full body. In the bust view it would be a tag that shows nothing |
-| `face: 'away'` or `face: 'me'` | She turns at the hips so her back (or her front) is square to you, from wherever you're looking: front, side or behind. The turn is worked out once as it starts, so you can still drag round her while it plays. A `+hips` turn in the keys comes on top of it. `bend_over` uses `away`. Kept when you open and save it in the pose studio, and the studio's preview turns her the same way |
-| `touch: [...]` | Touch zones it answers when you click her: `['legs']`. See *Touching her* in [portrait](portrait.md) |
+| `full: true` | It only reads with the whole avatar on screen (the legs): offered, and played as an idle move, only while the portrait is framed full body. In the bust view it would be a tag that shows nothing |
+| `face: 'away'` or `face: 'me'` | The avatar turns at the hips so its back (or its front) is square to you, from wherever you're looking: front, side or behind. The turn is worked out once as it starts, so you can still drag the camera round while it plays. A `+hips` turn in the keys comes on top of it. `bend_over` uses `away`. Kept when you open and save it in the pose studio, and the studio's preview turns the avatar the same way |
+| `touch: [...]` | Touch zones it answers when you click the avatar: `['legs']`. See *Touch* in [portrait](portrait.md) |
 | `moods: [...]` | With `touch`: the mood bands (`cool`, `neutral`, `warm`, `loving`) or mood names a touch answers with it in. Leave it out for any mood. Only touches: `idle` and `offer` have their own lists |
-| `prop: 'mug'` | The prop it's made with (a `.glb` in `portrait/props/`, placed in her hand from the pose studio's *Prop* tab); opening the gesture in the studio puts it in her hand. Her morning coffee plays `coffee_pickup`, `coffee_sip` and `coffee_putdown`; reading plays `book_open_pickup`, `book_read_turn`, `book_read_lookup` and `book_open_putdown` (a prop called `book_open` finds `book_open_pickup` and `book_open_putdown` by name). She holds one prop at a time: picking one up puts the other down first. While she holds one, only its own moves (named like its pick-up: `coffee_*`, `book_*`) and gestures that leave her arms alone play, so a wave or a hug from chat, a touch or her reply doesn't swing it about. Walking away puts it down |
-| `prop_at: 0.9` | With `prop`: the second the prop appears in her hand (picking up) or goes (putting down) |
-| `hold: true` | With `prop`: her last pose is held after the gesture ends, so her arm stays round the mug between sips, until it's put down |
-| `clothes: [{ at: 2.0, off: ['top'] }]` | On a model whose clothes come off: a piece goes (or, with `on`, comes back) at that second. Taking a piece off plays the gesture that has it: `tie_off`, `top_off`, `bottoms_off`, `bra_off`, `panties_off`. Such a gesture never plays in tame mode or on a model without that piece on. The pose studio's Details tab sets it (**+ clothes**). See *Her clothes* in [Companion](companion.md) |
+| `prop: 'mug'` | The prop it's made with (a `.glb` in `portrait/props/`, placed in the hand from the pose studio's *Prop* tab); opening the gesture in the studio puts it in the hand. The morning coffee plays `coffee_pickup`, `coffee_sip` and `coffee_putdown`; reading plays `book_open_pickup`, `book_read_turn`, `book_read_lookup` and `book_open_putdown` (a prop called `book_open` finds `book_open_pickup` and `book_open_putdown` by name). The avatar holds one prop at a time: picking one up puts the other down first. While one is held, only its own moves (named like its pick-up: `coffee_*`, `book_*`) and gestures that leave the arms alone play, so a wave or a hug from chat, a touch or a reply doesn't swing it about. Walking away puts it down |
+| `prop_at: 0.9` | With `prop`: the second the prop appears in the hand (picking up) or goes (putting down) |
+| `hold: true` | With `prop`: the last pose is held after the gesture ends, so the arm stays round the mug between sips, until it's put down |
+| `clothes: [{ at: 2.0, off: ['top'] }]` | On a model whose clothes come off: a piece goes (or, with `on`, comes back) at that second. Taking a piece off plays the gesture that has it: `tie_off`, `top_off`, `bottoms_off`, `bra_off`, `panties_off`. Such a gesture never plays in tame mode or on a model without that piece on. The pose studio's Details tab sets it (**+ clothes**). See *The avatar's clothes* in [Companion](companion.md) |
 
 ### How keys fill in
 
@@ -378,7 +378,7 @@ So: **put the full pose on the first and the last key**, and in between
 list only what changes. `sultryBeckon.js` does exactly that: the arms are
 in the first and last keys, and the keys in between only curl the fingers.
 
-### Her face: `expr`
+### The face: `expr`
 
 A number holds an expression for the whole gesture; a list of
 `[time, value]` pairs animates it:
@@ -391,7 +391,7 @@ expr: { blush: [[0, 0], [0.8, 1], [3, 1], [3.6, 0]] }  // blush rises, holds, fa
 | Name | What it is |
 |------|------------|
 | `happy`, `sad`, `angry`, `relaxed`, `surprised` | Moods. VRoid's `happy` opens the mouth into a grin; `relaxed` is a softer smile with the eyes eased |
-| `blink`, `blinkLeft`, `blinkRight` | Eyes. `blinkRight: 1` closes her right eye (a wink) |
+| `blink`, `blinkLeft`, `blinkRight` | Eyes. `blinkRight: 1` closes the right eye (a wink) |
 | `aa`, `ih`, `ou`, `ee`, `oh` | Mouth shapes. `ou` is a pucker |
 | `blush`, `tears` | Luna's own overlays, 0 to 1 |
 
@@ -408,7 +408,7 @@ import { both, fingers, open } from './_pose.js';
 | `both({ right side })` | The same pose on both arms, left mirrored |
 | `fingers('right', 0.5)` | Fingers curled: 0 straight, 0.5 relaxed, 1 a fist |
 | `open('right')` | Fingers flat |
-| `REST` | Her normal standing pose, if you want to return to it explicitly |
+| `REST` | The normal standing pose, if you want to return to it explicitly |
 
 For one finger different from the rest (pointing, shh), set its three
 bones yourself after the helper:
@@ -420,7 +420,7 @@ rightIndexProximal: [0, 0, 0], rightIndexIntermediate: [0, 0, 0], rightIndexDist
 
 ## Writing one, step by step
 
-Say you want her to put a hand on her heart.
+Say you want the avatar to put a hand on its heart.
 
 **1. Start with one bone.** Make `portrait/gestures/hand_on_heart.js`:
 
@@ -433,7 +433,7 @@ export default {
 Run `./studio.sh`, click **hand on heart**, drag round to look from the
 side. The upper arm should come down and forward.
 
-**2. Add the forearm.** Bend it towards her chest:
+**2. Add the forearm.** Bend it towards the chest:
 
 ```js
 rightLowerArm: [0, 2.15, -0.15],
@@ -446,7 +446,7 @@ hand sits where you want.
 x, or add a 4th number to `rightLowerArm`. Check from the side.
 
 **4. Give it life.** A second key a little different from the first, so
-she isn't frozen, a head tilt, a face:
+the pose isn't frozen, a head tilt, a face:
 
 ```js
 import { fingers } from './_pose.js';
@@ -465,8 +465,8 @@ export default {
 };
 ```
 
-**5. Let her use it.** The `about` line is all it takes. Within about 20
-seconds she has `[hand_on_heart]` in her prompt, and `/portrait
+**5. Offer it.** The `about` line is all it takes. Within about 20
+seconds `[hand_on_heart]` is in the prompt, and `/portrait
 hand_on_heart` works.
 
 ## Common mistakes
@@ -474,11 +474,11 @@ hand_on_heart` works.
 | You see | Why | Fix |
 |---------|-----|-----|
 | No button for your gesture | A typo in the file, or a viewer started before an update | Look for a pink line under the buttons; restart `./studio.sh` once after updating Luna |
-| Her left arm goes the wrong way | Left uses the right's numbers with y and z flipped | Flip the signs of y and z, or write the right side and use `both()` |
-| She leans over like a falling tower | `'+hips'` rotates her whole body from the hips | Use plain `hips: [x, y, z]` (metres) to move her |
+| The left arm goes the wrong way | Left uses the right's numbers with y and z flipped | Flip the signs of y and z, or write the right side and use `both()` |
+| The avatar leans over like a falling tower | `'+hips'` rotates the whole body from the hips | Use plain `hips: [x, y, z]` (metres) to move it |
 | Palm faces the wrong way | The forearm and wrist need a roll | Change `rightHand` x, or add a 4th number to `rightLowerArm`; steps of 0.3 |
 | An arm points somewhere odd mid-gesture | A bone missing from the first key falls back to a later key, or vice versa | Put the full pose on the first and last keys |
-| A hand goes through her body | The pose is fine from the front only | Drag round to her side in the viewer and adjust y |
+| A hand goes through the body | The pose is fine from the front only | Drag round to the side in the viewer and adjust y |
 | It snaps instead of easing | `fade` too short, or keys too close together | `fade: [0.4, 0.6]` is a good start |
 
 ## Code or a .vrma clip?

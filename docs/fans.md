@@ -4,7 +4,7 @@ A hologram fan is a spinning blade of LEDs. Spun fast, it draws a round
 picture that seems to float in the air, and black shows as nothing at all.
 Luna can show on two kinds of fan.
 
-| Fan | How she gets there | Live? |
+| Fan | How the portrait gets there | Live? |
 |---|---|---|
 | **HDMI fan** (Holofan HDMI and others) | It's a screen: open `/portrait/?fan=1` on it | Yes |
 | **WiFi fan run by the Holoscope app** (P56, PD42, P42, HS56...) | Luna streams to it over WiFi (`web/holofan.py`) | Yes, about 15 frames a second |
@@ -30,7 +30,7 @@ Status: built against the protocol and tested with the pretend fan
 - **Put a microSD card in a PD42** (FAT32, 32 GB or less). Without one it
   fails every upload, and it may need one for live video too.
 - **Bluetooth:** many fans have a Bluetooth speaker, but on these fans
-  WiFi and Bluetooth share one radio, so her voice stays on your speakers.
+  WiFi and Bluetooth share one radio, so the voice stays on your speakers.
 
 ## HDMI fan
 
@@ -40,7 +40,7 @@ Plug the fan in as a second screen and open the portrait full screen on it:
 chromium --kiosk --app="http://127.0.0.1:8792/portrait/?fan=1"
 ```
 
-`?fan=1` gives a black background, all of her centred, and no buttons or
+`?fan=1` gives a black background, the whole avatar centred, and no buttons or
 notes. `&frame=bust` shows head and shoulders instead. The fan shows the
 middle square of whatever it's sent.
 
@@ -62,14 +62,14 @@ Then put the computer and the fan on one network:
 - **Your router.** Use the Holoscope app once to give the fan your WiFi
   (2.4 GHz only), then set `"ip"` to the fan's address.
 
-Luna announces herself, the fan connects to her, and from then on she shows
+Luna announces itself, the fan connects to it, and from then on the avatar shows
 on it whenever a portrait page is open: the desktop portrait, the OBS
-source or the viewer. The page renders her a second time with a camera of
-its own (centred, square, black background, turning when she turns), so the
-portrait on your screen can stay at bust. Her framing is set from her
-standing height, so a bow or a crouch moves her within the circle instead of
-moving the camera. While a fan is connected she also plays the legs-only
-gestures, even if your own screen shows her at bust. When the page closes,
+source or the viewer. The page renders the avatar a second time with a camera of
+its own (centred, square, black background, turning when the avatar turns), so the
+portrait on your screen can stay at bust. The framing is set from the avatar's
+standing height, so a bow or a crouch moves it within the circle instead of
+moving the camera. While a fan is connected the legs-only gestures play too,
+even if your own screen shows the avatar at bust. When the page closes,
 the fan goes back to its own clips.
 
 The page has to be drawing: a minimised window stops, and so does an OBS
@@ -88,10 +88,10 @@ and it connects again by itself when it comes back.
 | `framing` | `"full"` | `"full"` or `"bust"` |
 | `fps` | `15` | 8 to 25. The fan needs one at least every 130 ms |
 | `scale` | `1` | Bigger or smaller in the circle |
-| `x`, `y` | `0` | Move her off centre (a fraction of the picture) |
+| `x`, `y` | `0` | Move the avatar off centre (a fraction of the picture) |
 | `rotation` | `0` | Degrees clockwise, for a fan hung sideways |
 | `mirror` | `false` | For a fan watched from behind |
-| `gain` | per model (1.5) | Holoscope's brightness lift for dark pictures; `1` turns it off if she looks washed out |
+| `gain` | per model (1.5) | Holoscope's brightness lift for dark pictures; `1` turns it off if the picture looks washed out |
 | `ip` | | The fan's address, once it's on your router |
 
 `?nocast` on a portrait URL stops that page from casting, and
@@ -112,9 +112,9 @@ try it.
 
 The protocol was worked out by
 [p56-studio](https://github.com/trackerr/p56-studio) (MIT), which also has a
-full open-source replacement for the Holoscope app. Luna is the server: she
-broadcasts `<her-ip>HS` on UDP 8988, and the fan connects to her on TCP 6666
-and reports its model. To cast, she sends `5A 26 26 F5`, the fan answers
+full open-source replacement for the Holoscope app. Luna is the server: it
+broadcasts `<its-ip>HS` on UDP 8988, and the fan connects to it on TCP 6666
+and reports its model. To cast, Luna sends `5A 26 26 F5`, the fan answers
 `29`, and then one frame at a time follows. Each frame is a JPEG of at most
 20,476 bytes in a fixed 20,480-byte packet. The picture is unrolled around
 its centre into one strip per LED arm, outside-in (688×240 for a P56's four
@@ -124,10 +124,10 @@ arms of 172 LEDs, 960 angles). The page does that unrolling on the GPU
 
 Luna never sends the fan's format, factory-reset, delete or Bluetooth
 commands. On these fans WiFi and Bluetooth share one radio, and with
-Bluetooth audio connected a P56 drops off WiFi. So her voice stays on your
+Bluetooth audio connected a P56 drops off WiFi. So the voice stays on your
 speakers.
 
 Luna listens on TCP 6666 on every network while casting is on, and only
 accepts connections from local addresses (home network, the fan's own
 WiFi). Anyone on your network could connect and see what the fan would
-show, which is only her portrait.
+show, which is only the portrait.

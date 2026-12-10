@@ -1,64 +1,64 @@
-# Music: she plays it, listens and dances
+# Music: playing it, listening and dancing
 
 ## Playing your music
 
-Ask her to put something on, the way you'd ask a smart speaker:
+Ask for something, the way you'd ask a smart speaker:
 
 > *"Play some Daft Punk."* *"Put on my chill folder."* *"Play something."*
 > *"Skip this."* *"Go back."* *"Turn the music down."* *"What's playing?"*
 > *"What music do I have?"*
 
-She plays the songs in your music folder: MP3, FLAC, OGG and WAV, in any
+Luna plays the songs in your music folder: MP3, FLAC, OGG and WAV, in any
 folders under it. No accounts, nothing to sign up for, and it works the same
 on Linux, Windows and macOS.
 
 - **Your music folder:** `~/Music` unless you pick another in the settings
   (Music, Browse…), or set `music.folder`.
-- **What she finds:** a song, an artist, an album or a folder, by the tags in
+- **What it finds:** a song, an artist, an album or a folder, by the tags in
   the files (artist, album, title) and by folder and file names when there
   are no tags. An artist plays shuffled, an album in order, a song and then
   more by that artist. "Play something" shuffles everything.
-- **What she can do with it:** play, add to the queue, pause, resume, skip,
+- **What the tool can do:** play, add to the queue, pause, resume, skip,
   go back (a few seconds into a song, back to its start), stop, louder,
   quieter, a volume of its own (`music.volume`, 0 to 100), repeat the queue,
   say what's playing and list what's there.
-- **Out of the way of her voice:** with `music.duck` on (the default) the
-  music drops to a quarter while she talks and to half while she's listening
-  to you, so she's heard and the microphone isn't full of the song. On
+- **Out of the way of the voice:** with `music.duck` on (the default) the
+  music drops to a quarter while a reply is spoken and to half while the mic is
+  recording, so speech is heard and the microphone isn't full of the song. On
   speakers with an open mic or "hey Luna", the song can still get into the
   mic; a headset avoids it.
-- **The rest of Luna knows about it:** her situation notes say what's
-  playing, "pause the music" works through `control_audio` too, and with her
-  ears on (below) she listens to her own songs like any other player's.
+- **The rest of Luna gets it:** the situation lines say what's
+  playing, "pause the music" works through `control_audio` too, and with
+  listening on (below) Luna's own songs are analysed like any other player's.
 
 The songs are listed once into `agent/music_index.json`, so a big folder is
 read the first time and quickly after that. The player is two small Python
 packages (miniaudio plays, mutagen reads the tags) that the installer puts
-in. A folder that isn't there, or a song that won't open, she says so.
+in. A folder that isn't there, or a song that won't open, gets a reply saying so.
 
 ## Hearing it
 
-Play a song and Luna can hear what kind it is and where its beat falls. She
-can talk about it ("ooh, dub techno"), dance to energetic music on her
-portrait in time with it, bob her head to calm songs, and sometimes bring
-out her rave set (pacifier and glow sticks) for rave styles. The glow sticks
-pulse on the beat, and with them out she dances the glow stick dance, made
+Play a song and Luna can tell what style it is and where its beat falls. The agent
+can comment on it ("ooh, dub techno"), the avatar dances to energetic music on the
+portrait in time with it, bobs its head to calm songs, and sometimes brings
+out the rave set (pacifier and glow sticks) for rave styles. The glow sticks
+pulse on the beat, and with them out the avatar dances the glow stick dance, made
 for them.
 
-Optional and off by default. The listening runs as a small service on her
-server (or the same PC), the way her model server does. Her desktop only
+Optional and off by default. The listening runs as a small service on the model
+server (or the same PC), the way the model server does. The desktop only
 records a short clip and asks.
 
 ## How it works
 
 1. When your player (anything `playerctl` sees: Spotify, a browser tab,
-   mpv...) starts a new track, she waits about 10 seconds to get past the
+   mpv...) starts a new track, Luna waits about 10 seconds to get past the
    intro.
-2. She records 8 seconds of what your speakers are playing. That's the sound
-   card's monitor, never the microphone, and not while she's talking.
-3. She sends the clip to the listening service, which answers in about half
+2. It records 8 seconds of what your speakers are playing. That's the sound
+   card's monitor, never the microphone, and not while a reply is playing.
+3. It sends the clip to the listening service, which answers in about half
    a second:
-   - music, talking, or talking over music (Google's YAMNet, which knows
+   - music, talking, or talking over music (Google's YAMNet, which was trained on
      everyday sounds: speech, music, effects, crowds)
    - the style, from 400 Discogs styles (techno, dubstep, drum and bass, trap...)
    - the tempo, where the beats fall, and how heavy the bass is
@@ -67,21 +67,21 @@ records a short clip and asks.
 
 The clip is sent once and thrown away. Nothing leaves your network.
 
-| She hears | She does |
+| Detected | Portrait response |
 |---|---|
-| Energetic music (fast, or a rave style) | Dances when she's idle and in the mood, matched to the song's tempo, with short breaks where she just nods on the beat |
-| Rave styles (techno, house, trance, dubstep, DnB, hardstyle, trap...) | Sometimes puts on her rave set; it comes off when the music stops. While the glow sticks are out (hers or `/rave`), she dances `glowstick_dance`: fists pumping, sticks up and swaying overhead, arms crossing and flung wide |
-| A calm song | Nods her head on the beat, a smooth nod that eases in and out (every other beat on songs over 140 bpm) |
+| Energetic music (fast, or a rave style) | Dances when idle and in a fitting mood, matched to the song's tempo, with short breaks of nodding on the beat |
+| Rave styles (techno, house, trance, dubstep, DnB, hardstyle, trap...) | Sometimes puts on the rave set; it comes off when the music stops. While the glow sticks are out (from this or `/rave`), the avatar dances `glowstick_dance`: fists pumping, sticks up and swaying overhead, arms crossing and flung wide |
+| A calm song | Nods its head on the beat, a smooth nod that eases in and out (every other beat on songs over 140 bpm); sometimes a slow sway (`music_sway`) instead |
 | Talking (a vlog, a podcast) | Nothing: it isn't music |
 | Talking over music (a cartoon with its score, an ad) | Nods on the beat, no dancing |
 | Neither (game sounds, a crowd, effects) | Nothing |
 
-She doesn't dance while you're talking to her, while she's asleep or holding
-her coffee, book or plushie, or while she's lewd (aroused) or holding a grudge.
+No dancing while you're talking, while the avatar is dozing or holding
+the coffee, book or plushie, or while arousal is in the aroused band or a grudge is running.
 
 ## Setting it up
 
-On her server (the machine running llama.cpp), from Luna's folder:
+On the model server (the machine running llama.cpp), from Luna's folder:
 
 ```bash
 server/music/install.sh
@@ -105,23 +105,23 @@ To update it, copy the new `server/music/` over (`listen.py` and
 downloaded, fetches anything new (YAMNet, the first time) and restarts the
 service.
 
-On the desktop she needs `playerctl`, plus `parec` (PipeWire or PulseAudio)
+On the desktop Luna needs `playerctl`, plus `parec` (PipeWire or PulseAudio)
 or `ffmpeg` to record.
 
 ## Settings
 
 | Setting | Default | What it does |
 |---|---|---|
-| `music.folder` | empty (`~/Music`) | The folder she plays songs from |
-| `music.volume` | 60 | How loud she plays them, 0 to 100 |
-| `music.duck` | true | Quieter while she talks and while she listens |
+| `music.folder` | empty (`~/Music`) | The folder songs are played from |
+| `music.volume` | 60 | How loud they play, 0 to 100 |
+| `music.duck` | true | Quieter while a reply plays and while the mic records |
 | `music.url` | empty (off) | The listening service |
-| `music.after` | 10 | Seconds into a track before she listens |
-| `music.seconds` | 8 | Seconds she records (3-20) |
-| `music.dance` | true | Dance and nod on her portrait |
+| `music.after` | 10 | Seconds into a track before the clip is recorded |
+| `music.seconds` | 8 | Seconds recorded (3-20) |
+| `music.dance` | true | Dance and nod on the portrait |
 | `music.rave` | true | Rave styles sometimes bring out the rave set |
 
-`/music` shows what she heard. `/music now` listens again.
+`/music` shows the last analysis. `/music now` listens again.
 
 ## The style model
 
@@ -132,12 +132,12 @@ installer downloads it rather than Luna shipping it. Without the model the
 service still finds the tempo and beat, and guesses music from the beat
 alone.
 
-It knows Discogs' styles, so a very new or niche genre is named by its
+It is trained on Discogs' styles, so a very new or niche genre is named by its
 nearest one (phonk, for example, isn't a Discogs style yet).
 
 ## Music or not: YAMNet
 
-The style model only knows records: its "Non-Music" styles are spoken-word
+The style model was only trained on records: its "Non-Music" styles are spoken-word
 albums, not a cartoon or a game video, so dialogue with sound effects and a
 score came back as "experimental" music. Whether a clip is music at all is
 YAMNet's call: Google's model of 521 everyday sounds from AudioSet, Apache
@@ -152,6 +152,6 @@ speech and for music:
 - a little of either: mixed
 - neither: not music
 
-Her log shows the shares for each track ("talking 70% of it, music 40%")
+The log shows the shares for each track ("talking 70% of it, music 40%")
 next to the styles, so a wrong call can be checked. Without YAMNet the
 styles decide, as before.

@@ -49,10 +49,10 @@ now. `/jellyfin devices` lists what each one is playing.
 password are only a fallback. If the server ever refuses a remote-control
 command from the key (Jellyfin 10.9.0 to 10.9.2 had a bug that did that,
 "Guid can't be empty", fixed in 10.9.3), Luna signs in as the user once,
-carries on, and the log says so. With a key alone and a refusal, she
+carries on, and the log says so. With a key alone and a refusal, the reply
 passes on exactly what the server said.
 
-## What she can do
+## What the tools do
 
 | Tool | What it does |
 |---|---|
@@ -63,10 +63,10 @@ passes on exactly what the server said.
 Nothing asks first: playing something on the TV is like switching a
 light.
 
-**Every change is checked.** After she sends a command she watches the
+**Every change is checked.** After a command is sent the plugin watches the
 player for a few seconds. If the TV didn't start playing, pause or move
 (the app is asleep, in a menu that ignores remote control, or closed),
-she says so rather than that it worked.
+the tool result says so rather than that it worked.
 
 ## Which player
 
@@ -79,25 +79,25 @@ Jellyfin names every connection by its account, device and app, like
    as you.
 2. **You didn't:** the one of yours that's playing something. If none is,
    `default_player`. If you only have one open, that one.
-3. **Otherwise she asks** which, and lists them.
+3. **Otherwise the agent asks** which, and lists them.
 
-When you don't name a player, she only looks at players signed in as
-`user`, so someone else watching from your server (a friend in another
-house) never gets paused by "pause the TV". She can still control theirs
+When you don't name a player, only players signed in as
+`user` count, so someone else watching from your server (a friend in another
+house) never gets paused by "pause the TV". Theirs can still be controlled
 if you name it.
 
-Her "next up", "continue watching" and watched marks are `user`'s with a
+"Next up", "continue watching" and watched marks are `user`'s with a
 key, or the signed-in user's.
 
 ## What it can't do
 
 - **Switch a TV on.** The Jellyfin app has to be open on it. With
-  [Home Assistant](home.md) she can turn the TV on first, if your TV
+  [Home Assistant](home.md) the agent can turn the TV on first, if your TV
   shows up there.
 - **Command every app.** Jellyfin's web app, its Android TV app, the
   Samsung (Tizen) and LG apps and Jellyfin Media Player take every
   command. Some others only take play and pause. When an app doesn't take
-  something (volume, often), she says which app refused.
+  something (volume, often), the reply says which app refused.
 
 ## Settings
 
@@ -108,7 +108,7 @@ key, or the signed-in user's.
 | `plugins.jellyfin.user` | empty (first admin) | With an API key: whose next up and watched marks to use, and whose players count as yours. Signed in, it's always that user |
 | `plugins.jellyfin.default_player` | empty | The player to use when none is named and nothing is playing |
 | `plugins.jellyfin.players` | `{}` | Your own names for players |
-| `plugins.jellyfin.results` | `8` | How many library results she gets (1 to 25) |
+| `plugins.jellyfin.results` | `8` | How many library results a search returns (1 to 25) |
 
 The code is `plugins/jellyfin.py`; the tests run it against a stand-in
 Jellyfin server whose players react to commands (`tests/test_jellyfin.py`).

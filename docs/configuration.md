@@ -4,20 +4,20 @@ Two files, two jobs.
 
 | File | Holds | You edit it when |
 |------|-------|------------------|
-| `agent/agent.json` | Who she is (name, personality, tone, traits, rules) and who you are | You want her to behave differently (or edit it under **Who she is** on the settings page) |
+| `agent/agent.json` | The persona (name, personality, tone, traits, rules) and who you are | You want the agent to behave differently (or edit it under **Personality** on the settings page) |
 | `config.json` | How the machine runs: voice, models, thresholds, timeouts, theme | You want it to work differently |
 
 They used to be one file, which meant tuning a VAD threshold and
-rewriting her personality were the same edit, and you couldn't share
+rewriting the personality were the same edit, and you couldn't share
 either one without handing over the other.
 
 Where both define a key, `config.json` wins. `agent.json` is still read
 as a fallback, so an older install that never split them keeps working
 untouched.
 
-## Who she's talking to
+## Who the agent is talking to
 
-`agent.json` has a `user` block, so her prompts say "when she asks" or
+`agent.json` has a `user` block, so the prompts say "when she asks" or
 "tell him instead" correctly rather than assuming:
 
 ```json
@@ -27,12 +27,12 @@ untouched.
 - `pronouns`: `he`, `she` or `they` (anything after the first slash is
   just for reading: `she/her` is `she`). Your own set works as three
   words, subject/object/possessive: `xe/xem/xyr`.
-- `name`: what she calls you in her own notes ("Shannon asked...").
-  Leave it out and she says "the user".
+- `name`: what the model calls you in its own notes ("Shannon asked...").
+  Leave it out and the notes say "the user".
 - No `user` block at all: "the user" and he/him everywhere, and no
-  line about you in her system prompt.
+  line about you in the system prompt.
 
-It changes the wording of her instructions, not her personality: if
+It changes the wording of the prompt's instructions, not the personality: if
 the personality text itself says "him", edit that too. Restart after
 changing it.
 
@@ -60,7 +60,7 @@ default, because you can't turn a dial that isn't there. On every start
 
 A few settings are left out on purpose, because their absence means
 something: `name` lives in `agent.json`; `tools.disabled` missing is how
-the first start knows to pick the starter set of tools; the ElevenLabs
+the first start can pick the starter set of tools; the ElevenLabs
 `stability` and `similarity_boost` and `portrait.fan.gain` missing mean
 "the voice's own" and "the fan's own".
 
@@ -106,7 +106,7 @@ than write over it, and say why. On/off values can be written as
 nothing (`inf`, `NaN`, `1e999`) are refused, and ones from a hand-edited
 file are kept to sensible limits where they're used.
 
-When something goes wrong while she's running, the screen stays up: the
+When something goes wrong while Luna is running, the screen stays up: the
 conversation gets one short line about it (once, however often it
 repeats) and the full story goes to the log, which `/log` shows.
 
@@ -129,7 +129,7 @@ alarm tone, the Game Boy's games, the knowledge folders...) has a
 **Add…** and adds one. Hidden folders aren't listed, but typing a path in
 its box goes there.
 
-The page can stay open while Luna restarts: the next change picks up her
+The page can stay open while Luna restarts: the next change picks up the
 new run by itself, and the page refreshes what it shows.
 
 **Presets** at the top change several settings at once:
@@ -153,13 +153,13 @@ A preset shows **in use** while every value it sets still holds, whether you
 picked it or your settings just match it; when none in a row does, that row
 shows **Custom**, with a button to the Changed tab. The Model size line says
 how big a window your model server reports and which size fits it. Under
-it, the **Context** box shows how full her last prompt was, the same meter
+it, the **Context** box shows how full the last prompt was, the same meter
 as the live view: green, amber past 70%, red past 90%.
 
 They set the history kept word for word, how many facts, lessons and
 past-conversation notes go in a prompt, how many tool groups go along
-each turn (Large sends every tool), how many gestures she's offered, and
-how much of a web page or command output she reads. The sizes are rough
+each turn (Large sends every tool), how many gestures are offered, and
+how much of a web page or command output goes into the prompt. The sizes are rough
 guides: what counts is the context window, so a small model on a server
 card with room to spare can take Medium. The [tools pane](tools.md)
 shows what each tool costs, for fine-tuning after. Size presets don't
@@ -227,7 +227,7 @@ stt.barge_in_margin = 3.5 - saved
 ```
 
 Changes are written to `config.json` immediately, so they survive a
-restart. `/set` also takes any setting the settings pane knows (a
+restart. `/set` also takes any setting the settings pane lists (a
 plugin's, the theme's...); those are saved for the next start. Most take effect at once; the few that don't (a Whisper model
 size, a wake word file) say so rather than pretending.
 

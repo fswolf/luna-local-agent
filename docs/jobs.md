@@ -2,7 +2,7 @@
 
 > Not sure a job is what you want? Reminders, alarms, tasks and jobs side by side: [Scheduling](scheduling.md).
 
-Luna can do things on her own, on a timer: check something every
+Luna can do things unattended, on a timer: check something every
 morning, summarize something every week, run a script of yours every
 Sunday at 4am and tell you how it went. You set a job up once, approve
 it once, and from then on it runs while Luna is open.
@@ -26,10 +26,10 @@ Ask for it in plain words, with the time and what to do:
 > *"Every weekday at 8, check disk and VRAM and note anything low in
 > ~/luna-jobs/disk.md."*
 
-She calls `schedule_job`, and a popup shows the job: when it runs, what
+The model calls `schedule_job`, and a popup shows the job: when it runs, what
 it does, which tools it gets, and where it may write without asking.
 Nothing is saved until you approve it. That's the step where you hand
-her permission to act later, so it's the step that asks.
+the scheduler permission to act later, so it's the step that asks.
 
 | Say | Schedule |
 |-----|----------|
@@ -48,8 +48,8 @@ A job firing is a turn of its own: fresh context, none of your history,
 and only the tools in `job_tools` (the time, system health, web search,
 reading files, and writing files). It writes without asking only inside
 the folders you list in `files.job_write_dirs`, like `~/luna-jobs`;
-anywhere else asks, and at night nobody answers, so her report says
-what she would have written.
+anywhere else asks, and at night nobody answers, so the report says
+what would have been written.
 
 **A job never picks a command.** `run_command` asks every time, and at
 4am nobody's there to approve it. Shell work on a timer goes in a
@@ -68,7 +68,7 @@ fingerprint. At each firing:
 3. Luna's job turn gets what it printed, and the task: tell you what
    failed, write a note, stay quiet if all is well.
 
-She never chooses the command; she reads its output. If you edit the
+The model never chooses the command; it reads the output. If you edit the
 script, the next firing skips it and tells you why. "Approve the script
 for the nas-backups job" brings up the popup with the new text, for a
 yes or a no.
@@ -217,7 +217,7 @@ The first only says what it would copy and delete. The second does it.
 If either asks for a password or can't reach a machine, go back to
 step 1.
 
-### 4. Ask her to schedule it
+### 4. Ask the agent to schedule it
 
 With `/cron on`:
 
@@ -236,26 +236,26 @@ cron: running, 1 job(s)
 
 ### 5. Every Sunday
 
-At 4am the scheduler runs the script, and Luna reads its report. If
-everything copied, she says so in one line (on screen, and out loud if
-someone's in the room). If a line says `FAILED`, she tells you which
+At 4am the scheduler runs the script, and the job turn reads its report. If
+everything copied, the agent says so in one line (on screen, and out loud if
+someone's in the room). If a line says `FAILED`, it reports which
 file and why. The report also lands in the logbook, in `/cron`, and in
-what she tells you when you come back.
+the greeting when you come back.
 
 ### Changing it later
 
-Edit the script and the next Sunday it doesn't run: she tells you it
+Edit the script and the next Sunday it doesn't run: the job reports it
 changed since you approved it. Say *"approve the script for the
 nas-backups job"*, read the new text in the popup, approve. To change
 the time or the task, cancel the job and ask again.
 
 ## Good to know
 
-- **Luna has to be open.** Runs missed while she was closed are
+- **Luna has to be open.** Runs missed while it was closed are
   skipped, not caught up. The backup script copies everything missing,
   so the next run makes up for a skipped week.
 - **Set `"speak": false`** on anything at night if you don't want to be
-  read a report at 4am. She already stays quiet when nobody's in front
+  read a report at 4am. Reports are already kept silent when nobody's in front
   of the camera.
 - **A script that hangs is stopped** after `script_timeout` (an hour
   by default), along with anything it started.

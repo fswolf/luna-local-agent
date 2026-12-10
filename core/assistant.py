@@ -397,7 +397,7 @@ def respond_remote(text, model, source, who, tools_allowed=None,
 
         if said is not None:
             _hold(None)
-            return said or "(She isn't talking right now.)"
+            return said or f"({config.AGENT_NAME} isn't talking right now.)"
 
         player = speech.Player() if speak else None
 

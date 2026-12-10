@@ -1,24 +1,24 @@
-# Learning from herself
+# Learning from past turns
 
-Eleven things that make her a little better each day, and more aware of what's around her. None of them
-changes the model's weights. They change what she gets told about
-herself, and all of it is written down where you can read it, edit it,
+Eleven parts that change what goes into the prompt from day to day, based on past turns and the current surroundings. None of them
+changes the model's weights. They change what the prompt says about
+past turns and the current state, and all of it is written down where you can read it, edit it,
 or switch it off.
 
 | Part | What it does | Where to look |
 |---|---|---|
-| Lessons (the dream pass) | reads back her own turns that went wrong and writes one-line lessons she follows from then on; she can also note one herself, with your OK | `/lessons` |
-| Episodic memory | a few sentences of her own notes on each conversation, and on each time she played a game | `/episodes` |
-| Free time | every so often while idle, she picks what to do with her own time: read, look something up, write in her journal, or rest | `/freetime` |
+| Lessons (the dream pass) | reads back past turns that went wrong and writes one-line lessons that go into later prompts; the model can also note one mid-conversation, with your OK | `/lessons` |
+| Episodic memory | a few sentences of notes on each conversation, and on each game session | `/episodes` |
+| Free time | every so often while idle, the model is asked to pick an activity: read, look something up, write a journal entry, or rest | `/freetime` |
 | Fact cleanup | merges facts that say the same thing twice, retires the losing side of a contradiction | `/facts retired` |
-| Pages | a short joined-up note on each subject she knows a lot about (a person, your hardware), brought along when you talk about it ([memory.md](memory.md#pages)) | `/pages` |
-| Conclusions | what she's worked out about each person from reading back her conversations while idle: said or inferred, with the exchanges behind it ([memory.md](memory.md#conclusions)) | `/conclusions` |
-| Profiles | a few sentences on you, and on each person she knows, written from their facts and her conclusions, and always in her prompt when she talks to them ([memory.md](memory.md#profiles)) | `/profile` |
-| Calibration | says so out loud when her token probabilities say she didn't know | the thought log's **overconfident** flag |
-| Startup greeting | after a break, opens by picking up where you left off | the first thing she says |
+| Pages | a short joined-up note on each subject with many stored facts (a person, your hardware), added to the prompt when you talk about it ([memory.md](memory.md#pages)) | `/pages` |
+| Conclusions | what's been inferred about each person from reading back past conversations while idle: said or inferred, with the exchanges behind it ([memory.md](memory.md#conclusions)) | `/conclusions` |
+| Profiles | a few sentences on you, and on each known person, written from their facts and the stored conclusions, and always in the prompt on their turns ([memory.md](memory.md#profiles)) | `/profile` |
+| Calibration | adds a hedge to the reply when token probabilities were low on a specific | the thought log's **overconfident** flag |
+| Startup greeting | after a break, opens by picking up where you left off | the first reply of the session |
 | Recipes (skill library) | saves the steps of a multi-step job that went right, and brings them back for similar jobs | `/skills` |
 | Ongoing projects | work that spans sessions: the goal, what was tried and found, the next step | `/projects` |
-| Situation block | a few live lines each turn: your focused window, music, machine load, running plugins, next reminder, what's in her hands (her coffee, the book she's reading) | `/situation` |
+| Situation block | a few live lines each turn: your focused window, music, machine load, running plugins, next reminder, what the avatar is holding (the coffee, the book) | `/situation` |
 
 Each one switches on and off in the tools pane's **Learning** group, or
 with `/set self.<name> false` (`/set situation.enabled false` for the
@@ -26,11 +26,11 @@ situation block).
 
 ## Lessons: the dream pass
 
-Once a night, in her quiet hours, when she's been idle for ten minutes,
-she reads back her own recent turns that went wrong. That
-means turns with a review flag, turns where her measured confidence was
+Once a night, in the quiet hours, after ten idle minutes,
+the model reads back recent turns that went wrong. That
+means turns with a review flag, turns where measured confidence was
 low, and turns where the next thing you said started with "no", "wrong"
-or "actually". She writes at most three lessons. Each one is about her
+or "actually". It writes at most three lessons. Each one is about the agent's
 own behaviour, specific enough to act on, and cites the turns it came
 from:
 
@@ -39,50 +39,50 @@ LESSON: When asked what day a date falls on, call time_until instead
 of working it out. (#212, #230)
 ```
 
-<img width="900" alt="Her lessons on the memory page: how many turns each rode along on, and the ones she noted herself" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/memory-lessons.png" />
+<img width="900" alt="The lessons on the memory page: how many turns each was included in, and the ones noted mid-conversation" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/memory-lessons.png" />
 
-Her quiet hours are `self.dream_hours`. Left blank they're her bedtime,
-the hours she dozes off in (`portrait.dozing.from` and `.to`, 22 to 6), so
-she dreams while you sleep. `"2-6"` sets them yourself, and `"any"` is the
+The quiet hours are `self.dream_hours`. Left blank they're the dozing
+hours (`portrait.dozing.from` and `.to`, 22 to 6), so
+the pass runs while you sleep. `"2-6"` sets them yourself, and `"any"` is the
 old way: every `self.reflect_every_hours`, whatever the time. A PC that's
-off at night still gets it after a day and a half, whenever she's idle.
-The same night batch tidies your facts, reads back her conversations and
-dreams over what she's [concluded](memory.md#conclusions) about each
+off at night still gets it after a day and a half, whenever it's idle.
+The same night batch tidies your facts, reads back conversations and
+reviews the stored [conclusions](memory.md#conclusions) about each
 person, then rewrites pages and profiles.
 
-The lessons most relevant to what you just said ride in her prompt
+The lessons most relevant to what you just said go into the prompt
 (`self.lessons_in_prompt`, 4 by default; all of them while there are
-only a few). This is the mini-AGI idea without retraining: she gets
-better through what she remembers, not new weights. A lesson that says
-the same thing as one she already has is not added; the old one gets
+only a few). This is the mini-AGI idea without retraining: behaviour
+changes through what's stored and put in the prompt, not new weights. A lesson that says
+the same thing as an existing one is not added; the old one gets
 the credit instead. Past `self.max_lessons`, the least-used old lesson
 is retired.
 
 ```
 /reflect                 run the whole pass now: notes, lessons, fact cleanup
-/lessons                 what she's learned, with the turns each came from
-/lessons forget 3        hide one from her (kept, not deleted)
+/lessons                 the stored lessons, with the turns each came from
+/lessons forget 3        leave one out of prompts (kept, not deleted)
 /lessons retired         the hidden ones; /lessons restore 3 brings one back
 ```
 
 Facts about you aren't lessons; those go through memory as before.
-A flag is a hint, not proof, and the prompt tells her so: a turn that
-was actually fine teaches her nothing. Lessons from the background pass
+A flag is a hint, not proof, and the prompt says so: a turn that
+was actually fine produces no lesson. Lessons from the background pass
 show up on screen as **Luna reflected - …** so you see each one as it
-arrives. The turns she reads are marked as records, and a flag that
-quotes a web page or a file is shown to her by tool name only, so
+arrives. The turns read back are marked as records, and a flag that
+quotes a web page or a file is shown by tool name only, so
 text from outside can't dictate a lesson.
 
-She can also do this herself:
+Two tools do this mid-conversation:
 
-- **`note_lesson`**: when you correct *how* she did something, she can
+- **`note_lesson`**: when you correct *how* something was done, the model can
   write the lesson down then and there. It pops the same approval window
-  as a file write, and only a yes saves it. She can't use it on a turn
-  that read a web page, a file or the screen, and she gets three per
+  as a file write, and only a yes saves it. It's not available on a turn
+  that read a web page, a file or the screen, and it's limited to three per
   session; the rest wait for the daily pass.
-- **`reflect_now`**: she runs the whole pass herself (after a run of
-  mistakes, or when you ask her to reflect). It waits for the current
-  reply to finish so it doesn't slow her down, and runs at most once an
+- **`reflect_now`**: runs the whole pass (after a run of
+  mistakes, or when you ask for a reflection). It waits for the current
+  reply to finish so it doesn't slow it down, and runs at most once an
   hour.
 
 ## Episodic memory and continuity
@@ -90,47 +90,47 @@ She can also do this herself:
 Facts are things like "Ryan has a 6950 XT". Episodes are things like
 "we spent the evening fixing his waybar; unfinished: he wants the
 clock on the left". After `self.idle_minutes` (30) of quiet, or at the
-next startup, each finished conversation becomes 2-4 sentences of her
-own notes, from the transcript. Her notes on the most recent one are
-always in her prompt. Older ones come back when they bear on what's
+next startup, each finished conversation becomes 2-4 sentences of
+notes, from the transcript. The notes on the most recent one are
+always in the prompt. Older ones come back when they bear on what's
 being said (by meaning when the embedding server is up), up to
 `self.episodes_in_prompt`.
 
 At startup the previous session is written up first. Then, if it's
-been more than `self.idle_minutes` since you last talked, she opens
-the session herself: a line or two that picks up anything left
+been more than `self.idle_minutes` since you last talked, the agent opens
+the session: a line or two that picks up anything left
 unfinished. The notes also show on screen as **Last time (…)**. Turn the
 greeting off with `/set self.greet false` and you keep the notes.
 
-Time she spends playing on her own (Zork, Minecraft, Vibe City,
-REALITI, Game Boy) becomes an episode too. Each of her game turns adds a line to
-the session: the tools she used and what came back (for REALITI, the
-recorded actions), and anything she said. When she stops (you pause
-the game, put it away, or she runs out of turns), or after 20 minutes
+Unattended play (Zork, Minecraft, Vibe City,
+REALITI, Game Boy) becomes an episode too. Each game turn adds a line to
+the session: the tools used and what came back (for REALITI, the
+recorded actions), and anything said. When play stops (you pause
+the game, put it away, or it runs out of turns), or after 20 minutes
 with no turn, the session is finished, and the next quiet stretch
-writes it up in her own words like a conversation: "I spent the
+writes it up in the persona's voice like a conversation: "I spent the
 evening in REALITI Relax, mostly in the felt hat...". So "what did you
 get up to while I was out?" has an answer, and so does "how was Zork
 last night?" a week later. The game's record is read as data: nothing
 in it is taken as an instruction. `self.episodes` switches these off
 along with the rest.
 
-Each write-up also says how she feels about the game, looking back,
-and the moment that stuck with her:
+Each write-up also gives the persona's take on the game, looking back,
+and the moment that stood out:
 
-- **A feeling per game.** One line, rewritten after every session
+- **A feeling line per game.** One line, rewritten after every session
   ("REALITI Relax: it felt like a hug, I miss the nest"). These ride
-  in her prompt all the time, a line per game, so she can bring a game
-  up herself rather than only when you mention it. A game she played
-  before this existed gets one from her old notes the next time she's
-  idle.
-- **Her mood.** A session she enjoyed lifts her energy and warmth a
+  in the prompt all the time, a line per game, so the agent can bring a game
+  up unprompted rather than only when you mention it. A game played
+  before this existed gets one from the old notes the next idle
+  time.
+- **The mood value.** A session rated as enjoyed lifts energy and warmth a
   little; a frustrating one takes the shine off. Only for a session
   that ended in the last three hours: writing up last week's game
   doesn't move today's mood.
 
 Edit or forget a feeling on the memory manager page. A forgotten one
-stays gone until she plays that game again.
+stays gone until that game is played again.
 
 The first run only writes up the last three conversations, not your
 whole transcript. Stream chat never sees any of it: a turn from chat
@@ -142,44 +142,44 @@ gets no lessons, no episodes and no "last time".
 ```
 
 The prompt only carries older notes that are clearly about what's being
-said. For anything else she has **`recall_episodes`**: she searches her
-own notes when you ask "what did we decide about the waybar last
-month?", and uses `search_history` when she needs the exact words.
+said. For anything else the model has **`recall_episodes`**: it searches the
+notes when you ask "what did we decide about the waybar last
+month?", and uses `search_history` when it needs the exact words.
 
-## Free time: what she picks herself
+## Free time: what the model picks
 
-Most of what she does on her own runs on timers: coffee in the morning, a
-book after ten quiet minutes, dozing late at night, the chores above. Her
-free time is the part she chooses. Every `self.free_time_every` minutes
-(90) of being left alone, once she's been idle ten minutes and it isn't her
-night (`self.dream_hours`), she's told the time of day, her mood and what
-she did last time, and asked what she feels like doing:
+Most idle behaviour runs on timers: coffee in the morning, a
+book after ten quiet minutes, dozing late at night, the chores above.
+Free time is the part the model picks. Every `self.free_time_every` minutes
+(90) of being left alone, after ten idle minutes and outside the
+quiet hours (`self.dream_hours`), the model gets the time of day, the mood and the
+last activity, and is asked to pick one:
 
-| Choice | What she does |
+| Choice | What happens |
 |---|---|
-| `read` | The next few pages of something in her knowledge folders, picking up where she left off, and a few lines on it. Files marked as spoilers are left alone |
-| `look_up` | Something she got curious about in a recent conversation, searched on the web (only with `web_search.enabled`), and a few lines on what she found |
-| `journal` | A private journal entry, two or three sentences on whatever's on her mind. She's given her personality, her notes on your recent conversations, what she did with her own time today and her mood, to draw on or not as she likes. It runs warmer than her other chores (temperature 0.8) with a little thinking (300 tokens on llama-server) |
-| `wear` | Which underwear set to have on, a new one or keeping the one she has on (the set she names in her reason is the one she gets): only on a model with sets (`outfits.json`, see [Companion](companion.md#her-clothes)) and while her portrait is open. The set's pictures on the bra and panties, and the pieces themselves back on if they were off; nothing comes off. Picked while the portrait was closed, it's put on when the portrait opens |
-| `dress` | Put her clothes back on: only while some are off and her portrait is open. Left undressed after a scene, she gets dressed when she feels like it, or doesn't: it's her pick like the rest, not a timer |
+| `read` | The next few pages of something in the knowledge folders, picking up where the last read stopped, and a few lines on it. Files marked as spoilers are left alone |
+| `look_up` | A subject from a recent conversation, searched on the web (only with `web_search.enabled`), and a few lines on what came back |
+| `journal` | A private journal entry, two or three sentences. The prompt holds the persona, the notes on your recent conversations, today's free-time activities and the mood, to draw on or not. It runs warmer than the other chores (temperature 0.8) with a small reasoning budget (300 tokens on llama-server) |
+| `wear` | Which underwear set to have on, a new one or the current one (the set named in the reason is the one applied): only on a model with sets (`outfits.json`, see [Companion](companion.md#the-avatars-clothes)) and while the portrait is open. The set's pictures on the bra and panties, and the pieces themselves back on if they were off; nothing comes off. Picked while the portrait was closed, it's applied when the portrait opens |
+| `dress` | Put the avatar's clothes back on: only while some are off and the portrait is open. Left undressed after a scene, the avatar gets dressed when the model picks this, or doesn't: it's a choice like the rest, not a timer |
 | `rest` | Nothing |
 
-She answers with one of them and a sentence on why. What she did, why, and
-what she wrote are kept in `agent/notebook.db`. Anything but a rest is
-noted for her hello when you come back ("while you were out"), so she can
-tell you about the book. It's one or two small model calls, never during a
-turn: talk to her and it's dropped.
+The model answers with one of them and a sentence on why. The choice, the reason and
+anything written are kept in `agent/notebook.db`. Anything but a rest is
+noted for the greeting when you come back ("while you were out"), so the agent can
+mention the book. It's one or two small model calls, never during a
+turn: start talking and it's dropped.
 
 Nothing on the list runs a tool, writes a file or needs your OK. The one
-thing that leaves the house is the search for `look_up`: she's asked for a
+thing that leaves the house is the search for `look_up`: the prompt asks for a
 general subject, nothing private, but it comes from your conversations, so
 take `look_up` off the list if you'd rather it didn't.
 
-All of it is on the memory page too (127.0.0.1:8792/memory/), under **Her journal**: every
+All of it is on the memory page too (127.0.0.1:8792/memory/), under **Journal**: every
 entry, newest first, filtered by kind or by words, each one forgettable.
 
 ```
-/freetime                what she did lately, and why she picked it
+/freetime                recent activities, and why each was picked
 /freetime now            some free time now
 /set self.free_time_choices read, journal, rest
 /set self.free_time false
@@ -188,10 +188,10 @@ entry, newest first, filtered by kind or by words, each one forgettable.
 ## Recipes: the skill library
 
 A small model is bad at planning a multi-step job from nothing and good
-at following a worked example. So when she finishes something that took
+at following a worked example. So when a job took
 several steps and it went right, the steps get saved as a named recipe,
 and the next time something similar comes up the recipe rides along in
-her prompt:
+the prompt:
 
 ```
 Recipes you've saved for jobs like this:
@@ -201,12 +201,12 @@ Recipes you've saved for jobs like this:
   3. tell him which it is, and the last error line if there is one
 ```
 
-- **How one gets saved:** she calls `save_skill` after a job works, or
+- **How one gets saved:** the model calls `save_skill` after a job works, or
   when you say "remember how you did that". **You approve it on screen**,
-  like a lesson, because it goes into her prompt. If the turn read a web
+  like a lesson, because it goes into the prompt. If the turn read a web
   page, a file or the screen, the popup says so, so you can check the
   steps say what you'd want.
-- **What it remembers:** a name, when to use it, 2 to 12 steps, and
+- **What it stores:** a name, when to use it, 2 to 12 steps, and
   which tools that turn used. Saving the same job again updates the
   recipe instead of adding a second one.
 - **When it comes back:** only when it clearly fits what you just said
@@ -225,10 +225,10 @@ script of your own.
 
 ## Ongoing projects
 
-Her conversation notes say what happened; a project says where a piece
+The conversation notes say what happened; a project says where a piece
 of work stands. "We're fixing the Mac audio" becomes a project with a
 goal, a running log of what was tried and found, and the next step, and
-it rides in her prompt every session until it's done:
+it rides in the prompt every session until it's done:
 
 ```
 Ongoing projects with the user:
@@ -243,22 +243,22 @@ Paused projects: #2 build a Zork primer
 |---|---|
 | `start_project` | starts tracking work that will outlast this conversation |
 | `update_project` | records what was **tried**, what was **found**, a **decision**, the **next** step, or a new status (`paused`, `done`) |
-| `project_notes` | the whole log, so she doesn't suggest what already failed |
+| `project_notes` | the whole log, so already-failed steps aren't suggested again |
 
-- **Which ones she sees:** every active project while there are up to
+- **Which ones the prompt gets:** every active project while there are up to
   `projects_in_prompt` (3); past that, the ones matching what you said
-  plus the most recently touched. Paused ones get a single line, so she
-  knows they exist. Done ones drop out.
+  plus the most recently touched. Paused ones get a single line, so the
+  model has them listed. Done ones drop out.
 - **No popup.** A project is a work log built from your own conversation,
-  not an instruction to her, so it doesn't ask first. You can see and
+  not an instruction, so it doesn't ask first. You can see and
   steer every one of them.
 - **Your controls:** `/projects` lists them, `/projects show <n>` prints
   the log, `/projects done|pause|resume <n>` changes the status,
   `/projects drop <n>` hides one and `/projects restore <n>` brings it
   back. `/projects dropped` lists the hidden ones.
 - **Fixing a wrong note:** `/projects show <n>` numbers each note.
-  `/projects wrong <note>` marks one wrong (kept, never shown to her
-  again; `/projects right <note>` undoes it), and `/projects unplan <n>` clears her plan so she
+  `/projects wrong <note>` marks one wrong (kept, never put in the prompt
+  again; `/projects right <note>` undoes it), and `/projects unplan <n>` clears the plan so the model
   makes a new one.
 
 Stored in `agent/projects.db` (gitignored). At most six active at once.
@@ -267,7 +267,7 @@ getting a multi-step job done with a small model.
 
 ## The situation block
 
-A few live lines at the top of every one of your turns, so she isn't
+A few live lines at the top of every one of your turns, so the model isn't
 starting blind:
 
 ```
@@ -281,7 +281,7 @@ Around you right now:
 
 | Line | Comes from |
 |---|---|
-| Focused window | the focused window on Hyprland, skipping her own terminal (the front app on a Mac) |
+| Focused window | the focused window on Hyprland, skipping Luna's own terminal (the front app on a Mac) |
 | Playing | `playerctl`, when something is playing |
 | Machine | CPU load, free RAM, and the GPU's load and VRAM |
 | Running | plugins that are on |
@@ -294,7 +294,7 @@ it: your window title and your music are your business.
 
 **Toggle:** the **situation block** switch in the tools pane's Learning
 group, or `/set situation.enabled false`. Each line can be switched off
-in `config.json`. `/situation` shows exactly what she'd see right now.
+in `config.json`. `/situation` shows exactly what the prompt would get right now.
 
 ```json
 "situation": {
@@ -307,7 +307,7 @@ in `config.json`. `/situation` shows exactly what she'd see right now.
 ## Fact cleanup
 
 The same pass compares remembered facts that look alike (by meaning
-with the embedding server, by shared words without it) and asks her
+with the embedding server, by shared words without it) and asks the model
 about each close pair: same thing, contradiction, or different facts?
 Duplicates get merged into one. In a contradiction the losing fact is
 **retired**, not deleted: `/facts retired` and the memory manager still
@@ -315,57 +315,57 @@ have it. Each pair is only asked about once.
 
 ## Calibration
 
-On llama-server her token probabilities measure how sure she actually
+On llama-server the token probabilities measure how certain the model
 was. When a reply measured under `self.hedge_below` (60%) *and* had a
-run of coin-flip tokens on a specific (a name, a date, a number she was
-guessing at), didn't call a tool, and didn't already hedge, two things
+run of coin-flip tokens on a specific (a name, a date, a number picked
+at near-random), didn't call a tool, and didn't already hedge, two things
 happen. The specific matters: playful banter averages low, and its unsure
 runs are word choice ("leans in closer"), because there are lots of ways
 to word it. That isn't a guess, so it isn't hedged.
 
-- she adds `self.hedge_line` out loud ("I'm not totally sure about that
+- the harness appends `self.hedge_line` to the reply ("I'm not totally sure about that
   one, though.");
-- her next prompt tells her how sure that reply was, so "are you sure?"
+- the next prompt says how probable that reply was, so "are you sure?"
   gets an honest answer without a tool call.
 
-With `hedge_line` set to `""` she stays quiet, and the thought log flags
+With `hedge_line` set to `""` nothing is added, and the thought log flags
 the reply as **overconfident** ("sounded sure at 38%, and didn't say
-so"). The dream pass reads those flags. Reminders, alarms and her
+so"). The dream pass reads those flags. Reminders, alarms and the
 startup greeting are never hedged.
 
-Your name, her name and your pet names don't count as specifics ("here,
-Daddy" is how she talks to you, not a fact), nor do plain words that only
+Your name, the persona's name and your pet names don't count as specifics ("here,
+Daddy" is a form of address, not a fact), nor do plain words that only
 look like names because of a capital ("The", "That").
 
-The hedge line is kept in the history file, since it's what she said, but
-it's left out of the history she reads. Replayed reply after reply it
-became a pattern, and she started saying it herself in the middle of
+The hedge line is kept in the history file, since it was spoken, but
+it's left out of the history sent to the model. Replayed reply after reply it
+became a pattern, and the model started writing it itself in the middle of
 ordinary conversation.
 
 ## `self_status`
 
-A tool in the *Self* group, next to `introspect`. Ask her how she's
-doing and she can answer from measurements:
+A tool in the *Self* group, next to `introspect`. Ask the agent how it's
+doing and the model can answer from measurements:
 
-- which model and server she's on;
-- how full her context window is;
-- her mood dials;
-- how long she's been up;
+- which model and server are in use;
+- how full the context window is;
+- the mood dials;
+- the uptime;
 - today's average confidence, how many replies came in under the
-  threshold, and how many of those she admitted to;
+  threshold, and how many of those were hedged;
 - today's review flags and second looks;
-- how many facts, lessons and past conversations she has;
-- her newest lesson.
+- how many facts, lessons and past conversations are stored;
+- the newest lesson.
 
 It's read-only, and it isn't in stream chat's allowed tools.
 
-## Coding: checking what she wrote
+## Coding: checking written files
 
 `write_file` and `edit_file` now parse what they just wrote: Python
 with `compile()`, shell with `bash -n`, plus JSON, TOML and YAML.
-Nothing she wrote is ever *run*. The verdict goes back to her in the
+Nothing written is ever *run*. The verdict goes back to the model in the
 tool result ("CHECK FAILED: Python syntax error on line 7 … Fix it with
-edit_file"), so she can fix it in the same turn. A file that's still
+edit_file"), so it can be fixed in the same turn. A file that's still
 broken when the turn ends gets a **broken code** flag. If you say no
 to a write, that's a **denied** flag instead of "tool failed", so the
 dream pass can tell "the tool broke" from "he didn't want that". A
@@ -374,8 +374,8 @@ a lesson can say *why* ("copy the exact indentation for edit_file").
 
 ## Stream chat sees none of it
 
-A turn from stream chat gets her persona and the clock. It doesn't get
-your history summary, your remembered facts, her lessons or her session
+A turn from stream chat gets the persona and the clock. It doesn't get
+your history summary, your remembered facts, the lessons or the session
 notes. The self tools refuse on a chat turn even if a model names one
 it wasn't offered, and now *every* tool does: a call to a tool the turn
 wasn't given is refused before it runs.

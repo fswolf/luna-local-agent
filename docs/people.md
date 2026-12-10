@@ -1,21 +1,21 @@
 # People in the house
 
 Luna is set up for one person: the `user` block in `agent/agent.json`
-says who that is. If other people talk to her too, she can tell you
-apart. She knows **who is talking**, uses their name and pronouns for
+says who that is. If other people talk to the agent too, Luna can tell you
+apart. It identifies **who is talking**, uses their name and pronouns for
 that turn, and keeps **their own memories** separate from yours.
 
-She recognises people two ways:
+People are recognised two ways:
 
 - **By voice**, on every spoken turn. This needs the voices extra.
-- **By face**, while [presence](vision.md#presence-noticing-youre-there)
+- **By face**, while [presence](vision.md#presence-detecting-youre-there)
   is watching the webcam.
 
 Typed turns are you: the keyboard is yours. With the
-[face check](#the-face-check) on, she takes a quick look to make sure.
+[face check](#the-face-check) on, a quick camera look confirms it.
 
-[Who she's talking to](who.md) is the whole picture: every way a turn
-reaches her, and how each is decided.
+[Who is talking](who.md) is the whole picture: every way a turn
+reaches Luna, and how each is decided.
 
 ## Setting it up
 
@@ -29,24 +29,24 @@ Enroll people in Luna:
 ```
 /people enroll voice Shannon    Shannon reads 5 short lines out loud, one at a time
 /people enroll face Shannon     Shannon looks at the camera for a few seconds
-/people                         who she knows, and how many prints each
+/people                         known people, and how many prints each
 /people cancel                  stop a voice enrolment early
 /people forget Shannon [voice]  forget the voice prints, or the whole person
-/people guest Mike              name the person she just saw or heard, for this session
+/people guest Mike              name the person just seen or heard, for this session
 /people keep Mike               keep a session guest for good (their own file)
 ```
 
-Someone she doesn't know isn't treated as you: once you're enrolled,
-she can tell when it clearly isn't you, and they get a guest's turn
+An unknown speaker isn't treated as you: once you're enrolled,
+Luna can tell when it clearly isn't you, and they get a guest's turn
 with none of your memories. See [the ladder](who.md#the-ladder).
 
 A voice enrolment shows each line to read: everyday things like "Can you
 set a short timer for three minutes?", picked at random from 15 so the
-prints don't all come from the same words. While it runs she only
-listens: she doesn't answer the lines or act on them (no timer gets set).
+prints don't all come from the same words. While it runs the agent only
+records: it doesn't answer the lines or act on them (no timer gets set).
 A line read too quickly to make a print is asked for again.
 
-Enroll yourself too, under the name in your `user` block. Otherwise she
+Enroll yourself too, under the name in your `user` block. Otherwise Luna
 can only tell "Shannon" from "not Shannon". Not Shannon is you.
 
 Pronouns come from `agent.json`, next to your own:
@@ -56,7 +56,7 @@ Pronouns come from `agent.json`, next to your own:
 "people": [ { "name": "Shannon", "pronouns": "she/her" } ]
 ```
 
-## How she decides who's talking
+## How the speaker is identified
 
 1. **The voice.** Each spoken turn's recording, the same one Whisper
    transcribes, becomes a voice print. That print is compared with
@@ -66,7 +66,7 @@ Pronouns come from `agent.json`, next to your own:
 2. **The face**, but only when voices can't be compared at all (nobody
    has voice prints yet, or the voices extra isn't installed). Then the
    recognised face in front of the camera stands in.
-3. **Otherwise it's you.** If her voice compare ran and matched nobody,
+3. **Otherwise it's you.** If the voice compare ran and matched nobody,
    the speaker counts as you, even with someone else on camera.
 
 With the [face check](#the-face-check) on, a voice that only just
@@ -87,18 +87,18 @@ while presence is off.
 
 ```
 /set people.face_check true
-/people check                  look now, and say who she sees
+/people check                  look now, and report the face found
 ```
 
-When it's on, she opens the camera for one picture:
+When it's on, the camera takes one picture:
 
 - **when you type**, so Shannon at your keyboard is Shannon, and
 - **when a voice only just misses** (within 0.1 under
-  `people.voice_match`): not sure, so she looks.
+  `people.voice_match`): not sure, so the camera checks.
 
 One look counts for `people.face_check_minutes` (10) while the
 conversation keeps going, so most turns don't touch the camera at all.
-After 5 minutes with no turns she looks again on the next one: someone
+After 5 minutes with no turns it looks again on the next one: someone
 else could have sat down. Only the biggest face in view counts.
 Turns from Discord, stream chat, relay stations and scheduled jobs never
 use it: the camera is at the desk.
@@ -107,14 +107,14 @@ The picture is matched against the face prints and dropped. It isn't
 saved, isn't sent anywhere and never reaches the model. The logbook
 says what each look found ("checked (typed): Shannon (0.52)").
 
-On a spoken turn the look happens while she's still transcribing, so
+On a spoken turn the look happens during transcription, so
 it usually adds no time. A typed turn waits for it, at most a couple of
 seconds, and only when there's no recent look to go on.
 
 **It never holds a turn up.** A look gets `people.face_check_seconds`
 (2) and the turn goes on without it after that. No OpenCV, nobody with
 face prints, the camera busy (OBS, a VTuber tracker), a black frame, a
-camera that hangs, a room too dark to see: she just doesn't know, and decides the usual way.
+camera that hangs, a room too dark to see: the result is unknown, and the usual matching decides.
 After 3 failed looks in a row it pauses for the session and says why
 once. `/people` shows how it's doing, and `/people check` tries again.
 
@@ -126,27 +126,27 @@ be switched.
 
 On someone else's turn:
 
-- **Facts** she learns go into their file (`agent/people/shannon.json`),
+- **Facts** saved on their turns go into their file (`agent/people/shannon.json`),
   not into your memory.
-- **Her prompt** shows only their facts, never yours, and none of your
-  preferences. Your other memories stay out of it too: her notes on your
-  past conversations, the summary of your older talk, your projects, her
+- **The prompt** shows only their facts, never yours, and none of your
+  preferences. Your other memories stay out of it too: the notes on your
+  past conversations, the summary of your older talk, your projects, the
   recipes for your machine, passages from your knowledge folder, the
-  window you have open and your next reminder. Her
-  lessons about her own behaviour and how she feels about her games are
-  hers, so those come along.
-- **Their profile:** once she has 3 or more facts on them, she writes a
-  short profile of them while idle, and it's in her prompt on their turns,
+  window you have open and your next reminder. The
+  lessons about the agent's own behaviour and the feeling lines for games
+  belong to the agent, so those come along.
+- **Their profile:** once there are 3 or more facts on them, the model writes a
+  short profile of them during idle time, and it's in the prompt on their turns,
   never yours ([profiles](memory.md#profiles)).
 - **Corrections** like "forget that" or "actually it's…" change only
   their facts.
 
 On your turns, nothing changes: your facts, as before. Someone else's facts never show up in your turns either.
 
-She still shares the conversation as it's happening with everyone (the
-recent turns, labelled with who said them). She's in one room, after all.
+The conversation as it's happening is still shared with everyone (the
+recent turns, labelled with who said them). It's one room, after all.
 Someone you've registered also gets the same tools you do, so they could
-still ask her to look something up; a stranger or a session guest gets
+still ask the agent to look something up; a stranger or a session guest gets
 only a few safe ones.
 
 ## Privacy
@@ -164,7 +164,7 @@ are OpenCV's YuNet and SFace. All of them download once into
 | Key | Default | Purpose |
 |-----|---------|---------|
 | `people.voice` | `true` | Tell people apart by voice on spoken turns |
-| `people.voice_match` | `0.3` | How alike a voice must be to count as someone, 0-1. Raise it if she mixes people up, lower it if she doesn't recognise you |
+| `people.voice_match` | `0.3` | How alike a voice must be to count as someone, 0-1. Raise it if people get mixed up, lower it if your own voice isn't recognised |
 | `camera.presence.match` | `0.36` | The same for faces |
 | `people.face_check` | `false` | With presence off: one camera look to see who's typing, or who's talking when the voice isn't sure |
 | `people.face_check_minutes` | `10` | How long one look counts |
@@ -174,8 +174,8 @@ All of them are on the settings page (`/settings`).
 
 **Getting it right:**
 
-- **Enroll in the room she listens in.** Use the same mic and the same
+- **Enroll in the room where the mic records.** Use the same mic and the same
   distance you normally talk from. A headset print won't match you
   talking across the room.
-- **Enroll again if she gets you wrong.** New prints add to the old
+- **Enroll again if it gets you wrong.** New prints add to the old
   ones, up to 40 a person.

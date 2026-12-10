@@ -103,7 +103,7 @@ function card(r) {
   const s = stateOf(r);
   const ctx = (r.context || []).map(m => `${m.role === "user" ? "You" : "Luna"}: ${m.content}`).join("\n\n");
   return `<div class="ex ${s}" data-id="${esc(r.id)}">
-    <div class="meta"><span class="badge ${s}">${WORD[s]}</span>${r.copied ? `<span class="badge copy" title="${esc(`${r.copied.run} words in a row from ${r.copied.back === 1 ? "her last reply" : r.copied.back + " replies back"}, ${Math.round(r.copied.share * 100)}% of this reply copied: \u201c${r.copied.text}\u201d. A reply that copies herself teaches the copying.`)}">copies herself: ${r.copied.run} words</span>` : ""}
+    <div class="meta"><span class="badge ${s}">${WORD[s]}</span>${r.copied ? `<span class="badge copy" title="${esc(`${r.copied.run} words in a row from ${r.copied.back === 1 ? "the last reply" : r.copied.back + " replies back"}, ${Math.round(r.copied.share * 100)}% of this reply copied: \u201c${r.copied.text}\u201d. A self-copying reply teaches the copying.`)}">self-copy: ${r.copied.run} words</span>` : ""}
       <select data-kind>${["habit", "gesture"].map(k => `<option${k === r.kind ? " selected" : ""}>${k}</option>`).join("")}</select>
       <span>${esc(r.source)} · ${esc(r.when)} · ${esc(r.model)}</span></div>
     <div class="who">You said</div><div class="said">${esc(r.said)}</div>

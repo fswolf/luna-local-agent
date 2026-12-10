@@ -1,20 +1,20 @@
-# What she runs on
+# What it runs on
 
 Luna isn't one model. Up to six pieces run on your machine, and only the
 first one is required. This page says what each does, what it costs,
 and what happens if you leave it out. Details and downloads are in
 [Install](install.md); which chat models work is in [Models](models.md).
 
-<img width="1210" alt="How Luna's models work together. The chat model is her mind, in the middle, and the only one required. Whisper (her hearing, on the CPU) and the vision adapter (her eyes) feed what you say and show into it. Kokoro speaks her replies. Every turn, the embedding model and the reranker find the facts, notes and tools that fit. Only when you ask, she can put one short question to a bigger cloud model: Claude, Grok or ChatGPT. Leave the optional parts out and she does without." src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/luna-models.png" />
+<img width="1210" alt="How Luna's models work together. The chat model is in the middle and the only one required. Whisper (speech to text, on the CPU) and the vision adapter (images) feed what you say and show into it. Kokoro speaks the replies. Every turn, the embedding model and the reranker find the facts, notes and tools that fit. Only when you ask, the agent can send one short question to a bigger cloud model: Claude, Grok or ChatGPT. Leave the optional parts out and the harness runs without them." src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/luna-models.png" />
 
 | Part | What it does | Where it runs | Memory | Without it |
 |---|---|---|---|---|
-| **Chat model** | Her mind: everything she says and decides | GPU (llama.cpp or LM Studio) | the GGUF's size, plus 2-4 GB for 16k of context | nothing works: this one is required |
-| **Vision adapter** (mmproj) | Her eyes: screenshots, the webcam, the pictures in her games (Vibe City). On an omni model the same file also lets her hear the recording of what you said, if you turn that on ([Controls](controls.md#hearing-how-you-said-it-optional)) | GPU, inside the chat server. Off unless you turn it on | about 1 GB of VRAM as F16, 2 GB as F32 | text only: no `look_at_screen`, no webcam looks, no game pictures. Everything else is the same |
-| **Embedding model** (Qwen3-Embedding-0.6B) | Matching by meaning: recalling facts, searching your notes, picking which tools go along each turn, meaning-mode gestures | GPU by default, or CPU | about 0.7 GB | she matches by shared words instead; tool routing sends every tool that's on |
+| **Chat model** | Generates every reply and picks the tools | GPU (llama.cpp or LM Studio) | the GGUF's size, plus 2-4 GB for 16k of context | nothing works: this one is required |
+| **Vision adapter** (mmproj) | Image input: screenshots, the webcam, the pictures in games (Vibe City). On an omni model the same file also takes the recording of what you said, if you turn that on ([Controls](controls.md#hearing-how-you-said-it-optional)) | GPU, inside the chat server. Off unless you turn it on | about 1 GB of VRAM as F16, 2 GB as F32 | text only: no `look_at_screen`, no webcam looks, no game pictures. Everything else is the same |
+| **Embedding model** (Qwen3-Embedding-0.6B) | Matching by meaning: recalling facts, searching your notes, picking which tools go along each turn, meaning-mode gestures | GPU by default, or CPU | about 0.7 GB | matching falls back to shared words; tool routing sends every tool that's on |
 | **Reranker** (Qwen3-Reranker-0.6B) | A closer second read of the best matches, so recall picks what answers you, not just what's on topic | GPU by default, or CPU | under 1 GB | recall uses the embedding's order as it is |
-| **Whisper** (speech to text) | Her hearing | CPU, inside Luna | system RAM, none on the GPU | you type instead of talk |
-| **Kokoro** (text to speech) | Her voice, a separate server (kokoro-reader). Or ElevenLabs' cloud voices instead ([Install](install.md#or-elevenlabs)) | GPU with PyTorch for NVIDIA or AMD, otherwise CPU | small, under about 1 GB | she answers on screen only |
+| **Whisper** (speech to text) | Transcribes the mic | CPU, inside Luna | system RAM, none on the GPU | you type instead of talk |
+| **Kokoro** (text to speech) | The voice, a separate server (kokoro-reader). Or ElevenLabs' cloud voices instead ([Install](install.md#or-elevenlabs)) | GPU with PyTorch for NVIDIA or AMD, otherwise CPU | small, under about 1 GB | replies are on screen only |
 
 ## Turning parts off, or moving them
 
@@ -23,7 +23,7 @@ when `server/llama/start.sh` starts:
 
 | To | Set |
 |---|---|
-| give her vision (off by default) | `MMPROJ=` (empty: found next to the model) or the file's full path |
+| turn vision on (off by default) | `MMPROJ=` (empty: found next to the model) or the file's full path |
 | leave out the embedding model | `EMBED=off` |
 | leave out the reranker | `RERANK=off` |
 | run the embedding model on the CPU | `EMBED_NGL=0` |
@@ -77,18 +77,18 @@ A card that only runs models (a server with no screen on it) has its
 whole memory free; one that also draws your desktop loses 1-2 GB to it.
 
 The [size presets](configuration.md#the-settings-page) are the other
-half: they set how much of that context she fills each turn.
+half: they set how much of that context is filled each turn.
 
-## How she scales
+## How it scales
 
 Luna is the same program on a laptop and on a server. A bigger model and
-more memory don't make a different Luna; they let her carry more each
-turn: more tools at once, more of the conversation word for word, more of
-what she knows about you, and longer reads of a page or a command's
+more memory don't make a different Luna; they let each turn
+carry more: more tools at once, more of the conversation word for word, more of
+the stored facts about you, and longer reads of a page or a command's
 output. The three size presets (`/preset small`, `medium`, `large`, or
 the settings page) are those steps:
 
-| Model | What she gets | Runs on |
+| Model | What the prompt gets | Runs on |
 |---|---|---|
 | 4 to 9B, 16k context (Small, as shipped) | **Held back on purpose.** Tool routing picks 3 tool groups a turn; the last 15 messages word for word; 25 facts, 4 lessons, 2 notes; short reads of pages (6,000 characters) and output; a 1,024-token first thinking budget | One 8 to 16 GB card, in your desktop |
 | 14 to 32B, 32k context (Medium) | **Mostly unlocked.** 5 tool groups a turn; 30 messages; 40 facts, 6 lessons, 3 notes; longer research; a 2,048-token thinking budget | A 24 to 32 GB card, in your desktop or a home server |
@@ -99,37 +99,37 @@ each one before and after before anything changes.
 
 The small end is held back so it works: give a 9B every tool and a long
 history in 16k and there's little room left for what you asked. Day to day
-she runs on a 9B; the 27B has had a little testing, and nothing at 70B
+it runs on a 9B; the 27B has had a little testing, and nothing at 70B
 yet ([Models](models.md) keeps that list). The sizes are guides, not
 rules: what counts is the context window, so a 9B with 32k on a card with
 room to spare can take Medium.
 
 ### From your desktop to a server
 
-Nothing needs reinstalling. Luna talks to her models over an
+Nothing needs reinstalling. Luna talks to its models over an
 OpenAI-style API, so moving them is a matter of addresses
 ([On another machine](#turning-parts-off-or-moving-them) above):
 
 - **The chat model on a server**, on a card that only runs models, so its
-  whole memory is hers and your desktop's card is free again.
-- **Luna herself stays on your desktop:** your voice, her portrait, your
-  files and your screen are there, where she needs them.
+  whole memory is the model's and your desktop's card is free again.
+- **Luna itself stays on your desktop:** your voice, the portrait, your
+  files and your screen are there, where it needs them.
 - **The small pieces go wherever there's room:** the embedding model and
   reranker on the server or a CPU, Kokoro on the desktop or the server.
 - **Other rooms reach the same Luna** through [relay stations](stations.md).
 
 Start on the desktop you have, move the model to a server when you get
-one, and step up a size when the server has the memory. Her memory,
+one, and step up a size when the server has the memory. The memory store,
 moods, notes and settings come along at every step, because none of them
 live in the model. Patches are the exception: one fits only the model it
 was trained for ([Patches](patches.md)).
 
 ### Helping a small model
 
-- **[Asking a bigger model](ask.md):** when you tell her to, or on her own
-  when she's stuck on a script or a server problem if you switch that on,
-  she can put a question to Claude, Grok or ChatGPT. Only the question
+- **[Asking a bigger model](ask.md):** when you ask, or unprompted
+  on a stuck script or server problem if you switch that on,
+  the agent can send a question to Claude, Grok or ChatGPT. Only the question
   leaves your machine.
-- **[Patches](patches.md)** (experimental): teach her own model the habits
+- **[Patches](patches.md)** (experimental): train the chat model in the habits
   you want, from replies you picked, without giving it more to read every
   turn.

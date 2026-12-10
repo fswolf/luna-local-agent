@@ -71,7 +71,7 @@ seconds" is turned down with a message rather than set.
 # Alarms
 
 A reminder is polite. It says its piece once, at whatever volume you left
-her on, and if you were asleep it's gone. That's right for "take the bins
+the volume on, and if you were asleep it's gone. That's right for "take the bins
 out" and useless at seven in the morning.
 
 ```
@@ -88,7 +88,7 @@ reminder with `"kind": "alarm"`, so repeats, persistence and the one
 scanner all come for free. The only thing that differs is what happens
 when it fires:
 
-* **She says something first**, written for that alarm by the model, then
+* **A spoken line first**, written for that alarm by the model, then
   a tone plays. Speech alone doesn't wake anybody: it's exactly the
   thing your brain has spent years learning to fold into a dream.
 * **It repeats until dismissed**, five times by default, and it stops
@@ -153,12 +153,12 @@ because you were relying on it.
 more minutes on the eggs." "Cancel the pasta timer."
 
 A timer is a countdown, not a time of day: named, several at once, and it
-rings until you stop it, the way an alarm does (her line, the tone, again),
+rings until you stop it, the way an alarm does (the line, the tone, again),
 so one that ends while you're across the kitchen still gets you. The
 lines are short and canned ("The pasta timer is done!"), so it rings the
 second it ends instead of waiting on the model. Stop it like an alarm:
 `/alarm off`, the stop key, or the stop button. With `alarms.enabled` off,
-she just says it once.
+it's just said once.
 
 - **Tools:** `set_timer` (a duration in your words: `10 minutes`,
   `1h30m`, `90 seconds`, `4:30`, `an hour and a half`; `add` puts more
@@ -166,11 +166,11 @@ she just says it once.
 - **Names:** "pasta", "laundry"; an unnamed one is just "timer", and a
   second unnamed one becomes "timer 2". Setting one with a name that's
   already running starts it again.
-- **She knows they're running:** a line in her situation says how long
+- **The prompt has them:** a line in the situation block says how long
   each has left (`situation.timers`).
 - Up to 24 hours. For a time of day, or longer, use a reminder or an
   alarm. Timers are kept in `agent/timers.json`, so a restart doesn't lose
-  them; one that ended while she was closed is mentioned, not rung, if
+  them; one that ended while Luna was closed is mentioned, not rung, if
   it's more than five minutes late.
 
 Timers ring on the PC. Stations don't ring yet.

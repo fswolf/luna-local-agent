@@ -1,16 +1,16 @@
-# How sure she is, and thinking twice
+# Confidence and second looks
 
-Every reply comes with a measure of how sure she was of it, and a shaky
-reply can get a quiet second try before she says it. This page is the
+Every reply comes with a measure of its token probabilities, and a shaky
+reply can get a quiet second try before it's spoken. This page is the
 practical side: what the percentage means, what moves it, and how to set
-second looks for your model. [Her reasoning](reasoning.md) has the full
+second looks for your model. [Reasoning](reasoning.md) has the full
 mechanics and every setting.
 
-## How sure she is
+## How certain a reply is
 
-On llama-server, every token she writes comes with the probability the
+On llama-server, every token the model writes comes with the probability the
 model gave it. Put together, that's the percentage beside each reply in the
-thought viewer (127.0.0.1:8792/thoughts/). It's measured, not her own
+thought viewer (127.0.0.1:8792/thoughts/). It's measured, not the model's own
 account.
 
 - **Every model has its own normal.** A 9B sits around 40-60% on everyday
@@ -19,35 +19,35 @@ account.
   usual numbers.
 - **Sure isn't the same as good.** Replies that were thrown away with ↻
   scored about the same as the tries that replaced them (41% and 42%, 45%
-  and 43% on a Qwen3.5 9B). The number says she was choosing between many
+  and 43% on a Qwen3.5 9B). The number says the model was choosing between many
   words, not whether the reply landed.
 - **It matters most on facts.** A run of coin-flip tokens on a number, a
   name or a date is a guess. That's what the review, the hedge line and the
   vote look for.
 - **The viewer reads each % against that model's usual.** It works out
   each model's normal from its last 300 replies: amber is its bottom 15%
-  ("low for her"), green its top 15%. The header shows the usual range of
+  ("low for this model"), green its top 15%. The header shows the usual range of
   the model you're looking at and the `rethink_below` that fits it.
 - **The red "low confidence" tag** is a run of three or more coin-flip
   tokens on a number or a name: a guess at a fact. A run on wording isn't
   flagged; on a 9B that's most replies. Nor is a name or number already in
-  the conversation: she's repeating it, not guessing.
+  the conversation: it's being repeated, not guessed.
 
 ## What moves it
 
-| Setting | What it does | On her certainty |
+| Setting | What it does | On the percentage |
 |---|---|---|
-| Model size, quant | A bigger or less squeezed model knows its words better | Higher |
-| `temperature` | How much she gambles on less likely words | Higher temperature, lower certainty |
-| `top_p`, `top_k` | How many candidate words she picks from | Fewer, steadier |
-| `presence_penalty` | Pushes her off words already used, against repeating | Strong values push her to unlikely words: lower certainty, odder replies |
+| Model size, quant | A bigger or less squeezed model gives its picks higher probability | Higher |
+| `temperature` | How often less likely words are picked | Higher temperature, lower certainty |
+| `top_p`, `top_k` | How many candidate words are picked from | Fewer, steadier |
+| `presence_penalty` | Pushes generation off words already used, against repeating | Strong values push it to unlikely words: lower certainty, odder replies |
 | The subject | Banter has many right answers, a port number one | Banter scores lower, and that's fine |
 
 The same Qwen3.5 9B went from a median of 66% to 42% over a week with no
 change of model, after its sampling moved to `temperature 1.0` and
-`presence_penalty 1.5`. Her replies felt more hit and miss the same week.
+`presence_penalty 1.5`. The replies felt more hit and miss the same week.
 Sampling is per model (`generation.sampling`, the table on the settings
-page). Change one value at a time, use her for a day, and compare the
+page). Change one value at a time, use it for a day, and compare the
 percentages.
 
 ## Thinking twice
@@ -67,19 +67,19 @@ A shaky reply gets a second look, silently, before anything is said.
 | `rethink` | Asks once more with `deep_budget`. The new reply takes over if it's different and surer | Making an everyday reply better |
 | `auto` | The vote when a number or a name is shaky, rethink for everything else | Both |
 
-A rethink replaces her reply only if the new one is different, at least
+A rethink replaces the reply only if the new one is different, at least
 `min_gain` surer than the first, at least `rethink_below` sure, and not
 guessing at a number or a name of its own. Otherwise the first stands. The
 thought log keeps both, marked **second look**.
 
-Her voice waits until the reply is settled (`adaptive.hold_speech`), so you
-only hear the one she keeps. On a shaky reply that's a few seconds of quiet,
+Speech waits until the reply is settled (`adaptive.hold_speech`), so you
+only hear the one that's kept. On a shaky reply that's a few seconds of quiet,
 longer with `deep_budget: -1` (unlimited), so give it a limit.
 
 ## Setting it for your model
 
-1. Use her for a day. The thought viewer's header then shows her usual
-   range on that model and the `rethink_below` that fits it (her bottom
+1. Use it for a day. The thought viewer's header then shows the usual
+   range on that model and the `rethink_below` that fits it (its bottom
    15%).
 2. Set `rethink_below` to that: 0.42 for a 9B whose usual is 43-56%. At the default 0.75 a small model thinks twice on every
    reply, and almost no second try is sure enough to replace the first.
@@ -100,8 +100,8 @@ looks there.
 
 ## Trying again yourself
 
-↻ under her latest reply on the chat page, or `/retry`, throws that reply
-away and has her answer your message again ([Controls](controls.md)). A
+↻ under the latest reply on the chat page, or `/retry`, throws that reply
+away and has the model answer your message again ([Controls](controls.md)). A
 second try at a reply that missed usually lands better, and whether it fit
 the moment is the one thing you can judge that the model can't.
 
@@ -115,9 +115,9 @@ good one in its place ([Patches](patches.md)). Click a lit thumb again, or
 None of this carries over from one model family to the next. A new family
 means a day of setting it up again, in this order:
 
-1. **Context:** how much fits, and so which tools ([Fitting her to your model](tuning.md)).
+1. **Context:** how much fits, and so which tools ([Fitting it to your model](tuning.md)).
 2. **Sampling:** from the model card, one change at a time.
-3. **`rethink_below`:** from a day of her own percentages on those settings.
+3. **`rethink_below`:** from a day of the model's own percentages on those settings.
 
-Sampling goes before the bar because it moves her certainty: set the bar
+Sampling goes before the bar because it moves the percentages: set the bar
 first, and the next sampling change throws it off.

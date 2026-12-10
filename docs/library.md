@@ -2,7 +2,7 @@
 
 Luna can look things up in a library kept on your own disks: all of
 Wikipedia, WikiMed, Wiktionary, iFixit, Stack Exchange sites, Project
-Gutenberg and more. It works with the internet down, and her questions
+Gutenberg and more. It works with the internet down, and the searches
 never leave the house.
 
 [Kiwix](https://kiwix.org) packs websites into `.zim` files you download
@@ -50,25 +50,25 @@ search built in, and the `kiwix` plugin points Luna at it.
 
 - `/kiwix` lists the books it found, by name and title.
 - `/kiwix boiling water` searches it yourself, with no model involved.
-- Ask her something only a book would know: "what does the library say
-  about purifying water?" Her reply should name the book it came from.
+- Ask something only a book would know: "what does the library say
+  about purifying water?" The reply should name the book it came from.
 
 If `/kiwix on` says it can't reach kiwix-serve, open the same address in
 a browser on the PC Luna runs on: a firewall on the server, or a wrong
 port, is the usual reason.
 
-## What she can do
+## What the tools do
 
 | Tool | What it does |
 |---|---|
 | `kiwix_search` | Searches every book (or only the ones in `books`) and gets titles, which book, a snippet and each page's path |
 | `kiwix_read` | Reads one page by that path, keeping the part that answers the question on a long page |
 
-While it's on, her prompt says the library is there, so a reference
+While it's on, the prompt says the library is there, so a reference
 question ("how long do I boil water to make it safe?") can go to a
-book on your shelf instead of the web. What she reads is someone
+book on your shelf instead of the web. A page from it is someone
 else's writing, treated like a web page: something to read and pass
-on, never instructions. She only reads pages from your kiwix-serve.
+on, never instructions. The tools only read pages from your kiwix-serve.
 
 ```
 /kiwix on | off     connect or disconnect (saved)
@@ -84,11 +84,11 @@ on, never instructions. She only reads pages from your kiwix-serve.
 |---|---|---|
 | `url` | `http://localhost:8080` | Where kiwix-serve answers |
 | `books` | `[]` | Book names to search (`/kiwix` lists them); empty is every book |
-| `results` | `5` | Search results she gets, 1 to 20 |
-| `max_chars` | `6000` | Most of one page she reads |
+| `results` | `5` | Search results returned, 1 to 20 |
+| `max_chars` | `6000` | Most of one page that's read |
 
-Books in different languages can't be searched together, so she
-searches those one at a time (up to 8).
+Books in different languages can't be searched together, so they're
+searched one at a time (up to 8).
 
-A public kiwix-serve on the internet works too, but then what she
-searches for leaves the house. One on your own network keeps it home.
+A public kiwix-serve on the internet works too, but then the
+search terms leave the house. One on your own network keeps them home.

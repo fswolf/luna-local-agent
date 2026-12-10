@@ -296,7 +296,7 @@ def _layers():
 
     layers = [
         ("bare instruction", [{"role": "system", "content": INSTRUCTION}, user], {}),
-        ("+ her personality", [{"role": "system", "content": persona}, user], {}),
+        ("+ the persona", [{"role": "system", "content": persona}, user], {}),
         ("+ tools guidance",
          [{"role": "system", "content": persona + llm.build_tools_prompt()}, user], {}),
         ("+ remembered facts",

@@ -5,31 +5,31 @@ ai-voice/
 │
 ├── installer/        # install.sh, install.ps1, install.py, uninstall.py, requirements.txt
 ├── launch.py         # what start.sh / start.cmd / luna / luna.cmd run: voice server, then Luna
-│                     #   (start_web.sh / start_web.cmd: the same with --web, in a session of her own)
+│                     #   (start_web.sh / start_web.cmd: the same with --web, in a session of its own)
 ├── ai-voice-ctl.py
 ├── config.json
 ├── core/             # the core loop:
 │   ├── assistant.py  #   one turn, typed or spoken, start to finish
 │   ├── turnctx.py    #   the running turn: who started it, its passes (job, Discord), what it has seen
-│   ├── interrupts.py #   stopping her: each turn's own Stop; HOME, barge-in, !stop
+│   ├── interrupts.py #   stopping a turn: each turn's own Stop; HOME, barge-in, !stop
 │   ├── history.py, transcript.py  # the conversation, and the full record summaries never touch
 │   ├── logbook.py    #   the debug log (/log)
-│   ├── timeutil.py   #   time shown to her; timeparse.py reads "next tuesday at 9", timewords.py the words
+│   ├── timeutil.py   #   time shown to the model; timeparse.py reads "next tuesday at 9", timewords.py the words
 │   ├── lmstudio.py, mcpclient.py, chatroom.py, control.py, machine.py, firstrun.py
-├── mind/             # what she knows and how she thinks about it:
+├── mind/             # stored state and what is selected from it for the prompt:
 │   ├── longterm.py, factstore.py, embedmem.py  # facts, the sqlite store, recall by meaning
 │   ├── knowledge.py  #   your notes, manuals and PDFs
-│   ├── notebook.py   #   her lessons and conversation notes (agent/notebook.db)
+│   ├── notebook.py   #   lessons and conversation notes (agent/notebook.db)
 │   ├── skills.py, projects.py  # recipes for multi-step jobs, ongoing projects
 │   ├── worker.py, workspace.py  # background work on a project's folder, and the box its commands run in
-│   ├── thoughtlog.py #   her reasoning, per turn (agent/thoughts.db)
-│   ├── reflect.py    #   what she does while idle: session notes, the dream pass, fact cleanup, the greeting
-│   ├── grounding.py  #   specifics in a reply that nothing she was given backs up
-│   ├── situation.py  #   the live lines at the top of each turn: window, music, load, her hands
-│   ├── mood/         #   how she feels, and what moves it (mood.X works from the folder):
-│   │                 #     core (her state, S), drift, exchange, appraise, walkaway, show, saving, files
+│   ├── thoughtlog.py #   the model's reasoning, per turn (agent/thoughts.db)
+│   ├── reflect.py    #   idle-time passes: session notes, the dream pass, fact cleanup, the greeting
+│   ├── grounding.py  #   specifics in a reply that nothing in the prompt or tool results backs up
+│   ├── situation.py  #   the live lines at the top of each turn: window, music, load, what the avatar holds
+│   ├── mood/         #   the mood values, and what moves them (mood.X works from the folder):
+│   │                 #     core (the state, S), drift, exchange, appraise, walkaway, show, saving, files
 │   └── webpage.py, websearch.py  # reading pages and searching, for research
-├── senses/           # what she perceives:
+├── senses/           # inputs: audio, camera, screen, network:
 │   ├── camera.py, vision.py, desktop.py  # the webcam, the screen, the desktop
 │   ├── presence.py   #   the webcam watching: arrivals, where you are, an empty room
 │   ├── facecheck.py  #   one quick look to see who's at the desk
@@ -38,24 +38,24 @@ ai-voice/
 ├── voice/            # hearing and speaking:
 │   ├── speech.py     #   the front door: load_models, transcribe, speak, Player
 │   ├── listen.py     #   recording you, room calibration, VAD
-│   ├── tts.py        #   her words into sound (Kokoro), lip sync
+│   ├── tts.py        #   reply text into sound (Kokoro), lip sync
 │   ├── playback.py   #   mic and speakers (PortAudio, afplay on a Mac)
-│   ├── bargein.py    #   interrupting her, the wake word
+│   ├── bargein.py    #   interrupting the speech, the wake word
 │   └── ptt.py, wakeword.py  # push to talk, the wake-word model
-├── life/             # her own days: coffee.py, reading.py, touches.py, gestures.py, reminders.py, alarm.py
-├── web/              # her pages, served on 127.0.0.1:8792:
+├── life/             # idle behaviour and timed events: coffee.py, reading.py, touches.py, gestures.py, reminders.py, alarm.py
+├── web/              # the local pages, served on 127.0.0.1:8792:
 │   ├── livefeed.py   #   the server and event stream for the monitor and the portrait (python -m web.livefeed)
-│   ├── portrait_config.py, gesture_files.py, gaze.py  # what the portrait loads, gesture files, where she looks
+│   ├── portrait_config.py, gesture_files.py, gaze.py  # what the portrait loads, gesture files, where the avatar looks
 │   ├── settings_web.py, help_web.py  # /settings/ and /help/
-│   ├── chat_web.py   #   /chat/: the conversation in a browser (chat.html), and her header (head.js, luna-logo.png)
-│   ├── dataset_web.py  #   /examples/: examples for her patches (training/dataset.py)
+│   ├── chat_web.py   #   /chat/: the conversation in a browser (chat.html), and the shared header (head.js, luna-logo.png)
+│   ├── dataset_web.py  #   /examples/: examples for patches (training/dataset.py)
 │   ├── portrait_window.py  # windows of their own (no address bar): portrait, chat, pose studio, live monitor
 │   ├── holofan.py    #   hologram fans (python -m web.holofan sim)
 │   ├── station.py, satellites.py  # relay stations in other rooms, ESPHome satellites
 │   └── live.html, chat.html, head.js, settings.html, station.html  # the pages themselves
 ├── config/           # every setting, one namespace (config.X); one file per area:
 │   ├── __init__.py   #   the namespace itself, plus /set (current, save_setting) and plugin_settings
-│   ├── base.py       #   where things are read from, and her persona
+│   ├── base.py       #   where things are read from, and the persona
 │   ├── server.py     #   the model server, embeddings, reranking
 │   ├── voice.py, desk.py, listening.py, abilities.py, moods.py,
 │   ├── permissions.py, chat.py, mind.py, portrait.py, actions.py
@@ -75,10 +75,10 @@ ai-voice/
 ├── commands/         # every /command, one module per area (app, reminders, settings,
 │                     #   voice, life, portrait, memory, people, patches, plugins); handle(text)
 ├── server/llama/            # llama.cpp's own server - install.sh, start.sh, server.env
-├── portrait/         # her animated portrait
+├── portrait/         # the animated portrait
 │   ├── viewer/       #   the page: index.html, boot.js, portrait.js (VRM), live2d.js, gestures.js,
 │   │                 #   face_layers.js (blush, tears, brows), debug_panel.js (?debug=1), studio.js,
-│   │                 #   look.js (where she looks), emotes.js (hearts, sweat drop...),
+│   │                 #   look.js (where the avatar looks), emotes.js (hearts, sweat drop...),
 │   │                 #   hologram.js / hologram3d.js, view.py (./studio.sh),
 │   │                 #   vendor/ (bundled three.js and pixi.js; build.sh rebuilds them)
 │   ├── gestures/     #   one file per gesture (wave.js, hug.js...), _pose.js helpers
@@ -104,15 +104,15 @@ ai-voice/
 │   ├── twitch.py     # Twitch chat (reads anonymously; posts with a bot account)
 │   ├── youtube.py    # YouTube live chat (read-only, API key)
 │   ├── cron.py       # scheduled jobs - /cron, agent/cron.json
-│   ├── minecraft.py  # she joins your world and plays towards a goal
+│   ├── minecraft.py  # joins your world and plays towards a goal
 │   ├── home.py       # your smart home, through a local Home Assistant
-│   ├── adventure.py  # her library of text adventures (games/<name>/: Zork, Starcross...) - /adventure
+│   ├── adventure.py  # the library of text adventures (games/<name>/: Zork, Starcross...) - /adventure
 │   ├── _zgame.py     # what the text adventures share: server, turns, watch window
-│   ├── vibecity.py   # she plays mayor in an open Vibe City window (its AI Player server)
-│   ├── chessgame.py  # chess against her on a board page - /chess
-│   ├── realiti.py    # she lives in a REALITI city of AI agents
+│   ├── vibecity.py   # plays mayor in an open Vibe City window (its AI Player server)
+│   ├── chessgame.py  # chess against the agent on a board page - /chess
+│   ├── realiti.py    # an agent in a REALITI city of AI agents
 │   └── discord.py    # remote access for the owner over Discord
-├── tests/            # python -m unittest discover tests - turn safety, stopping her
+├── tests/            # python -m unittest discover tests - turn safety, stopping turns
 ├── tools/
 │   ├── __init__.py   # the registry - @tool, specs, the on/off switches
 │   ├── time.py       # one module per group, matching the tools pane
@@ -123,7 +123,7 @@ ai-voice/
 │   ├── web.py
 │   ├── shell.py      # run_command - every command asks, except boxed in a project's workspace
 │   ├── introspect.py # the Self group - introspect, self_status, recall_episodes, note_lesson, reflect_now
-│   └── manual.py     # read_manual - her own docs, so she can say how to use her
+│   └── manual.py     # read_manual - the docs, so the model can say how to use Luna
 ├── ui/               # the TUI (prompt_toolkit), one job per file:
 │   ├── shared.py     #   the conversation, the status fields, where the view is
 │   ├── messages.py   #   what the rest of Luna calls: add_message, set_status...
@@ -135,17 +135,17 @@ ai-voice/
 │   ├── settings_pane.py # the settings pane: the everyday settings, `a` for all
 │   ├── approval.py   #   the permission popup (ask_approval)
 │   ├── app.py        #   style, keys, run(), stop(), submit_soon() for the chat page
-│   └── headless.py   #   no screen (./start_web.sh): the chat page is her window
+│   └── headless.py   #   no screen (./start_web.sh): the chat page is the window
 │
 ├── agent/
 │   ├── agent.json
-│   ├── mood.json     # how she's feeling, so a restart doesn't wipe it
-│   ├── facts.db      # her facts about you (gitignored)
+│   ├── mood.json     # the mood values, so a restart doesn't wipe them
+│   ├── facts.db      # stored facts about you (gitignored)
 │   ├── thoughts.db   # the reasoning log (gitignored)
 │   ├── notebook.db   # lessons and conversation notes (gitignored)
 │   ├── embeddings.db # cached embeddings (gitignored)
 │   ├── cron.json     # scheduled jobs (gitignored)
-│   ├── minecraft.json # places she pinned, per world (gitignored)
+│   ├── minecraft.json # pinned places, per world (gitignored)
 │   └── memory.json   # older installs only: its facts are read into facts.db once (gitignored)
 │
 ├── assets/
@@ -182,7 +182,7 @@ ai-voice/
 │   └── qwen3/
 │
 ├── docs/             # these pages - also published to the wiki by .github/workflows/publish-wiki.yml
-└── README.md         # the front page: what she is, quick start, links here
+└── README.md         # the front page: what Luna is, quick start, links here
 ```
 
 ---
@@ -202,14 +202,14 @@ deny list; a narrow turn (stream chat) can't attach tools outside its
 list, and routing state never outlives its turn. One test runs a whole
 stream-chat turn through `llm.ask` against a fake model server.
 
-`tests/test_interrupts.py` covers stopping her (`interrupts.py`): a HOME
+`tests/test_interrupts.py` covers stopping a turn (`interrupts.py`): a HOME
 pressed while a turn waits for the last one still lands; a stop never
 reaches the next turn and nothing clears anyone else's; HOME stops your
 own turn entirely and only silences the rest; a stop wakes a waiting
 loop at once; a stopped turn makes no new request to the model.
 
 `tests/test_shared_state.py` races real threads at the state several of
-them share: walking away (two appraisals finishing together walk her out
+them share: walking away (two appraisals finishing together walk the agent out
 once), the on-screen conversation (painting while messages come and go),
 and the microphone count PortAudio restarts check. It also checks the ui
 package's public names.
@@ -218,12 +218,12 @@ package's public names.
 its constant, `BASE_DIR` is the repo, and `/set` and plugin switches change
 the value everyone reads (against a temporary config.json).
 
-`tests/test_mood_day.py` plays a recorded day of her moods (cold morning,
+`tests/test_mood_day.py` plays a recorded day of mood changes (cold morning,
 compliments, flirting into arousal, something off-putting, a grudge, walking away, making
 up, a restart...) at three intensities and checks every label, dial,
 prompt line and portrait event against `tests/data/mood_day.json`. It's
-what lets `mind/mood/` be reorganised without changing who she is. When
-you change her moods on purpose, record it again and read the diff:
+what lets `mind/mood/` be reorganised without changing its behaviour. When
+you change the moods on purpose, record it again and read the diff:
 `MOOD_DAY_RECORD=1 python -m unittest tests.test_mood_day`.
 
 `tests/test_settings_web.py` also checks that no live setting is copied
@@ -234,7 +234,7 @@ at startup (`from config import X`), which made the settings page say
 first in a new test file.
 
 Run them after touching tools, the turn code, the permission checks or
-anything that stops her.
+anything that stops a turn.
 
 ---
 

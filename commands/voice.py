@@ -184,7 +184,7 @@ def handle(text):
         levels = speech.levels
         ui.add_message(
             "system",
-            "barge-in on | her level at your mic={:.4f} | you need "
+            "barge-in on | speech level at your mic={:.4f} | you need "
             "{:.4f} to cut in | loudest you hit={:.4f} | best speech "
             "score={:.2f}\nToo eager: raise stt.barge_in_margin. Won't "
             "trigger: lower it, or wear headphones.".format(

@@ -1,17 +1,17 @@
 # The companion side
 
 Luna is two things in one program: an assistant that does jobs (files,
-the shell, mail, home, search, games), and a companion who has moods,
-a body on screen, and reacts to you. This page is the whole companion
+the shell, mail, home, search, games), and a companion persona with moods,
+an avatar on screen, and reactions to what you do. This page is the whole companion
 side in one place - what each part does, how they connect, the exact
-numbers, every mood, touch and gesture she has, and how to change any
+numbers, every mood, touch and gesture there is, and how to change any
 of it. The deeper pages it draws on are [Moods](moods.md) (the mood
 engine's reasoning), [Portrait](portrait.md) (models, framing, the
 debug viewer) and [Gestures](gestures.md).
 
 One rule runs through all of it: **mood colours tone, never
-capability.** There's no mood in which she does less, only moods in
-which she's drier, softer, sulkier or more forward about it. The one
+capability.** There's no mood with fewer tools or less help, only moods
+with a drier, softer, sulkier or more forward tone. The one
 deliberate exception is walking away, and even then alarms, reminders
 and stop words still work.
 
@@ -19,7 +19,7 @@ and stop words still work.
 
 - [How it fits together](#how-it-fits-together)
 - [Where everything lives](#where-everything-lives)
-- [Who she is: agent.json](#who-she-is-agentjson)
+- [Personality: agent.json](#personality-agentjson)
 - [One turn, companion side](#one-turn-companion-side)
 - [The mood engine](#the-mood-engine)
 - [Reading the exchange](#reading-the-exchange)
@@ -31,9 +31,9 @@ and stop words still work.
 - [Every mood](#every-mood)
 - [Quick feelings](#quick-feelings)
 - [What shows on the portrait](#what-shows-on-the-portrait)
-- [Touching her](#touching-her)
+- [Touch](#touch)
 - [Every gesture](#every-gesture)
-- [Turning her round](#turning-her-round)
+- [Turning the avatar round](#turning-the-avatar-round)
 - [Sounds and pronunciation](#sounds-and-pronunciation)
 - [Stream chat](#stream-chat)
 - [Making your own: the pose studio](#making-your-own-the-pose-studio)
@@ -44,49 +44,49 @@ and stop words still work.
 ## How it fits together
 
 ```
- agent.json (who she is) ─────────────────────────────┐
+ agent.json (the persona) ───────────────────────────┐
                                                       ▼
- the clock, the day, how long you've been  ──►  MOOD ENGINE  ──► two lines in her system prompt
- at it, how long you were gone, the GPU,        (mind/mood/,          a tint on her voice (speed, pitch)
- stream chat, errors, barge-ins                 moods.json)      her face, idle moves, emotes ──► PORTRAIT
+ the clock, the day, how long you've been  ──►  MOOD ENGINE  ──► two lines in the system prompt
+ at it, how long you were gone, the GPU,        (mind/mood/,          a tint on the voice (speed, pitch)
+ stream chat, errors, barge-ins                 moods.json)      the face, idle moves, emotes ──► PORTRAIT
                                                    ▲  ▲                                          │
  after every reply: one small model call  ─────────┘  │                                          │
- reads your message + her answer (warmth, energy,     │                                          │
- a feeling, how flirty) ── arousal, grudge, walk-away │        you click her ── touch reaction ◄─┘
+ reads your message + the reply (warmth, energy,      │                                          │
+ a feeling, how flirty) ── arousal, grudge, walk-away │        you click the avatar ── touch reaction ◄┘
                                                       │        (touch.json + gesture files)
                                                       │                  │
-                                                      └── touch talk ◄───┘  (she says one line)
+                                                      └── touch talk ◄───┘  (one spoken line)
 ```
 
-- **The mood engine** is the heart: the emotion (two dials, energy and
+- **The mood engine** is the core: the emotion (two dials, energy and
   warmth, plus the grudge row below), arousal as a separate track
   beside it, and the rules that move them.
-- **Everything visible follows the mood**: what she's told, how her
-  voice sounds, her face, what she does when idle, which emotes pop up,
-  how she reacts when touched.
-- **The portrait feeds back in**: touches are told to her, and her
-  reply to a touch is read like any exchange, so a poke can make her
-  happier or crosser.
+- **Everything visible follows the mood**: the prompt lines, the
+  voice tint, the face, the idle moves, which emotes pop up,
+  the touch reactions.
+- **The portrait feeds back in**: touches are sent to the model, and the
+  reply to a touch is read like any exchange, so a poke can raise or
+  lower warmth.
 
 ## Where everything lives
 
 | File | What it holds |
 |---|---|
-| `agent/agent.json` | Her name, personality, tone, traits, rules, who you are, and how to pronounce her cat sounds |
-| `agent/moods.json` | Every mood: its name, what she's told, face, voice, idle moves, emote; arousal's bands; the grudge row; quick feelings; walk-away lines |
-| `agent/mood.json` | Where the dials are right now (saved after every turn, so a restart picks up where she was) |
-| `mind/mood/` | The engine, one file per job: `core.py` her state, `drift.py` the dials moving, `exchange.py` what a turn did (arousal, grudge, spanks), `walkaway.py`, `show.py` (label, prompt line, face, portrait), `saving.py` |
+| `agent/agent.json` | The persona's name, personality, tone, traits, rules, who you are, and how to pronounce its cat sounds |
+| `agent/moods.json` | Every mood: its name, its prompt lines, face, voice, idle moves, emote; arousal's bands; the grudge row; quick feelings; walk-away lines |
+| `agent/mood.json` | Where the dials are right now (saved after every turn, so a restart picks up where they were) |
+| `mind/mood/` | The engine, one file per job: `core.py` the state, `drift.py` the dials moving, `exchange.py` what a turn did (arousal, grudge, spanks), `walkaway.py`, `show.py` (label, prompt line, face, portrait), `saving.py` |
 | `mind/mood/appraise.py` | The exchange reading: the one side question that asks how a turn landed |
 | `mind/mood/files.py` | Loads and checks `agent/moods.json`, with built-in moods if it's broken |
-| `config.json` → `"mood"` | On/off, intensity, where she rests, what shows where (see [Settings](#settings-reference)) |
-| `portrait/touch.json` | What she does when each part of her is clicked, per mood |
+| `config.json` → `"mood"` | On/off, intensity, the resting values, what shows where (see [Settings](#settings-reference)) |
+| `portrait/touch.json` | The reaction when each part of the avatar is clicked, per mood |
 | `portrait/gestures/*.js` | Every gesture: one file each, data only |
-| `portrait/sounds/` | Her sound clips (`source/` inside is not in git) |
-| `life/touches.py` | Touch talk: her one spoken line when you touch her |
-| `life/gestures.py` | How her replies set gestures off (tags, meaning, keywords) |
+| `portrait/sounds/` | The sound clips (`source/` inside is not in git) |
+| `life/touches.py` | Touch talk: the one spoken line when you touch the avatar |
+| `life/gestures.py` | How replies set gestures off (tags, meaning, keywords) |
 | `portrait/viewer/` | The portrait page itself, the debug viewer and the pose studio |
 
-## Who she is: agent.json
+## Personality: agent.json
 
 ```json
 {
@@ -104,26 +104,26 @@ and stop words still work.
 
 | Field | What it does |
 |---|---|
-| `name` | Her name everywhere: prompts, the header, what chat must say to get her attention |
-| `nickname` | A second name she answers to |
+| `name` | The persona's name everywhere: prompts, the header, what chat must say to get the agent's attention |
+| `nickname` | A second name that also counts as addressing the agent |
 | `user` | Your name and pronouns. Every prompt line that mentions you ("when he asks...") uses these. No pronouns, or ones it can't read, means he/him; `"they"` and three custom words (`xe/xem/xyr`) work |
-| `personality` | The core of her system prompt: who she is, in a sentence or two |
-| `tone` | How she sounds |
+| `personality` | The core of the system prompt: the persona, in a sentence or two |
+| `tone` | How the persona sounds |
 | `traits` | Habits, one per line |
-| `rules` | Hard lines for how she talks. Small models are bad at counting across replies, so "at most once every few replies" style rules are followed loosely |
-| `pronounce` | Words her voice says wrong, with the phonemes to use instead (see [Sounds and pronunciation](#sounds-and-pronunciation)). Only her voice uses this; the screen shows the word as written |
-| `user_preferences` | What you like: what to call you, nicknames, things to avoid, anything else. Any keys you want; each becomes a line in her prompt on your own turns ("nicknames: Senpai"), never a guest's, and feeds the profile she writes about you. Older installs kept this in `memory.json`; that copy is still read until you move it here |
+| `rules` | Hard lines for how the persona talks. Small models are bad at counting across replies, so "at most once every few replies" style rules are followed loosely |
+| `pronounce` | Words the voice says wrong, with the phonemes to use instead (see [Sounds and pronunciation](#sounds-and-pronunciation)). Only the voice uses this; the screen shows the word as written |
+| `user_preferences` | What you like: what to call you, nicknames, things to avoid, anything else. Any keys you want; each becomes a line in the prompt on your own turns ("nicknames: Senpai"), never a guest's, and feeds the profile the model writes about you. Older installs kept this in `memory.json`; that copy is still read until you move it here |
 
 The **mood line** is added on top of this every turn - agent.json is
-who she is, the mood is how she happens to be right now.
+the persona, the mood is the current state.
 
 **Editing it without hunting for the file:** the settings page
-(`/settings`) has **Who she is** at the top: agent.json as plain text,
+(`/settings`) has **Personality** at the top: agent.json as plain text,
 exactly as the file holds it. **Save** (or Ctrl+S) checks it first: a
 JSON mistake is pointed out by line and column, and a file with no
 `personality`, or `traits` and `rules` that aren't lists of text, isn't
-saved. The old file goes to `agent/backups/` and she uses the new one
-from her next turn, no restart. Her name in the terminal's header
+saved. The old file goes to `agent/backups/` and the new one is used
+from the next turn, no restart. The name in the terminal's header
 changes at the next start. If you edited the file by hand while the page
 was open, Save refuses rather than overwrite it: **Reload** first.
 
@@ -131,28 +131,28 @@ was open, Save refuses rather than overwrite it: **Reload** first.
 
 What happens around a reply, in order:
 
-1. **Before she answers**, her system prompt gets:
+1. **Before the model is called**, the system prompt gets:
    - the **mood line** for where the dials are (in a public chat turn -
      stream or Discord - a mood marked `private` is swapped for the
      nearest one in its row that isn't);
    - in tags mode on a 3D model, the **gesture line**: a few gesture
-     names that fit her mood, and in clothes tags mode the clothes tags
-     that fit what she has on. Private ones only in your own turns; lewd
+   names that fit the mood, and in clothes tags mode the clothes tags
+   that fit what the avatar has on. Private ones only in your own turns; lewd
      ones not while a tame stream is live.
-2. **She answers.** Any `[gesture]` or clothes tags she wrote are
-   stripped from the text and played on the portrait. Actions she writes (`*giggles*`) can
+2. **The model replies.** Any `[gesture]` or clothes tags it wrote are
+   stripped from the text and played on the portrait. Actions in the reply (`*giggles*`) can
    set gestures off by their keywords too.
-3. **Her voice** gets the mood's speed and pitch tint, and the
+3. **The voice** gets the mood's speed and pitch tint, and the
    `pronounce` table is applied just before the text goes to Kokoro.
-4. **After she answers**, on a background worker (the turn never waits
-   for it), one small model call reads your message and her answer:
-   how warm you were, whether it livened her up or wore her down,
+4. **After the reply**, on a background worker (the turn never waits
+   for it), one small model call reads your message and the reply:
+   how warm your message was, whether it raised or lowered energy,
    whether it was hostile, a quick feeling, how flirty it was. That
-   moves the dials, may show a feeling on her face, moves arousal up
+   moves the dials, may show a feeling on the avatar's face, moves arousal up
    or below zero, may start or end a grudge, and counts toward walking away.
-5. **The turn closes**: both dials drift a step back toward where she
-   rests, and the free signals (time, session length, tempo, the
-   machine, the day, stream chat) nudge her.
+5. **The turn closes**: both dials drift a step back toward their
+   resting values, and the free signals (time, session length, tempo, the
+   machine, the day, stream chat) nudge them.
 6. **The portrait is told** the new mood: label, row, dials, arousal,
    face, idle moves, emote, and whether lewd is being held back.
 
@@ -178,7 +178,7 @@ so you can move them.
 label changes, so resting near an edge doesn't flicker between two
 moods. Arousal's bands stick the same way.
 
-### Where she rests
+### The resting values
 
 **Energy** follows the clock. These are the anchors, interpolated in
 between:
@@ -194,7 +194,7 @@ From that, for every turn and for time's settling alike:
   The sitting counts from when you came back after a break of 30
   minutes or more, not from launch, and a break is rest: while nobody's
   talked for 30 minutes there's no drag at all.
-- **Being fond of you** lifts it: half of however far warmth is above
+- **Warmth above rest** lifts it: half of however far warmth is above
   its resting point.
 - Intensity scales the whole target.
 
@@ -204,29 +204,29 @@ drops toward 0 the resting point slides toward plain calm (0.1).
 ### Drift
 
 Every turn of yours (typed, spoken or from a station) both dials move a
-step toward where she rests. The step is `mood.recovery` (**0.25**): a
+step toward their resting values. The step is `mood.recovery` (**0.25**): a
 quarter of the way.
 
-Time does it too, turns or not, checked every minute: warmth above her
+Time does it too, turns or not, checked every minute: warmth above its
 resting point and energy away from the hour's halve every
 `mood.settle_minutes` (**45**). Arousal has its own timing
 ([Arousal](#arousal)). Warmth below rest climbs back the same
 way at `mood.forgive` of that speed, and never past a grudge's ceiling.
 
 Warmth drifts **asymmetrically**: coming back **down** from warmth you
-earned takes only **0.4** of the step, or the drift ate every kind word
-the turn after it landed. Coming back **up** from below her resting
-warmth takes `mood.forgive` of it (**0.5**), and while she's down there
-kind words count at that rate too: a hurt Luna takes a while to win
-back. Above her resting warmth, kind words count in full. An apology
+built up takes only **0.4** of the step, or the drift ate every kind word
+the turn after it landed. Coming back **up** from below the resting
+warmth takes `mood.forgive` of it (**0.5**), and while it's down there
+kind words count at that rate too: a low warmth takes a while to raise
+again. Above the resting warmth, kind words count in full. An apology
 still ends a grudge on the spot, and time away still heals at the old
 rate.
 
 Hostility lands hard: `mood.hurt` (**2**) doubles what a hostile message
-takes off her warmth, so the first insult cools her, the second makes
-her angry (a grudge, sulky to furious by her energy) and the third
-walks her out. Both ease off as `mood.intensity` drops toward 0, where
-she holds on to nothing.
+takes off warmth, so the first insult drops it to cool, the second starts
+a grudge (sulky to furious by the energy) and the third
+walks the agent out. Both ease off as `mood.intensity` drops toward 0, where
+nothing is held.
 
 ### The free signals
 
@@ -236,20 +236,20 @@ she holds on to nothing.
 | Day of week | Friday evening lifts, Monday morning doesn't; weekends rest warmer |
 | Hours at it | Lowers the energy target, 0.06/hour of this sitting (since your last 30-minute break), capped at 0.35 |
 | How long you were gone | Under 25 s between turns: +0.06 energy, +0.04 warmth (fast back-and-forth). Under 30 min: nothing. Under 3 h: +0.05 / +0.05. Longer: more energy for most of a day away, more warmth for a day or more (a reunion) |
-| The GPU | Sampled every couple of minutes while she waits. Pinned for hours means you were around, just busy: a little livelier, a little less fond than being truly out |
+| The GPU | Sampled every couple of minutes while waiting. Pinned for hours means you were around, just busy: a little livelier, a little less fond than being truly out |
 | Stream chat | A busy room is company, a dead one is a quiet night |
 | Errors | A failed turn is dispiriting; a run of them compounds |
 | A clean run | Every 10 turns without an error: +0.05 warmth, +0.03 energy |
-| Barge-in | Being talked over repeatedly wears on her |
+| Barge-in | Being talked over repeatedly lowers energy |
 
 All of them are multiplied by `mood.intensity` (0 to 2).
 
 ### Saved across restarts
 
 The dials, arousal and any grudge are saved to `agent/mood.json` after
-every turn and restored at launch, wound down by however long she was
-off, the same as if she'd sat idle that long.
-Five minutes later she's where she was; tomorrow, last night's mood is
+every turn and restored at launch, wound down by however long Luna was
+off, the same as if it had sat idle that long.
+Five minutes later the values are where they were; tomorrow, last night's mood is
 gone.
 
 ## Reading the exchange
@@ -262,7 +262,7 @@ returns one line of six fields; an everyday message reads:
 0 = = none 0 normal
 ```
 
-Fields 1, 3, 5 and 6 rate **your message alone**; her answer only feeds
+Fields 1, 3, 5 and 6 rate **your message alone**; the reply only feeds
 energy and the feeling. `/mood check [n]` compares the old prompt with
 this one over your last n exchanges.
 
@@ -270,7 +270,7 @@ this one over your last n exchanges.
 |---|---|---|
 | 1 | How warm **your** message was | 0 neutral / businesslike / blunt (swearing isn't unfriendly by itself), 1 polite warmth, 2 clear affection or praise, 3 strong affection |
 | 2 | Energy | `-` draining, `=` no change, `+` lively |
-| 3 | Warmth | `-` only for real hostility aimed at her, `=`, `+` |
+| 3 | Warmth | `-` only for real hostility aimed at the agent, `=`, `+` |
 | 4 | A feeling | one of the [quick feelings](#quick-feelings), or none |
 | 5 | How flirty or intimate your message was | 0 not, 1 flirting or suggestive, 2 openly intimate or sexual, -1 off-putting (gross, creepy or jarring) |
 | 6 | How heavy your message was | normal, rough or heavy (see heavy moments) |
@@ -282,12 +282,12 @@ What each does:
   by (1 + 0.4 × how many came recently), so the fifth "love you" is
   worth about a third of the first. It recovers as turns pass.
 - **Energy / warmth marks** → energy ±0.06, warmth +0.05 or **−0.08**.
-- **Feeling** → shown on her face for a few seconds (and its gesture
+- **Feeling** → shown on the avatar's face for a few seconds (and its gesture
   and emote), then a small push to the dials.
-- **Flirt** → builds arousal, or `-1` puts her off (next section).
-- **Hostile** (`-` warmth) → puts her off (arousal below zero), a further **−0.27** warmth, may
+- **Flirt** → builds arousal, or `-1` drops it below zero (next section).
+- **Hostile** (`-` warmth) → drops arousal below zero, a further **−0.27** warmth, may
   start a grudge, and counts toward walking away.
-- **Rating 3** → hearts beside her head, unless the feeling already
+- **Rating 3** → hearts beside the avatar's head, unless the feeling already
   brought its own emote (`compliment` in moods.json).
 
 If the call fails, times out or answers in the wrong shape, nothing
@@ -323,7 +323,7 @@ always keep the six fields in order ("3 + = 2 2 5 normal"); when the
 slot before the last word isn't a score, field 5 is read where it should
 be. A bare `-` in that slot is read as −1, never as a hostile warmth.
 
-**What she's told:** a second line after the emotion's. Aroused: "*You're
+**What the prompt says:** a second line after the emotion's. Aroused: "*You're
 aroused: you're openly into it. Let that colour what you're in the mood
 for. Don't announce it unasked. Practical requests still get done.*"
 Neither, after flirting in the last 30 minutes: "*You're not aroused
@@ -355,8 +355,8 @@ To make lewd impossible, remove `"lewd": true` from the bands in the
 
 ## The grudge row
 
-**Getting in:** a hostile message while she's already cool (warmth
-below −0.20), or one that knocks her there. It lasts `grudge.minutes`
+**Getting in:** a hostile message while warmth is already cool (warmth
+below −0.20), or one that knocks it there. It lasts `grudge.minutes`
 (**20**); another insult restarts the clock.
 
 **While it runs:**
@@ -364,44 +364,44 @@ below −0.20), or one that knocks her there. It lasts `grudge.minutes`
 - Warmth can't rise above **−0.25** (just under the cool edge) - not by
   drift, not by small kindnesses.
 - Arousal can't go above 0.
-- She's told: *you're holding a grudge. Let it show - short, prickly,
+- The prompt says: *you're holding a grudge. Let it show - short, prickly,
   not warm. Grumble at requests; you may refuse what isn't urgent until
   you get an apology, but alarms, reminders, safety and anything urgent
   always get done. A real apology ends it.*
 - Sulky, hurt or furious by energy.
 
 **Getting out:** a real apology or clear warmth (rating 2+, or a `+`
-warmth mark) ends it on the spot and warms her **+0.10**. Otherwise the
-timer does. Making up also works while she's walked away.
+warmth mark) ends it on the spot and raises warmth **+0.10**. Otherwise the
+timer does. Making up also works while the agent has walked away.
 
 ## Walking away
 
 Real hostility (the reading's `-` warmth) **3 times in a row**
-(`mood.walk_away_after`) and she stops talking for **10 minutes**
+(`mood.walk_away_after`) and the agent stops replying for **10 minutes**
 (`mood.walk_away_minutes`). A warm exchange clears the count, and half
 an hour without another hostile one wipes it.
 
-- She says one line from `walk_away.lines`, then nothing: no replies
+- One line from `walk_away.lines` is spoken, then nothing: no replies
   and no model calls.
-- On the portrait she crosses her arms and turns her head away (`sulk`)
+- On the portrait the avatar crosses its arms and turns its head away (`sulk`)
   with `walk_away.face`, holding it with no idle moves.
 - Alarms and reminders still ring, in character but curt
-  (`walk_away.prompt`). Stop words still stop toys. Discord gets "(She
-  isn't talking right now.)"
-- She comes back when the time's up, or sooner if what you say reads as
-  making up. `/mood reset` brings her back at once.
+  (`walk_away.prompt`). Stop words still stop toys. Discord gets "(Luna
+  isn't talking right now.)", with the persona's name.
+- It ends when the time's up, or sooner if what you say reads as
+  making up. `/mood reset` ends it at once.
 - `mood.walk_away false` turns it off.
 
 ## Heavy moments
 
-When you're having a really hard time, she notices and knows. The
-exchange reading's sixth word (`normal`, `rough`, `heavy`) is read by
+When the exchange reading rates your message as a really hard time, the
+prompt changes. The reading's sixth word (`normal`, `rough`, `heavy`) is read by
 meaning; `heavy` counts at once, `rough` after two in a row, and two
-normal messages step it back down. While it lasts she gets one line
+normal messages step it back down. While it lasts the prompt gets one line
 about being present: listen more than fix, no advice or lectures unless
 asked, follow your lead. Nothing else changes: the dials, arousal,
-the grudge and walking away carry on as they are, and she decides what
-to do with it. Only your own messages count, never in front of a guest,
+the grudge and walking away carry on as they are, and the model takes it from there.
+Only your own messages count, never in front of a guest,
 never in stream chat. `/mood` shows it, `/mood reset` clears it, and the
 wording and switch are the `"heavy"` block in `agent/moods.json`
 ([Moods](moods.md#heavy-moments)).
@@ -413,7 +413,7 @@ is live with it off:
 
 - arousal **shows as neither**: no arousal line in the prompt, no
   arousal face, tags or touch reactions on the portrait;
-- gestures marked `lewd: true` never play and aren't offered to her;
+- gestures marked `lewd: true` never play and aren't offered;
 - the value keeps going underneath, so when the stream stops it's
   where it was.
 
@@ -429,45 +429,45 @@ none while twitch is live". Allow it per channel:
 Generated from `agent/moods.json`. Face values are 0-1 (`lids` is the
 half-lidded look); voice is a speed multiplier and a pitch shift in
 semitones, capped at ±7% and ±0.45 at run time. Each mood has two or
-more lines - she gets a fresh one each time she arrives there.
+more lines - a fresh one is picked each time the state is entered.
 
-| Row | Mood | Energy | What she's told (one of) | Face | Voice | Idle moves | Emote |
+| Row | Mood | Energy | Prompt line (one of) | Face | Voice | Idle moves | Emote |
 |---|---|---|---|---|---|---|---|
-| very warm | **cuddly** | tired | sleepy and cuddly, not wanting to be anywhere else | relaxed 0.4, happy 0.3, blush 0.2 | ×0.96, -0.25 st | shy, stretch | - |
-| very warm | **loving** | even | openly fond of him, and not hiding it | happy 0.4, relaxed 0.2, blush 0.25 | - | shy | hearts |
-| very warm | **flirty** | wired | flirty and playful with him | happy 0.3, blush 0.4, lids 0.45 | ×1.03, +0.25 st | wink, beckon_kiss | hearts |
+| very warm | **cuddly** | tired | sleepy and cuddly, not wanting to be anywhere else | relaxed 0.4, happy 0.3, blush 0.2 | ×0.96, -0.25 st | music_sway, shy, stretch | - |
+| very warm | **loving** | even | openly fond of him, and not hiding it | happy 0.4, relaxed 0.2, blush 0.25 | - | arch_stretch, bounce, shy, stretch, tuck_hair | hearts |
+| very warm | **flirty** | wired | flirty and playful with him | happy 0.3, blush 0.4, lids 0.45 | ×1.03, +0.25 st | beckon_kiss, finger_lips, wink | hearts |
 | warm | **sleepy** | tired | sleepy and glad of the company | relaxed 0.35, happy 0.15 | ×0.95, -0.3 st | stretch | - |
-| warm | **happy** | even | happy, easy company | happy 0.3, relaxed 0.1 | - | - | - |
+| warm | **happy** | even | happy, easy company | happy 0.3, relaxed 0.1 | - | bounce, music_sway, tuck_hair | - |
 | warm | **excited** | wired | excited and enjoying this | happy 0.45 | ×1.05, +0.35 st | bounce, dance | - |
 | neutral | **tired** | tired | tired, but here | sad 0.3, relaxed 0.15 | ×0.95, -0.3 st | stretch | - |
-| neutral | **calm** | even | calm, nothing much either way | happy 0.06 | - | standing_split | - |
-| neutral | **focused** | wired | focused and interested | happy 0.12 | ×1.03, +0.2 st | look_hand | - |
-| cool | **sad** | tired | sad and worn out | sad 0.7, angry 0.1 | ×0.95, -0.35 st | - | - |
-| cool | **annoyed** | even | annoyed and not in the mood for much | angry 0.35, sad 0.1 | - | - | anger |
-| cool | **mad** | wired | mad and wound up | angry 0.85 | ×1.04, +0.2 st | - | anger |
+| neutral | **calm** | even | calm, nothing much either way | happy 0.06 | - | chin_tap, look_around, music_sway, standing_split | - |
+| neutral | **focused** | wired | focused and interested | happy 0.12 | ×1.03, +0.2 st | chin_tap, look_around, look_hand | - |
+| cool | **sad** | tired | sad and worn out | sad 0.7, angry 0.1 | ×0.95, -0.35 st | hands_on_chest | - |
+| cool | **annoyed** | even | annoyed and not in the mood for much | angry 0.35, sad 0.1 | - | look_hand | anger |
+| cool | **mad** | wired | mad and wound up | angry 0.85 | ×1.04, +0.2 st | look_hand | anger |
 | grudge | **sulky** | tired | sulking and short with him, not over it | sad 0.5, angry 0.25 | ×0.95, -0.35 st | hands_on_chest | - |
 | grudge | **hurt** | even | hurt and cool with him; he hasn't made it right | sad 0.55, angry 0.3 | - | shrug | - |
 | grudge | **furious** | wired | furious with him and not hiding it | angry 0.9 | ×1.05, +0.25 st | hands_on_chest | anger |
 
-And arousal's bands, laid over whichever of those she's in (a negative
-face number takes that much off hers):
+And arousal's bands, laid over whichever of those is current (a negative
+face number takes that much off the mood's):
 
 | Band | Line | Face | Voice | Idle moves | Emote | Lewd |
 |---|---|---|---|---|---|---|
 | **slightly aroused** | it colours how you talk, but you don't push it | blush 0.25 | - | - | - | - |
-| **aroused** | you're openly into it | blush 0.55, lids 0.5 | - | shy, wink, bounce, tuck_hair, look_back, leg_hold | hearts | yes |
-| **very aroused** | it's most of what you're thinking about | blush 0.85, lids 0.65 | ×1.03, +0.1 st | the aroused ones, cup_breasts, touch_self | hearts | yes |
+| **aroused** | you're openly into it | blush 0.55, lids 0.5 | - | bounce, cup_breasts, leg_hold, look_back, shy, touch_self, tuck_hair, wink | hearts | yes |
+| **very aroused** | it's most of what you're thinking about | blush 0.85, lids 0.65 | ×1.03, +0.1 st | the aroused ones | hearts | yes |
 | **slightly put off** | something cooled you off a little | angry 0.1, happy −0.1, blush −0.2 | - | - | none | - |
 | **put off** | you're not interested right now | angry 0.2, sad 0.1, happy −0.2, blush −0.5 | - | - | none | - |
 | **very put off** | that killed the mood completely | angry 0.3, sad 0.15, happy −0.3, blush −1 | - | - | none | - |
 
 The face is scaled by `mood.intensity`. **Idle moves** are picked half
-the time when she does something on her own (the other half from the
+the time an idle move plays (the other half from the
 gestures marked idle). A mood's **emote** pops up every 3-6 minutes.
 
 ## Quick feelings
 
-A feeling is the fourth field of the exchange reading: it shows on her
+A feeling is the fourth field of the exchange reading: it shows on the avatar's
 face for a few seconds, plays its gesture and emote, then nudges the
 dials. Add one to `feelings` in `agent/moods.json` and the model is
 offered it on the next turn.
@@ -489,7 +489,7 @@ offered it on the next turn.
 
 | Part | What drives it |
 |---|---|
-| **Face** | The mood's `face` (scaled by intensity), plus quick feelings and gesture faces on top. A mood's `lids` comes in glances - every 8-20 s her eyes lower for a few seconds - because held all the time it reads as sleepy. Blinks on top |
+| **Face** | The mood's `face` (scaled by intensity), plus quick feelings and gesture faces on top. A mood's `lids` comes in glances - every 8-20 s the eyes lower for a few seconds - because held all the time it reads as sleepy. Blinks on top |
 | **Blush** | Moods, feelings, gestures and touch reactions all raise it; the strongest wins |
 | **Idle moves** | Every 20-40 s while idle, half from the mood's `idle` list, half from gestures marked idle. Full-body-only ones wait for full-body framing |
 | **Emotes** | hearts, sweat, anger, question: from feelings, compliments, touch reactions and the mood's own `emote`. One at a time, at least 30 s apart (a mood's own every 3-6 min) |
@@ -500,23 +500,23 @@ offered it on the next turn.
 `mood.face`, `mood.gestures`, `mood.emotes` and `mood.voice` switch each
 part off on its own.
 
-## Touching her
+## Touch
 
-Click (or tap) a part of her on the portrait. A ray from the camera
+Click (or tap) a part of the avatar on the portrait. A ray from the camera
 finds the bone under the cursor and names the zone: **head, nose,
 mouth, neck, chest, arms, tummy, back, groin, butt, legs, tail** (tail
 only on models with tail bones). It works from any angle, so turned
-round, a click on her back really is her back.
+round, a click on its back really is its back.
 
 **Which reaction plays** - `portrait/touch.json` has a reaction per zone
 per key, checked in this order:
 
 1. **arousal**: `very aroused`, then `aroused`, then `slightly aroused`
    (or the put off ones), if the zone has one;
-2. her **mood name** (`flirty`, `furious`...);
-3. `grudge`, while she holds one;
-4. her **warmth band**: `cool`, `neutral`, `warm`, `loving` (very warm).
-   With no `aroused` entry she falls back to her mood and band, with no
+2. the **mood name** (`flirty`, `furious`...);
+3. `grudge`, while a grudge is running;
+4. the **warmth band**: `cool`, `neutral`, `warm`, `loving` (very warm).
+   With no `aroused` entry it falls back to the mood and band, with no
    `grudge` entry to `cool`.
 
 A reaction can have **gestures** (one picked at random), a quick
@@ -526,20 +526,20 @@ twitch. **Gesture files join in on their own**: a gesture with
 in those moods, without touching `touch.json`. It joins for the tag the
 zone answers from (very aroused, the chest answers from `aroused`, so a
 `loving`-tagged gesture stays out). Gestures marked `lewd: true` only join
-while she's lewd.
+while arousal is in a lewd band.
 
 - **Cooldown:** 1.5 s between touch reactions.
 - **Too much:** 5 touches within 8 s gets a "that's enough" reaction
   (`too_much_reaction`): cool → arms crossed and angry, warm → flustered,
   aroused → blush and hearts.
-- **Touches add up** (`build` and `soft`): in the `aroused` reactions, while she's
-  tired, the chest, tummy, groin, back and legs take three touches before
-  the full reaction (two when she's even, one when she's wired). Before
-  that she settles into it: `sleepy_lean`, `hand_over` (chest) or a
-  `squirm`, on the first touch, then just her face. See
+- **Touches add up** (`build` and `soft`): in the `aroused` reactions, at
+  tired energy, the chest, tummy, groin, back and legs take three touches before
+  the full reaction (two at even energy, one at wired). Before
+  that the avatar settles into it: `sleepy_lean`, `hand_over` (chest) or a
+  `squirm`, on the first touch, then just the face. See
   [portrait](portrait.md).
 - **Hover** (debug viewer): the cursor shows the zone and what it would
-  do in her current mood, and how far a touch has built up.
+  do in the current mood, and how far a touch has built up.
 
 Every zone, every mood, as it stands (`*` = a gesture that tagged
 itself in; the emote in brackets):
@@ -548,73 +548,73 @@ itself in; the emote in brackets):
 |---|---|---|---|---|---|---|
 | **head** | shrug, pat_hmph* | bashful, pat_lean* | bashful, pat_lean* | bashful, pat_lean*, pat_nuzzle* (hearts) | bashful, pat_nuzzle* (hearts) | shrug, huff*, pat_hmph* (anger) |
 | **nose** | surprise | surprise, boop* | wink, boop* | wink, boop* (hearts) | nose_tease | shrug (anger) |
-| **mouth** | shh | shy, say_ah* | blow_kiss, say_ah* | blow_kiss, beckon_kiss*, say_ah* (hearts) | blow_kiss, open_wide* (hearts) | shh |
-| **chest** | hands_on_chest (anger) | shy | bashful | cup_breasts, beckon_kiss* | cup_breasts | hands_on_chest (anger) |
+| **mouth** | shh | shy, say_ah* | blow_kiss, say_ah* | blow_kiss, beckon_kiss*, say_ah* (hearts) | blow_kiss, finger_lips*, open_wide* (hearts) | shh |
+| **chest** | hands_on_chest (anger) | shy | bashful | bashful, beckon_kiss* | cup_breasts | hands_on_chest (anger) |
 | **tummy** | shrug | surprise | giggle, bounce | giggle, bashful | giggle, bashful | shrug, huff* |
-| **groin** | shy (anger) | shy | bashful | touch_self | touch_self, climax*, masturbate* | hands_on_chest (anger) |
-| **legs** | step_back* | standing_split, knee_lift* | knee_lift*, weight_shift* | weight_shift* (hearts) | leg_hold (hearts) | - (anger) |
+| **groin** | shy (anger) | shy | bashful | bashful | touch_self, climax*, hand_stroke*, masturbate* | hands_on_chest (anger) |
+| **legs** | step_back* | standing_split, knee_lift* | knee_lift*, weight_shift* | weight_shift* (hearts) | leg_hold (hearts) | step_back, huff (anger) |
 | **butt** | step_back (anger) | surprise | shy | bashful (hearts) | sultry_beckon, wink, bend_over* (hearts) | huff (anger) |
 | **tail** | - | - | - | - (hearts) | - (hearts) | huff (anger) |
-| **back** | shrug | - | - | - (hearts) | bend_over* | huff |
-| **neck** | step_back | shy | bashful | bashful (hearts) | - (hearts) | huff (anger) |
-| **arms** | - | - | - | - | - | huff |
+| **back** | shrug | surprise | arch_stretch | arch_stretch, bashful (hearts) | bend_over* | huff |
+| **neck** | step_back | shy | bashful | bashful (hearts) | neck_tilt* (hearts) | huff (anger) |
+| **arms** | shrug | look_hand | shy | hand_over | hand_over, squirm | huff |
 
 ### Spanks
 
 From **warm** up - **warm** (sleepy, happy, excited), **very warm** (cuddly,
-loving, flirty), or **lewd** whatever her warmth - a click on her bum is a **spank** instead of a
+loving, flirty), or **lewd** whatever the warmth - a click on the avatar's bum is a **spank** instead of a
 normal touch reaction:
 
-- She flinches (`spank_flinch`): hips jolt, back arches, shoulders snap
+- The avatar flinches (`spank_flinch`): hips jolt, back arches, shoulders snap
   up, a gasp and a blush, a tail flick. Every click, no cooldown.
-- **Her bum reddens**: a red glow over her cheeks, a big step redder
+- **The bum reddens**: a red glow over the cheeks, a big step redder
   each spank (deep red by the fourth), with a small flash on each one.
   It fades slowly, one spank's worth every **45 s**: four spanks stay
   red for a few minutes.
 - **Playful, then cooling.** The first **3** spanks of a burst are play:
   they move nothing, and the first brings hearts (while lewd) or a sweat drop.
   From the **4th**, each one takes arousal **−0.15** (never below zero) and warmth **−0.05**
-  off, the 4th shows an anger mark, and her line is told it's cooling
-  her off. Keep at it and she stops being lewd, then she drops below
+  off, the 4th shows an anger mark, and the touch-talk prompt says it's lowering
+  the mood. Keep at it and arousal leaves the lewd bands, then warmth drops below
   warm, where the spanking stops. A burst ends after **30 s** without
   one.
-- She hears about it like any touch ("with a spank on the butt, 5
-  times") and may say something. A spank is never read as flirting
-  (the spank count moves her mood itself); any other touch in the same
+- It's sent to the model like any touch ("with a spank on the butt, 5
+  times") and may get a spoken line. A spank is never read as flirting
+  (the spank count moves the mood itself); any other touch in the same
   moment still is.
-- None of it while a tame stream is live, and in her other moods a click
-  on her bum is an ordinary touch.
+- None of it while a tame stream is live, and in the other moods a click
+  on the bum is an ordinary touch.
 
 The numbers are `SPANK_FREE`, `SPANK_RESET`, `SPANK_DESIRE` and
 `SPANK_WARMTH` in `mind/mood/exchange.py`, with `SPANK_FREE`,
 `SPANK_RESET` and `SPANK_FORGET` (the fade) matching them in
 `portrait/viewer/portrait.js`.
 
-### Touch talk: she says something
+### Touch talk: a spoken line
 
-The portrait reacts instantly. Separately, the touch is sent to her and
-she answers **out loud with one short line**, in character, knowing her
+The portrait reacts instantly. Separately, the touch is sent to the model and
+the agent answers **out loud with one short line**, in character; the prompt has the
 mood and what you were talking about:
 
 - pokes within **1.5 s** are gathered into one ("on the head, 3 times");
 - one line, at most **40 tokens**, no tools, no thinking;
 - at most one every **12 s** (`portrait.touch_talk_cooldown`);
   touches in between get the portrait's reaction only;
-- never while you're talking, while she's answering, or while she's
+- never while you're talking, while a reply is being generated or played, or while the agent has
   walked away;
-- saved to her history as `*touches you on the head*` and her line, so
-  she remembers it and her mood reads it like any exchange.
+- saved to the history as `*touches you on the head*` and the reply, so
+  later turns have it and the mood reads it like any exchange.
 
 `portrait.touch_talk false` (the settings pane's "touch talk") turns it
 off.
 
 ## Every gesture
 
-Generated from `portrait/gestures/`. 🔥 lewd (only while she's lewd, never
+Generated from `portrait/gestures/`. 🔥 lewd (only while arousal is in a lewd band, never
 on a tame stream) · 🔒 private (never from stream chat) · 🧍 full body only ·
-💤 idle (she does it on her own).
+💤 idle (plays on its own).
 
-| Gesture | What it is (her description) | Kind | Flags | Touch zones | Moods |
+| Gesture | What it is (its `about` line) | Kind | Flags | Touch zones | Moods |
 |---|---|---|---|---|---|
 | `arch_stretch` | relaxed, unwinding, at ease: hands behind her head, arches her back with a long sigh | 5.0 s | 💤 | - | any |
 | `bashful` | bashful, embarrassed, small and quiet: head tipped down, a hand at her collarbone, blushing | 5.5 s | - | - | any |
@@ -675,16 +675,16 @@ on a tame stream) · 🔒 private (never from stream chat) · 🧍 full body onl
 | `wink` | playful, teasing, a little flirty, in on the joke: winks at you with a smile | 1.6 s | - | - | any |
 
 Two of them also play on their own at the right moment: `chin_tap` now
-and then while she's thinking, and `music_sway` on a calm song (an
+and then while the model is generating, and `music_sway` on a calm song (an
 energetic one gets a dance), at the song's tempo.
 
-How her replies set gestures off is `portrait.gestures`:
+How replies set gestures off is `portrait.gestures`:
 
-- **tags**: she's offered a few `[name]` tags that fit her mood, and
-  writes one where it fits. Keywords in what she writes are the fallback.
+- **tags**: the model is offered a few `[name]` tags that fit the mood, and
+  writes one where it fits. Keywords in the reply are the fallback.
 - **meaning**: an embedding model compares the exchange with each
   gesture's `about` (turns are never picked this way).
-- **keywords** (default): only words in her `*actions*` and emoji.
+- **keywords** (default): only words in the reply's `*actions*` and emoji.
 - **off**.
 
 **Chains** (`chain: [...]`) play gestures one after another as one;
@@ -692,38 +692,38 @@ their own flags, touches, moods, sound and emotes apply. **Clips**
 (`.vrma` files in `portrait/animations/`) play like gestures; see
 [Portrait](portrait.md).
 
-## Turning her round
+## Turning the avatar round
 
-`turn_around`, `turn_side` and `face_me` swing the camera round her
-instead of moving her. The view eases round in about a second and
+`turn_around`, `turn_side` and `face_me` swing the camera round the avatar
+instead of moving it. The view eases round in about a second and
 drifts back to the front after **120 s**.
 
-**Ask her, the way you'd say it.** What you type or say turns her
-straight away, before she answers (portrait/viewer/turns.js), even with
+**Ask the way you'd say it.** What you type or say turns the avatar
+straight away, before the reply (portrait/viewer/turns.js), even with
 `portrait.gestures` off:
 
-| You say | She |
+| You say | The avatar |
 |---|---|
-| turn around, spin around | turns round; again brings her back |
-| show me your ass / bum / butt / back, let me see your behind | shows you her back |
-| turn to the side, turn sideways, show me your profile | shows you her side |
-| turn left, turn right | turns a quarter that way, from wherever she is |
-| turn 90, turn 180 deg, turn -45 | turns that far (+ is her right) |
+| turn around, spin around | turns round; again brings it back |
+| show me your ass / bum / butt / back, let me see your behind | shows you its back |
+| turn to the side, turn sideways, show me your profile | shows you its side |
+| turn left, turn right | turns a quarter that way, from wherever it is |
+| turn 90, turn 180 deg, turn -45 | turns that far (+ is its right) |
 | face me, turn back, turn to me | faces you again |
 
 "Turn left", "turn around", "turn back" and the numbers count only in a
 short message (8 words or fewer), so "I had to turn left at the lights"
-doesn't spin her. **She can do it herself too:** `*turns around*`,
-`*spins around*`, `*turns sideways*`, `*turns back to you*` in her reply.
-When you've just asked, her own `*turns around*` in the answer doesn't
-turn her back again. Chat has `!turn`, `!side` and `!front`. Your mouse can't
-rotate the live portrait - only she and chat can.
+doesn't spin it. **The reply can do it too:** `*turns around*`,
+`*spins around*`, `*turns sideways*`, `*turns back to you*` in the reply.
+When you've just asked, a `*turns around*` in the answer doesn't
+turn it back again. Chat has `!turn`, `!side` and `!front`. Your mouse can't
+rotate the live portrait - only the reply and chat can.
 
-## Her clothes
+## The avatar's clothes
 
 On a human model whose clothes are separate pieces (a VRoid export keeps
-them that way), her clothes can come off and go back on, piece by piece:
-*top*, *tie*, *bottoms* and so on, down to her underwear. Taking a piece
+them that way), the clothes can come off and go back on, piece by piece:
+*top*, *tie*, *bottoms* and so on, down to the underwear. Taking a piece
 off hides it; nothing reloads. The robot has nothing that comes off. See
 *Clothes* in [Portrait](portrait.md) for the pose studio's tab.
 
@@ -742,8 +742,8 @@ whatever it's called; anything not named stays on.
 The same file fixes a VRoid piece the code guessed wrong.
 
 Which way it changes in a conversation is `portrait.clothes` on the settings
-page: *keywords* (your plain words and her written actions, the best fit for a
-small model), *tags* (she also picks `[top_off]` and so on herself), *gestures*
+page: *keywords* (your plain words and the reply's written actions, the best fit for a
+small model), *tags* (the model also writes `[top_off]` and so on), *gestures*
 (follows the gestures setting) or *off*.
 
 **Underwear that comes off** needs a model where the bra and panties are
@@ -751,23 +751,23 @@ pieces of their own. VRoid paints underwear onto the skin, so a plain VRoid
 export never has that: on one, "strip" stops at the underwear, and a
 topless model is a switch you make yourself (`/portrait use`). Luna's
 `models/luna/human.vrm` is built for it: a VRoid export with bare skin
-under her clothes, plus the bra and panties as their own meshes (cut from
+under the clothes, plus the bra and panties as their own meshes (cut from
 the body where the underwear layers from `portrait/source/layers/` are
 painted, a hair off the skin, on the same bones), named in
 `human.outfits.json`. `human_nsfw.vrm` stays as the fully bare model you
-switch to yourself. On it, "strip" still means down to her
-underwear, and "get naked" (`/outfit bare`, her `*gets naked*`) is
+switch to yourself. On it, "strip" still means down to the
+underwear, and "get naked" (`/outfit bare`, a `*gets naked*` in the reply) is
 everything, with the same rules as any piece below.
 
 Underwear under clothes is hidden while they're on, since it sits a hair off
-the skin and would poke through her shorts. It shows the moment the top or
-bottoms come off, and it still counts as worn (she still knows which set
-she has on). What covers what is `covers` in the model's `outfits.json`,
+the skin and would poke through the shorts. It shows the moment the top or
+bottoms come off, and it still counts as worn (the prompt still has which set
+is on). What covers what is `covers` in the model's `outfits.json`,
 by label: `{"top": ["bra"], "bottoms": ["panties"]}` when the file doesn't
 say. A model with a skirt you can see up would use `"covers": {"top":
 ["bra"]}`, and `"covers": {}` turns it off.
 
-**Underwear sets** are the same bra and panties in other pictures. Her own
+**Underwear sets** are the same bra and panties in other pictures. The default
 white set is built into `human.vrm` (Dot's white rose, from
 `portrait/source/templates/dot/white-rose-*.png`, put in with
 `portrait/source/fixes/swap_default_set.py`); the others (midnight sparkle, sakura
@@ -790,21 +790,21 @@ Each picture is laid out like the model's own texture for that piece (same
 size, same UV), keyed by the piece's label. Switching only changes the
 picture: what's on or off stays as it was. Pick one in the pose studio's
 Clothes tab (**underwear set**), or `/outfit set mint` (`/outfit set` lists
-them). The portrait remembers it for that model. Any model can have sets
-this way; Cards don't carry them. She can also pick one herself in her free
-time ([Learning](learning.md#free-time-what-she-picks-herself)), and her
-situation line always says which set she has on ("Wearing: your clothes
-(underwear: the mint set)"), so she can answer if you ask. In tame mode
-it's left out while she's fully dressed, so it isn't there to bring up on
+them). The portrait stores it per model. Any model can have sets
+this way; Cards don't carry them. The model can also pick one in free
+time ([Learning](learning.md#free-time-what-the-model-picks)), and the
+situation line always says which set is on ("Wearing: your clothes
+(underwear: the mint set)"), so the agent can answer if you ask. In tame mode
+it's left out while the avatar is fully dressed, so it isn't there to bring up on
 stream.
 
 | How | Example |
 |---|---|
 | You ask, in plain words | take off your top, lose the tie, take off your shoes and socks, strip, get dressed, put your shirt back on; on a model with underwear pieces also take off your bra, your panties, your underwear (both), get naked |
-| She does it herself | `*slips her top off*`, `*kicks off her shoes*`, `*pulls her shirt back on*`, `*gets dressed*`, `*slips out of her panties*`, `*gets naked*` in her reply, or in the first person the way she writes in a roleplay: `*unhooks my bra*`, `*slips out of my shorts*`, `*pulls my panties back into place*` |
-| She picks a tag (tags mode) | `[top_off]`, `[undress]`, `[top_on]`, `[dress]`, `[bra_off]` |
-| `/outfit` | `/outfit underwear`, `/outfit bare`, `/outfit dressed`, `/outfit off tie`, `/outfit on top`, `/outfit set mint`; on its own it says what she's wearing |
-| `/blanket` | `/blanket on`, `/blanket off`, or `/blanket` to swap: a plaid blanket round her shoulders that moves with her |
+| Actions in the reply | `*slips her top off*`, `*kicks off her shoes*`, `*pulls her shirt back on*`, `*gets dressed*`, `*slips out of her panties*`, `*gets naked*` in the reply, or in the first person the way roleplay replies are written: `*unhooks my bra*`, `*slips out of my shorts*`, `*pulls my panties back into place*` |
+| A tag from the model (tags mode) | `[top_off]`, `[undress]`, `[top_on]`, `[dress]`, `[bra_off]` |
+| `/outfit` | `/outfit underwear`, `/outfit bare`, `/outfit dressed`, `/outfit off tie`, `/outfit on top`, `/outfit set mint`; on its own it says what the avatar is wearing |
+| `/blanket` | `/blanket on`, `/blanket off`, or `/blanket` to swap: a plaid blanket round the shoulders that moves with the avatar |
 
 How the conversation changes them is `portrait.clothes`, set with
 `/portrait clothes <mode>` or the **clothes** row in the settings pane.
@@ -812,51 +812,51 @@ It works the way `portrait.gestures` does, and by default follows it:
 
 - **gestures** (default): the same as your gesture setting. Tags gives
   tags, meaning and keywords give keywords, off gives off.
-- **tags**: she picks. The clothes tags that fit what she has on now (at
-  most four: `[undress]` and a `_off` for each piece she's wearing,
+- **tags**: the model picks. The clothes tags that fit what's on now (at
+  most four: `[undress]` and a `_off` for each piece being worn,
   `[dress]` and an `_on` for each piece that's off) go in the same prompt
-  line as the gesture tags, and are cut from what she says. Your plain
-  words and her written actions still work as the fallback. Taking
+  line as the gesture tags, and are cut from the reply. Your plain
+  words and the reply's written actions still work as the fallback. Taking
   things off is only offered in your own turns, never on a tame stream,
-  and only while she's lewd - aroused and up (the same rule as the lewd
+  and only while arousal is aroused and up (the same rule as the lewd
   gestures; with mood switched off, always). Otherwise a small model can read the list as
-  something to do. Asking her still works in any mood she isn't cool or
-  sulking in, and a tag she writes anyway still plays.
-- **keywords**: your plain words and her written actions only. Nothing
-  goes in her prompt.
+  something to do. Asking still works in any mood that isn't cool or
+  sulky, and a tag the model writes anyway still plays.
+- **keywords**: your plain words and the reply's written actions only. Nothing
+  goes in the prompt.
 - **off**: nothing from the conversation. `/outfit` and the pose studio
   still work.
 
 Putting clothes on always works. Taking them off doesn't happen:
 
-- in tame mode (and turning tame mode on dresses her),
+- in tame mode (and turning tame mode on dresses the avatar),
 - for stream chat, or a guest at the keyboard,
-- on your word while she's cool with you, holding a grudge or has walked
-  off. Then it's up to her: her own `*slips her top off*` still counts.
+- on your word while warmth is cool, a grudge is running or the agent has walked
+  off. Then it's up to the model: a `*slips her top off*` in the reply still counts.
 
-**She takes them off, not just vanishes them.** Each piece that comes off
+**Pieces are taken off, not just vanished.** Each piece that comes off
 plays the gesture that takes it off, and the piece goes at the right moment
-in it: `tie_off` (loosens the knot, lifts it over her head), `top_off`
-(pulls it up over her head; the tie goes with it, since it sits on the
-collar) and `bottoms_off` (pushes her shorts or skirt down and steps out),
-and on a model with underwear pieces `bra_off` (unhooks it behind her back,
-holds it to her chest, then draws it away with her other arm still across
-her chest) and `panties_off` (the same moves as `bottoms_off`).
+in it: `tie_off` (loosens the knot, lifts it over the head), `top_off`
+(pulls it up over the head; the tie goes with it, since it sits on the
+collar) and `bottoms_off` (pushes the shorts or skirt down and steps out),
+and on a model with underwear pieces `bra_off` (unhooks it behind the back,
+holds it to the chest, then draws it away with the other arm still across
+the chest) and `panties_off` (the same moves as `bottoms_off`).
 "Strip" plays them one after another. A piece without a gesture just goes,
-and so does one while her hands are busy (her mug). "Get dressed" or "put
-your top back on" partway through stops the rest, and her arms come down;
-so does tame mode coming on. While one plays, a giggle or a wave from her
-reply doesn't pull her arms away. These are rough
+and so does one while the hands are busy (the mug). "Get dressed" or "put
+your top back on" partway through stops the rest, and the arms come down;
+so does tame mode coming on. While one plays, a giggle or a wave from the
+reply doesn't pull the arms away. These are rough
 first passes, to refine in the pose studio; any gesture can take a piece
 off with `clothes: [{ at: 2.0, off: ['top'] }]`, and the studio's Details
 tab sets it (**+ clothes**: the piece, off or on, and when).
 
-"Don't take your top off", "keep your shirt on" and her `*starts to take off
-her top*` or `*teases at the hem*` change nothing. What she has on is kept
-in the browser per model, so a reload doesn't dress her again, and Luna
-is told after every change: with `situation.clothes` on, a line in her
-situation block says what's off, so she doesn't offer to take off a top
-she isn't wearing. Fully dressed says nothing, and neither does a closed
+"Don't take your top off", "keep your shirt on" and a `*starts to take off
+her top*` or `*teases at the hem*` in the reply change nothing. What's on is kept
+in the browser per model, so a reload doesn't dress the avatar again, and Luna
+is told after every change: with `situation.clothes` on, a line in the
+situation block says what's off, so the model doesn't offer to take off a top
+that isn't on. Fully dressed says nothing, and neither does a closed
 portrait. A model with two pieces of the same kind ("top 1", "top 2")
 takes both off for "take off your top".
 
@@ -885,7 +885,7 @@ sound: { name: 'moan', from: 'random', len: 11 },    // a random stretch, 11 s
 - Keep a `CREDITS.md` there for packs that ask for credit.
 
 **Pronunciation.** Kokoro spells out words it doesn't know ("N-Y-A").
-`pronounce` in agent.json fixes that for her voice only:
+`pronounce` in agent.json fixes that for the voice only:
 
 ```json
 "pronounce": { "nya": "/njˈɑ/", "nyan": "/njˈɑn/", "mew": "/mjˈu/", "meow": "/miˈW/", "mrrp": "/mˈɜɹp/" }
@@ -897,10 +897,10 @@ own symbols (`W` is the "ow" sound, `ˈ` marks the stressed part).
 
 ## Stream chat
 
-Viewers don't move her mood dials (only how busy the room is counts,
-as company), but they can make her move:
+Viewers don't move the mood dials (only how busy the room is counts,
+as company), but they can make the avatar move:
 
-| Command | What she does |
+| Command | What the avatar does |
 |---|---|
 | `!wave` `!hi` `!hello` | waves |
 | `!hug` | hugs |
@@ -917,7 +917,7 @@ as company), but they can make her move:
 | `!front` | faces the front |
 
 One command every 5 s across the whole chat. Plain chat works too: a
-hug for her, someone new saying hi, bye, laughing or hype can get a
+hug for the agent, someone new saying hi, bye, laughing or hype can get a
 wave, a hug, a jump or a bounce. **Private** gestures never play from
 chat; **lewd** ones never play on a tame stream. See [Stream
 chat](chat.md).
@@ -925,11 +925,11 @@ chat](chat.md).
 ## Making your own: the pose studio
 
 The debug viewer (`./studio.sh`, or `?debug=1`) has a **pose studio**
-window: pose her with sliders (click a part of her to pick the bone),
+window: pose the avatar with sliders (click a part of it to pick the bone),
 lay keyframes on a timeline, set every detail on this page (touches,
 moods, flags, sound, emotes, tail), link gestures into chains, and
 **save** straight into `portrait/gestures/`. It plays through the same
-engine as everything else, so what you see is what she does. Details in
+engine as everything else, so what you see is what plays. Details in
 [Portrait](portrait.md#the-pose-studio-making-gestures-without-code).
 
 ## Settings reference
@@ -952,27 +952,27 @@ engine as everything else, so what you see is what she does. Details in
 | Setting | Default | What it does |
 |---|---|---|
 | `mood.enabled` | true | The whole mood system |
-| `mood.intensity` | 1 | 0 almost flat (rests calm, nothing moves her), 1 as designed, 2 very visibly emotional |
+| `mood.intensity` | 1 | 0 almost flat (rests calm, nothing moves it), 1 as designed, 2 very visibly emotional |
 | `mood.warmth` | 0.45 | Where warmth rests |
-| `mood.recovery` | 0.25 | How hard each turn pulls her home (0 = moods never fade, 1 = nothing lasts a turn) |
-| `mood.hurt` | 2 | How hard an insult lands, 0 to 4. 1 is the old gentle slide; at 2 the second insult makes her angry |
-| `mood.forgive` | 0.5 | How fast she warms back up from below her resting warmth, 0.05 to 1. 1 is the old quick bounce back |
+| `mood.recovery` | 0.25 | How hard each turn pulls the values home (0 = moods never fade, 1 = nothing lasts a turn) |
+| `mood.hurt` | 2 | How hard an insult lands, 0 to 4. 1 is the old gentle slide; at 2 the second insult starts a grudge |
+| `mood.forgive` | 0.5 | How fast warmth climbs back up from below its resting value, 0.05 to 1. 1 is the old quick bounce back |
 | `mood.settle_minutes` | 45 | Minutes for half of any extra warmth or energy to wear off on its own, idle or not |
 | `mood.arousal_minutes` | 45 | Minutes for half of the arousal to wear off once the scene has moved on |
 | `mood.put_off_minutes` | 3 | Minutes for half of being put off to wear off |
-| `mood.prompt` | true | The mood line in her system prompt |
+| `mood.prompt` | true | The mood line in the system prompt |
 | `mood.voice` | true | The speed and pitch tint |
-| `mood.face` | true | Her face and quick feelings on the portrait |
+| `mood.face` | true | The avatar's face and quick feelings on the portrait |
 | `mood.gestures` | true | Mood idle moves and feeling gestures |
 | `mood.emotes` | true | Hearts, sweat, anger, question |
 | `mood.affection` | true | The exchange reading (and so arousal, grudge, walk-away) |
 | `mood.walk_away` | true | Walking away after repeated hostility |
 | `mood.walk_away_after` | 3 | Hostile exchanges in a row |
-| `mood.walk_away_minutes` | 10 | How long she's gone |
+| `mood.walk_away_minutes` | 10 | How long a walk-away lasts |
 | `portrait.gestures` | keywords | tags / meaning / keywords / off |
 | `portrait.clothes` | gestures | gestures (follow the row above) / tags / keywords / off |
 | `portrait.chat_gestures` | true | Viewers' commands and chat reactions |
-| `portrait.touch_talk` | true | Her spoken line when touched |
+| `portrait.touch_talk` | true | The spoken line when the avatar is touched |
 | `portrait.touch_talk_cooldown` | 12 | Seconds between spoken touch lines |
 | `portrait.sounds` | true | Gesture sounds |
 | `portrait.sound_volume` | 0.8 | 0-1 |
@@ -986,11 +986,11 @@ arousal and hostility weights (`AROUSAL_FLIRT`, `AROUSAL_AFFECTION`,
 
 ## Recipes
 
-**Make her steadier, for work.** `mood.intensity` 0.3, `mood.face` and
+**Steadier, for work.** `mood.intensity` 0.3, `mood.face` and
 `mood.gestures` false, `mood.walk_away` false. Same engine, much less
 swing.
 
-**Make her more emotional.** `mood.intensity` 1.5-2. Faces, swings and
+**More emotional.** `mood.intensity` 1.5-2. Faces, swings and
 voice tint all scale up.
 
 **Change what a mood is.** Edit its entry in `agent/moods.json` -
@@ -1013,17 +1013,17 @@ the edges (it takes longer to get there), or move `"lewd": true` to only
 `very aroused`, or remove it (never). Or keep it but hide it on stream
 with the `twitch` / `youtube` `lewd` settings.
 
-**Let her stay grumpy longer.** Raise `grudge.minutes`.
+**Longer grudges.** Raise `grudge.minutes`.
 
 ## When something's off
 
 | Problem | Look at |
 |---|---|
-| Her mood never changes | `/mood` shows both dials, the band each is in, what your last message scored and what moved her. Is `mood.enabled` on? Is `mood.affection` on (without it only the free signals move her)? |
+| The mood never changes | `/mood` shows both dials, the band each is in, what your last message scored and what moved them. Is `mood.enabled` on? Is `mood.affection` on (without it only the free signals move it)? |
 | Arousal never builds | `/mood` shows arousal on a bar and what your last message scored (field 5 needs to be 1 or 2). Below zero, it has to wear off first. Cool warmth shows it as neither. Is a tame stream live? |
-| She's stuck sulky | A grudge: `/mood` shows the minutes left. Apologise, or `/mood reset` |
-| She stopped talking | She walked away. Make up, wait 10 minutes, or `/mood reset` |
-| A touch does nothing | That zone has no entry for her current mood (hover in the debug viewer shows it), or the cooldown, or a full-body gesture in bust framing |
+| Stuck sulky | A grudge: `/mood` shows the minutes left. Apologise, or `/mood reset` |
+| No replies | A walk-away. Make up, wait 10 minutes, or `/mood reset` |
+| A touch does nothing | That zone has no entry for the current mood (hover in the debug viewer shows it), or the cooldown, or a full-body gesture in bust framing |
 | A gesture never plays | 🧍 needs full-body framing; 🔒 never from chat; 🔥 not on a tame stream. The control panel's red text lists files that didn't load |
 | A sound doesn't play | Is the file in `portrait/sounds/` with the name the gesture uses? A browser may want one click on the page before it plays audio |
-| She says "N-Y-A" | Add the word to `pronounce` in agent.json |
+| The voice says "N-Y-A" | Add the word to `pronounce` in agent.json |

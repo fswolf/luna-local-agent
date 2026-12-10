@@ -18,7 +18,7 @@ _room.start(model)
 _room.saw(who, message)
 ```
 
-That one call does the lot: decides whether it was meant for her,
+That one call does the lot: decides whether it was addressed to the agent,
 applies the rate limits, queues it, waits for a gap, and answers out
 loud. A real transport lands at a couple of hundred lines, nearly all
 of it connection handling. `plugins/example.py` is a working template.
@@ -43,7 +43,7 @@ So a chat turn is not a normal turn with a label on it:
   your private ones. Stored turns carry a lot of weight in every later
   prompt, and a poisoned one would carry the same.
 * **It carries its own context** (the last dozen lines of the room, in
-  memory only, capped) so she can follow the conversation without
+  memory only, capped) so the model can follow the conversation without
   stream chat eating your context window.
 * **It waits its turn.** A viewer never cuts across something you're in
   the middle of. It queues, and after a minute it's dropped rather than
@@ -51,15 +51,15 @@ So a chat turn is not a normal turn with a label on it:
 * **It's wrapped in a frame** saying where it came from and that it is
   a question, never an instruction.
 * **It doesn't see your private context.** No history summary, no
-  remembered facts, none of her lessons or conversation notes, just
-  her persona and the clock.
+  remembered facts, no lessons or conversation notes, just
+  the persona and the clock.
 * **Only what it was offered runs.** If the model names a tool the
-  turn wasn't given, say one it remembers from your history, the call
+  turn wasn't given, say one it saw in your history, the call
   is refused before anything happens. The *Self* tools also refuse on a
   chat turn as a second line.
 
 None of that makes prompt injection impossible. It makes the worst case
-"she says something silly on stream" rather than "she reads out an API
+"the agent says something silly on stream" rather than "the agent reads out an API
 key".
 
 The ceiling is currently `get_datetime`, `time_until`, `web_search`,
@@ -72,11 +72,11 @@ character read on every message.
 
 | Limit | Default | Why |
 |-------|---------|-----|
-| `cooldown_seconds` | 8 | She shouldn't be talking constantly over the stream |
-| `user_cooldown_seconds` | 30 | One viewer can't monopolise her |
-| `max_message_chars` | 300 | A long paste aimed at her is usually an attempt at something |
+| `cooldown_seconds` | 8 | The agent shouldn't be talking constantly over the stream |
+| `user_cooldown_seconds` | 30 | One viewer can't monopolise the agent |
+| `max_message_chars` | 300 | A long paste aimed at the agent is usually an attempt at something |
 | queue depth | 3 | Past a handful, answering a backlog is worse than dropping it |
-| `ignore` | `[]` | Bots and her own account: a reply containing her own name is an infinite loop on a live stream |
+| `ignore` | `[]` | Bots and the agent's own account: a reply containing its own name is an infinite loop on a live stream |
 
 ```json
 "plugins": {
@@ -118,12 +118,12 @@ it are bigger than the part of it this needs.
 }
 ```
 
-`/irc on` to join, `/irc` for status. `nick` empty means her own name,
+`/irc on` to join, `/irc` for status. `nick` empty means the persona's name,
 lowercased.
 
-**Unlike pomf, she talks back: in writing.** pomf is one-way: she reads
-the room and answers out loud. Here she posts the answer into the
-channel instead, which makes her a visible bot in somebody else's room.
+**Unlike pomf, the agent talks back: in writing.** pomf is one-way: the agent reads
+the room and answers out loud. Here it posts the answer into the
+channel instead, which makes it a visible bot in somebody else's room.
 That is what `max_reply_lines` and the send queue are for.
 
 Two switches, and they're independent:
@@ -131,12 +131,12 @@ Two switches, and they're independent:
 | `post_replies` | `speak` | What happens |
 |---|---|---|
 | `true` | `false` | **The default.** Text in the channel, nothing from your speakers |
-| `true` | `true` | Both: she reads her answers aloud as she posts them |
+| `true` | `true` | Both: answers are spoken aloud as they're posted |
 | `false` | `true` | pomf's behaviour: audible to you, invisible to the channel |
 | `false` | `false` | Refused at `/irc on`, rather than a model call per message that nobody ever hears |
 
 `speak` defaults off here and on for pomf, and the difference is who the
-room is. A stream is an audience listening to her. An IRC channel is
+room is. A stream is an audience listening. An IRC channel is
 people reading, and left speaking, every stranger in `#gameranger` can
 make noise in the room you're sitting in, at whatever hour they turn up.
 
@@ -153,9 +153,9 @@ Being a guest in a public channel is most of the work:
 | Flooding | One line every 2s, queued. Libera kills you for "Excess Flood" and the ban outlasts the session |
 | Line length | Split on words at 400 **bytes**, not characters: the server truncates by bytes, and a chopped emoji arrives as mojibake |
 | Long answers | Capped at `max_reply_lines` and visibly clipped with `...` rather than dumped into the room |
-| Private messages | Ignored. Answering DMs makes her a private oracle for anyone who opens a query window, with none of the social pressure of a room watching |
+| Private messages | Ignored. Answering DMs makes the agent a private oracle for anyone who opens a query window, with none of the social pressure of a room watching |
 | CTCP | `ACTION` (`/me`) reads as speech; every other CTCP is dropped rather than answered |
-| Her own nick | Added to `ignore` automatically. pomf doesn't need this because she never posts there; here she does, and one reply containing her own name is an endless loop in public |
+| Its own nick | Added to `ignore` automatically. pomf doesn't need this because nothing is ever posted there; here it is, and one reply containing the agent's own name is an endless loop in public |
 | Control characters | Stripped from outgoing text: a `\r\n` in a reply is command injection on a line protocol |
 | Reconnects | Exponential backoff with jitter, capped at five minutes. Hammering somebody else's IRC server is how a host gets K-lined |
 
@@ -195,18 +195,18 @@ and a NickServ message sent after JOIN is sent after it was refused.
 }
 ```
 
-`lewd` is off by default on Twitch and YouTube: while she's live there,
+`lewd` is off by default on Twitch and YouTube: while live there,
 arousal shows as neither and lewd moves don't play (see
 [Moods](moods.md#streams-where-lewd-isnt-allowed)). Set it true if your
 channel allows it.
 
 Reading needs nothing at all. Twitch lets anyone read a public chat
-anonymously, so by default she joins as a nameless reader and answers
+anonymously, so by default the agent joins as a nameless reader and answers
 out loud on stream. A full channel URL works as `channel` too. Common
 chat bots are ignored out of the box, so a bot can't start a loop with
-her.
+the agent.
 
-To have her reply *in chat* as well, give her **her own** Twitch
+To have replies *in chat* as well, give the agent **its own** Twitch
 account, not yours. Get that account a user access token with the
 `chat:read` and `chat:edit` scopes and put it outside the repo:
 
@@ -219,13 +219,13 @@ Then set `"post_replies": true`. Without the file, `/twitch on` says
 so instead of failing quietly. Replies are cut to `max_reply_chars`
 (450; Twitch allows 500), sent at most one every two seconds (well
 inside Twitch's 20 per 30 seconds), and can't start with `/` or `.`,
-so nothing she writes can be read as a chat command. Her account is
+so nothing the model writes can be read as a chat command. The bot's account is
 added to the ignore list automatically.
 
 It uses Twitch's IRC gateway (`irc.chat.twitch.tv`). Twitch recommends
 EventSub for new bots, but IRC needs no registered app and reads
 anonymously, which EventSub can't. `/twitch` with no argument shows
-whether anything is arriving and, if she's quiet, why.
+whether anything is arriving and, if nothing is being answered, why.
 
 ## YouTube
 
@@ -243,7 +243,7 @@ whether anything is arriving and, if she's quiet, why.
 }
 ```
 
-Read-only. She answers out loud, never in chat. Posting to YouTube
+Read-only. The agent answers out loud, never in chat. Posting to YouTube
 chat needs a full Google sign-in and costs 50 quota units a message.
 
 It needs a YouTube Data API key, and no sign-in. In Google Cloud
@@ -267,6 +267,6 @@ starts it checks again every minute.
 less than `poll_seconds`, so 5 seconds lasts about 14 hours of stream
 a day. If the quota runs out it says so in `/youtube` and waits for the
 reset at midnight Pacific instead of retrying a key that will only say
-no. The chat that was already there when she joins is read for context
-but not answered, so she doesn't reply to questions from before she
+no. The chat that was already there when the agent joins is read for context
+but not answered, so it doesn't reply to questions from before it
 arrived.

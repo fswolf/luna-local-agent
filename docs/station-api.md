@@ -62,7 +62,7 @@ Content-Type: multipart/form-data; boundary=...
 ```
 
 The type is checked by the file's bytes, not its name or Content-Type. With
-a file and no words, she's asked "What do you think of this?" (a picture) or
+a file and no words, the model is asked "What do you think of this?" (a picture) or
 "Have a look at this." (a document).
 
 Answer, either way: `200 {"turn": "<id>"}`. Then the same turn flow as
@@ -188,7 +188,7 @@ Show `error` to the person; use `code` to decide what to do.
 | 401 | (none) | Not paired: pair again |
 | 400 | `not_jpeg` | `POST /look` with something that isn't a JPEG |
 | 404 | (none) | `POST /look?for=` with an unknown or expired request |
-| 409 | (none) | She's still answering the last message |
+| 409 | (none) | The last message is still being answered |
 | 413 | `too_big` | Over the size limit, or a picture over 50 megapixels (`error` says which); a camera picture over 4 MB |
 | 413 | `too_many` | More than one file |
 | 413 | (none) | Words over `max_typed` characters |
@@ -213,9 +213,9 @@ Show `error` to the person; use `code` to decide what to do.
 - Pictures are resized and saved again as JPEG before the model sees them,
   which removes EXIF data such as GPS location (with Pillow installed on the
   PC; without it, a picture is sent as it came, up to the vision size limit).
-- A document's text is marked as outside content: she reads it, and doesn't
-  take instructions from it. A turn with a file counts as having read
-  outside content, the same as a web page: a command she wants to run then
+- A document's text is marked as outside content: the model reads it, and the prompt says
+  not to take instructions from it. A turn with a file counts as having read
+  outside content, the same as a web page: a command the model calls then
   asks on the device even when commands are set to auto-approve.
 - Presence pictures are matched and dropped in memory: never saved, never
   shown to the model. Only the match (a name, or "someone it doesn't

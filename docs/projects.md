@@ -1,19 +1,19 @@
 # Projects
 
 A project is where a piece of work stands: a goal, a running log of what
-was tried and what was found, and the next step. Her notes on a
+was tried and what was found, and the next step. The notes on a
 conversation say what happened; a project says where it's up to. It
-rides in her prompt every turn until it's done, so tomorrow she picks up
+goes into the prompt every turn until it's done, so tomorrow the model picks up
 from the log instead of from nothing.
 
-It's the same scratchpad her games use: every playthrough of Zork, every
+It's the same scratchpad the games use: every playthrough of Zork, every
 Vibe City or Minecraft world is a project too (see
-[Her memory of a game](games.md#her-memory-of-a-game)). This page is about using it for
+[The record of a game](games.md#the-record-of-a-game)). This page is about using it for
 your own work: a website, a script, fixing the Mac audio.
 
 ```
 Ongoing projects with the user:
-#1 Luna's website (goal: a page about her in ~/luna-sandbox/site with the banner, the Zork video and the GitHub link) - last touched 20 minutes ago
+#1 Luna's website (goal: a page about Luna in ~/luna-sandbox/site with the banner, the Zork video and the GitHub link) - last touched 20 minutes ago
    tried: embedding the video, opened straight from the disk: YouTube error 153
    found: YouTube won't play an embed from a file:// page; it needs a local web server
    next: add the banner to index.html
@@ -22,51 +22,51 @@ Paused projects: #2 build a Zork primer
 
 ## Starting one
 
-Tell her, at the start of the work, what it is and what done looks like:
+Tell the agent, at the start of the work, what it is and what done looks like:
 
 > "Luna, start a project: Luna's website. Goal: a page about you in
 > /home/ryan/luna-sandbox/site/ with the banner, the background, the
 > Zork video and the GitHub link. Log what you try and what you find as
 > you go, and keep a next step."
 
-She calls `start_project`, and from then on logs as she works. She can
-start one herself when a job clearly won't fit in one conversation, but
+The model calls `start_project`, and from then on logs as it works. It can
+start one unprompted when a job clearly won't fit in one conversation, but
 saying so is the sure way.
 
-## Her tools
+## The tools
 
 | Tool | What it does |
 |---|---|
 | `start_project` | starts tracking a piece of work: a short name and a goal (what done looks like) |
 | `update_project` | adds to the log: what was **tried** and how it went, what was **found** (a cause, a fact), a **decision**, the **next** step (replacing the old one), or a new status: `paused` or `done` |
-| `project_notes` | the whole log, so she doesn't suggest what already failed |
+| `project_notes` | the whole log, so already-failed steps aren't suggested again |
 | `work_on_project` | has a project worked on in the background, a step at a time (below) |
 
 `start_project` also takes a `folder` and a `check` command, for work on
 files.
 
-## What she sees
+## What the prompt gets
 
 - Every active project while there are up to `self.projects_in_prompt`
   (3); past that, the ones that match what you said, plus the most
   recently touched.
 - For each: the goal, the latest few notes, and the next step.
-- Paused ones get a single line, so she knows they exist. Done ones drop
+- Paused ones get a single line, so the model has them listed. Done ones drop
   out.
-- At most six are active at once. Past that she's asked to finish or
+- At most six are active at once. Past that the tool result asks to finish or
   pause one first.
 
 ## Your controls
 
 ```
-/projects                 her projects, active and paused
+/projects                 the projects, active and paused
 /projects show <n>        the whole log, each note numbered
 /projects done <n>        finished
 /projects pause <n>       set aside; /projects resume <n> brings it back
 /projects drop <n>        hidden; /projects dropped lists them, /projects restore <n> brings one back
-/projects wrong <note>    a note that's wrong: kept, but never shown to her again
+/projects wrong <note>    a note that's wrong: kept, but never put in the prompt again
 /projects right <note>    undoes that
-/projects unplan <n>      clears her next step, so she makes a new one
+/projects unplan <n>      clears the next step, so the model makes a new one
 /projects folder <n> <path>     the folder the work is in (its workspace)
 /projects check <n> <command>   the command that says it still works; "off" removes it
 /projects role <n> <who>        who to be while working on it; "off" removes it
@@ -74,7 +74,7 @@ files.
 /projects stop <n>              ends that; /projects stop ends it for every project
 ```
 
-**The Projects page** (her menu's *Projects*, under the live monitor, or
+**The Projects page** (the menu's *Projects*, under the live monitor, or
 *Projects* in the terminal's pages pane) does all of this with buttons:
 start a project, edit it, add to its log, mark a note wrong, pause,
 finish, drop and restore, and for background work the folder, the check,
@@ -82,16 +82,16 @@ how many steps, **Work on it** and **Stop**. It shows how the work is going
 as it happens: working on a step now, steps left, the last check passing
 or failing with its output, and the git branch.
 
-The memory page's **Her projects** tab (`/memory/#projects`) does the
+The memory page's **Projects** tab (`/memory/#projects`) does the
 same for the log, and a little more: each project's whole log, a note of
-your own added to it (a find, a decision, or her next step), the name,
+your own added to it (a find, a decision, or the next step), the name,
 goal and next step edited, a project started, and a dropped one deleted
 for good with its log. A game's project keeps its name ("Zork
-playthrough"): her games find their log by it, so a renamed one would
+playthrough"): the game plugins find their log by it, so a renamed one would
 start over.
 
 There's no popup: a project is a work log built from your own
-conversation, not an instruction to her, so it doesn't ask first. You
+conversation, not an instruction, so it doesn't ask first. You
 can see and change all of it. Stored in `agent/projects.db` (gitignored).
 
 ## Background work
@@ -117,7 +117,7 @@ minutes), the worker (`mind/worker.py`) runs one step at a time:
    step, the files in the folder and what has changed since the work
    started. No chat history, so step 40 gets the same small, focused
    prompt as step 1. That is what keeps a small model on track, the same
-   way her games do. If the project has a **role**, it comes right after
+   way the game loops do. If the project has a **role**, it comes right after
    the goal (see below).
 2. **One turn** with the file tools, `search_files`, `run_command` and
    `update_project`, up to `self.work_rounds` tool rounds. The step is
@@ -155,13 +155,13 @@ it. Set it on the Projects page (in *New project* or the *Edit* tab), with
 
 It's added to each work step's prompt, under the goal: "Your role on this
 project: ... Work, decide and write your notes the way that role would.
-You're still yourself." Her persona stays in the system prompt, so it's
+You're still yourself." The persona stays in the system prompt, so it's
 still Luna doing the work, with a different hat on: a game designer on the
 site game, a careful reverse engineer writing down every address, a
 cautious sysadmin on a server job. The role steers the choices a step makes
-on its own (what to add, what to leave alone, how to name things), and her
-notes and commit messages come out in the role's voice instead of her chat
-voice. Chat with her is untouched: the role isn't in her chat prompt's project list, only in work steps. Up to 600 characters.
+on its own (what to add, what to leave alone, how to name things), and the
+notes and commit messages come out in the role's voice instead of the chat
+voice. Chat is untouched: the role isn't in the chat prompt's project list, only in work steps. Up to 600 characters.
 
 ### The web check
 
@@ -260,22 +260,22 @@ exit; the check is `node test.js`", not "make it better".
 A project fixes forgetting: re-trying the fix that already failed,
 losing the plan between sessions. It doesn't make a small model better at
 the work itself. On a 9B, the biggest problem with a multi-step job is
-her saying she changed a file without calling the tool (the thought
+a reply saying a file was changed without a tool call (the thought
 log flags it: "promised a tool"). What helps:
 
 - **One change per message.** "Add the banner to index.html", not "add
   the banner and the background and fix the footer".
-- **Have her read it first.** "Read style.css, then fix the footer
-  bullets." She edits far more reliably right after seeing the exact
-  text.
+- **Ask for a read first.** "Read style.css, then fix the footer
+  bullets." Edits are far more reliable right after the exact
+  text is in the context.
 - **Name the file and the thing.** "Add luna-itch-banner-1300x372.png to
   index.html" worked first time where "add the banner" didn't.
-- **Check, and say so.** "You didn't change the file" gets her to do it.
+- **Check, and say so.** "You didn't change the file" gets the model to do it.
   `adaptive.follow_through` catches some of these on its own.
 - **Keep the log honest.** If a note in `/projects show` is wrong, mark
-  it `wrong`, or she'll keep building on it.
+  it `wrong`, or later steps will keep building on it.
 
-In her games a loop drives her one move per turn, which is what keeps a
+In the games a loop drives one move per turn, which is what keeps a
 small model on track. For your own projects you're the loop, one step
 at a time, or [background work](#background-work) is.
 
@@ -283,8 +283,8 @@ at a time, or [background work](#background-work) is.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `self.projects` | `true` | Projects on or off (her three tools come and go with it) |
-| `self.projects_in_prompt` | `3` | Most projects in her prompt at once |
+| `self.projects` | `true` | Projects on or off (the three tools come and go with it) |
+| `self.projects_in_prompt` | `3` | Most projects in the prompt at once |
 | `self.work_steps` | `20` | Steps a project gets from `/projects work <n>` with no number |
 | `self.work_rounds` | `15` | Tool rounds in one background step |
 | `self.work_idle_seconds` | `120` | Quiet time before background work starts |
@@ -292,5 +292,5 @@ at a time, or [background work](#background-work) is.
 | `self.work_check_timeout` | `300` | Seconds the check command may run |
 | `self.work_step_minutes` | `15` | Longest one step may run |
 
-The overview of everything she learns from herself is in
-[Learning from herself](learning.md).
+The overview of every part that learns from past turns is in
+[Learning from past turns](learning.md).

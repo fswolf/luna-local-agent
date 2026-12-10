@@ -585,20 +585,20 @@ PAGE = r"""<!DOCTYPE html>
 <h1>Luna's memory</h1>
 <nav id="tabs">
   <a href="#facts" data-tab="facts">Long-term facts <span id="n-facts"></span></a>
-  <a href="#concluded" data-tab="concluded">What she's concluded <span id="n-concluded"></span></a>
+  <a href="#concluded" data-tab="concluded">Conclusions <span id="n-concluded"></span></a>
   <a href="#retired" data-tab="retired">Retired <span id="n-retired"></span></a>
-  <a href="#notebook" data-tab="notebook">Her notebook <span id="n-notebook"></span></a>
-  <a href="#journal" data-tab="journal">Her journal <span id="n-journal"></span></a>
-  <a href="#lessons" data-tab="lessons">Her lessons <span id="n-lessons"></span></a>
-  <a href="#projects" data-tab="projects">Her projects <span id="n-projects"></span></a>
-  <a href="#recipes" data-tab="recipes">Her recipes <span id="n-recipes"></span></a>
+  <a href="#notebook" data-tab="notebook">Notebook <span id="n-notebook"></span></a>
+  <a href="#journal" data-tab="journal">Journal <span id="n-journal"></span></a>
+  <a href="#lessons" data-tab="lessons">Lessons <span id="n-lessons"></span></a>
+  <a href="#projects" data-tab="projects">Projects <span id="n-projects"></span></a>
+  <a href="#recipes" data-tab="recipes">Recipes <span id="n-recipes"></span></a>
   <a href="#history" data-tab="history">History</a>
 </nav>
 
 <section data-tab="facts">
 <div id="meta">loading...</div>
-<div id="unforget" style="display:none" class="meta-note">Forgotten facts stay forgotten (she keeps a fingerprint, not the words).
-  <button onclick="unforgetAll()">let her learn them again</button></div>
+<div id="unforget" style="display:none" class="meta-note">Forgotten facts stay forgotten (a fingerprint is kept, not the words).
+  <button onclick="unforgetAll()">allow them to be saved again</button></div>
 <div id="warning"></div>
 
 <h2>Add a fact</h2>
@@ -613,21 +613,21 @@ PAGE = r"""<!DOCTYPE html>
 <div id="active"></div>
 
 <h2>Preferences</h2>
-<div class="meta-note">What she calls you, nicknames and what to avoid are in agent.json now, as <code>user_preferences</code>: the settings page, <a href="/settings/">Who she is</a>.</div>
+<div class="meta-note">What the agent calls you, nicknames and what to avoid are in agent.json now, as <code>user_preferences</code>: the settings page, <a href="/settings/">Personality</a>.</div>
 <!-- <textarea id="prefs" spellcheck="false"></textarea>
 <div style="margin-top:8px"><button onclick="savePrefs()">save preferences</button></div> -->
 </section>
 
 <section data-tab="retired" hidden>
-<div class="meta-note">Facts that stopped being true (she was told something newer) or that you or she retired. Kept as history: what used to be true, and when it stopped. Restore one to make it current again.</div>
+<div class="meta-note">Facts that stopped being true (something newer was stored) or that you or the model retired. Kept as history: what used to be true, and when it stopped. Restore one to make it current again.</div>
 <input id="rsearch" placeholder="filter..." oninput="render()">
 <div id="retired"></div>
 </section>
 
 <section data-tab="concluded" hidden>
-<div class="empty nb-missing" style="display:none">What she's concluded (agent/notebook.db) can't be read right now.</div>
+<div class="empty nb-missing" style="display:none">Conclusions (agent/notebook.db) can't be read right now.</div>
 <div id="nb-conclusions">
-<div class="meta-note">Read back from your conversations while she's idle: <b>said</b> is something you told her, <b>inferred</b> her own read of you (from two or more exchanges). Overnight she merges duplicates, sets aside the older of two that contradict, and lets guesses nothing has backed up fade. Mark one wrong and she won't conclude it again. <code>/conclusions why &lt;n&gt;</code> in the app shows the conversation behind one.</div>
+<div class="meta-note">Read back from your conversations during idle time: <b>said</b> is something you stated, <b>inferred</b> the model's inference about you (from two or more exchanges). Overnight duplicates are merged, the older of two that contradict is set aside, and guesses nothing has backed up fade. Mark one wrong and it won't be concluded again. <code>/conclusions why &lt;n&gt;</code> in the app shows the conversation behind one.</div>
 <input id="csearch" placeholder="filter..." oninput="renderNotebook()">
 <div id="conclusions"></div>
 <h2>Set aside</h2>
@@ -636,26 +636,26 @@ PAGE = r"""<!DOCTYPE html>
 </section>
 
 <section data-tab="notebook" hidden>
-<div class="meta-note">What she remembers about herself: written by her while idle, in her own words. Facts are about you; this is about her.</div>
-<div class="empty nb-missing" style="display:none">Her notebook (agent/notebook.db) can't be read right now.</div>
+<div class="meta-note">Notes the model writes during idle time, in the persona's voice. Facts are about you; this is about the agent.</div>
+<div class="empty nb-missing" style="display:none">The notebook (agent/notebook.db) can't be read right now.</div>
 <div id="nb">
-<h2>How she feels about games</h2>
+<h2>Feeling lines per game</h2>
 <div id="feelings"></div>
 
-<h2>Her notes on conversations and games</h2>
+<h2>Notes on conversations and games</h2>
 <input id="epsearch" placeholder="filter..." oninput="renderNotebook()">
 <div id="episodes"></div>
 </div>
 </section>
 
 <section data-tab="journal" hidden>
-<div class="meta-note">Her free time: what she chose to do while nobody was talking to her, why, and what she wrote about it. A journal entry, a few lines on what she read or looked up, or the underwear set she picked.</div>
-<div class="empty nb-missing" style="display:none">Her journal (agent/notebook.db) can't be read right now.</div>
+<div class="meta-note">Free time: what the model picked while nobody was talking, why, and what it wrote. A journal entry, a few lines on what was read or looked up, or the underwear set picked.</div>
+<div class="empty nb-missing" style="display:none">The journal (agent/notebook.db) can't be read right now.</div>
 <div id="nb-journal">
 <div id="jfilter">
   <select id="jkind" onchange="renderNotebook()">
     <option value="">everything</option><option value="journal">journal</option><option value="read">reading</option>
-    <option value="look_up">looked up</option><option value="wear">what she wore</option><option value="rest">rests</option>
+    <option value="look_up">looked up</option><option value="wear">underwear set</option><option value="rest">rests</option>
   </select>
   <input id="jsearch" placeholder="filter..." oninput="renderNotebook()">
 </div>
@@ -664,10 +664,10 @@ PAGE = r"""<!DOCTYPE html>
 </section>
 
 <section data-tab="lessons" hidden>
-<div class="meta-note">What she's learned about how she behaves: from her idle passes, and the ones she noted herself mid-conversation. Retire one and she stops being reminded of it.</div>
-<div class="empty nb-missing" style="display:none">Her lessons (agent/notebook.db) can't be read right now.</div>
+<div class="meta-note">Lessons about the agent's behaviour: from the idle passes, and the ones noted mid-conversation. Retire one and it leaves the prompt.</div>
+<div class="empty nb-missing" style="display:none">Lessons (agent/notebook.db) can't be read right now.</div>
 <div id="nb-lessons">
-<h2>Lessons she's learned</h2>
+<h2>Lessons</h2>
 <div id="lessons"></div>
 <h2 id="rlessons-h">Retired lessons</h2>
 <div id="rlessons"></div>
@@ -675,9 +675,9 @@ PAGE = r"""<!DOCTYPE html>
 </section>
 
 <section data-tab="projects" hidden>
-<div class="meta-note">Work she keeps a log of across sessions: the goal, what she tried and found, and her next step. Active ones ride in her prompt until they're done; each game she plays is one too. Mark a note wrong and she never sees it again; drop a project to hide it, delete a dropped one to be rid of it.</div>
-<div class="empty pj-missing" style="display:none">Her projects (agent/projects.db) can't be read right now.</div>
-<div class="empty pj-off" style="display:none">Projects are switched off (<code>self.projects</code> on the settings page): she doesn't see these.</div>
+<div class="meta-note">Work logged across sessions: the goal, what was tried and found, and the next step. Active ones go into the prompt until they're done; each game played is one too. Mark a note wrong and it's never put in the prompt again; drop a project to hide it, delete a dropped one to be rid of it.</div>
+<div class="empty pj-missing" style="display:none">Projects (agent/projects.db) can't be read right now.</div>
+<div class="empty pj-off" style="display:none">Projects are switched off (<code>self.projects</code> on the settings page): they aren't in the prompt.</div>
 <div id="pj">
 <h2>Start a project</h2>
 <div class="formrow">
@@ -698,9 +698,9 @@ PAGE = r"""<!DOCTYPE html>
 </section>
 
 <section data-tab="recipes" hidden>
-<div class="meta-note">The steps of jobs that went right, saved so she can follow them next time. One comes along in her prompt only when what you said clearly fits its <b>when</b>. Fix one, add your own, or forget it; a forgotten one can be restored or deleted.</div>
-<div class="empty rc-missing" style="display:none">Her recipes (agent/skills.db) can't be read right now.</div>
-<div class="empty rc-off" style="display:none">Recipes are switched off (<code>self.skills</code> on the settings page): she doesn't see these.</div>
+<div class="meta-note">The steps of jobs that went right, saved to be followed next time. One goes into the prompt only when what you said clearly fits its <b>when</b>. Fix one, add your own, or forget it; a forgotten one can be restored or deleted.</div>
+<div class="empty rc-missing" style="display:none">Recipes (agent/skills.db) can't be read right now.</div>
+<div class="empty rc-off" style="display:none">Recipes are switched off (<code>self.skills</code> on the settings page): they aren't in the prompt.</div>
 <div id="rc">
 <h2>Add a recipe</h2>
 <div class="formrow">
@@ -718,7 +718,7 @@ PAGE = r"""<!DOCTYPE html>
 </section>
 
 <section data-tab="history" hidden>
-<div class="meta-note">Every change to what she knows about you, newest first: what changed, when, and who did it (her own tools, the background extractor, the tidy pass, this page). A forgotten fact's words are gone from here too; only the date it was forgotten stays.</div>
+<div class="meta-note">Every change to the stored facts about you, newest first: what changed, when, and who did it (the model's tools, the background extractor, the tidy pass, this page). A forgotten fact's words are gone from here too; only the date it was forgotten stays.</div>
 <h2>Changes to the facts</h2>
 <input id="hsearch" placeholder="filter..." oninput="renderHistory()">
 <div id="history"></div>
@@ -866,17 +866,17 @@ function renderNotebook() {
       ["forget", "danger", async () => {
         if (!confirm("Forget this entry?")) return;
         await api("nb_journal_forget", {id: j.id}); refresh(true); }],
-    ])), "nothing yet - she writes here in her free time (/freetime now for some now)");
+    ])), "nothing yet - entries are written in free time (/freetime now for some now)");
 
   fill("feelings", N.feelings.map(f => {
     const row = nbRow(f.title + ": " + f.feeling, [["date", f.at]], [
       ["edit", "", () => editFeeling(row, f)],
       ["forget", "danger", async () => {
-        if (!confirm("Forget how she feels about " + f.title + "?")) return;
+        if (!confirm("Forget the feeling line for " + f.title + "?")) return;
         await api("nb_feeling_forget", {game: f.game}); refresh(true); }],
     ]);
     return row;
-  }), "nothing yet - she writes one after each game session");
+  }), "nothing yet - one is written after each game session");
 
   const q = document.getElementById("epsearch").value.toLowerCase();
   fill("episodes", N.episodes
@@ -888,7 +888,7 @@ function renderNotebook() {
     ])), "no notes yet");
 
   // where it came from, and how often it's been used or learned again
-  const tags = l => [["game", l.origin === "self" ? "noted herself" : ""],
+  const tags = l => [["game", l.origin === "self" ? "noted mid-conversation" : ""],
                      ["subject", l.hits ? `used ${l.hits}×` : ""], ["date", l.created]];
   fill("lessons", N.lessons.map(l => nbRow(l.text, tags(l), [
     ["retire", "", async () => { await api("nb_lesson_retire", {id: l.id}); refresh(true); }],
@@ -905,7 +905,7 @@ function renderNotebook() {
     .filter(c => !cq || (c.text + " " + c.person + " " + c.kind).toLowerCase().includes(cq))
     .map(c => nbRow(c.text, ctags(c), [
       ["wrong", "", async () => { await api("nb_conclusion_wrong", {id: c.id}); refresh(true); }],
-    ])), "none yet - she reads back conversations while idle");
+    ])), "none yet - conversations are read back during idle time");
   // one the pass outdated can still be marked wrong, so it never comes back
   fill("rconclusions", N.retired_conclusions.map(c => nbRow(c.text + (c.why ? "  (" + c.why + ")" : ""), ctags(c), [
     ...(c.why.startsWith("marked wrong") ? [] :
@@ -951,7 +951,7 @@ function renderProjects() {
     .filter(p => !q || [p.title, p.goal, p.next, ...p.log.map(e => e.text)].join(" ").toLowerCase().includes(q))
     .sort((a, b) => (order[a.status] - order[b.status]) || b.updated.localeCompare(a.updated));
   fill("projects", rows.map(projectCard), show === "dropped" ? "none dropped"
-       : "none yet - she starts one with start_project, or start one above");
+       : "none yet - the model starts one with start_project, or start one above");
 }
 
 function projectCard(p) {
@@ -997,7 +997,7 @@ function projectLog(p) {
   const add = el("div", "formrow"), kind = el("select"), text = el("input");
   for (const k of S.projects.kinds) { const o = el("option", "", k); o.value = k; kind.appendChild(o); }
   kind.value = "note";
-  text.placeholder = "add to the log (next sets her next step)";
+  text.placeholder = "add to the log (next sets the next step)";
   const save = async () => { if (!text.value.trim()) return; await api("pj_note", {id: p.id, kind: kind.value, text: text.value}); flash("added"); refresh(true); };
   text.onkeydown = e => { if (e.key === "Enter") save(); };
   add.append(kind, text, btns([["add", "", save]]));
@@ -1009,7 +1009,7 @@ function editProject(card, p) {
   card.replaceChildren();
   const f = el("div", "formrow"), t = el("input"), g = el("input"), n = el("input");
   t.value = p.title; t.placeholder = "name"; g.value = p.goal; g.placeholder = "goal";
-  if (p.game) { t.disabled = true; t.title = "a game's project keeps its name: her games find their log by it"; }
+  if (p.game) { t.disabled = true; t.title = "a game's project keeps its name: the game plugins find their log by it"; }
   n.value = p.next; n.placeholder = "next step";
   f.append(t, g, n);
   card.append(f, btns([
@@ -1034,7 +1034,7 @@ function renderRecipes() {
   const q = document.getElementById("rcsearch").value.toLowerCase();
   const match = r => !q || [r.name, r.when, ...r.steps].join(" ").toLowerCase().includes(q);
   fill("recipes", R.list.filter(r => !r.retired && match(r)).map(recipeCard),
-       "none yet - she saves one when a multi-step job goes right, or add one above");
+       "none yet - one is saved when a multi-step job goes right, or add one above");
   fill("rrecipes", R.list.filter(r => r.retired && match(r)).map(recipeCard), "none forgotten");
 }
 
@@ -1084,13 +1084,13 @@ function factRow(f, retired) {
   if (f.pinned) {
     const p = document.createElement("div");
     p.className = "pinned"; p.textContent = "pinned";
-    p.title = "always in front of her, and the overnight tidy-up never changes it";
+    p.title = "always in the prompt, and the overnight tidy-up never changes it";
     row.appendChild(p);
   }
   if (!f.sure) {
     const u = document.createElement("div");
     u.className = "unsure"; u.textContent = "not sure";
-    u.title = "picked up once in passing; she won't state it as fact until it's confirmed";
+    u.title = "picked up once in passing; marked not sure in the prompt until it's confirmed";
     row.appendChild(u);
   }
   if (f.since || f.until) {
@@ -1126,7 +1126,7 @@ function factRow(f, retired) {
     btn("restore", "", async () => { await api("restore", {id: f.id}); refresh(true); });
   }
   btn("delete", "danger", async () => {
-    if (!confirm("Forget this for good?\n\n" + f.fact + "\n\nIt's also taken out of her notes, summaries and logs, and she won't learn it again unless you add it back.")) return;
+    if (!confirm("Forget this for good?\n\n" + f.fact + "\n\nIt's also taken out of the notes, summaries and logs, and it won't be saved again unless you add it back.")) return;
     await api("delete", {id: f.id}); refresh(true);
   });
 
@@ -1182,7 +1182,7 @@ function render() {
 }
 
 async function unforgetAll() {
-  if (!confirm("Let her learn the forgotten facts again if they come up?")) return;
+  if (!confirm("Allow the forgotten facts to be saved again if they come up?")) return;
   await api("unforget_all", {}); flash("done"); refresh(true);
 }
 

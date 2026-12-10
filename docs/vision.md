@@ -1,6 +1,6 @@
 # Vision
 
-Optional. Lets her look at your screen.
+Optional. Lets the model look at your screen.
 
 ```
 > "What does this error say?"
@@ -38,14 +38,14 @@ the next message as an `image_url` block. From the model's point of view
 it asked to look at something and the next thing it saw was a picture.
 
 The image lives for exactly one turn. It isn't written to history, so
-she can't look back at an earlier screenshot: ask "what about now?" and
-she takes a new one.
+an earlier screenshot can't be looked at again: ask "what about now?" and
+a new one is taken.
 
 ## Which window
 
 This is the fiddly part, and the answer depends on how you asked.
 
-**Typed at her**, the focused window is her own terminal, and the one
+**Typed at the terminal**, the focused window is Luna's own terminal, and the one
 behind it is whatever you last touched: on a tiling compositor that's
 close to arbitrary. So typed turns capture the whole screen, which on
 Hyprland is honest anyway: everything is visible at once.
@@ -53,8 +53,8 @@ Hyprland is honest anyway: everything is visible at once.
 **By voice through a compositor bind**, you deliberately focused
 something before you spoke, so the focused window is exactly right.
 
-Either way she never photographs herself: her own terminal is found by
-walking `/proc` up from her process, and skipped.
+Either way Luna never photographs its own terminal: it's found by
+walking `/proc` up from Luna's process, and skipped.
 
 You can also just name it. The model passes your words through and the
 matching happens in Python, including the generic words people actually
@@ -69,7 +69,7 @@ use:
 `/look` tests all of it without involving the model:
 
 ```
-/look              list the windows she can choose from
+/look              list the windows that can be picked
 /look full         the whole screen
 /look select       drag a box, like a screenshot bind
 /look firefox      one window by name
@@ -80,7 +80,7 @@ the two ways this fails and they look identical from the outside.
 
 ## The camera
 
-She can also look through your webcam, one picture at a time, when
+The model can also look through your webcam, one picture at a time, when
 you ask.
 
 ```
@@ -102,11 +102,11 @@ its camera is on in its own settings ([Stations](stations.md#the-camera)).
 Once it's on:
 
 - **One picture per request.** No live feed, nothing in the background
-  (unless you also turn on [presence](#presence-noticing-youre-there), below).
+  (unless you also turn on [presence](#presence-detecting-youre-there), below).
 - **Nothing is saved.** The picture lives for one turn, like a
   screenshot, and goes only to your local model.
 - **Only for you at the desk.** It's never offered to stream chat,
-  Discord turns or scheduled jobs, so nobody can ask her to look but
+  Discord turns or scheduled jobs, so nobody else can trigger a look but
   you.
 - **You see it happen.** Each picture shows `Camera: took one picture`
   in the conversation, and your camera's own light comes on.
@@ -137,7 +137,7 @@ and, like the screen, a model that can see.
 
 **A camera server instead of a webcam.** If your camera is already
 served over the network (mjpg-streamer, ustreamer, go2rtc, motion, an
-IP camera, a phone app like IP Webcam), point her at its URL:
+IP camera, a phone app like IP Webcam), point Luna at its URL:
 
 ```bash
 /set camera.device http://192.168.1.20:8080/?action=snapshot
@@ -146,11 +146,11 @@ IP camera, a phone app like IP Webcam), point her at its URL:
 ```
 
 - A **snapshot URL** (answers with one JPEG) is the fastest and best.
-- An **MJPEG stream** works too: she reads until the first whole
+- An **MJPEG stream** works too: Luna reads until the first whole
   picture and hangs up.
 - Both of those go straight over HTTP and don't need OpenCV at all.
   `user:password@` in the URL is sent as a normal login, and never
-  shown back in her messages.
+  shown back in the replies.
 - **RTSP** goes through OpenCV.
 
 That's also the easy way round Linux webcam trouble: a server like
@@ -165,7 +165,7 @@ reads from it instead of fighting over `/dev/video0`.
   Camera, then restart Luna.
 - **Windows** needs Settings > Privacy > Camera > *Let desktop apps
   access your camera*.
-- **Linux** usually just works. She asks for the camera through V4L2
+- **Linux** usually just works. Luna asks for the camera through V4L2
   in MJPEG, which most USB webcams need to give a full-size picture.
   If it can't open the camera, check that you're in the `video` group
   and that nothing else holds it. One webcam often shows up as two
@@ -173,11 +173,11 @@ reads from it instead of fighting over `/dev/video0`.
   which.
 
 On every system, a camera that OBS or Discord is already using may
-refuse to open. She'll say so rather than guess.
+refuse to open. The tool result says so rather than guess.
 
 ### The camera light, and hooks
 
-The webcam's light comes on whenever she opens the camera. On most
+The webcam's light comes on whenever Luna opens the camera. On most
 webcams it's wired to the sensor, so nothing can switch it off, and
 that's the honest signal for anyone else in the room. Some cameras let
 software set it, and for those (or anything else you want done around
@@ -188,10 +188,10 @@ the camera) there are hooks:
             "after":  "v4l2-ctl -d /dev/video0 -c led1_mode=3" }
 ```
 
-- `before` runs each time she opens the webcam herself: a picture,
+- `before` runs each time Luna opens the webcam itself: a picture,
   the [face check](people.md#the-face-check), presence starting.
   `{device}` in the command becomes the camera.
-- `after` runs when she's done with it, even if the picture failed.
+- `after` runs when Luna is done with it, even if the picture failed.
 - A hook that isn't installed, fails or hangs (3 seconds) goes in the
   logbook and the camera carries on without it.
 
@@ -202,34 +202,34 @@ Linux cameras with a V4L2 LED control (many Logitech ones): install
 such control. For those, a strip of tape over the light (not the lens)
 always works.
 
-## Presence: noticing you're there
+## Presence: detecting you're there
 
-A separate switch, off by default: the webcam stays open and she checks
+A separate switch, off by default: the webcam stays open and Luna checks
 for a face a few times a second. That costs a few percent of one CPU
-core and no GPU. With it on she:
+core and no GPU. With it on, Luna:
 
 - **Greets you when you come back** after being away a while (20
   minutes by default), in one short line, only when nothing else is
   going on. At startup, the usual "welcome back" waits until someone is
   actually in front of the camera.
-- **Tells you what happened while you were out**, in that same hello: a
+- **Tells you what happened while you were out**, in that same greeting: a
   reminder that went off, an alarm that rang, a scheduled job that ran
   or failed ("Welcome back. The backup job ran fine, and your 3 o'clock
-  reminder went off."), and maybe one thing she's [noticed and is
-  offering](offers.md). Only to you, never to a guest she knows; each
+  reminder went off."), and maybe one thing a watcher has [found to
+  offer](offers.md). Only to you, never to a known guest; each
   thing once. Without the camera, the same news rides along on your next
   own turn instead, for things that happened while you weren't there
-  (nobody in view, or nobody had talked to her for 10 minutes without the
+  (nobody in view, or nobody had talked to the agent for 10 minutes without the
   camera). Either way the details stay to hand for a while, so "what went
-  wrong?" gets a real answer. While she's lewd (aroused) or in a heavy moment the news
+  wrong?" gets a real answer. While arousal is in the aroused band or in a heavy moment the news
   waits for a better turn (life/away.py).
-- **Looks at you.** Her portrait's eyes follow your face instead of
+- **Points the avatar's gaze at you.** The portrait's eyes follow your face instead of
   aiming at the terminal.
 - **Keeps quiet in an empty room.** After 5 minutes with nobody in
   view, games and scheduled jobs still run and still show on screen,
   but don't talk out loud.
-- **Knows faces**, once you've enrolled them, so she greets the right
-  person by name (and, with voices too, knows who's talking: see
+- **Recognises faces**, once you've enrolled them, so the greeting uses the right
+  person's name (and, with voices too, identifies who's talking: see
   [People in the house](people.md)).
 
 Your camera's light stays on while it watches: that's the honest
@@ -238,12 +238,12 @@ one also answers `look_at_camera`, so the two never fight over the
 camera. Face finding and face prints are OpenCV's YuNet and SFace, two
 small models (about 40 MB together) downloaded once into
 `~/.cache/ai-voice/models`. Until they arrive, OpenCV's built-in face
-detector stands in: it notices faces but can't tell whose.
+detector stands in: it detects faces but can't tell whose.
 
 ```
 /presence             on or off, what it's doing right now
 /presence on|off      switch it (saved to config.json)
-/people               who she knows
+/people               known people
 /people enroll face Shannon    look at the camera for a few seconds
 /people forget Shannon [face]  forget the prints, or the whole person
                                (voices: see people.md)
@@ -252,7 +252,7 @@ detector stands in: it notices faces but can't tell whose.
 Enrolling takes ten face prints over a few seconds; turn your head a
 little while it does. Prints are numbers describing a face, not
 pictures, and live in `agent/people/` (one file per person, kept out of
-git). Enroll again in different light if she's unsure of you.
+git). Enroll again in different light if your face isn't recognised reliably.
 
 ```json
 "camera": { "presence": { "enabled": false, "fps": 3, "greet": true, "greet_after_minutes": 20,
@@ -266,7 +266,7 @@ git). Enroll again in different light if she's unsure of you.
 | `fps` | `3` | Face checks a second |
 | `greet` | `true` | Say hi when someone comes back |
 | `greet_after_minutes` | `20` | How long someone must have been away first |
-| `look` | `true` | Her portrait looks at the face in view |
+| `look` | `true` | The avatar looks at the face in view |
 | `quiet` | `true` | Games and jobs stop speaking when nobody's there |
 | `quiet_after_minutes` | `5` | How long the room must be empty first |
 | `recognise` | `true` | Match faces to enrolled people |

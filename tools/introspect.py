@@ -342,8 +342,8 @@ def _approve(text):
             pass
 
     return ui.ask_approval(
-        title=f"{config.AGENT_NAME} wants to keep a lesson",
-        note="added to her prompt from now on - /lessons forget <n> undoes it",
+        title="Keep this lesson?",
+        note="added to the prompt from now on - /lessons forget <n> undoes it",
         body=[text],
         timeout=getattr(config, "FILES_APPROVAL_TIMEOUT", 300),
     )
@@ -482,8 +482,8 @@ def _approve_skill(name, when, steps, warn=""):
             pass
 
     return ui.ask_approval(
-        title=f"{config.AGENT_NAME} wants to save a recipe",
-        note="it comes back in her prompt when a similar job does - /skills forget <n> undoes it",
+        title="Save this recipe?",
+        note="it goes into the prompt when a similar job comes up - /skills forget <n> undoes it",
         body=body,
         timeout=getattr(config, "FILES_APPROVAL_TIMEOUT", 300),
     )

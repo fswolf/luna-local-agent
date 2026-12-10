@@ -31,18 +31,18 @@ system:
 3. **Luna's Python environment.** It reuses `~/luna-ai-venv` (or an
    older `~/ai-voice-venv`) if you already have one, otherwise it makes `.venv`. PyTorch comes as the
    small CPU build, since only voice detection uses it here.
-4. **Her voice.** It clones [kokoro-reader](https://github.com/fswolf/kokoro-reader)
+4. **The voice server.** It clones [kokoro-reader](https://github.com/fswolf/kokoro-reader)
    next to this folder, in its own environment, with PyTorch for your GPU
    (NVIDIA, AMD with ROCm, Apple) or the CPU. If a voice server is
    already answering on :8899, it uses that instead.
-5. **Her brain.** LM Studio (it tells you what to click), or llama.cpp
+5. **The model server.** LM Studio (it tells you what to click), or llama.cpp
    built here (Linux) for the research features.
-6. **Her model, picked for your machine.** These are the models I run
-   and test her on, not the only ones she works with: any model with tool
+6. **The chat model, picked for your machine.** These are the models I run
+   and test Luna on, not the only ones it works with: any model with tool
    calling on llama.cpp or LM Studio should do (see [Models](models.md)
    for what's tested, quants, context and using your own). The installer
    reads how much graphics memory you have and offers the biggest one that
-   fits, with room for her context and her eyes:
+   fits, with room for the context and the vision adapter:
 
    | Graphics memory | Model | Download |
    |---|---|---|
@@ -55,16 +55,16 @@ system:
    | less, or none | Qwen3.5 4B, Q4_K_M (runs on the CPU) | 3 GB |
 
    Apple Silicon counts about two thirds of its shared memory. On Linux,
-   integrated graphics (an AMD APU, Intel) runs her model out of system
+   integrated graphics (an AMD APU, Intel) runs the model out of system
    RAM, so it counts half your RAM (no more than the driver lets the card
    borrow), and at most 10 GB: shared memory is slow, and past a 9B Q4
-   she'd answer too slowly to talk to. `--model` picks another anyway. The
-   card is shared, so it counts what else goes on it: her voice server
+   replies would come too slowly to talk to. `--model` picks another anyway. The
+   card is shared, so it counts what else goes on it: the voice server
    on the GPU takes about 0.8 GB first, and the embedding model and
    reranker (extras below, about 0.8 GB each) only go on the card when
-   her model still fits with them. Otherwise they run on the CPU
+   the chat model still fits with them. Otherwise they run on the CPU
    (`EMBED_NGL=0`, `RERANK_NGL=0`), which a 0.6B model barely notices,
-   rather than cost her a size. On a card under 16 GB the chat server
+   rather than cost a model size. On a card under 16 GB the chat server
    also gets a smaller batch (`UBATCH=512`), which shrinks the scratch
    space llama.cpp sets aside on the card. You can pick another model from the list. With llama.cpp it downloads the model
    into `server/llama/models` and points `server/llama/server.local.env` at it; with
@@ -85,38 +85,38 @@ system:
    Windows.
 9. **A health check**, then a summary of what's ready and what isn't.
 
-Then start her:
+Then start it:
 
 ```bash
 luna            # or ./start.sh, or luna.cmd (or start.cmd) on Windows
 ```
 
-The launcher starts her voice server too if the installer set one up,
-and stops it again when she exits. One you were already running is
+The launcher starts the voice server too if the installer set one up,
+and stops it again when Luna exits. One you were already running is
 left alone.
 
-**The first time**, before anything else, she asks three things: what
-to call you, your pronouns, and what you mostly want her for
+**The first time**, before anything else, the first run asks three things: what
+to call you, your pronouns, and what you mostly want Luna for
 (Assistant, Companion or Streamer, see
 [presets](configuration.md#the-settings-page)). Type the answers; `skip`
 passes on one, `/skip` on all of it. Your name and pronouns go into
 `agent/agent.json`'s `user` block, where you can change them later, and
-she doesn't ask again.
+it doesn't ask again.
 
 **The Luna app (no installer to run):** `app/luna.sh` (Linux and macOS),
 `app/Luna.command` (double-click on a Mac: right-click > Open the first
 time) or `app/Luna.cmd` (Windows) sets everything up by itself and starts
-her. The first run downloads [uv](https://github.com/astral-sh/uv) and a
+Luna. The first run downloads [uv](https://github.com/astral-sh/uv) and a
 private Python 3.12 into Luna's own folder (`~/.local/share/luna`,
 `~/Library/Application Support/Luna` or `%LOCALAPPDATA%\Luna`), then shows a
 setup window that ticks through the installer's steps without asking
 anything: no admin password, nothing installed system-wide. System packages
 it can't install without one (PortAudio, espeak-ng) are listed there with
-the command and a Copy button; she starts without them, typing only. When
-it's done the window closes, her chat opens, and she's in your app menu
-(Linux) or Start menu (Windows). Later starts go straight to her; an update
-that changes her packages shows the setup window again. `--setup` runs it
-again on purpose. With no model server answering yet, her window asks where
+the command and a Copy button; Luna starts without them, typing only. When
+it's done the window closes, the chat opens, and Luna is in your app menu
+(Linux) or Start menu (Windows). Later starts go straight to the chat; an update
+that changes its packages shows the setup window again. `--setup` runs it
+again on purpose. With no model server answering yet, the window asks where
 one is (below). The Windows and macOS launchers haven't been tested yet.
 
 **Updating:** `./update.sh` gets the latest version. It saves a copy of
@@ -134,27 +134,27 @@ it out of git removes the old copy - `update.sh` and `update.cmd` put
 yours straight back from the backup they just made.
 
 **Without the terminal:** `./start_web.sh` (`start_web.cmd` on Windows), the
-same as `./start.sh --web`, starts her with no terminal screen. Her [chat page](controls.md#chatting-in-the-browser)
-opens in a window of its own with no address bar, the way her portrait
+same as `./start.sh --web`, starts Luna with no terminal screen. The [chat page](controls.md#chatting-in-the-browser)
+opens in a window of its own with no address bar, the way the portrait
 does, and everything happens there: talking, /commands, a tool asking
-first. She runs on her own, so the terminal you started her from can
-close; her output goes to `~/.cache/ai-voice/web.log`. Her icon sits in
-the system tray: a right click has Open Luna (her window), the portrait,
-settings, her voice on or off, push to talk, Stop and Quit, a left click
-does nothing, and hovering shows her status and model. If her window is
+first. It runs on its own, so the terminal you started it from can
+close; its output goes to `~/.cache/ai-voice/web.log`. The icon sits in
+the system tray: a right click has Open Luna (the chat window), the portrait,
+settings, the voice on or off, push to talk, Stop and Quit, a left click
+does nothing, and hovering shows the status and model. If the chat window is
 already open, Open Luna (and
 starting Luna again) brings it to the front instead of opening a second
 one. That works on Hyprland, Sway, X11 (with `xdotool` or `wmctrl`) and
 Windows; GNOME and KDE on Wayland don't let an app raise a window, so
 there it stays where it is.
-With the tray there, closing her window leaves her running in it, like any
+With the tray there, closing the chat window leaves Luna running in it, like any
 app with a tray icon; without one (GNOME needs the AppIndicator extension),
-closing her window quits her. /quit always does, and quitting closes every
-window she opened (her chat, the portrait, the pose studio, the live
+closing the chat window quits Luna. /quit always does, and quitting closes every
+window Luna opened (the chat, the portrait, the pose studio, the live
 monitor). `monitor.tray` false turns
 the icon off; the icon's own log is `~/.cache/ai-voice/tray.log`.
 
-**No model server yet?** Started this way, she doesn't quit: her window
+**No model server yet?** Started this way, Luna doesn't quit: the chat window
 asks where one is. It keeps looking where `config.json` says and where LM
 Studio (port 1234) and llama.cpp (port 8080) usually are on this computer,
 explains how to get LM Studio going, and takes the address of a server on
@@ -163,23 +163,23 @@ can also set one up for you: **Set it up** downloads llama.cpp's ready-made
 release (Vulkan, or Metal on a Mac, under 50 MB) and a Qwen 3.5 model sized
 for your graphics card into Luna's folder, with a progress bar, then starts
 it (the same as `./installer/install.sh --only llama --backend llama
---prebuilt`). She starts the moment one answers with a model loaded, and what it found is saved (`llm` in
+--prebuilt`). Luna starts the moment one answers with a model loaded, and what it found is saved (`llm` in
 `config.json`; a key goes in `~/.config/ai-voice/llm.json`, outside the
-repo), so next time she starts straight away. "Not now" closes it. Running it
-again while she's up just opens her window. `--web --here` keeps her on the terminal instead (Ctrl+C quits).
+repo), so next time it starts straight away. "Not now" closes it. Running it
+again while Luna is up just opens the window. `--web --here` keeps it on the terminal instead (Ctrl+C quits).
 Plain `./start.sh` is the terminal screen, as before.
 
 **Checking:** `./start.sh --check` says in plain words what's missing
 and how to fix it: Python packages, the model server, the voice server.
 `./start.sh` runs the package part on every start, and offers to install
-anything new before she starts instead of stopping with an error.
+anything new before Luna starts instead of stopping with an error.
 
 ```
 Luna's check:
   ✓ Python packages
   ✗ no model server answering (llama.cpp :8080 or LM Studio :1234)
       → open LM Studio's Local Server, or build llama.cpp: bash server/llama/install.sh
-  ✓ her voice server is installed - ./start.sh starts it
+  ✓ the voice server is installed - ./start.sh starts it
 ```
 
 Run the installer again any time to repair or update. It picks up
@@ -193,11 +193,11 @@ release instead of the uncensored one).
 `python installer/uninstall.py` removes what it added and never touches
 your memory, history or settings.
 
-**Platforms, honestly:** Linux is where Luna lives and is tested. On
-macOS and Windows she installs and runs as a voice and text companion.
+**Platforms, honestly:** Linux is where Luna is developed and tested. On
+macOS and Windows it installs and runs as a voice and text companion.
 The Linux-only parts (the global hotkey through evdev, Hyprland window
 tools, grim screenshots) say "not available" instead of working, and
-nobody has run her there much yet, so reports are welcome. The full list
+nobody has run it there much yet, so reports are welcome. The full list
 of what differs, and what's planned, is on [Platforms](platforms.md).
 
 ### By hand
@@ -211,7 +211,7 @@ pip install -r installer/requirements.txt
 You'll also need PortAudio (`portaudio-devel` / `portaudio19-dev` /
 `brew install portaudio`), a model server (below) and
 [kokoro-reader](https://github.com/fswolf/kokoro-reader) running on
-:8899. Speech isn't synthesized inside Luna: she's a client of that
+:8899. Speech isn't synthesized inside Luna: it's a client of that
 server, and stays text-only without it.
 
 ---
@@ -235,12 +235,12 @@ LM Studio runs llama.cpp underneath but only lets the chat API through.
 Running llama.cpp's own server instead serves the same GGUF file and
 opens up what LM Studio keeps inside: token probabilities, control
 vectors, LoRA adapters, saved KV-cache slots. Luna works with either and
-picks by herself at startup, llama-server first if both are up.
+picks one by itself at startup, llama-server first if both are up.
 
-Everything for it lives in `server/llama/`, beside her other server pieces
+Everything for it lives in `server/llama/`, beside the other server pieces
 (`server/music/`). Before November 2026 it was `llama/` at the top of the
 folder. If yours is still there, Luna moves your build, models, key and
-settings across the next time she starts.
+settings across the next time it starts.
 
 ```bash
 server/llama/install.sh          # build it - Vulkan on Linux ("rocm" for ROCm/HIP), Metal on a Mac
@@ -303,11 +303,11 @@ If LM Studio still has a model loaded it says so, because two copies
 won't fit in 16 GB of VRAM. Eject it in LM Studio first.
 
 Thinking comes back in `reasoning_content`, where the thought log
-already looks. How much she thinks is `REASONING_BUDGET` in
+already looks. How many reasoning tokens the model may use is `REASONING_BUDGET` in
 `server.env` (-1 unlimited, 0 off). `generation.reasoning` in
 `config.json` is an LM Studio setting and llama-server ignores it.
 
-Which server she uses:
+Which server Luna uses:
 
 ```json
 "llm": {
@@ -318,13 +318,13 @@ Which server she uses:
 ```
 
 `auto` checks once at startup. `lmstudio` or `llama` forces one. To
-switch servers mid-session, restart her.
+switch servers mid-session, restart Luna.
 
 Two more keys in the same block, both optional:
 
 | Key | |
 |-----|--|
-| `model` | The model id to ask for, like `"qwen3.8-27b"`. Leave it out and she uses whatever the server has loaded. Set it on a server that holds several models (LM Studio with JIT loading, Ollama, vLLM); if that model isn't there, she shows offline instead of quietly using another |
+| `model` | The model id to ask for, like `"qwen3.8-27b"`. Leave it out and Luna uses whatever the server has loaded. Set it on a server that holds several models (LM Studio with JIT loading, Ollama, vLLM); if that model isn't there, Luna shows offline instead of quietly using another |
 | `api_key` | For a server that wants a key (LM Studio with authentication, vLLM `--api-key`, a hosted OpenAI-compatible endpoint). Better kept outside the repo in `~/.config/ai-voice/llm.json` as `{"api_key": "..."}`. Not needed for llama.cpp: `server/llama/.api_key` is used automatically |
 
 **The model on another machine.** Put that machine's address in the
@@ -352,8 +352,8 @@ Studio puts it, or set it to the file's full path. It prints
 screenshot comes back "image input is not supported". A finetune that
 doesn't ship its own mmproj uses its base model's (a Qwen3.5-9B
 finetune takes the Qwen3.5-9B one). If there's a choice, take the F16
-file: it sees as well as the F32 at half the memory. Luna asks the server whether the loaded model can see, and when
-it can't, `look_at_screen` is left out of her tools and the tools pane
+file: it reads images as well as the F32 at half the memory. Luna asks the server whether the loaded model takes images, and when
+it doesn't, `look_at_screen` is left out of the tools and the tools pane
 says why, instead of a turn failing.
 
 **The key.** The first time `start.sh` runs it makes a random key in
@@ -366,9 +366,9 @@ busy. llama-server's own web page at :8080 will ask for the key too:
 paste the contents of `server/llama/.api_key`.
 
 **Token confidence.** On llama-server every turn also records the
-probability of each token she produced, and the top alternatives
-whenever she was less than 90% sure. LM Studio doesn't expose this.
-See *Her reasoning* below for what the viewer does with it. Switch it
+probability of each token the model produced, and the top alternatives
+whenever the pick was under 90%. LM Studio doesn't expose this.
+See *Reasoning* below for what the viewer does with it. Switch it
 off with `/set thoughts.token_probs false`.
 
 ### Recalling facts by meaning
@@ -377,8 +377,8 @@ off with `/set thoughts.token_probs false`.
 127.0.0.1:8081, beside the chat server, whenever it finds one. Its
 output goes to `server/llama/embed.log`, and Ctrl+C stops both.
 
-With more facts than fit in a prompt, she normally picks the ones that
-share words with what you said. With the embedding server running she
+With more facts than fit in a prompt, Luna normally picks the ones that
+share words with what you said. With the embedding server running it
 picks the ones closest in *meaning*, so "I got a new graphics card"
 finds the fact about the 6950 XT even though no word is shared. The
 newest few facts still always travel, and a fact has to clear a
@@ -399,7 +399,7 @@ looks in both places. It needs about 0.6 GB of VRAM. Without the model,
 `server.env` is `auto` (start it if found), `off`, or `on` (refuse to
 start without it).
 Each fact is embedded once and cached in `agent/embeddings.db`; per
-turn only what you said is embedded. If the server isn't answering she
+turn only what you said is embedded. If the server isn't answering Luna
 goes back to matching words, with nothing to switch.
 
 ### The reranker (optional)
@@ -456,10 +456,10 @@ shows the KV cache size at startup, so you can see what it saved.
 
 ### If the server dies mid-reply
 
-If llama-server dies while she's talking, the reply stops where it was,
-followed by "llama.cpp stopped answering mid-reply ... her reply was cut
+If llama-server dies while a reply is streaming, the reply stops where it was,
+followed by "llama.cpp stopped answering mid-reply ... the reply was cut
 off there". The live monitor marks it **cut off**, and the half reply
-isn't kept in her history. On AMD, a GPU reset (a `ring ... timeout` in
+isn't kept in the history. On AMD, a GPU reset (a `ring ... timeout` in
 `dmesg`) wipes VRAM and takes llama-server down with it. After that,
 every message says "llama.cpp unreachable ... nothing is listening
 there" until you start it again with `server/llama/start.sh`.
@@ -488,7 +488,7 @@ curl -s localhost:8899/voices
 ```
 
 Replies are streamed. Each sentence is sent to the server the moment the
-model finishes writing it, so she starts talking about a sentence in
+model finishes writing it, so speech starts about a sentence in
 rather than after the whole reply exists, and the next chunk is
 synthesized while the current one plays, so there's no gap between them.
 Chunks stay under the server's 1200-character limit.
@@ -522,7 +522,7 @@ together is what reads as a different person.
 /set tts.pitch 3
 ```
 
-applies immediately: no restart, so you can dial it in while she talks.
+applies immediately: no restart, so you can dial it in while it speaks.
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
@@ -563,9 +563,9 @@ Point `tts.url` at the new port and nothing else changes.
 
 ## Or ElevenLabs
 
-Her voice can come from [ElevenLabs](https://elevenlabs.io) instead,
-with no speech server at home at all. This is the one part of her that
-then leaves your machine: **every sentence she says is sent to
+The voice can come from [ElevenLabs](https://elevenlabs.io) instead,
+with no speech server at home at all. This is the one part of Luna that
+then leaves your machine: **every sentence to be spoken is sent to
 ElevenLabs** to be spoken, and it costs whatever your ElevenLabs plan
 charges per character. Everything else stays local.
 
@@ -577,7 +577,7 @@ charges per character. Everything else stays local.
    ```
 
    (or set `ELEVENLABS_API_KEY` in the environment).
-2. Switch her over, then restart:
+2. Switch providers, then restart:
 
    ```
    /set tts.provider elevenlabs
@@ -600,12 +600,12 @@ The settings, all in the `tts` block of `config.json`:
 }
 ```
 
-Her mood still nudges her speed (ElevenLabs takes 0.7 to 1.2, so
+The mood still nudges the speed (ElevenLabs takes 0.7 to 1.2, so
 `tts.speed` and the mood are kept inside that), and `tts.pitch` and
-`tts.volume` work the same as with Kokoro. Her pronunciation table
+`tts.volume` work the same as with Kokoro. The pronunciation table
 (`pronounce` in agent.json) is Kokoro's and isn't used here. The
-launcher doesn't start the local voice server while she's on
-ElevenLabs. `/set tts.provider kokoro` puts her back.
+launcher doesn't start the local voice server while ElevenLabs is the
+provider. `/set tts.provider kokoro` switches back.
 
 ---
 
@@ -616,10 +616,10 @@ luna            # or ./start.sh, or luna.cmd (or start.cmd) on Windows
 ```
 
 These find the virtualenv themselves, work from any directory, and pass
-any arguments through. If the installer set up her voice server, the
-launcher (`launch.py`) starts it first and stops it when she exits.
+any arguments through. If the installer set up the voice server, the
+launcher (`launch.py`) starts it first and stops it when Luna exits.
 It checks the model server and the voice on the way past and *says* if
-either is down rather than refusing to start. She runs as a text chat
+either is down rather than refusing to start. Luna runs as a text chat
 without speech, and a launcher that won't launch is worse than one that
 tells you why it'll be quiet.
 
