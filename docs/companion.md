@@ -624,14 +624,17 @@ on a tame stream) · 🔒 private (never from stream chat) · 🧍 full body onl
 | `blow_kiss` | fond, affectionate, sending love, goodnight: fingers to her lips, then blows you a kiss | 3.0 s | - | - | any |
 | `boop` | booped on the nose: squeezes her eyes shut, 'hey!', then a happy flustered smile | 1.8 s | - | nose | neutral, warm, loving |
 | `bounce` | happy, cheerful, can't keep it in: bounces happily on the spot | 1.3 s | 💤 | - | any |
+| `chin_tap` | thinking it over, puzzling something out: finger tapping her chin, eyes up | 3.2 s | 💤 | - | any |
 | `climax` | lewd, heated: peaks, then left out of breath | chain: touch_self → pant | 🔥🔒 | groin | very aroused |
 | `cry` | deeply sad, hurt, grieving, moved to tears: head down, shoulders shaking with sobs | 7.0 s | - | - | any |
 | `cup_breasts` | lewd, teasing: hands flat on her chest, blushing and panting | 8.5 s | 🔥 | - | any |
 | `dance` | celebrating, feeling great, music, playful: a cute dance to the beat | 16 s | - | - | any |
 | `explain` | - | 2.4 s | - | - | any |
 | `face_me` | turning back to face you, giving you her attention: the view swings back to her front | turn (0°) | - | - | any |
+| `finger_lips` | flirty, teasing, a little heated: a fingertip drags her bottom lip down, then she bites it | 3.6 s | 💤 | mouth | slightly aroused, aroused |
 | `giggle` | amused, tickled, a little embarrassed: covers her mouth and giggles, shoulders bobbing | 2.4 s | - | tummy | warm, loving, aroused |
 | `glowstick_dance` | raving, hyped, music: dancing with glow sticks, pumping them overhead to the beat | 7.5 s | - | - | any |
+| `hand_stroke` | lewd, playful and heated: her hand stroking in front of her hips, eyes on you | 6.0 s | 🔥🔒 | groin | aroused |
 | `hands_on_chest` | - | 4.0 s | - | - | any |
 | `huff` | annoyed, grumpy, offended: arms crossed tight, chin up, looks away with a huff | 3.0 s | - | head, tummy, arms | grudge |
 | `hug` | affectionate, comforting, glad you're here, missing you: arms open, then wraps you in a hug, head on your shoulder | 4.6 s | - | - | any |
@@ -639,9 +642,12 @@ on a tame stream) · 🔒 private (never from stream chat) · 🧍 full body onl
 | `jump` | big excitement, great news, thrilled: jumps for joy | 1.35 s | - | - | any |
 | `knee_lift` | ticklish, startled by a touch: knee jerks up with a squeak and a laugh | 1.9 s | 🧍 | legs | neutral, warm |
 | `leg_hold` | lewd, smug, teasing: holds one leg straight up against her shoulder, arm hooked round it | 7.2 s | 🔥🔒🧍 | legs | aroused |
+| `lip_bite` | a first flutter of interest, flustered and a little turned on: bites her lip and looks away | 2.6 s | - | neck, chest, tummy | slightly aroused |
+| `look_around` | curious, taking in the room: glances to one side, then the other, then back | 5.0 s | 💤 | - | any |
 | `look_back` | lewd, teasing: turns around, bends over and looks back at you over her shoulder | 7.0 s | 🔥🔒🧍 | - | any |
 | `look_hand` | - | 3.6 s | 💤 | - | any |
 | `masturbate` | lewd, heated: touches herself until she's spent, then out of breath | chain: touch_self → touch_self → pant | 🔥🔒 | groin | very aroused |
+| `music_sway` | relaxed, enjoying a calm song: sways gently side to side to it | 5.3 s | 💤 | - | any |
 | `nose_tease` | lewd, teasing: looks up at you, lips parted, blushing | 4.2 s | 🔥🔒 | nose | aroused |
 | `open_wide` | lewd, teasing: blushing, eyes half closed, mouth opened wide and held | 4.0 s | 🔥🔒 | mouth | aroused |
 | `pant` | out of breath, exhausted, worn out after effort: bent over, hands on her knees, then a long sigh | 7.5 s | - | - | any |
@@ -667,6 +673,10 @@ on a tame stream) · 🔒 private (never from stream chat) · 🧍 full body onl
 | `wave` | hello, goodbye, see you, welcome back: a friendly wave | 2.6 s | - | - | any |
 | `weight_shift` | pleased, coy, showing off a little: shifts her weight onto one hip, head tilted | 3.8 s | 🧍 | legs | warm, loving |
 | `wink` | playful, teasing, a little flirty, in on the joke: winks at you with a smile | 1.6 s | - | - | any |
+
+Two of them also play on their own at the right moment: `chin_tap` now
+and then while she's thinking, and `music_sway` on a calm song (an
+energetic one gets a dance), at the song's tempo.
 
 How her replies set gestures off is `portrait.gestures`:
 

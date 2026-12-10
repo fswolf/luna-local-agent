@@ -323,6 +323,9 @@ function handle(ev) {
       if (next === 'listening' && mind.stage !== 'listening') twitch(0, 1.0);  // ears up: he's talking
       if (next === 'listening' && mind.stage === 'speaking') holo?.glitch(0.5);   // talked over
       if (next === 'waking' && mind.stage !== 'waking') gesture('wave');
+      // thinking it over: now and then a finger to her chin, if her hands are free and nothing's playing
+      if (next === 'thinking' && mind.stage !== 'thinking' && GESTURES.chin_tap && Math.random() < 0.3
+          && moves && !moves.busy() && !handsFull() && !doze.on) gesture('chin_tap');
       if (next !== mind.stage) idle.next = clock.elapsedTime + rand(14, 30);
       mind.stage = next;
       look.setStage(next);
@@ -902,6 +905,7 @@ function heldPose(g) {
 // ---------------------------------------------------------------------------
 const music = { on: false, bpm: 0, beatAt: 0, energetic: false, rave: false, next: 0, run: 0, raved: false, raveTried: false };
 const DANCES = ['dance', 'peace_dance'];        // open hands and peace signs: without the glow sticks
+const CALM = ['music_sway'];                     // a calm song: a sway now and then, between the head bobs
 const RAVE_DANCES = ['glowstick_dance'];         // fists round them: with
 function handsFull() {                              // her coffee, book or plushie (the glow sticks don't count)
   return !!props?.names().some(n => props.held(n) && !props.PROPS[n].free);
@@ -928,7 +932,17 @@ function musicEvent(ev) {
 }
 // called from idleMoves: dance in runs of a few, with short breaks of bobbing
 function musicDance(now) {
-  if (!music.energetic || music.danceOff || !musicFree() || moves.busy() || now < music.next) return false;
+  if (music.danceOff || !musicFree() || moves.busy() || now < music.next) return false;
+  if (!music.energetic) {                       // calm: a sway at the song's tempo, then a while of just bobbing
+    const name = CALM.find(n => GESTURES[n]), g = GESTURES[name];
+    if (!name) return false;
+    let speed = g.bpm && music.bpm ? music.bpm / g.bpm : 1;
+    while (speed > 1.35) speed /= 2;
+    while (speed < 0.7) speed *= 2;
+    if (!gesture(name, false, speed)) return false;
+    music.next = now + (lengthOf(g) || 6) / speed + rand(8, 20);
+    return true;
+  }
   // the rave set: decided once a song, as she starts to dance (60% for rave styles)
   if (!music.raveTried) {
     music.raveTried = true;

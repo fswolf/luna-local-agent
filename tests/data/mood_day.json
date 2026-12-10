@@ -31,7 +31,8 @@
    },
    "idle": [
     "tuck_hair",
-    "bounce"
+    "bounce",
+    "music_sway"
    ],
    "emote": "",
    "portrait": {
@@ -45,7 +46,8 @@
     },
     "idle": [
      "tuck_hair",
-     "bounce"
+     "bounce",
+     "music_sway"
     ],
     "hold": "",
     "emote": "",
@@ -82,7 +84,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -131,7 +134,8 @@
    },
    "idle": [
     "tuck_hair",
-    "bounce"
+    "bounce",
+    "music_sway"
    ],
    "emote": "",
    "portrait": {
@@ -145,7 +149,8 @@
     },
     "idle": [
      "tuck_hair",
-     "bounce"
+     "bounce",
+     "music_sway"
     ],
     "hold": "",
     "emote": "",
@@ -182,7 +187,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -215,7 +221,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -248,7 +255,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -299,7 +307,8 @@
    },
    "idle": [
     "tuck_hair",
-    "bounce"
+    "bounce",
+    "music_sway"
    ],
    "emote": "",
    "portrait": {
@@ -313,7 +322,8 @@
     },
     "idle": [
      "tuck_hair",
-     "bounce"
+     "bounce",
+     "music_sway"
     ],
     "hold": "",
     "emote": "",
@@ -350,7 +360,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -383,7 +394,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -416,7 +428,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -449,7 +462,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -502,7 +516,8 @@
    },
    "idle": [
     "tuck_hair",
-    "bounce"
+    "bounce",
+    "music_sway"
    ],
    "emote": "",
    "portrait": {
@@ -516,7 +531,8 @@
     },
     "idle": [
      "tuck_hair",
-     "bounce"
+     "bounce",
+     "music_sway"
     ],
     "hold": "",
     "emote": "",
@@ -553,7 +569,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -586,7 +603,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -619,7 +637,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -652,7 +671,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -685,7 +705,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -718,7 +739,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -835,7 +857,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -868,7 +891,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -901,7 +925,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -1064,7 +1089,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -1079,7 +1105,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -1213,7 +1240,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1247,7 +1275,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1281,7 +1310,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1348,7 +1378,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -1363,7 +1394,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -1401,7 +1433,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1435,7 +1468,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1469,7 +1503,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1503,7 +1538,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1537,7 +1573,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1571,7 +1608,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1638,7 +1676,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -1653,7 +1692,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -1691,7 +1731,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1725,7 +1766,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1759,7 +1801,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1793,7 +1836,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1827,7 +1871,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1861,7 +1906,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -1928,7 +1974,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -1943,7 +1990,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -1981,7 +2029,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2015,7 +2064,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2049,7 +2099,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2083,7 +2134,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2117,7 +2169,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2151,7 +2204,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2220,7 +2274,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -2235,7 +2290,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -2273,7 +2329,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2328,7 +2385,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -2343,7 +2401,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -2382,7 +2441,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2416,7 +2476,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2450,7 +2511,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2484,7 +2546,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2518,7 +2581,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2552,7 +2616,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2599,7 +2664,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2662,7 +2728,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -2684,7 +2751,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -2724,7 +2792,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2759,7 +2828,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2794,7 +2864,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2829,7 +2900,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2864,7 +2936,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2899,7 +2972,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -2954,7 +3028,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3018,7 +3093,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -3040,7 +3116,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -3088,7 +3165,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3131,7 +3209,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3174,7 +3253,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3217,7 +3297,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3260,7 +3341,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3303,7 +3385,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3359,7 +3442,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3424,7 +3508,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -3446,7 +3531,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -3494,7 +3580,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3538,7 +3625,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3582,7 +3670,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3626,7 +3715,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3670,7 +3760,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3714,7 +3805,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3792,7 +3884,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -3814,7 +3907,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -3862,7 +3956,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3906,7 +4001,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3950,7 +4046,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -3994,7 +4091,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -4038,7 +4136,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -4082,7 +4181,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -4153,7 +4253,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -4168,7 +4269,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -4208,7 +4310,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -4270,7 +4373,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -4292,7 +4396,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -4340,7 +4445,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -4405,7 +4511,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -4427,7 +4534,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -4495,7 +4603,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -4517,7 +4626,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -4585,7 +4695,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -4607,7 +4718,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -4655,7 +4767,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -4720,7 +4833,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -4742,7 +4856,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -4789,7 +4904,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -4833,7 +4949,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -4891,7 +5008,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "",
    "portrait": {
@@ -4907,7 +5025,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "",
@@ -4954,7 +5073,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -4997,7 +5117,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -5040,7 +5161,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -5077,7 +5199,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -5135,7 +5258,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "",
    "portrait": {
@@ -5151,7 +5275,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "",
@@ -5192,7 +5317,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -5229,7 +5355,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -5266,7 +5393,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -5303,7 +5431,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -5361,7 +5490,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "",
    "portrait": {
@@ -5377,7 +5507,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "",
@@ -5437,7 +5568,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -5452,7 +5584,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -5491,7 +5624,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -5527,7 +5661,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -5563,7 +5698,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -5599,7 +5735,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -5635,7 +5772,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -5670,7 +5808,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -5725,7 +5864,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -5740,7 +5880,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -5778,7 +5919,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -5812,7 +5954,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -5846,7 +5989,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -5899,7 +6043,9 @@
     "sad": 0.1
    },
    "idle": [
-    "look_hand"
+    "look_hand",
+    "chin_tap",
+    "look_around"
    ],
    "emote": "",
    "portrait": {
@@ -5912,7 +6058,9 @@
      "sad": 0.1
     },
     "idle": [
-     "look_hand"
+     "look_hand",
+     "chin_tap",
+     "look_around"
     ],
     "hold": "",
     "emote": "",
@@ -5952,7 +6100,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -5986,7 +6135,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -6020,7 +6170,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -6054,7 +6205,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -6130,7 +6282,9 @@
        "sad": 0.1
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -6237,7 +6391,9 @@
        "sad": 0.1
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -6271,7 +6427,9 @@
        "sad": 0.1
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -6305,7 +6463,9 @@
        "sad": 0.1
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -6339,7 +6499,9 @@
        "sad": 0.1
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -6373,7 +6535,9 @@
        "sad": 0.1
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -12950,7 +13114,9 @@
     "happy": 0.12
    },
    "idle": [
-    "look_hand"
+    "look_hand",
+    "chin_tap",
+    "look_around"
    ],
    "emote": "",
    "portrait": {
@@ -12962,7 +13128,9 @@
      "happy": 0.12
     },
     "idle": [
-     "look_hand"
+     "look_hand",
+     "chin_tap",
+     "look_around"
     ],
     "hold": "",
     "emote": "",
@@ -12997,7 +13165,9 @@
        "happy": 0.12
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -13028,7 +13198,9 @@
        "happy": 0.12
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -13059,7 +13231,9 @@
        "happy": 0.12
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -13090,7 +13264,9 @@
        "happy": 0.12
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -13145,7 +13321,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -13160,7 +13337,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -13198,7 +13376,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -13232,7 +13411,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -13266,7 +13446,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -13300,7 +13481,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -13334,7 +13516,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -13922,7 +14105,10 @@
     "happy": 0.06
    },
    "idle": [
-    "standing_split"
+    "standing_split",
+    "chin_tap",
+    "look_around",
+    "music_sway"
    ],
    "emote": "",
    "portrait": {
@@ -13934,7 +14120,10 @@
      "happy": 0.06
     },
     "idle": [
-     "standing_split"
+     "standing_split",
+     "chin_tap",
+     "look_around",
+     "music_sway"
     ],
     "hold": "",
     "emote": "",
@@ -14101,7 +14290,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -14123,7 +14313,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -14171,7 +14362,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -14229,7 +14421,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "",
    "portrait": {
@@ -14244,7 +14437,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "",
@@ -14285,7 +14479,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -14339,7 +14534,8 @@
    },
    "idle": [
     "tuck_hair",
-    "bounce"
+    "bounce",
+    "music_sway"
    ],
    "emote": "",
    "portrait": {
@@ -14353,7 +14549,8 @@
     },
     "idle": [
      "tuck_hair",
-     "bounce"
+     "bounce",
+     "music_sway"
     ],
     "hold": "",
     "emote": "",
@@ -14390,7 +14587,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -14439,7 +14637,8 @@
    },
    "idle": [
     "tuck_hair",
-    "bounce"
+    "bounce",
+    "music_sway"
    ],
    "emote": "",
    "portrait": {
@@ -14453,7 +14652,8 @@
     },
     "idle": [
      "tuck_hair",
-     "bounce"
+     "bounce",
+     "music_sway"
     ],
     "hold": "",
     "emote": "",
@@ -14490,7 +14690,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -14523,7 +14724,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -14556,7 +14758,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -14607,7 +14810,8 @@
    },
    "idle": [
     "tuck_hair",
-    "bounce"
+    "bounce",
+    "music_sway"
    ],
    "emote": "",
    "portrait": {
@@ -14621,7 +14825,8 @@
     },
     "idle": [
      "tuck_hair",
-     "bounce"
+     "bounce",
+     "music_sway"
     ],
     "hold": "",
     "emote": "",
@@ -14658,7 +14863,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -14691,7 +14897,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -14724,7 +14931,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -14757,7 +14965,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -14860,7 +15069,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -14893,7 +15103,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -14926,7 +15137,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -14959,7 +15171,8 @@
       },
       "idle": [
        "tuck_hair",
-       "bounce"
+       "bounce",
+       "music_sway"
       ],
       "hold": "",
       "emote": "",
@@ -15091,7 +15304,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -15106,7 +15320,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -15240,7 +15455,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15274,7 +15490,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15308,7 +15525,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15375,7 +15593,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -15390,7 +15609,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -15428,7 +15648,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15462,7 +15683,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15496,7 +15718,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15530,7 +15753,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15564,7 +15788,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15598,7 +15823,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15665,7 +15891,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -15680,7 +15907,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -15718,7 +15946,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15752,7 +15981,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15786,7 +16016,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15820,7 +16051,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15854,7 +16086,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15888,7 +16121,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -15955,7 +16189,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -15970,7 +16205,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -16008,7 +16244,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16042,7 +16279,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16076,7 +16314,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16110,7 +16349,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16144,7 +16384,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16178,7 +16419,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16245,7 +16487,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -16260,7 +16503,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -16298,7 +16542,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16332,7 +16577,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16366,7 +16612,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16400,7 +16647,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16434,7 +16682,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16468,7 +16717,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16537,7 +16787,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -16552,7 +16803,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -16590,7 +16842,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16645,7 +16898,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -16660,7 +16914,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -16699,7 +16954,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16733,7 +16989,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16767,7 +17024,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16801,7 +17059,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16835,7 +17094,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16869,7 +17129,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16916,7 +17177,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -16979,7 +17241,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -17001,7 +17264,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -17041,7 +17305,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17076,7 +17341,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17111,7 +17377,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17146,7 +17413,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17181,7 +17449,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17216,7 +17485,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17271,7 +17541,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17335,7 +17606,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -17357,7 +17629,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -17405,7 +17678,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17448,7 +17722,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17491,7 +17766,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17534,7 +17810,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17577,7 +17854,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17620,7 +17898,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17676,7 +17955,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17741,7 +18021,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -17763,7 +18044,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -17811,7 +18093,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17855,7 +18138,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17899,7 +18183,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17943,7 +18228,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -17987,7 +18273,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -18031,7 +18318,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -18109,7 +18397,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -18131,7 +18420,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -18179,7 +18469,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -18223,7 +18514,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -18267,7 +18559,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -18311,7 +18604,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -18355,7 +18649,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -18399,7 +18694,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -18470,7 +18766,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -18485,7 +18782,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -18525,7 +18823,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -18587,7 +18886,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -18609,7 +18909,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -18657,7 +18958,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -18722,7 +19024,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -18744,7 +19047,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -18812,7 +19116,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -18834,7 +19139,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -18902,7 +19208,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -18924,7 +19231,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -18972,7 +19280,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -19037,7 +19346,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -19059,7 +19369,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -19106,7 +19417,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -19150,7 +19462,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -19208,7 +19521,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "",
    "portrait": {
@@ -19224,7 +19538,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "",
@@ -19271,7 +19586,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -19314,7 +19630,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -19357,7 +19674,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -19394,7 +19712,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -19452,7 +19771,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "",
    "portrait": {
@@ -19468,7 +19788,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "",
@@ -19509,7 +19830,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -19546,7 +19868,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -19583,7 +19906,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -19620,7 +19944,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -19678,7 +20003,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "",
    "portrait": {
@@ -19694,7 +20020,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "",
@@ -19754,7 +20081,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -19769,7 +20097,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -19808,7 +20137,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -19844,7 +20174,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -19880,7 +20211,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -19916,7 +20248,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -19952,7 +20285,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",
@@ -19987,7 +20321,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -20042,7 +20377,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -20057,7 +20393,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -20095,7 +20432,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -20129,7 +20467,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -20163,7 +20502,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -20269,7 +20609,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -20303,7 +20644,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -20337,7 +20679,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -21944,7 +22287,9 @@
        "sad": 0.1
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -21978,7 +22323,9 @@
        "sad": 0.1
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -22012,7 +22359,9 @@
        "sad": 0.1
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -23325,7 +23674,9 @@
        "angry": 0.1
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -23358,7 +23709,9 @@
        "angry": 0.1
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -23391,7 +23744,9 @@
        "angry": 0.1
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -27261,7 +27616,9 @@
     "happy": 0.12
    },
    "idle": [
-    "look_hand"
+    "look_hand",
+    "chin_tap",
+    "look_around"
    ],
    "emote": "",
    "portrait": {
@@ -27273,7 +27630,9 @@
      "happy": 0.12
     },
     "idle": [
-     "look_hand"
+     "look_hand",
+     "chin_tap",
+     "look_around"
     ],
     "hold": "",
     "emote": "",
@@ -27308,7 +27667,9 @@
        "happy": 0.12
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -27339,7 +27700,9 @@
        "happy": 0.12
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -27370,7 +27733,9 @@
        "happy": 0.12
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -27401,7 +27766,9 @@
        "happy": 0.12
       },
       "idle": [
-       "look_hand"
+       "look_hand",
+       "chin_tap",
+       "look_around"
       ],
       "hold": "",
       "emote": "",
@@ -27456,7 +27823,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -27471,7 +27839,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -27509,7 +27878,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -27543,7 +27913,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -27577,7 +27948,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -27611,7 +27983,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -27645,7 +28018,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -28233,7 +28607,10 @@
     "happy": 0.06
    },
    "idle": [
-    "standing_split"
+    "standing_split",
+    "chin_tap",
+    "look_around",
+    "music_sway"
    ],
    "emote": "",
    "portrait": {
@@ -28245,7 +28622,10 @@
      "happy": 0.06
     },
     "idle": [
-     "standing_split"
+     "standing_split",
+     "chin_tap",
+     "look_around",
+     "music_sway"
     ],
     "hold": "",
     "emote": "",
@@ -28412,7 +28792,8 @@
     "touch_self",
     "tuck_hair",
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "hearts",
    "portrait": {
@@ -28434,7 +28815,8 @@
      "touch_self",
      "tuck_hair",
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "hearts",
@@ -28482,7 +28864,8 @@
        "touch_self",
        "tuck_hair",
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "hearts",
@@ -28540,7 +28923,8 @@
    },
    "idle": [
     "wink",
-    "beckon_kiss"
+    "beckon_kiss",
+    "finger_lips"
    ],
    "emote": "",
    "portrait": {
@@ -28555,7 +28939,8 @@
     },
     "idle": [
      "wink",
-     "beckon_kiss"
+     "beckon_kiss",
+     "finger_lips"
     ],
     "hold": "",
     "emote": "",
@@ -28596,7 +28981,8 @@
       },
       "idle": [
        "wink",
-       "beckon_kiss"
+       "beckon_kiss",
+       "finger_lips"
       ],
       "hold": "",
       "emote": "",

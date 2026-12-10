@@ -90,8 +90,10 @@ class TheFiles(unittest.TestCase):
         """agent/moods.json's idle lists (before 2026-12-01) are the gesture files' now.
         The loving mood's shy is the loving band's now: 'loving' in a list is the band."""
         before = {"sad": ["hands_on_chest"], "annoyed": ["look_hand"], "mad": ["look_hand"], "tired": ["stretch"],
-                  "calm": ["standing_split"], "focused": ["look_hand"], "sleepy": ["stretch"], "happy": ["tuck_hair", "bounce"],
-                  "excited": ["bounce", "dance"], "cuddly": ["shy", "stretch"], "loving": [], "flirty": ["wink", "beckon_kiss"],
+                  "calm": ["standing_split", "chin_tap", "look_around", "music_sway"], "focused": ["look_hand", "chin_tap", "look_around"],
+                  "sleepy": ["stretch"], "happy": ["tuck_hair", "bounce", "music_sway"],
+                  "excited": ["bounce", "dance"], "cuddly": ["shy", "stretch", "music_sway"], "loving": [],
+                  "flirty": ["wink", "beckon_kiss", "finger_lips"],   # 2026-12-09: chin_tap, look_around, music_sway, finger_lips added
                   "sulky": ["hands_on_chest"], "hurt": ["shrug"], "furious": ["hands_on_chest"],
                   # the lewd row's moods are arousal's bands now: teasing, frisky and
                   # heated are one pool, aroused (Ryan 2026-12-09: all of it at random)
@@ -108,11 +110,11 @@ class TheFiles(unittest.TestCase):
         sulk was listed for grudge but never offered (no about, on purpose: sulk.js)."""
         before = {"grudge": ["huff", "step_back", "shrug"],
                   "cool": ["shrug", "huff", "explain", "wave", "step_back"],
-                  "neutral": ["wave", "shrug", "explain", "bounce", "surprise", "giggle", "shy", "bend_forward"],
+                  "neutral": ["wave", "shrug", "explain", "bounce", "surprise", "giggle", "shy", "bend_forward", "chin_tap"],
                   "warm": ["wave", "hug", "giggle", "bounce", "shy", "wink", "bend_forward", "surprise", "shrug"],
                   "loving": ["hug", "blow_kiss", "giggle", "shy", "wink", "beckon_kiss", "bounce", "wave"],
                   "aroused": ["sultry_beckon", "beckon_kiss", "blow_kiss", "look_back", "bend_over", "touch_self", "wink", "shy",
-                             "climax", "masturbate"],  # added 2026-12-09
+                             "climax", "masturbate", "hand_stroke", "finger_lips"],  # added 2026-12-09
                   "sad": ["cry", "hands_on_chest"], "hurt": ["cry", "hands_on_chest"]}
         for key, names in before.items():
             got = sorted(n for n, g in self.found.items() if key in g["offer"])
