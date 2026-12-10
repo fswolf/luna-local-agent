@@ -737,8 +737,9 @@ function clothes(a, who) {
 }
 
 // Taking pieces off one after another, each with the gesture that takes it
-// off (a gesture file's clothes: [{ at, off: [...] }]); a piece without one,
-// or when she can't move right now (holding her mug), just goes. A new
+// off (a gesture file's clothes: [{ at, off: [...] }]). Holding something (the
+// book, her mug) she puts it down first; a piece without a gesture, or one
+// she still can't play, just goes. A new
 // "get dressed" stops the rest.
 const ORDER = ['tie', 'ribbon', 'top', 'bottoms', 'shoes', 'socks', 'bra', 'panties'];
 const undressing = { token: 0 };
@@ -754,13 +755,23 @@ function undressGesture(piece) {
 }
 function undress(pieces) {
   const list = [...new Set(pieces.map(kind))].sort((x, y) => (ORDER.indexOf(x) + 1 || 99) - (ORDER.indexOf(y) + 1 || 99));
-  const token = ++undressing.token;
+  const token = ++undressing.token, waited = new Set();
   const next = () => {
     if (token !== undressing.token || !outfits || mind.tame) return;   // dressed again, or tame mode came on
     const piece = list.shift();
     if (!piece) return;
     if (!isOn(piece)) return next();                                 // gone already (the tie goes with the top)
     const name = undressGesture(piece);
+    // her hands are full (the book, her mug): put it down first, then take it off properly
+    const held = name && !waited.has(piece) && busyHands(name) && props.names().find(n => props.held(n) && !props.PROPS[n].free);
+    if (held) {
+      waited.add(piece);                                             // once: if it's still in her hands after, the piece just goes
+      const put = GESTURES[props.PROPS[held].putdown || held + '_putdown'];
+      propEvent({ name: held, on: false });
+      list.unshift(piece);
+      setTimeout(next, ((put ? lengthOf(put) : 0) + 0.3) * 1000);
+      return;
+    }
     if (name && gesture(name)) {
       // its own moment takes the piece; this is for when it was cut short
       setTimeout(() => { if (token !== undressing.token || mind.tame) return; if (isOn(piece)) outfits.set(piece, false); next(); },
