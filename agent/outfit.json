@@ -24,16 +24,14 @@
   ]
  },
  "models/sora/sora.vrm": {
-  "wearing": "underwear",
-  "off": [
-   "top"
-  ],
+  "wearing": "dressed",
+  "off": [],
   "pieces": [
    "top",
    "bra",
    "panties"
   ],
-  "set": "white",
+  "set": "midnight",
   "sets": [
    "white",
    "midnight",
