@@ -469,6 +469,10 @@
                 "emote": "hearts"
             },
             "grudge": {
+                "gestures": [
+                    "step_back",
+                    "huff"
+                ],
                 "face": {
                     "angry": 0.5
                 },
@@ -631,17 +635,27 @@
                 }
             },
             "neutral": {
+                "gestures": [
+                    "surprise"
+                ],
                 "face": {
                     "surprised": 0.3
                 }
             },
             "warm": {
+                "gestures": [
+                    "arch_stretch"
+                ],
                 "face": {
                     "happy": 0.4,
                     "relaxed": 0.3
                 }
             },
             "loving": {
+                "gestures": [
+                    "arch_stretch",
+                    "bashful"
+                ],
                 "face": {
                     "happy": 0.4,
                     "relaxed": 0.5
@@ -747,21 +761,33 @@
         },
         "arms": {
             "cool": {
+                "gestures": [
+                    "shrug"
+                ],
                 "face": {
                     "angry": 0.3
                 }
             },
             "neutral": {
+                "gestures": [
+                    "look_hand"
+                ],
                 "face": {
                     "surprised": 0.2
                 }
             },
             "warm": {
+                "gestures": [
+                    "shy"
+                ],
                 "face": {
                     "happy": 0.3
                 }
             },
             "loving": {
+                "gestures": [
+                    "hand_over"
+                ],
                 "face": {
                     "happy": 0.4,
                     "blush": 0.2
@@ -776,6 +802,10 @@
                 }
             },
             "aroused": {
+                "gestures": [
+                    "hand_over",
+                    "squirm"
+                ],
                 "face": {
                     "blush": 0.5,
                     "lids": 0.4
