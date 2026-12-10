@@ -40,5 +40,14 @@
    "lavender",
    "cream"
   ]
+ },
+ "models/luna/robot_default.vrm": {
+  "wearing": "none",
+  "off": [],
+  "pieces": [],
+  "set": "default",
+  "sets": [
+   "default"
+  ]
  }
 }

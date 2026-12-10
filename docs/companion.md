@@ -440,8 +440,8 @@ more lines - a fresh one is picked each time the state is entered.
 | warm | **happy** | even | happy, easy company | happy 0.3, relaxed 0.1 | - | bounce, music_sway, tuck_hair | - |
 | warm | **excited** | wired | excited and enjoying this | happy 0.45 | ×1.05, +0.35 st | bounce, dance | - |
 | neutral | **tired** | tired | tired, but here | sad 0.3, relaxed 0.15 | ×0.95, -0.3 st | stretch | - |
-| neutral | **calm** | even | calm, nothing much either way | happy 0.06 | - | chin_tap, look_around, music_sway, standing_split | - |
-| neutral | **focused** | wired | focused and interested | happy 0.12 | ×1.03, +0.2 st | chin_tap, look_around, look_hand | - |
+| neutral | **calm** | even | calm, nothing much either way | happy 0.06 | - | finger_fidget, look_around, music_sway, standing_split | - |
+| neutral | **focused** | wired | focused and interested | happy 0.12 | ×1.03, +0.2 st | finger_fidget, look_around, look_hand | - |
 | cool | **sad** | tired | sad and worn out | sad 0.7, angry 0.1 | ×0.95, -0.35 st | hands_on_chest | - |
 | cool | **annoyed** | even | annoyed and not in the mood for much | angry 0.35, sad 0.1 | - | look_hand | anger |
 | cool | **mad** | wired | mad and wound up | angry 0.85 | ×1.04, +0.2 st | look_hand | anger |
@@ -624,13 +624,13 @@ on a tame stream) · 🔒 private (never from stream chat) · 🧍 full body onl
 | `blow_kiss` | fond, affectionate, sending love, goodnight: fingers to her lips, then blows you a kiss | 3.0 s | - | - | any |
 | `boop` | booped on the nose: squeezes her eyes shut, 'hey!', then a happy flustered smile | 1.8 s | - | nose | neutral, warm, loving |
 | `bounce` | happy, cheerful, can't keep it in: bounces happily on the spot | 1.3 s | 💤 | - | any |
-| `chin_tap` | thinking it over, puzzling something out: finger tapping her chin, eyes up | 3.2 s | 💤 | - | any |
 | `climax` | lewd, heated: peaks, then left out of breath | chain: touch_self → pant | 🔥🔒 | groin | very aroused |
 | `cry` | deeply sad, hurt, grieving, moved to tears: head down, shoulders shaking with sobs | 7.0 s | - | - | any |
 | `cup_breasts` | lewd, teasing: hands flat on her chest, blushing and panting | 8.5 s | 🔥 | - | any |
 | `dance` | celebrating, feeling great, music, playful: a cute dance to the beat | 16 s | - | - | any |
 | `explain` | - | 2.4 s | - | - | any |
 | `face_me` | turning back to face you, giving you her attention: the view swings back to her front | turn (0°) | - | - | any |
+| `finger_fidget` | lost in thought, idly fidgeting: fiddling with her fingers in front of her, eyes drifting up | 3.2 s | 💤 | - | any |
 | `finger_lips` | flirty, teasing, a little heated: a fingertip drags her bottom lip down, then she bites it | 3.6 s | 💤 | mouth | slightly aroused, aroused |
 | `giggle` | amused, tickled, a little embarrassed: covers her mouth and giggles, shoulders bobbing | 2.4 s | - | tummy | warm, loving, aroused |
 | `glowstick_dance` | raving, hyped, music: dancing with glow sticks, pumping them overhead to the beat | 7.5 s | - | - | any |
@@ -674,7 +674,7 @@ on a tame stream) · 🔒 private (never from stream chat) · 🧍 full body onl
 | `weight_shift` | pleased, coy, showing off a little: shifts her weight onto one hip, head tilted | 3.8 s | 🧍 | legs | warm, loving |
 | `wink` | playful, teasing, a little flirty, in on the joke: winks at you with a smile | 1.6 s | - | - | any |
 
-Two of them also play on their own at the right moment: `chin_tap` now
+Two of them also play on their own at the right moment: `finger_fidget` now
 and then while the model is generating, and `music_sway` on a calm song (an
 energetic one gets a dance), at the song's tempo.
 

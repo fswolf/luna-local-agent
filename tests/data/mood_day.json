@@ -6045,7 +6045,7 @@
    },
    "idle": [
     "look_hand",
-    "chin_tap",
+    "finger_fidget",
     "look_around"
    ],
    "emote": "",
@@ -6061,7 +6061,7 @@
     },
     "idle": [
      "look_hand",
-     "chin_tap",
+     "finger_fidget",
      "look_around"
     ],
     "hold": "",
@@ -6286,7 +6286,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -6400,7 +6400,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -6437,7 +6437,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -6474,7 +6474,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -6511,7 +6511,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -6548,7 +6548,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -13268,7 +13268,7 @@
    },
    "idle": [
     "look_hand",
-    "chin_tap",
+    "finger_fidget",
     "look_around"
    ],
    "emote": "",
@@ -13282,7 +13282,7 @@
     },
     "idle": [
      "look_hand",
-     "chin_tap",
+     "finger_fidget",
      "look_around"
     ],
     "hold": "",
@@ -13319,7 +13319,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -13352,7 +13352,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -13385,7 +13385,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -13418,7 +13418,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -14259,7 +14259,7 @@
    },
    "idle": [
     "standing_split",
-    "chin_tap",
+    "finger_fidget",
     "look_around",
     "music_sway"
    ],
@@ -14274,7 +14274,7 @@
     },
     "idle": [
      "standing_split",
-     "chin_tap",
+     "finger_fidget",
      "look_around",
      "music_sway"
     ],
@@ -22510,7 +22510,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -22547,7 +22547,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -22584,7 +22584,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -23948,7 +23948,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -23983,7 +23983,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -24018,7 +24018,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -27927,7 +27927,7 @@
    },
    "idle": [
     "look_hand",
-    "chin_tap",
+    "finger_fidget",
     "look_around"
    ],
    "emote": "",
@@ -27941,7 +27941,7 @@
     },
     "idle": [
      "look_hand",
-     "chin_tap",
+     "finger_fidget",
      "look_around"
     ],
     "hold": "",
@@ -27978,7 +27978,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -28011,7 +28011,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -28044,7 +28044,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -28077,7 +28077,7 @@
       },
       "idle": [
        "look_hand",
-       "chin_tap",
+       "finger_fidget",
        "look_around"
       ],
       "hold": "",
@@ -28918,7 +28918,7 @@
    },
    "idle": [
     "standing_split",
-    "chin_tap",
+    "finger_fidget",
     "look_around",
     "music_sway"
    ],
@@ -28933,7 +28933,7 @@
     },
     "idle": [
      "standing_split",
-     "chin_tap",
+     "finger_fidget",
      "look_around",
      "music_sway"
     ],

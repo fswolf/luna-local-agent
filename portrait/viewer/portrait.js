@@ -325,8 +325,8 @@ function handle(ev) {
       if (next === 'listening' && mind.stage === 'speaking') holo?.glitch(0.5);   // talked over
       if (next === 'waking' && mind.stage !== 'waking') gesture('wave');
       // thinking it over: now and then a finger to her chin, if her hands are free and nothing's playing
-      if (next === 'thinking' && mind.stage !== 'thinking' && GESTURES.chin_tap && Math.random() < 0.3
-          && moves && !moves.busy() && !handsFull() && !doze.on) gesture('chin_tap');
+      if (next === 'thinking' && mind.stage !== 'thinking' && GESTURES.finger_fidget && Math.random() < 0.3
+          && moves && !moves.busy() && !handsFull() && !doze.on) gesture('finger_fidget');
       if (next !== mind.stage) idle.next = clock.elapsedTime + rand(14, 30);
       mind.stage = next;
       look.setStage(next);
