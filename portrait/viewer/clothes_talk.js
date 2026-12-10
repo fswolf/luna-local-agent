@@ -47,8 +47,10 @@ const re = src => new RegExp(src.replace(/W/g, W));
 const STRIP = /(?:^|[.!?,;]\s*|\b(?:you|please|now|and|then|can|could|will|would|gonna|wanna|go|to)\s+)strip(?:\s+(?:down|off))?\b(?!\s*(?:tease|club|mall|steak|light|search))|\b(?:undress|get\s+undressed|take\s+(?:it\s+)?(?:all|everything)\s+off|down\s+to\s+(?:your|ur)\s+(?:underwear|undies|bra|panties))\b/;
 const NAKED = /\b(?:get|go|be|strip)\s+(?:completely\s+|totally\s+|all\s+the\s+way\s+)?(?:naked|nude|bare)\b|\b(?:naked|nude)\s+for\s+me\b/;
 const DRESS = /\b(?:get\s+dressed|dress\s+(?:up|back\s+up)|put\s+(?:your|ur|some)\s+clothes\s+(?:back\s+)?on|clothes\s+back\s+on|cover\s+up)\b/;
-const OFF_ASK = re(String.raw`\b(?:take|pull|slip|peel|get|kick)\s+(?:your|ur|that|the)?\s*(W)\s*off\b|\b(?:take|pull|slip|peel|get|kick)\s+off\s+(?:your|ur|that|the)\s+(W)|\b(?:remove|lose|ditch|drop)\s+(?:your|ur|that|the)\s+(W)`);
-const ON_ASK = re(String.raw`\b(?:put|pull|slip|get)\s+(?:your|ur|that|the)\s+(W)\s+(?:back\s+)?on\b|\b(?:put|pull|slip)\s+(?:back\s+)?on\s+(?:your|ur|that|the)\s+(W)`);
+// "your" may be left out ("take off dress"), and "take of your dress" is a typo for off
+const D = String.raw`(?:(?:your|ur|that|the|this)\s+)?`;
+const OFF_ASK = re(String.raw`\b(?:take|pull|slip|peel|get|kick)\s+${D}(W)\s*off\b|\b(?:take|pull|slip|peel|get|kick)\s+of{1,2}\s+${D}(W)|\b(?:remove|lose|ditch|drop)\s+${D}(W)`);
+const ON_ASK = re(String.raw`\b(?:put|pull|slip|get)\s+${D}(W)\s+(?:back\s+)?on\b|\b(?:put|pull|slip)\s+(?:back\s+)?on\s+${D}(W)`);
 
 export function clothesAsked(text) {
   const t = String(text || '').toLowerCase().replace(/[’`]/g, "'");
@@ -79,6 +81,8 @@ const HER_OFF = her(String.raw`\bVOFF\s+off\s+ANY\s+(W)|\bVOFF\s+ANY\s+(W)\s+off
 // "back": *pulls my panties back into place*, *pulls her shorts back up* - after they were off
 const HER_ON = her(String.raw`\b(?:put|pull|slip|tug)${S}\s+ANY\s+(W)\s+(?:back\s+)?on\b|\b(?:put|pull|slip)${S}\s+(?:back\s+)?on\s+ANY\s+(W)|\b(?:pull|tug|slip)${S}\s+ANY\s+(W)\s+back\s+(?:up|into\s+place)\b`);
 
+const GONE = new RegExp(String.raw`\b(?:slips?|slides?|falls?|drops?|pools?|crumples?)\s+(?:down\s+)?(?:to|onto|on|around|at)\s+(?:the\s+floor|(?:my|her)\s+(?:feet|ankles))\b|\bpull(?:s|ing)?\s+it\s+(?:off|up\s+over\s+(?:my|her)\s+head|down\s+(?:over|past|off)\s+(?:my|her)\s+(?:shoulders|hips))|\blet(?:s|ting)?\s+it\s+(?:slide|slip|fall|drop)\b|\bunclasp(?:s|ing)?\b|\bunzip(?:s|ping)?\b|\bstep(?:s|ping)?\s+out\s+of\s+it\b`);
+
 // Not hers: what she does to you (*watches you undress*, *helps you get
 // undressed*, *pulls the shirt off you*), in the first person as much as the third.
 const ABOUT_YOU = /\byou\s+(?:undress|get\s+undressed|strip|get\s+naked)\b|\b(?:off|from|out\s+of)\s+(?:of\s+)?(?:you|him|your|his)\b/;
@@ -99,5 +103,10 @@ export function clothesActed(text) {
     const pieces = piecesIn(m.slice(1).filter(Boolean).join(' '));
     if (pieces.length) return answer('off', pieces);
   }
+  // the way a longer action says it: the piece named once, then "pull it down over my
+  // shoulders", "letting it slide down", "it falls to the floor", "unzips it"
+  // (hers: "the dress", "my dress", "her pink dress" - never "your shirt")
+  const named = PIECES.filter(([, r]) => new RegExp(String.raw`\b(?:her|my|the|this)\s+(?:[a-z-]+\s+)?` + r.source.replace(/^\\b/, '')).test(t)).map(([name]) => name);
+  if (named.length && GONE.test(t)) return { off: named };
   return null;
 }

@@ -399,6 +399,12 @@ CASES_YOU = {
     "the naked truth": None,
     "take off your dress": {"off": ["top", "bottoms"]},
     "put your dress back on": {"on": ["top", "bottoms"]},
+    # 2026-12-10: no "your", and the of/off typo, the way people type
+    "take off dress": {"off": ["top", "bottoms"]},
+    "remove dress please": {"off": ["top", "bottoms"]},
+    "please take of your dress for me": {"off": ["top", "bottoms"]},
+    "take care of your dress": None,
+    "remove the lid": None,
 }
 CASES_HER = {
     "slips her top off": {"off": ["top"]},
@@ -413,6 +419,12 @@ CASES_HER = {
     "slips her dress off": {"off": ["top", "bottoms"]},
     "slides out of her dress": {"off": ["top", "bottoms"]},
     "smooths her dress": None,
+    # the piece named once, then what happens to "it" (2026-12-10, from a real reply)
+    "my hands find the hem of the dress and pull it down over my shoulders. the fabric slips to the floor": {"off": ["top", "bottoms"]},
+    "slowly start unclasping the dress, letting it slide down over my shoulders": {"off": ["top", "bottoms"]},
+    "my dress slips to the floor": {"off": ["top", "bottoms"]},
+    "watches your shirt fall to the floor": None,
+    "doesn't unzip her dress yet": None,
     "pulls her top over her head": {"off": ["top"]},
     "unhooks her bra and lets her bra fall": {"off": ["bra"]},
     "slips out of her panties": {"off": ["panties"]},
