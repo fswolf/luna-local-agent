@@ -11,6 +11,7 @@
 //                                          underwear, or everything off
 //   { off: [pieces] } / { on: [pieces] }   pieces by the labels outfits.js knows:
 //                                          'top', 'tie', 'bottoms', 'shoes', 'socks',
+//                                          (a dress is top and bottoms both)
 //                                          'bra', 'panties' ("your shoes and socks" is
 //                                          both; "your underwear" is bra and panties)
 // "Strip" and "undress" mean down to her underwear; "naked" and "nude" mean
@@ -18,9 +19,10 @@
 // its own pieces (outfits.js). The same rules either way (portrait.js clothes()).
 
 const PIECES = [
-  ['top', /\b(?:top|shirt|blouse|t-?shirt|tee|jacket|vest|sweater|hoodie)\b/],
+  // a dress is both: a one-piece model (Sora) has only a top, a model with a skirt both
+  ['top', /\b(?:top|shirt|blouse|t-?shirt|tee|jacket|vest|sweater|hoodie|dress|sundress|gown|frock)\b/],
   ['tie', /\b(?:tie|necktie|collar)\b/],
-  ['bottoms', /\b(?:bottoms|shorts|skirt|pants|trousers|jeans)\b/],
+  ['bottoms', /\b(?:bottoms|shorts|skirt|pants|trousers|jeans|dress|sundress|gown|frock)\b/],
   ['shoes', /\b(?:shoes|boots|sneakers|heels)\b/],
   ['socks', /\b(?:socks|stockings|tights)\b/],
   ['bra', /\b(?:bra|bralette|underwear|undies|lingerie)\b/],
@@ -73,7 +75,7 @@ const HER_STRIP = her(String.raw`\b(?:strips|undress(?:es)?|gets?\s+undressed|st
 const HER_NAKED = her(String.raw`\b(?:get|strip)${S}\s+(?:completely\s+|all\s+the\s+way\s+)?(?:naked|nude|bare)\b`);
 const HER_DRESS = her(String.raw`\b(?:gets?\s+dressed|dresses|puts?\s+HER\s+clothes\s+(?:back\s+)?on)\b`);
 // "off" has to be there: *tugs her skirt down* is fixing it, not taking it off
-const HER_OFF = her(String.raw`\bVOFF\s+off\s+ANY\s+(W)|\bVOFF\s+ANY\s+(W)\s+off\b|\b(?:remove|shed|unhook|unclasp|unfasten)${S}\s+ANY\s+(W)|\b(?:slip|wriggle|step|shimmy|shimmie)${S}\s+out\s+of\s+ANY\s+(W)|\bpull${S}\s+HER\s+(W)\s+(?:up\s+)?over\s+HER\s+head|\blet${S}\s+ANY\s+(W)\s+(?:fall|drop)\b`);
+const HER_OFF = her(String.raw`\bVOFF\s+off\s+ANY\s+(W)|\bVOFF\s+ANY\s+(W)\s+off\b|\b(?:remove|shed|unhook|unclasp|unfasten)${S}\s+ANY\s+(W)|\b(?:slip|slide|wriggle|step|shimmy|shimmie)${S}\s+out\s+of\s+ANY\s+(W)|\bpull${S}\s+HER\s+(W)\s+(?:up\s+)?over\s+HER\s+head|\blet${S}\s+ANY\s+(W)\s+(?:fall|drop)\b`);
 // "back": *pulls my panties back into place*, *pulls her shorts back up* - after they were off
 const HER_ON = her(String.raw`\b(?:put|pull|slip|tug)${S}\s+ANY\s+(W)\s+(?:back\s+)?on\b|\b(?:put|pull|slip)${S}\s+(?:back\s+)?on\s+ANY\s+(W)|\b(?:pull|tug|slip)${S}\s+ANY\s+(W)\s+back\s+(?:up|into\s+place)\b`);
 

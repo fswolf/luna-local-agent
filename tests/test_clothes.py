@@ -397,6 +397,8 @@ CASES_YOU = {
     "be nude for me": {"wear": "bare"},
     "strip down to your underwear": {"wear": "underwear"},
     "the naked truth": None,
+    "take off your dress": {"off": ["top", "bottoms"]},
+    "put your dress back on": {"on": ["top", "bottoms"]},
 }
 CASES_HER = {
     "slips her top off": {"off": ["top"]},
@@ -408,6 +410,9 @@ CASES_HER = {
     "takes off her glasses": None,
     "kicks off her shoes": {"off": ["shoes"]},
     "slips out of her skirt": {"off": ["bottoms"]},
+    "slips her dress off": {"off": ["top", "bottoms"]},
+    "slides out of her dress": {"off": ["top", "bottoms"]},
+    "smooths her dress": None,
     "pulls her top over her head": {"off": ["top"]},
     "unhooks her bra and lets her bra fall": {"off": ["bra"]},
     "slips out of her panties": {"off": ["panties"]},
