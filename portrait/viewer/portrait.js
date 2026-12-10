@@ -853,14 +853,20 @@ const gmode = { mode: cfg.gestures || 'keywords', chat: cfg.chat_gestures !== fa
 // widening*"): up to 160 characters either side, the same as the clothes
 // reader below; at 60, only short ones like *giggle* ever played.
 let ACTS = [];
+let lewdUntil = 0, lewdPlaying = '';   // a lewd gesture from her words is playing until then (actOut)
 function buildActs() {
-  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  // a keyword written in the third person matches the first too, the way she
+  // writes in a roleplay: "rubs herself" is "rub myself" as well, "her legs" "my legs"
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')
+    .replace(/\bherself\b/g, '(?:herself|myself)').replace(/\bher\b/g, '(?:her|my)')
+    .replace(/^([a-z]+)s(?=\\s)/, (m, w) => `(?:${w}s|${w}${w.endsWith('e') ? '|' + w.slice(0, -1) : ''})`);   // "touches" or "touch", "strokes" or "stroke"
   const lists = Object.entries(GESTURE_KEYWORDS).concat((cfg.clips || []).filter(c => c.keywords).map(c => [c.name, c.keywords]));
   ACTS = [];
   for (const [name, kws] of lists) {
     const words = kws.filter(k => /\w/.test(k)), marks = kws.filter(k => !/\w/.test(k));
     const parts = [];
-    if (words.length) parts.push(`\\*[^*\\n]{0,160}\\b(${words.map(esc).join('|')})\\w*[^*\\n]{0,160}\\*`);
+    // (a word followed by "of" is a noun: "a wave of pleasure", "a sob of relief")
+    if (words.length) parts.push(`\\*[^*\\n]{0,160}\\b(${words.map(esc).join('|')})(?!\\w*\\s+of\\b)\\w*[^*\\n]{0,160}\\*`);
     if (marks.length) parts.push(marks.map(esc).join('|'));
     if (parts.length) ACTS.push([name, new RegExp(parts.join('|'), 'iu')]);
   }
@@ -880,7 +886,15 @@ function actOut(text) {
   }
   if (best) {
     said.done.add(best[0]);
-    if (!(said.turned && GESTURES[best[0]]?.view != null)) gesture(best[0]);   // see 'gesture' above
+    // a lewd one plays out: a "gasp" or "a hug" later in the same scene doesn't cut
+    // masturbate short. Only a peak (climax, peak: true) can take over from it, and
+    // nothing takes over from a peak.
+    const g = GESTURES[best[0]], lewd = !!g?.lewd;
+    if (performance.now() < lewdUntil && !(g?.peak && !GESTURES[lewdPlaying]?.peak)) return;
+    if (!(said.turned && g?.view != null) && gesture(best[0]) && lewd) {
+      lewdUntil = performance.now() + lengthOf(g) * 1000;
+      lewdPlaying = best[0];
+    }
     return;
   }
   // said hi back without acting it out: wave anyway

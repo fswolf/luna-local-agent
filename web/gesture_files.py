@@ -202,6 +202,8 @@ def gesture_file(data):
         g["face"] = data["face"]
     if data.get("sob") is True:                      # her shoulders hitch (cry)
         g["sob"] = True
+    if data.get("peak") is True:                     # a peak (climax): takes over from the other lewd ones (portrait.js actOut)
+        g["peak"] = True
     if data.get("bpm") not in (None, ""):             # a dance's beat (portrait.js musicDance)
         g["bpm"] = int(round(_num(data["bpm"], 20, 300)))
     if data.get("prop_off") not in (None, ""):        # when the prop goes again (the reminder note)

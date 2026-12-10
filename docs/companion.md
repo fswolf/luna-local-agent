@@ -256,11 +256,19 @@ gone.
 
 The one mood signal that costs anything: a short model call after each
 of **your** turns (stream chat doesn't count toward your dials). It
-returns one line of six fields; an everyday message reads:
+returns six fields; an everyday message reads:
 
 ```
 0 = = none 0 normal
 ```
+
+Where the model server can hold a reply to a JSON schema (llama.cpp, LM
+Studio), the six fields are asked for as JSON, each from a fixed list
+(`{"affection": 0, "energy": "=", "warmth": "=", "feeling": "none",
+"flirt": 0, "heavy": "normal"}`), so no model can put a field in the wrong
+place. A server that turns the schema down, or a reply that isn't the
+JSON, gets the plain line from then on, read by position as below. The log
+line shows the same six fields either way.
 
 Fields 1, 3, 5 and 6 rate **your message alone**; the reply only feeds
 energy and the feeling. `/mood check [n]` compares the old prompt with

@@ -115,8 +115,61 @@ _BEFORE_PROMPT = (
 )
 
 
+# Structured answers (2026-12-10). A small model sometimes wrote a field
+# too many - "1 3 = playful 2 -1 normal" - and the parser, going by where
+# each field usually sits, read a flirty apology as "that killed the mood".
+# So where the model server can hold a reply to a JSON schema (llama.cpp,
+# LM Studio), the answer is six named fields it can't misplace: any model,
+# any size, the shape can't drift. A server that refuses the schema, or a
+# reply that isn't the JSON, falls back to the line and the parser below,
+# and the schema isn't tried again this session.
+_JSON_ASK = ("Answer in JSON with these six fields, in order: affection (1), energy (2), "
+             "warmth (3), feeling (4), flirt (5), heavy (6).")
+_LINE_ASK = "Answer with one line of six fields separated by spaces, nothing else."
+_structured = {"ok": True}      # False once the server has turned the schema down
+
+
+def _schema(feelings):
+    """The JSON schema for one appraisal: every field from a fixed list."""
+    return {
+        "type": "object",
+        "properties": {
+            "affection": {"type": "integer", "enum": [0, 1, 2, 3]},
+            "energy": {"type": "string", "enum": ["-", "=", "+"]},
+            "warmth": {"type": "string", "enum": ["-", "=", "+"]},
+            "feeling": {"type": "string", "enum": ["none"] + [str(f) for f in feelings]},
+            "flirt": {"type": "integer", "enum": [-1, 0, 1, 2]},
+            "heavy": {"type": "string", "enum": list(_HEAVINESS)},
+        },
+        "required": ["affection", "energy", "warmth", "feeling", "flirt", "heavy"],
+        "additionalProperties": False,
+    }
+
+
+def _as_line(reply):
+    """A structured reply as the six-field line the parser reads, or None
+    when it isn't one (the server ignored the schema, or a thinking model
+    wrote something else)."""
+    import json
+
+    text = re.sub(r"<think>.*?</think>", "", str(reply or ""), flags=re.DOTALL).strip()
+    m = re.search(r"\{.*\}", text, flags=re.DOTALL)
+    if not m:
+        return None
+    try:
+        d = json.loads(m.group(0))
+        parts = [int(d["affection"]), d["energy"], d["warmth"], d["feeling"] or "none", int(d["flirt"]), d["heavy"]]
+    except (ValueError, KeyError, TypeError):
+        return None
+    if parts[1] not in _SIGNS or parts[2] not in _SIGNS or parts[5] not in _HEAVINESS \
+            or not 0 <= parts[0] <= 3 or not -1 <= parts[4] <= 2:
+        return None
+    return " ".join(str(x) for x in parts)
+
+
 def _ask(template, said, answer, model):
-    """The model's raw answer to one appraisal prompt (raises on failure)."""
+    """The model's raw answer to one appraisal prompt (raises on failure):
+    the six-field line, whichever way the model was asked for it."""
     import requests
 
     from config import LM_URL, LLM_HEADERS
@@ -130,12 +183,32 @@ def _ask(template, said, answer, model):
                              their=getattr(config, "USER_THEIR", "their"),
                              answer=str(answer or "(no answer)")[:600],
                              feelings=" ".join(feelings))
-    response = requests.post(LM_URL, headers=LLM_HEADERS, json=lmstudio.chore({
-        "model": model,
-        "messages": [{"role": "user", "content": prompt}],
-        "temperature": 0,
-    }, max_tokens=200), timeout=30)
-    return response.json()["choices"][0]["message"]["content"]
+
+    def post(text, schema=None):
+        body = {"model": model, "messages": [{"role": "user", "content": text}], "temperature": 0}
+        if schema:
+            body["response_format"] = {"type": "json_schema",
+                                       "json_schema": {"name": "appraisal", "strict": True, "schema": schema}}
+        response = requests.post(LM_URL, headers=LLM_HEADERS, json=lmstudio.chore(body, max_tokens=200), timeout=30)
+        code = getattr(response, "status_code", 200)
+        if schema and isinstance(code, int) and code >= 400:
+            raise ValueError(f"HTTP {code}")
+        return response.json()["choices"][0]["message"]["content"]
+
+    if _structured["ok"] and _LINE_ASK in prompt:
+        json_prompt = prompt.replace(_LINE_ASK, _JSON_ASK).replace(
+            "An everyday message reads: 0 = = none 0 normal",
+            'An everyday message reads: {"affection": 0, "energy": "=", "warmth": "=", '
+            '"feeling": "none", "flirt": 0, "heavy": "normal"}')
+        try:
+            line = _as_line(post(json_prompt, _schema(feelings)))
+        except ValueError as e:                  # the server turned the schema down
+            line = None
+            logbook.info("mood", "structured reading not available (%s): using the plain line", e)
+        if line:
+            return line
+        _structured["ok"] = False                # (a reply that wasn't the JSON: the schema isn't being held)
+    return post(prompt)
 
 
 def _appraise(said, answer, model):

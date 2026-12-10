@@ -4,6 +4,7 @@
 // fading as she recovers. In the aroused pool with the rest of the lewd ones.
 export default {
   chain: ['touch_self', 'pant'],
+  peak: true,           // takes over from masturbate or touch_self, and nothing takes over from it
   sound: 'moan-climax',
   lights: [[0, 0], [3, 0.4], [8, 0.9], [9.5, 1.4], [11, 0.5], [16, 0.15]],   // her light strips throb with it (build, peak, fade)
   keywords: ["climax", "orgasm", "comes undone", "comes hard", "cums", "cumming", "shudders and moans",

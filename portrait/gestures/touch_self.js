@@ -55,6 +55,7 @@ export default {
     "touches herself", "hand between her legs", "one hand on her breast",
     "touches her breast", "hand on her pussy", "fingers herself",
     "plays with herself", "touches down there", "cups her breast",
+    "reaches between her legs", "reaches down between her legs", "fingertips against herself", "fingers against herself",
   ],
   about: "lewd, heated: one hand on her breast, one between her legs, blushing and panting",
   offer: ['aroused'],   // offered to her as a [tag] in these moods (tags mode)
