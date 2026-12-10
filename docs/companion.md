@@ -458,8 +458,8 @@ face number takes that much off the mood's):
 | **aroused** | you're openly into it | blush 0.55, lids 0.5 | - | bounce, cup_breasts, leg_hold, look_back, shy, touch_self, tuck_hair, wink | hearts | yes |
 | **very aroused** | it's most of what you're thinking about | blush 0.85, lids 0.65 | ×1.03, +0.1 st | the aroused ones | hearts | yes |
 | **slightly put off** | something cooled you off a little | angry 0.1, happy −0.1, blush −0.2 | - | - | none | - |
-| **put off** | you're not interested right now | angry 0.2, sad 0.1, happy −0.2, blush −0.5 | - | - | none | - |
-| **very put off** | that killed the mood completely | angry 0.3, sad 0.15, happy −0.3, blush −1 | - | - | none | - |
+| **put off** | you're not interested right now | angry 0.25, sad 0.1, happy −0.25, blush −0.5, lids 0.15 | - | - | none | - |
+| **very put off** | that killed the mood completely | angry 0.45, sad 0.15, happy −0.4, blush −1, lids 0.35 | - | cold_shoulder | none | - |
 
 The face is scaled by `mood.intensity`. **Idle moves** are picked half
 the time an idle move plays (the other half from the

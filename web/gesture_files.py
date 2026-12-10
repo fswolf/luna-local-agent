@@ -135,6 +135,12 @@ def gesture_file(data):
         value, keep = _moods_list(data.get(field))
         if keep:
             g[field] = value
+    # enter: the tags it plays once on, as the mood takes them on (portrait.js enterMove)
+    if isinstance(data.get("enter"), list):
+        known = _mood_names()
+        enter = list(dict.fromkeys(w for w in _legacy(_words(data["enter"], 10)) if w in known and w != "any"))
+        if enter:
+            g["enter"] = enter
     if data.get("touch"):
         g["touch"] = [z for z in _words(data["touch"], 12) if z in _ZONES]
     if data.get("moods"):

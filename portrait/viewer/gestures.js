@@ -98,7 +98,7 @@ export const KEYWORDS = {};    // name -> ["hug", "cuddle", "🤗"]: the keyword
 for (const name of (list && list.length ? list : BUILT_IN)) {
   try {
     const g = (await import(`./gestures/${name}.js`)).default;
-    for (const f of ['idle', 'offer', 'moods']) if (g[f] != null) g[f] = tagList(g[f]);
+    for (const f of ['idle', 'offer', 'moods', 'enter']) if (g[f] != null) g[f] = tagList(g[f]);
     GESTURES[name] = g;
     if (g.about) ABOUT[name] = g.about;
     if (Array.isArray(g.keywords) && g.keywords.length) KEYWORDS[name] = g.keywords;

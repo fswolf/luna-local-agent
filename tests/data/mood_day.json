@@ -5001,9 +5001,9 @@
     0.25
    ],
    "face": {
-    "happy": 0.1,
+    "happy": 0.05,
     "lids": 0.45,
-    "angry": 0.2,
+    "angry": 0.25,
     "sad": 0.1
    },
    "idle": [
@@ -5018,9 +5018,9 @@
     "energy": 0.7,
     "warmth": 0.85,
     "face": {
-     "happy": 0.1,
+     "happy": 0.05,
      "lids": 0.45,
-     "angry": 0.2,
+     "angry": 0.25,
      "sad": 0.1
     },
     "idle": [
@@ -5192,9 +5192,9 @@
       "energy": 0.7,
       "warmth": 0.85,
       "face": {
-       "happy": 0.1,
+       "happy": 0.05,
        "lids": 0.45,
-       "angry": 0.2,
+       "angry": 0.25,
        "sad": 0.1
       },
       "idle": [
@@ -5251,9 +5251,9 @@
     0.25
    ],
    "face": {
-    "happy": 0.1,
+    "happy": 0.05,
     "lids": 0.45,
-    "angry": 0.2,
+    "angry": 0.25,
     "sad": 0.1
    },
    "idle": [
@@ -5268,9 +5268,9 @@
     "energy": 0.59,
     "warmth": 0.81,
     "face": {
-     "happy": 0.1,
+     "happy": 0.05,
      "lids": 0.45,
-     "angry": 0.2,
+     "angry": 0.25,
      "sad": 0.1
     },
     "idle": [
@@ -5310,9 +5310,9 @@
       "energy": 0.59,
       "warmth": 0.81,
       "face": {
-       "happy": 0.1,
+       "happy": 0.05,
        "lids": 0.45,
-       "angry": 0.2,
+       "angry": 0.25,
        "sad": 0.1
       },
       "idle": [
@@ -5348,9 +5348,9 @@
       "energy": 0.59,
       "warmth": 0.81,
       "face": {
-       "happy": 0.1,
+       "happy": 0.05,
        "lids": 0.45,
-       "angry": 0.2,
+       "angry": 0.25,
        "sad": 0.1
       },
       "idle": [
@@ -5386,9 +5386,9 @@
       "energy": 0.59,
       "warmth": 0.81,
       "face": {
-       "happy": 0.1,
+       "happy": 0.05,
        "lids": 0.45,
-       "angry": 0.2,
+       "angry": 0.25,
        "sad": 0.1
       },
       "idle": [
@@ -5424,9 +5424,9 @@
       "energy": 0.59,
       "warmth": 0.81,
       "face": {
-       "happy": 0.1,
+       "happy": 0.05,
        "lids": 0.45,
-       "angry": 0.2,
+       "angry": 0.25,
        "sad": 0.1
       },
       "idle": [
@@ -5483,9 +5483,9 @@
     0.25
    ],
    "face": {
-    "happy": 0.1,
+    "happy": 0.05,
     "lids": 0.45,
-    "angry": 0.2,
+    "angry": 0.25,
     "sad": 0.1
    },
    "idle": [
@@ -5500,9 +5500,9 @@
     "energy": 0.59,
     "warmth": 0.81,
     "face": {
-     "happy": 0.1,
+     "happy": 0.05,
      "lids": 0.45,
-     "angry": 0.2,
+     "angry": 0.25,
      "sad": 0.1
     },
     "idle": [
@@ -6039,8 +6039,9 @@
     0.2
    ],
    "face": {
-    "angry": 0.2,
-    "sad": 0.1
+    "angry": 0.25,
+    "sad": 0.1,
+    "lids": 0.15
    },
    "idle": [
     "look_hand",
@@ -6054,8 +6055,9 @@
     "energy": 0.4,
     "warmth": 0.03,
     "face": {
-     "angry": 0.2,
-     "sad": 0.1
+     "angry": 0.25,
+     "sad": 0.1,
+     "lids": 0.15
     },
     "idle": [
      "look_hand",
@@ -6278,8 +6280,9 @@
       "energy": 0.4,
       "warmth": 0.03,
       "face": {
-       "angry": 0.2,
-       "sad": 0.1
+       "angry": 0.25,
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand",
@@ -6336,9 +6339,11 @@
    ],
    "face": {
     "sad": 0.55,
-    "angry": 0.3
+    "angry": 0.45,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "shrug"
    ],
    "emote": "",
@@ -6349,9 +6354,11 @@
     "warmth": -0.62,
     "face": {
      "sad": 0.55,
-     "angry": 0.3
+     "angry": 0.45,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "shrug"
     ],
     "hold": "",
@@ -6387,8 +6394,9 @@
       "energy": 0.38,
       "warmth": 0.12,
       "face": {
-       "angry": 0.2,
-       "sad": 0.1
+       "angry": 0.25,
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand",
@@ -6423,8 +6431,9 @@
       "energy": 0.38,
       "warmth": 0.12,
       "face": {
-       "angry": 0.2,
-       "sad": 0.1
+       "angry": 0.25,
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand",
@@ -6459,8 +6468,9 @@
       "energy": 0.38,
       "warmth": 0.12,
       "face": {
-       "angry": 0.2,
-       "sad": 0.1
+       "angry": 0.25,
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand",
@@ -6495,8 +6505,9 @@
       "energy": 0.32,
       "warmth": -0.04,
       "face": {
-       "angry": 0.2,
-       "sad": 0.1
+       "angry": 0.25,
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand",
@@ -6531,8 +6542,9 @@
       "energy": 0.34,
       "warmth": -0.08,
       "face": {
-       "angry": 0.2,
-       "sad": 0.1
+       "angry": 0.25,
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand",
@@ -6579,10 +6591,12 @@
       "energy": 0.34,
       "warmth": -0.62,
       "face": {
-       "angry": 0.35,
-       "sad": 0.15
+       "angry": 0.45,
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -6615,9 +6629,11 @@
       "warmth": -0.62,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -6671,9 +6687,11 @@
    ],
    "face": {
     "sad": 0.55,
-    "angry": 0.3
+    "angry": 0.45,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "shrug"
    ],
    "emote": "",
@@ -6721,9 +6739,11 @@
       "warmth": -0.48,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -6756,9 +6776,11 @@
       "warmth": -0.48,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -6791,9 +6813,11 @@
       "warmth": -0.48,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -6826,9 +6850,11 @@
       "warmth": -0.64,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -6861,9 +6887,11 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -6896,9 +6924,11 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -6985,9 +7015,11 @@
    ],
    "face": {
     "sad": 0.55,
-    "angry": 0.3
+    "angry": 0.45,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "shrug"
    ],
    "emote": "",
@@ -7055,9 +7087,11 @@
    ],
    "face": {
     "sad": 0.55,
-    "angry": 0.3
+    "angry": 0.45,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "shrug"
    ],
    "emote": "",
@@ -7125,9 +7159,11 @@
    ],
    "face": {
     "angry": 0.85,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "look_hand"
    ],
    "emote": "",
@@ -7138,9 +7174,11 @@
     "warmth": -0.9,
     "face": {
      "angry": 0.85,
-     "sad": 0.15
+     "sad": 0.15,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "look_hand"
     ],
     "hold": "",
@@ -7177,9 +7215,11 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -7212,9 +7252,11 @@
       "warmth": -0.9,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -7268,7 +7310,8 @@
    ],
    "face": {
     "angry": 0.85,
-    "sad": 0.1
+    "sad": 0.1,
+    "lids": 0.15
    },
    "idle": [
     "look_hand"
@@ -7281,7 +7324,8 @@
     "warmth": -0.55,
     "face": {
      "angry": 0.85,
-     "sad": 0.1
+     "sad": 0.1,
+     "lids": 0.15
     },
     "idle": [
      "look_hand"
@@ -7319,9 +7363,11 @@
       "warmth": -0.72,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -7354,9 +7400,11 @@
       "warmth": -0.72,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -7389,9 +7437,11 @@
       "warmth": -0.72,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -7424,9 +7474,11 @@
       "warmth": -0.63,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -7459,9 +7511,11 @@
       "warmth": -0.61,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -7494,9 +7548,11 @@
       "warmth": -0.55,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -7543,7 +7599,8 @@
       "warmth": -0.55,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -7598,7 +7655,8 @@
    ],
    "face": {
     "angry": 0.85,
-    "sad": 0.1
+    "sad": 0.1,
+    "lids": 0.15
    },
    "idle": [
     "look_hand"
@@ -7611,7 +7669,8 @@
     "warmth": -0.3,
     "face": {
      "angry": 0.85,
-     "sad": 0.1
+     "sad": 0.1,
+     "lids": 0.15
     },
     "idle": [
      "look_hand"
@@ -7649,7 +7708,8 @@
       "warmth": -0.3,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -7704,9 +7764,11 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "hands_on_chest"
    ],
    "emote": "",
@@ -7717,9 +7779,11 @@
     "warmth": -0.9,
     "face": {
      "angry": 0.9,
-     "sad": 0.15
+     "sad": 0.15,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "hands_on_chest"
     ],
     "hold": "",
@@ -7756,7 +7820,8 @@
       "warmth": -0.16,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -7790,7 +7855,8 @@
       "warmth": -0.16,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -7824,7 +7890,8 @@
       "warmth": -0.16,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -7858,7 +7925,8 @@
       "warmth": -0.32,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -7892,7 +7960,8 @@
       "warmth": -0.36,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -7938,9 +8007,11 @@
       "warmth": -0.9,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -7973,9 +8044,11 @@
       "warmth": -0.9,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -8029,9 +8102,11 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "hands_on_chest"
    ],
    "emote": "",
@@ -8042,9 +8117,11 @@
     "warmth": -1.0,
     "face": {
      "angry": 0.9,
-     "sad": 0.15
+     "sad": 0.15,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "hands_on_chest"
     ],
     "hold": "",
@@ -8081,9 +8158,11 @@
       "warmth": -0.82,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -8116,9 +8195,11 @@
       "warmth": -0.82,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -8151,9 +8232,11 @@
       "warmth": -0.82,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -8186,9 +8269,11 @@
       "warmth": -0.98,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -8221,9 +8306,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -8256,9 +8343,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -8312,9 +8401,11 @@
    ],
    "face": {
     "sad": 0.55,
-    "angry": 0.3
+    "angry": 0.45,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "shrug"
    ],
    "emote": "",
@@ -8325,9 +8416,11 @@
     "warmth": -0.9,
     "face": {
      "sad": 0.55,
-     "angry": 0.3
+     "angry": 0.45,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "shrug"
     ],
     "hold": "",
@@ -8364,9 +8457,11 @@
       "warmth": -0.9,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -8399,9 +8494,11 @@
       "warmth": -0.9,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -8434,9 +8531,11 @@
       "warmth": -0.9,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -8469,9 +8568,11 @@
       "warmth": -0.9,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -8525,7 +8626,8 @@
    ],
    "face": {
     "sad": 0.55,
-    "angry": 0.3
+    "angry": 0.3,
+    "lids": 0.15
    },
    "idle": [
     "shrug"
@@ -8538,7 +8640,8 @@
     "warmth": -0.78,
     "face": {
      "sad": 0.55,
-     "angry": 0.3
+     "angry": 0.3,
+     "lids": 0.15
     },
     "idle": [
      "shrug"
@@ -8576,7 +8679,8 @@
       "warmth": -0.82,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -8610,7 +8714,8 @@
       "warmth": -0.82,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -8644,7 +8749,8 @@
       "warmth": -0.82,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -8678,7 +8784,8 @@
       "warmth": -0.78,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -8712,7 +8819,8 @@
       "warmth": -0.78,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -8817,7 +8925,8 @@
       "warmth": -0.71,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -8851,7 +8960,8 @@
       "warmth": -0.71,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -8885,7 +8995,8 @@
       "warmth": -0.71,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -8919,7 +9030,8 @@
       "warmth": -0.64,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -8953,7 +9065,8 @@
       "warmth": -0.61,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -8987,7 +9100,8 @@
       "warmth": -0.55,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -9089,7 +9203,8 @@
    ],
    "face": {
     "sad": 0.55,
-    "angry": 0.3
+    "angry": 0.3,
+    "lids": 0.15
    },
    "idle": [
     "shrug"
@@ -9102,7 +9217,8 @@
     "warmth": -1.0,
     "face": {
      "sad": 0.55,
-     "angry": 0.3
+     "angry": 0.3,
+     "lids": 0.15
     },
     "idle": [
      "shrug"
@@ -9317,7 +9433,8 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.35,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -9351,7 +9468,8 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -9406,9 +9524,11 @@
    ],
    "face": {
     "sad": 0.55,
-    "angry": 0.3
+    "angry": 0.45,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "shrug"
    ],
    "emote": "",
@@ -9419,9 +9539,11 @@
     "warmth": -1.0,
     "face": {
      "sad": 0.55,
-     "angry": 0.3
+     "angry": 0.45,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "shrug"
     ],
     "hold": "",
@@ -9458,7 +9580,8 @@
       "warmth": -0.86,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -9492,7 +9615,8 @@
       "warmth": -0.86,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -9526,7 +9650,8 @@
       "warmth": -0.86,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -9560,7 +9685,8 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -9594,7 +9720,8 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.3,
+       "lids": 0.15
       },
       "idle": [
        "shrug"
@@ -9640,9 +9767,11 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -9675,9 +9804,11 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -9731,9 +9862,11 @@
    ],
    "face": {
     "sad": 0.55,
-    "angry": 0.3
+    "angry": 0.45,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "shrug"
    ],
    "emote": "",
@@ -9781,9 +9914,11 @@
       "warmth": -0.86,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -9816,9 +9951,11 @@
       "warmth": -0.86,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -9851,9 +9988,11 @@
       "warmth": -0.86,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -9886,9 +10025,11 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -9921,9 +10062,11 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -9968,9 +10111,11 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -10003,9 +10148,11 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -10092,9 +10239,11 @@
    ],
    "face": {
     "sad": 0.55,
-    "angry": 0.3
+    "angry": 0.45,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "shrug"
    ],
    "emote": "",
@@ -10105,9 +10254,11 @@
     "warmth": -1.0,
     "face": {
      "sad": 0.55,
-     "angry": 0.3
+     "angry": 0.45,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "shrug"
     ],
     "hold": "",
@@ -10144,9 +10295,11 @@
       "warmth": -1.0,
       "face": {
        "sad": 0.55,
-       "angry": 0.3
+       "angry": 0.45,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "shrug"
       ],
       "hold": "",
@@ -14416,10 +14569,11 @@
    ],
    "face": {
     "lids": 0.45,
-    "angry": 0.3,
+    "angry": 0.45,
     "sad": 0.15
    },
    "idle": [
+    "cold_shoulder",
     "wink",
     "beckon_kiss",
     "finger_lips"
@@ -14432,10 +14586,11 @@
     "warmth": 0.95,
     "face": {
      "lids": 0.45,
-     "angry": 0.3,
+     "angry": 0.45,
      "sad": 0.15
     },
     "idle": [
+     "cold_shoulder",
      "wink",
      "beckon_kiss",
      "finger_lips"
@@ -14474,10 +14629,11 @@
       "warmth": 0.95,
       "face": {
        "lids": 0.45,
-       "angry": 0.3,
+       "angry": 0.45,
        "sad": 0.15
       },
       "idle": [
+       "cold_shoulder",
        "wink",
        "beckon_kiss",
        "finger_lips"
@@ -19514,9 +19670,9 @@
     0.45
    ],
    "face": {
-    "happy": 0.1,
+    "happy": 0.05,
     "lids": 0.45,
-    "angry": 0.2,
+    "angry": 0.25,
     "sad": 0.1
    },
    "idle": [
@@ -19531,9 +19687,9 @@
     "energy": 0.91,
     "warmth": 0.75,
     "face": {
-     "happy": 0.1,
+     "happy": 0.05,
      "lids": 0.45,
-     "angry": 0.2,
+     "angry": 0.25,
      "sad": 0.1
     },
     "idle": [
@@ -19705,9 +19861,9 @@
       "energy": 0.91,
       "warmth": 0.75,
       "face": {
-       "happy": 0.1,
+       "happy": 0.05,
        "lids": 0.45,
-       "angry": 0.2,
+       "angry": 0.25,
        "sad": 0.1
       },
       "idle": [
@@ -19764,9 +19920,9 @@
     0.45
    ],
    "face": {
-    "happy": 0.1,
+    "happy": 0.05,
     "lids": 0.45,
-    "angry": 0.2,
+    "angry": 0.25,
     "sad": 0.1
    },
    "idle": [
@@ -19781,9 +19937,9 @@
     "energy": 0.73,
     "warmth": 0.72,
     "face": {
-     "happy": 0.1,
+     "happy": 0.05,
      "lids": 0.45,
-     "angry": 0.2,
+     "angry": 0.25,
      "sad": 0.1
     },
     "idle": [
@@ -19823,9 +19979,9 @@
       "energy": 0.73,
       "warmth": 0.72,
       "face": {
-       "happy": 0.1,
+       "happy": 0.05,
        "lids": 0.45,
-       "angry": 0.2,
+       "angry": 0.25,
        "sad": 0.1
       },
       "idle": [
@@ -19861,9 +20017,9 @@
       "energy": 0.73,
       "warmth": 0.72,
       "face": {
-       "happy": 0.1,
+       "happy": 0.05,
        "lids": 0.45,
-       "angry": 0.2,
+       "angry": 0.25,
        "sad": 0.1
       },
       "idle": [
@@ -19899,9 +20055,9 @@
       "energy": 0.73,
       "warmth": 0.72,
       "face": {
-       "happy": 0.1,
+       "happy": 0.05,
        "lids": 0.45,
-       "angry": 0.2,
+       "angry": 0.25,
        "sad": 0.1
       },
       "idle": [
@@ -19937,9 +20093,9 @@
       "energy": 0.73,
       "warmth": 0.72,
       "face": {
-       "happy": 0.1,
+       "happy": 0.05,
        "lids": 0.45,
-       "angry": 0.2,
+       "angry": 0.25,
        "sad": 0.1
       },
       "idle": [
@@ -19996,9 +20152,9 @@
     0.45
    ],
    "face": {
-    "happy": 0.1,
+    "happy": 0.05,
     "lids": 0.45,
-    "angry": 0.2,
+    "angry": 0.25,
     "sad": 0.1
    },
    "idle": [
@@ -20013,9 +20169,9 @@
     "energy": 0.73,
     "warmth": 0.72,
     "face": {
-     "happy": 0.1,
+     "happy": 0.05,
      "lids": 0.45,
-     "angry": 0.2,
+     "angry": 0.25,
      "sad": 0.1
     },
     "idle": [
@@ -20553,7 +20709,8 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.1
+    "sad": 0.1,
+    "lids": 0.15
    },
    "idle": [
     "hands_on_chest"
@@ -20566,7 +20723,8 @@
     "warmth": -0.65,
     "face": {
      "angry": 0.9,
-     "sad": 0.1
+     "sad": 0.1,
+     "lids": 0.15
     },
     "idle": [
      "hands_on_chest"
@@ -20785,7 +20943,8 @@
       "warmth": -0.65,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -20819,7 +20978,8 @@
       "warmth": -0.65,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -20874,9 +21034,11 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "hands_on_chest"
    ],
    "emote": "",
@@ -20887,9 +21049,11 @@
     "warmth": -1.0,
     "face": {
      "angry": 0.9,
-     "sad": 0.15
+     "sad": 0.15,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "hands_on_chest"
     ],
     "hold": "",
@@ -20926,7 +21090,8 @@
       "warmth": -0.52,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -20960,7 +21125,8 @@
       "warmth": -0.52,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -20994,7 +21160,8 @@
       "warmth": -0.52,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -21028,7 +21195,8 @@
       "warmth": -0.84,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -21062,7 +21230,8 @@
       "warmth": -0.92,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -21108,9 +21277,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -21143,9 +21314,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -21199,9 +21372,11 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "hands_on_chest"
    ],
    "emote": "",
@@ -21249,9 +21424,11 @@
       "warmth": -0.72,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -21284,9 +21461,11 @@
       "warmth": -0.72,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -21319,9 +21498,11 @@
       "warmth": -0.72,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -21354,9 +21535,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -21389,9 +21572,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -21424,9 +21609,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -21513,9 +21700,11 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "hands_on_chest"
    ],
    "emote": "",
@@ -21583,9 +21772,11 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "hands_on_chest"
    ],
    "emote": "",
@@ -21653,9 +21844,11 @@
    ],
    "face": {
     "angry": 0.85,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "look_hand"
    ],
    "emote": "",
@@ -21666,9 +21859,11 @@
     "warmth": -0.8,
     "face": {
      "angry": 0.85,
-     "sad": 0.15
+     "sad": 0.15,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "look_hand"
     ],
     "hold": "",
@@ -21705,9 +21900,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -21740,9 +21937,11 @@
       "warmth": -0.8,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -21796,7 +21995,8 @@
    ],
    "face": {
     "angry": 0.85,
-    "sad": 0.1
+    "sad": 0.1,
+    "lids": 0.15
    },
    "idle": [
     "look_hand"
@@ -21809,7 +22009,8 @@
     "warmth": -0.29,
     "face": {
      "angry": 0.85,
-     "sad": 0.1
+     "sad": 0.1,
+     "lids": 0.15
     },
     "idle": [
      "look_hand"
@@ -21847,9 +22048,11 @@
       "warmth": -0.63,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -21882,9 +22085,11 @@
       "warmth": -0.63,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -21917,9 +22122,11 @@
       "warmth": -0.63,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -21952,9 +22159,11 @@
       "warmth": -0.46,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -21987,9 +22196,11 @@
       "warmth": -0.41,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -22022,9 +22233,11 @@
       "warmth": -0.29,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -22071,7 +22284,8 @@
       "warmth": -0.29,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -22126,7 +22340,8 @@
    ],
    "face": {
     "angry": 0.85,
-    "sad": 0.1
+    "sad": 0.1,
+    "lids": 0.15
    },
    "idle": [
     "look_hand"
@@ -22139,7 +22354,8 @@
     "warmth": -0.3,
     "face": {
      "angry": 0.85,
-     "sad": 0.1
+     "sad": 0.1,
+     "lids": 0.15
     },
     "idle": [
      "look_hand"
@@ -22177,7 +22393,8 @@
       "warmth": -0.3,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -22232,9 +22449,11 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "hands_on_chest"
    ],
    "emote": "",
@@ -22245,9 +22464,11 @@
     "warmth": -1.0,
     "face": {
      "angry": 0.9,
-     "sad": 0.15
+     "sad": 0.15,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "hands_on_chest"
     ],
     "hold": "",
@@ -22283,8 +22504,9 @@
       "energy": 0.58,
       "warmth": -0.12,
       "face": {
-       "angry": 0.2,
-       "sad": 0.1
+       "angry": 0.25,
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand",
@@ -22319,8 +22541,9 @@
       "energy": 0.58,
       "warmth": -0.12,
       "face": {
-       "angry": 0.2,
-       "sad": 0.1
+       "angry": 0.25,
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand",
@@ -22355,8 +22578,9 @@
       "energy": 0.58,
       "warmth": -0.12,
       "face": {
-       "angry": 0.2,
-       "sad": 0.1
+       "angry": 0.25,
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand",
@@ -22392,7 +22616,8 @@
       "warmth": -0.44,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -22426,7 +22651,8 @@
       "warmth": -0.52,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -22472,9 +22698,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.85,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "look_hand"
       ],
       "hold": "",
@@ -22507,9 +22735,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -22563,9 +22793,11 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "hands_on_chest"
    ],
    "emote": "",
@@ -22576,9 +22808,11 @@
     "warmth": -1.0,
     "face": {
      "angry": 0.9,
-     "sad": 0.15
+     "sad": 0.15,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "hands_on_chest"
     ],
     "hold": "",
@@ -22615,9 +22849,11 @@
       "warmth": -0.9,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -22650,9 +22886,11 @@
       "warmth": -0.9,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -22685,9 +22923,11 @@
       "warmth": -0.9,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -22720,9 +22960,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -22755,9 +22997,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -22790,9 +23034,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -22846,9 +23092,11 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "hands_on_chest"
    ],
    "emote": "",
@@ -22859,9 +23107,11 @@
     "warmth": -0.9,
     "face": {
      "angry": 0.9,
-     "sad": 0.15
+     "sad": 0.15,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "hands_on_chest"
     ],
     "hold": "",
@@ -22898,9 +23148,11 @@
       "warmth": -0.9,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -22933,9 +23185,11 @@
       "warmth": -0.9,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -22968,9 +23222,11 @@
       "warmth": -0.9,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -23003,9 +23259,11 @@
       "warmth": -0.9,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -23059,7 +23317,8 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.1
+    "sad": 0.1,
+    "lids": 0.15
    },
    "idle": [
     "hands_on_chest"
@@ -23072,7 +23331,8 @@
     "warmth": -0.74,
     "face": {
      "angry": 0.9,
-     "sad": 0.1
+     "sad": 0.1,
+     "lids": 0.15
     },
     "idle": [
      "hands_on_chest"
@@ -23110,7 +23370,8 @@
       "warmth": -0.82,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -23144,7 +23405,8 @@
       "warmth": -0.82,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -23178,7 +23440,8 @@
       "warmth": -0.82,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -23212,7 +23475,8 @@
       "warmth": -0.74,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -23246,7 +23510,8 @@
       "warmth": -0.74,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -23349,7 +23614,8 @@
       "warmth": -0.68,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -23383,7 +23649,8 @@
       "warmth": -0.68,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -23417,7 +23684,8 @@
       "warmth": -0.68,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -23451,7 +23719,8 @@
       "warmth": -0.53,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -23485,7 +23754,8 @@
       "warmth": -0.48,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -23519,7 +23789,8 @@
       "warmth": -0.36,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -23620,7 +23891,8 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.1
+    "sad": 0.1,
+    "lids": 0.15
    },
    "idle": [
     "hands_on_chest"
@@ -23633,7 +23905,8 @@
     "warmth": -1.0,
     "face": {
      "angry": 0.9,
-     "sad": 0.1
+     "sad": 0.1,
+     "lids": 0.15
     },
     "idle": [
      "hands_on_chest"
@@ -23852,7 +24125,8 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.85,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "look_hand"
@@ -23886,7 +24160,8 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -23941,9 +24216,11 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "hands_on_chest"
    ],
    "emote": "",
@@ -23954,9 +24231,11 @@
     "warmth": -1.0,
     "face": {
      "angry": 0.9,
-     "sad": 0.15
+     "sad": 0.15,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "hands_on_chest"
     ],
     "hold": "",
@@ -23993,7 +24272,8 @@
       "warmth": -0.82,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -24027,7 +24307,8 @@
       "warmth": -0.82,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -24061,7 +24342,8 @@
       "warmth": -0.82,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -24095,7 +24377,8 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -24129,7 +24412,8 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.1
+       "sad": 0.1,
+       "lids": 0.15
       },
       "idle": [
        "hands_on_chest"
@@ -24175,9 +24459,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -24210,9 +24496,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -24266,9 +24554,11 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "hands_on_chest"
    ],
    "emote": "",
@@ -24316,9 +24606,11 @@
       "warmth": -0.82,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -24351,9 +24643,11 @@
       "warmth": -0.82,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -24386,9 +24680,11 @@
       "warmth": -0.82,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -24421,9 +24717,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -24456,9 +24754,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -24503,9 +24803,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -24538,9 +24840,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -24627,9 +24931,11 @@
    ],
    "face": {
     "angry": 0.9,
-    "sad": 0.15
+    "sad": 0.15,
+    "lids": 0.35
    },
    "idle": [
+    "cold_shoulder",
     "hands_on_chest"
    ],
    "emote": "",
@@ -24640,9 +24946,11 @@
     "warmth": -1.0,
     "face": {
      "angry": 0.9,
-     "sad": 0.15
+     "sad": 0.15,
+     "lids": 0.35
     },
     "idle": [
+     "cold_shoulder",
      "hands_on_chest"
     ],
     "hold": "",
@@ -24679,9 +24987,11 @@
       "warmth": -1.0,
       "face": {
        "angry": 0.9,
-       "sad": 0.15
+       "sad": 0.15,
+       "lids": 0.35
       },
       "idle": [
+       "cold_shoulder",
        "hands_on_chest"
       ],
       "hold": "",
@@ -28918,10 +29228,11 @@
    ],
    "face": {
     "lids": 0.45,
-    "angry": 0.3,
+    "angry": 0.45,
     "sad": 0.15
    },
    "idle": [
+    "cold_shoulder",
     "wink",
     "beckon_kiss",
     "finger_lips"
@@ -28934,10 +29245,11 @@
     "warmth": 0.95,
     "face": {
      "lids": 0.45,
-     "angry": 0.3,
+     "angry": 0.45,
      "sad": 0.15
     },
     "idle": [
+     "cold_shoulder",
      "wink",
      "beckon_kiss",
      "finger_lips"
@@ -28976,10 +29288,11 @@
       "warmth": 0.95,
       "face": {
        "lids": 0.45,
-       "angry": 0.3,
+       "angry": 0.45,
        "sad": 0.15
       },
       "idle": [
+       "cold_shoulder",
        "wink",
        "beckon_kiss",
        "finger_lips"
@@ -32711,7 +33024,8 @@
     "happy": 0.0,
     "relaxed": 0.0,
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -32897,7 +33211,8 @@
     "happy": 0.0,
     "relaxed": 0.0,
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -33080,7 +33395,8 @@
     "happy": 0.0,
     "relaxed": 0.0,
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -33517,7 +33833,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -33746,7 +34063,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -33987,7 +34305,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -34233,7 +34552,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -34298,7 +34618,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -34363,7 +34684,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -34459,7 +34781,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -34733,7 +35056,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -34827,7 +35151,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -35068,7 +35393,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -35284,7 +35610,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -35470,7 +35797,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -35945,7 +36273,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -36179,7 +36508,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -36420,7 +36750,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",
@@ -36696,7 +37027,8 @@
    ],
    "face": {
     "angry": 0.0,
-    "sad": 0.0
+    "sad": 0.0,
+    "lids": 0.0
    },
    "idle": [],
    "emote": "",

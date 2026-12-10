@@ -102,6 +102,8 @@ const GESTURES = {
                                                   [300, { eye: 'x', mouth: 'wavy', blush: 1, brow: 1, browAng: 10, shake: 0 }]] },
   kiss:      { ms: 1600, fx: [['heart', 1]], at: [[0, { eyeL: 'arc', eyeR: 'arc', mouth: 'kiss', blush: 0.5, tilt: 6 }]] },
   cry:       { ms: 3500, at: [[0, { eye: 'cry', mouth: 'wavy', curve: -14, brow: 1, browAng: 16, tears: 1 }]] },
+  disgust:   { ms: 2200, at: [[0, { eye: 'line', brow: 1, browAng: -14, curve: -10, mouth: 'wavy', mw: 30, tilt: -8, shake: -6 }],
+                                  [400, { eye: 'line', brow: 1, browAng: -14, curve: -10, mouth: 'wavy', mw: 30, tilt: -8, shake: 0 }]] },
   angry:     { ms: 2000, fx: [['anger', 1]], at: [[0, { brow: 1, browAng: -18, curve: -12, mouth: 'flat' }]] },
   shrug:     { ms: 1500, at: [[0, { eyeL: 'line', eyeR: 'dot', brow: 1, browY: 8, browTilt: 1, mouth: 'wavy', mw: 34, tilt: -5 }]] },
   ah:        { ms: 1600, at: [[0, { mouth: 'yawn', open: 0.9, brow: 1, browY: 5 }]] },
@@ -132,6 +134,7 @@ const FROM_BODY = {
   pat_nuzzle: 'hug', pat_lean: 'hug', neck_tilt: 'shy', plush_squeeze: 'hug', sultry_beckon: 'smug',
   pant: 'pant', squirm: 'bite', cup_breasts: 'bite', hands_on_chest: 'bite', touch_self: 'moan',
   masturbate: 'moan', climax: 'climax', spank_flinch: 'surprised',
+  recoil: 'disgust', pull_away: 'disgust', cold_shoulder: 'pout',
 };
 // A feeling read off the exchange (moods.json "feelings"), as a face.
 const FROM_FEELING = { laughing: 'laugh', embarrassed: 'flustered', playful: 'wink', curious: 'curious',
@@ -251,6 +254,8 @@ function handle(ev) {
     case 'mood': {
       const w = +ev.warmth || 0;
       if (mind.moodSeen && (w > 0.85 && mind.warmth <= 0.85 || w - mind.warmth > 0.3)) express('heart');   // that landed
+      const band = String(ev.arousal_band || '');
+      if (mind.moodSeen && band.includes('put off') && !mind.arousalBand.includes('put off')) express('disgust');   // the mood just died
       mind.moodSeen = true;
       Object.assign(mind, { energy: +ev.energy || 0, warmth: w, label: String(ev.label || ''), row: String(ev.row || ''),
                             tame: !!ev.tame, face: ev.face && typeof ev.face === 'object' ? ev.face : null,

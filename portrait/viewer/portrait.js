@@ -285,6 +285,7 @@ const mind = {
   lewd: false,                // arousal is in a band marked lewd (and no tame stream): hearts, pink lights
   lewdOk: false,              // lewd moves may play (lewd, or moods switched off; never tame)
   tags: [],                   // what gestures and touches match on, most specific first (mood.tags())
+  seen: false,                // a mood has come in since loading (enterMove)
   energy: 0, warmth: 0,       // mood dials, about -1..1
   face: null,                 // the mood's face from agent/moods.json (null: work it out from the dials)
   idle: [],                   // gestures this mood drifts into
@@ -410,7 +411,10 @@ function handle(ev) {
       mind.lewd = !mind.tame && (typeof ev.lewd === 'boolean' ? ev.lewd : mind.row === 'lewd');
       mind.lewdOk = !mind.tame && (typeof ev.lewd_ok === 'boolean' ? ev.lewd_ok : mind.lewd);
       if (mind.row === 'lewd') mind.row = '';
+      const tagsBefore = mind.tags;
       mind.tags = Array.isArray(ev.tags) ? ev.tags.map(t => String(t).toLowerCase()) : [];
+      if (mind.seen) enterMove(tagsBefore, mind.tags);
+      mind.seen = true;            // the first mood after loading isn't a change
       if (mind.tame && outfits?.has) { if (undressPlaying()) stopUndressing(); else undressing.token++; outfits.wear('dressed'); }   // and nothing comes off while it's on
       mind.face = ev.face && typeof ev.face === 'object' ? ev.face : null;
       mind.idle = Array.isArray(ev.idle) ? ev.idle : [];
@@ -1656,6 +1660,16 @@ function moodBand() { return mind.row === 'grudge' ? 'grudge' : warmthBand(); }
 // mood by name (loving), grudge, then the warmth band - so a table without a
 // "very aroused" entry falls back to "aroused", and without a grudge one to
 // cool.
+// A gesture file's enter: ['put off'] plays once as the mood takes on that
+// tag (recoil when arousal drops into put off), not on every mood update
+// while it holds. Most specific new tag first; one move at most.
+function enterMove(before, now) {
+  if (gmode.mode === 'off') return;
+  for (const tag of now.filter(t => !before.includes(t))) {
+    const gs = Object.keys(GESTURES).filter(n => !n.endsWith('_left') && GESTURES[n].enter?.includes(tag));
+    if (gs.length) { gesture(gs[Math.floor(Math.random() * gs.length)]); return; }
+  }
+}
 function moodKeys() {
   return mind.tags.length ? mind.tags : [mind.label, mind.row, warmthBand()].filter(Boolean);
 }

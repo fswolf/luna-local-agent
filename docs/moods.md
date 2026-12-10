@@ -200,6 +200,9 @@ a negative number takes that much off the emotion's, so put off loses
 the smile and the blush). Sleepy and aroused is sleepy eyes with a blush.
 A band's `voice` and `emote` replace the emotion's while it lasts (`"emote":
 "none"` for none: put off shows no hearts), and its `idle` adds moves.
+Put off has moves of its own: `recoil` plays once as arousal drops into
+put off, a touch while put off gets `pull_away` (body) or `recoil` (face),
+and `cold_shoulder` is the idle at very put off.
 
 **Lewd.** A band marked `"lewd": true` (aroused and very aroused, as
 shipped) is when gestures marked `lewd: true` play, `aroused` touch
@@ -279,9 +282,9 @@ back. `/mood` says when it's happening.
     { "word": "slightly put off", "lines": ["something cooled you off a little"],
       "face": { "angry": 0.1, "happy": -0.1, "blush": -0.2 }, "emote": "none" },
     { "word": "put off", "lines": ["you're not interested right now"],
-      "face": { "angry": 0.2, "sad": 0.1, "happy": -0.2, "blush": -0.5 }, "emote": "none" },
+      "face": { "angry": 0.25, "sad": 0.1, "happy": -0.25, "blush": -0.5, "lids": 0.15 }, "emote": "none" },
     { "word": "very put off", "lines": ["that killed the mood completely"],
-      "face": { "angry": 0.3, "sad": 0.15, "happy": -0.3, "blush": -1 }, "emote": "none" }
+      "face": { "angry": 0.45, "sad": 0.15, "happy": -0.4, "blush": -1, "lids": 0.35 }, "emote": "none" }
   ]
 },
 "grudge": { "row": ["sulky", "hurt", "furious"], "minutes": 20 }

@@ -25,9 +25,9 @@
                 { "word": "slightly put off", "lines": ["something cooled you off a little"],
                   "face": { "angry": 0.1, "happy": -0.1, "blush": -0.2 }, "emote": "none" },
                 { "word": "put off", "lines": ["you're not interested right now"],
-                  "face": { "angry": 0.2, "sad": 0.1, "happy": -0.2, "blush": -0.5 }, "emote": "none" },
+                  "face": { "angry": 0.25, "sad": 0.1, "happy": -0.25, "blush": -0.5, "lids": 0.15 }, "emote": "none" },
                 { "word": "very put off", "lines": ["that killed the mood completely"],
-                  "face": { "angry": 0.3, "sad": 0.15, "happy": -0.3, "blush": -1 }, "emote": "none" }
+                  "face": { "angry": 0.45, "sad": 0.15, "happy": -0.4, "blush": -1, "lids": 0.35 }, "emote": "none" }
               ] },
   "grudge": { "_about": "Below cool: real hostility while she's already cool. Lasts minutes (another insult restarts it); an apology or clear warmth ends it early. Tired, even, wired.",
               "row": ["sulky", "hurt", "furious"], "minutes": 20 },
