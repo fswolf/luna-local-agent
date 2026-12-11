@@ -134,7 +134,7 @@ const FROM_BODY = {
   pat_nuzzle: 'hug', pat_lean: 'hug', neck_tilt: 'shy', plush_squeeze: 'hug', sultry_beckon: 'smug',
   pant: 'pant', squirm: 'bite', cup_breasts: 'bite', hands_on_chest: 'bite', touch_self: 'moan',
   masturbate: 'moan', climax: 'climax', spank_flinch: 'surprised',
-  recoil: 'disgust', pull_away: 'disgust', cold_shoulder: 'pout',
+  recoil: 'disgust', pull_away: 'disgust', cold_shoulder: 'pout', lean_kiss: 'kiss',
 };
 // A feeling read off the exchange (moods.json "feelings"), as a face.
 const FROM_FEELING = { laughing: 'laugh', embarrassed: 'flustered', playful: 'wink', curious: 'curious',

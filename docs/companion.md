@@ -649,6 +649,7 @@ on a tame stream) · 🔒 private (never from stream chat) · 🧍 full body onl
 | `jog` | energetic, restless, exercise, can't sit still: runs on the spot, then catches her breath | 5.0 s | - | - | any |
 | `jump` | big excitement, great news, thrilled: jumps for joy | 1.35 s | - | - | any |
 | `knee_lift` | ticklish, startled by a touch: knee jerks up with a squeak and a laugh | 1.9 s | 🧍 | legs | neutral, warm |
+| `lean_kiss` | tender, loving: cups your cheek and leans in to kiss you | 4.8 s | - | mouth | loving |
 | `leg_hold` | lewd, smug, teasing: holds one leg straight up against her shoulder, arm hooked round it | 7.2 s | 🔥🔒🧍 | legs | aroused |
 | `lip_bite` | a first flutter of interest, flustered and a little turned on: bites her lip and looks away | 2.6 s | - | neck, chest, tummy | slightly aroused |
 | `look_around` | curious, taking in the room: glances to one side, then the other, then back | 5.0 s | 💤 | - | any |
