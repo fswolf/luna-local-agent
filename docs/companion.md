@@ -463,7 +463,7 @@ face number takes that much off the mood's):
 | Band | Line | Face | Voice | Idle moves | Emote | Lewd |
 |---|---|---|---|---|---|---|
 | **slightly aroused** | it colours how you talk, but you don't push it | blush 0.25 | - | - | - | - |
-| **aroused** | you're openly into it | blush 0.55, lids 0.5 | - | bounce, cup_breasts, leg_hold, look_back, shy, touch_self, tuck_hair, wink | hearts | yes |
+| **aroused** | you're openly into it | blush 0.55, lids 0.5 | - | bounce, cup_breasts, look_back, shy, touch_self, tuck_hair, wink | hearts | yes |
 | **very aroused** | it's most of what you're thinking about | blush 0.85, lids 0.65 | ×1.03, +0.1 st | the aroused ones | hearts | yes |
 | **slightly put off** | something cooled you off a little | angry 0.1, happy −0.1, blush −0.2 | - | - | none | - |
 | **put off** | you're not interested right now | angry 0.25, sad 0.1, happy −0.25, blush −0.5, lids 0.15 | - | - | none | - |
@@ -560,7 +560,7 @@ itself in; the emote in brackets):
 | **chest** | hands_on_chest (anger) | shy | bashful | bashful, beckon_kiss* | cup_breasts | hands_on_chest (anger) |
 | **tummy** | shrug | surprise | giggle, bounce | giggle, bashful | giggle, bashful | shrug, huff* |
 | **groin** | shy (anger) | shy | bashful | bashful | touch_self, climax*, hand_stroke*, masturbate* | hands_on_chest (anger) |
-| **legs** | step_back* | standing_split, knee_lift* | knee_lift*, weight_shift* | weight_shift* (hearts) | leg_hold (hearts) | step_back, huff (anger) |
+| **legs** | step_back* | standing_split, knee_lift* | knee_lift*, weight_shift* | weight_shift* (hearts) | leg_hold, squirm, knee_lift (hearts) | step_back, huff (anger) |
 | **butt** | step_back (anger) | surprise | shy | bashful (hearts) | sultry_beckon, wink, bend_over* (hearts) | huff (anger) |
 | **tail** | - | - | - | - (hearts) | - (hearts) | huff (anger) |
 | **back** | shrug | surprise | arch_stretch | arch_stretch, bashful (hearts) | bend_over* | huff |

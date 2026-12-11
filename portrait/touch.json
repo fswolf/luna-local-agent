@@ -486,7 +486,9 @@
                 },
                 "emote": "hearts",
                 "gestures": [
-                    "leg_hold"
+                    "leg_hold",
+                    "squirm",
+                    "knee_lift"
                 ],
                 "build": {
                     "tired": 3,

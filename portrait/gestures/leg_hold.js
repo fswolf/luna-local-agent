@@ -2,7 +2,9 @@
 // in front of her shoulder, hooks her arm round the back of the thigh and
 // brings the hand back to her chest, leg pinned against her. Other hand rests
 // back at her hip. Head tips to you: smug, half-lidded, blushing. Lewd leg
-// touch; full body only. (standing_split is the bored, showy version.)
+// touch; full body only. (standing_split is the bored, showy version.) Not an idle
+// any more (2026-12-10): it was too much to drift into on its own; a leg touch or the
+// model writing it still plays it.
 import { fingers } from './_pose.js';
 
 const BASE = { hips: [0.03, 0, 0], leftUpperLeg: [0, 0, -0.04], leftUpperArm: [0.35, 0, -1.2], leftLowerArm: [0, -0.35, 0],
@@ -18,7 +20,6 @@ const DOWN = { rightUpperLeg: [0, 0, 0], rightLowerLeg: [0, 0, 0], rightUpperArm
 export default {
   keywords: ["holds her leg up", "leg up against her shoulder", "flexible tease"],
   about: "lewd, smug, teasing: holds one leg straight up against her shoulder, arm hooked round it",
-  idle: ['aroused'],   // that mood's own idle moves (studio: Details)
   private: true,      // never from stream chat
   lewd: true,         // only while aroused (moods.json "lewd" bands); never on a stream with lewd off
   full: true,         // her legs: full-body framing only

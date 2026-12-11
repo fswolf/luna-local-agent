@@ -97,7 +97,8 @@ class TheFiles(unittest.TestCase):
                   "sulky": ["hands_on_chest"], "hurt": ["shrug"], "furious": ["hands_on_chest"],
                   # the lewd row's moods are arousal's bands now: teasing, frisky and
                   # heated are one pool, aroused (Ryan 2026-12-09: all of it at random)
-                  "aroused": ["shy", "wink", "bounce", "look_back", "leg_hold", "tuck_hair", "cup_breasts", "touch_self"]}
+                  # (leg_hold no longer an idle: Ryan 2026-12-10, too much to drift into)
+                  "aroused": ["shy", "wink", "bounce", "look_back", "tuck_hair", "cup_breasts", "touch_self"]}
         from mind.mood import show
 
         for mood, names in before.items():
