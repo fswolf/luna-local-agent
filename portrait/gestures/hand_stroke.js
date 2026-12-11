@@ -12,16 +12,17 @@ const GRIP = {
   rightLittleProximal: [0, 0, 0.9], rightLittleIntermediate: [0, 0, 1.0], rightLittleDistal: [0, 0, 0.7],
   rightThumbMetacarpal: [0, -0.3, 0.2], rightThumbProximal: [0, -0.5, 0], rightThumbDistal: [0, -0.4, 0],
 };
-// k 0: drawn right back to her, 1: reached out toward you (the stroke runs 0.4 to 1)
+// k 0: drawn back, the arm where Ryan placed it in the pose studio (2026-12-10:
+// upper arm 0.685 1.23 0.1, lower arm 0.68), 1: reached out toward you
 const ARM = k => ({
-  rightUpperArm: [0.75 - 0.13 * k, 1.55 + 0.15 * k, 0.1], rightLowerArm: [0, 0.6 - 0.3 * k, 0, -1.2], rightHand: [0, 0, 0],
+  rightUpperArm: [0.685 - 0.08 * k, 1.23 + 0.1 * k, 0.1], rightLowerArm: [0, 0.68 - 0.2 * k, 0, -1.2], rightHand: [0, 0, 0],
   ...GRIP, '+spine': [0.12 + 0.03 * k, 0, 0], '+head': [0.08, 0, 0.03],
 });
-const KEYS = [[0, {}], [0.5, ARM(0.5)]];
+const KEYS = [[0, {}], [0.5, ARM(0)]];      // eases in from her resting pose to yours
 let t = 0.9, out = true;
 while (t < 5.4) {
   const gap = t < 2.4 ? 0.55 : t < 4.0 ? 0.38 : 0.26;   // slow, then faster
-  KEYS.push([+t.toFixed(2), ARM(out ? 1 : 0.4)]);
+  KEYS.push([+t.toFixed(2), ARM(out ? 1 : 0)]);
   t += gap; out = !out;
 }
 KEYS.push([6.0, { '+spine': [0.04, 0, 0], '+head': [0.06, 0, 0.04] }]);
