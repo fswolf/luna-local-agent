@@ -111,6 +111,11 @@ section>h2 .after{color:var(--warn);font-size:11.5px;font-weight:400;margin-left
 .ctl input[type=color]::-webkit-color-swatch-wrapper{padding:0}.ctl input[type=color]::-webkit-color-swatch{border:0;border-radius:4px}
 .ctl input[type=color]::-moz-color-swatch{border:0;border-radius:4px}
 .ctl .browse{background:none;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit}
+#totop{position:fixed;right:22px;bottom:22px;z-index:6;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);
+  background:var(--panel);color:var(--accent);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 14px #0008;
+  opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s}
+#totop.show{opacity:1;pointer-events:auto;transform:none}
+#totop:hover{border-color:var(--accent);background:#21182f}
 #picker{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:0;width:min(640px,94vw)}
 #picker::backdrop{background:#0008}
 #picker form{display:flex;flex-direction:column;max-height:80vh}
@@ -155,6 +160,7 @@ section>h2 .live{font-size:12px;font-weight:400;margin-left:10px;color:var(--dim
 }
 </style></head>
 <body>
+<button id="totop" title="Back to the top" aria-label="Back to the top">↑</button>
 <header><div class="top">
 <div class="search"><input id="q" type="search" placeholder="Search all settings: name or what it does" autocomplete="off"></div>
 <div class="seg"><button id="vb" class="on">Everyday</button><button id="va">All</button><button id="vc" title="Only what differs from the shipped default">Changed</button></div>
@@ -851,5 +857,12 @@ function fromHash() {
 }
 addEventListener("hashchange", fromHash);
 load().then(fromHash);
+// back to the top: shows once you've scrolled a screen or so down
+(() => {
+  const b = document.getElementById('totop');
+  const look = () => b.classList.toggle('show', scrollY > innerHeight * 0.8);
+  addEventListener('scroll', look, {passive: true}); look();
+  b.addEventListener('click', () => scrollTo({top: 0, behavior: 'smooth'}));
+})();
 </script>
 </body></html>
