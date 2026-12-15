@@ -667,6 +667,7 @@ on a tame stream) · 🔒 private (never from stream chat) · 🧍 full body onl
 | `peace_dance` | cute, playful, showing off: a little dance with peace signs by her face and a wink | 16 s | - | - | any |
 | `say_ah` | opens her mouth wide, 'aah', like at the dentist; playful, a bit silly | 2.8 s | - | mouth | neutral, warm, loving |
 | `shh` | a secret, mischief, being sly: finger to her lips with a sly smile | 2.8 s | - | - | any |
+| `shiver` | cold, chilly, freezing: shivering, shoulders up, teeth chattering | 3.2 s | - | - | any |
 | `shrug` | unsure, don't know, oh well, whatever: a shrug with open hands | 2.2 s | - | - | any |
 | `shy` | shy, flustered by a compliment, sweet on you: hands together at her chest, looks away shyly, then peeks back at you | 4.2 s | 🔒 | - | any |
 | `spank_flinch` | flinching from a spank, surprised and flustered | 0.9 s | 🔥🔒 | (bum, warm and up - see Spanks) | warm, very warm, lewd |
@@ -677,7 +678,6 @@ on a tame stream) · 🔒 private (never from stream chat) · 🧍 full body onl
 | `sultry_beckon` | sultry, inviting, come here: curls her fingers to beckon you, other hand on her hip, a sly smile | 3.4 s | 🔒 | - | any |
 | `surprise` | happily surprised, delighted by something unexpected: a little gasp, hands flying to her chest | 3.2 s | - | - | any |
 | `touch_self` | lewd, heated: one hand on her breast, one between her legs, blushing and panting | 10 s | 🔥🔒 | - | any |
-| `tremble` | lewd, overwhelmed: a shiver runs through her, trembling, knees weak | 3.2 s | 🔥🔒 | neck, tummy, back | aroused |
 | `tuck_hair` | - | 2.6 s | 💤 | - | any |
 | `turn_around` | turning around, showing you her back: the view swings round behind her | turn (180°) | - | - | any |
 | `turn_side` | turning to the side, showing her profile: the view swings round to her side | turn (90°) | - | - | any |
