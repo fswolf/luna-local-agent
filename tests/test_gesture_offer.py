@@ -92,7 +92,7 @@ class TheFiles(unittest.TestCase):
         before = {"sad": ["hands_on_chest"], "annoyed": ["look_hand"], "mad": ["look_hand"], "tired": ["stretch"],
                   "calm": ["standing_split", "finger_fidget", "look_around", "music_sway"], "focused": ["look_hand", "finger_fidget", "look_around"],
                   "sleepy": ["stretch"], "happy": ["tuck_hair", "bounce", "music_sway"],
-                  "excited": ["bounce", "dance"], "cuddly": ["shy", "stretch", "music_sway"], "loving": [],
+                  "excited": ["bounce", "dance"], "cuddly": ["shy", "stretch", "music_sway", "finger_poke"],   # finger_poke added 2026-12-15 "loving": [],
                   "flirty": ["wink", "beckon_kiss", "finger_lips"],   # 2026-12-09: finger_fidget, look_around, music_sway, finger_lips added
                   "sulky": ["hands_on_chest"], "hurt": ["shrug"], "furious": ["hands_on_chest"],
                   # the lewd row's moods are arousal's bands now: teasing, frisky and
@@ -111,10 +111,12 @@ class TheFiles(unittest.TestCase):
         sulk was listed for grudge but never offered (no about, on purpose: sulk.js)."""
         before = {"grudge": ["huff", "step_back", "shrug"],
                   "cool": ["shrug", "huff", "explain", "wave", "step_back"],
-                  "neutral": ["wave", "shrug", "explain", "bounce", "surprise", "giggle", "shy", "bend_forward", "finger_fidget"],
-                  "warm": ["wave", "hug", "giggle", "bounce", "shy", "wink", "bend_forward", "surprise", "shrug"],
+                  "neutral": ["wave", "shrug", "explain", "bounce", "surprise", "giggle", "shy", "bend_forward", "finger_fidget",
+                              "finger_poke"],  # added 2026-12-15
+                  "warm": ["wave", "hug", "giggle", "bounce", "shy", "wink", "bend_forward", "surprise", "shrug",
+                           "finger_poke"],  # added 2026-12-15
                   "loving": ["hug", "blow_kiss", "giggle", "shy", "wink", "beckon_kiss", "bounce", "wave",
-                             "lean_kiss"],  # added 2026-12-10
+                             "lean_kiss", "finger_poke"],  # added 2026-12-10, 2026-12-15
                   "aroused": ["sultry_beckon", "beckon_kiss", "blow_kiss", "look_back", "bend_over", "touch_self", "wink", "shy",
                              "climax", "masturbate", "hand_stroke", "finger_lips",  # added 2026-12-09
                              "lean_kiss", "tremble"],  # added 2026-12-10

@@ -441,7 +441,7 @@ more lines - a fresh one is picked each time the state is entered.
 
 | Row | Mood | Energy | Prompt line (one of) | Face | Voice | Idle moves | Emote |
 |---|---|---|---|---|---|---|---|
-| very warm | **cuddly** | tired | sleepy and cuddly, not wanting to be anywhere else | relaxed 0.4, happy 0.3, blush 0.2 | ×0.96, -0.25 st | music_sway, shy, stretch | - |
+| very warm | **cuddly** | tired | sleepy and cuddly, not wanting to be anywhere else | relaxed 0.4, happy 0.3, blush 0.2 | ×0.96, -0.25 st | finger_poke, music_sway, shy, stretch | - |
 | very warm | **loving** | even | openly fond of him, and not hiding it | happy 0.4, relaxed 0.2, blush 0.25 | - | arch_stretch, bounce, shy, stretch, tuck_hair | hearts |
 | very warm | **flirty** | wired | flirty and playful with him | happy 0.3, blush 0.4, lids 0.45 | ×1.03, +0.25 st | beckon_kiss, finger_lips, wink | hearts |
 | warm | **sleepy** | tired | sleepy and glad of the company | relaxed 0.35, happy 0.15 | ×0.95, -0.3 st | stretch | - |
@@ -639,6 +639,7 @@ on a tame stream) · 🔒 private (never from stream chat) · 🧍 full body onl
 | `explain` | - | 2.4 s | - | - | any |
 | `face_me` | turning back to face you, giving you her attention: the view swings back to her front | turn (0°) | - | - | any |
 | `finger_fidget` | lost in thought, idly fidgeting: fiddling with her fingers in front of her, eyes drifting up | 3.2 s | 💤 | - | any |
+| `finger_poke` | shy and sheepish: index fingertips poking together in front of her chest, eyes glancing up | 3.6 s | 💤 | - | any |
 | `finger_lips` | flirty, teasing, a little heated: a fingertip drags her bottom lip down, then she bites it | 3.6 s | 💤 | mouth | slightly aroused, aroused |
 | `giggle` | amused, tickled, a little embarrassed: covers her mouth and giggles, shoulders bobbing | 2.4 s | - | tummy | warm, loving, aroused |
 | `glowstick_dance` | raving, hyped, music: dancing with glow sticks, pumping them overhead to the beat | 7.5 s | - | - | any |
