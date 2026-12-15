@@ -311,12 +311,12 @@ off below.
 
 | What | Arousal |
 |---|---|
-| A flirty message (field 5 = 1) | **+0.15** × the warmth rate |
-| An openly intimate one (field 5 = 2) | **+0.28** × the warmth rate |
+| A flirty message (field 5 = 1) | **+0.10** × the warmth rate × `mood.arousal_build` (**1**) |
+| An openly intimate one (field 5 = 2) | **+0.18** × the warmth rate × `mood.arousal_build` |
 | A clearly affectionate one (rating 2+) during a scene | **+0.04** × the warmth rate |
 | The warmth rate | 0.75 + 0.5 × warmth, between 0.25 and 1.25 |
-| After each flirty message | held for **10 minutes**; 3 ordinary messages in a row end the hold |
-| Time, once the hold has ended | halves every `mood.arousal_minutes` (**45**) |
+| After each flirty message | held for **5 minutes**; 3 ordinary messages in a row end the hold |
+| Time, once the hold has ended | halves every `mood.arousal_minutes` (**15**) |
 | Something off-putting (field 5 = −1) | **0.45 below zero** at once, from wherever it was |
 | A hostile message | **0.5 below zero** at once |
 | Walking away | at least **0.65 below zero** |
@@ -968,7 +968,7 @@ engine as everything else, so what you see is what plays. Details in
 | `mood.hurt` | 2 | How hard an insult lands, 0 to 4. 1 is the old gentle slide; at 2 the second insult starts a grudge |
 | `mood.forgive` | 0.5 | How fast warmth climbs back up from below its resting value, 0.05 to 1. 1 is the old quick bounce back |
 | `mood.settle_minutes` | 45 | Minutes for half of any extra warmth or energy to wear off on its own, idle or not |
-| `mood.arousal_minutes` | 45 | Minutes for half of the arousal to wear off once the scene has moved on |
+| `mood.arousal_minutes` | 15 | Minutes for half of the arousal to wear off once the scene has moved on |
 | `mood.put_off_minutes` | 3 | Minutes for half of being put off to wear off |
 | `mood.prompt` | true | The mood line in the system prompt |
 | `mood.voice` | true | The speed and pitch tint |

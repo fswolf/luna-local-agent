@@ -139,7 +139,8 @@ Small enough to read as mood rather than as a broken setting.
 | `warmth` | Where warmth settles when nothing's pushing |
 | `recovery` | How hard each turn pulls the values home: 0 means turns never pull them back, 1 means nothing survives a single turn |
 | `settle_minutes` | Minutes for half of any extra warmth or energy to wear off on its own (45) |
-| `arousal_minutes` | Minutes for half of the arousal to wear off once the scene has moved on (45) |
+| `arousal_minutes` | Minutes for half of the arousal to wear off once the scene has moved on (15) |
+| `arousal_build` | How fast flirting builds arousal: 1 as tuned, 0.5 half as fast, 2 twice (1) |
 | `put_off_minutes` | Minutes for half of being put off to wear off (3) |
 | `prompt` | The mood lines in the system prompt |
 | `voice` | The speed and pitch tint |
@@ -159,19 +160,19 @@ exchange reading scores the user's message for field 5: `0` ordinary,
 `1` flirting or suggestive, `2` openly intimate or sexual, `-1` something
 off-putting (gross, creepy or jarring).
 
-**Going up.** A `1` adds 0.15 and a `2` adds 0.28, multiplied by a
-warmth rate: 1.25 at full warmth, about 1 at the resting warmth, 0.25
+**Going up.** A `1` adds 0.10 and a `2` adds 0.18, multiplied by
+`arousal_build` (1) and by a warmth rate: 1.25 at full warmth, about 1 at the resting warmth, 0.25
 at the bottom. There is no warmth gate, so it can start from the first
 suggestive line. A clearly affectionate message adds 0.04 more, but only
 during a scene; compliments alone don't raise it. From zero at resting
 warmth, two openly intimate messages reach *aroused*.
 
-**Holding.** Each flirty message holds the value for 10 minutes. Three
+**Holding.** Each flirty message holds the value for 5 minutes. Three
 ordinary messages in a row end the hold. While it holds, nothing takes
 the value down.
 
 **Going down.** Once the hold has ended, the value halves every
-`mood.arousal_minutes` (45). There is no per-turn fade.
+`mood.arousal_minutes` (15). There is no per-turn fade.
 
 **Put off.** A `-1` message sets the value to 0.45 below zero (or 0.45
 further below, if it was already negative), from wherever it was:

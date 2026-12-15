@@ -28,16 +28,26 @@ from mind.mood import appraise, drift, show, walkaway
 # hostility, drops it below zero at once from wherever it was: put off, which
 # wears off fast (mood.put_off_minutes) and is eased by ordinary and kind
 # messages. Coming back only reaches zero; aroused has to be built again.
-AROUSAL_FLIRT = {1: 0.15, 2: 0.28}  # per flirtatious message (field 5), before the warmth rate
+# 2026-12-15: 0.15 / 0.28, a 10-minute hold and a 45-minute half-life had it
+# worked up in a few lines and still aroused an hour after the scene ended.
+AROUSAL_FLIRT = {1: 0.10, 2: 0.18}  # per flirtatious message (field 5), before the warmth rate and mood.arousal_build
 AROUSAL_AFFECTION = 0.04            # a clearly affectionate message adds a little
 OFF_PUTTING = 0.45                  # field 5 "-1": below zero by this much (put off)
 HOSTILE_PUT_OFF = 0.50              # a hostile message: below zero by this much
 PUT_OFF_EASE = 0.08                 # an ordinary message while put off, back toward zero
 PUT_OFF_KIND = 0.20                 # a kind one or an apology
-INTIMATE_HOLD = 10 * 60             # seconds after a flirty message that arousal doesn't fade
+INTIMATE_HOLD = 5 * 60              # seconds after a flirty message that arousal doesn't fade
 SCENE_MOVED = 3                     # ordinary messages in a row that end the scene
 RECENT_FLIRT = 30 * 60              # seconds after a flirty message the "not aroused" line still shows
 HOSTILE_HIT = 0.27                  # warmth, on top of the exchange's own -0.08
+
+
+def _build():
+    """mood.arousal_build: how fast flirting builds arousal, 1 as tuned."""
+    try:
+        return max(0.1, min(3.0, float(getattr(config, "MOOD_AROUSAL_BUILD", 1.0))))
+    except (TypeError, ValueError):
+        return 1.0
 
 
 def _rate():
@@ -152,7 +162,7 @@ def _layers(rating, warmth, flirt):
             scene = flirt > 0 or S.intimate_until > now
             gain = AROUSAL_FLIRT.get(flirt, 0.0) + (AROUSAL_AFFECTION if rating >= 2 and scene else 0.0)
             if gain and not _grudging():
-                S.arousal = min(1.0, S.arousal + gain * _rate())
+                S.arousal = min(1.0, S.arousal + gain * _rate() * _build())
             why = "that turned her on" if S.arousal > before else ""
 
         # The scene: held while it's intimate, over after a few ordinary messages

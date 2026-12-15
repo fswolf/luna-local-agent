@@ -46,6 +46,10 @@ text-decoration:none;font-size:15px}
 #luna-head .lh-info td{padding:2px 0;vertical-align:top;border:0;background:none}
 #luna-head .lh-info td:first-child{color:#a49bc0;padding-right:14px;white-space:nowrap}
 #luna-head .lh-info td:last-child{overflow-wrap:anywhere}
+#luna-head .lh-meter{display:inline-block;position:relative;width:90px;height:7px;border-radius:4px;background:#2c2640;vertical-align:middle;overflow:hidden}
+#luna-head .lh-meter::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:#6b6290}
+#luna-head .lh-meter i{position:absolute;top:0;bottom:0;background:#e57ab8;border-radius:4px}
+#luna-head .lh-meter i.neg{background:#7f8fb8}
 #luna-ctx{position:fixed;z-index:9999;min-width:180px;background:#1a1328;border:1px solid #3a2d55;border-radius:10px;
 box-shadow:0 10px 28px #0009;padding:5px 0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:none}
 #luna-ctx.on{display:block}
@@ -160,8 +164,19 @@ color:#ece6f7;cursor:pointer}
     $('.lh-mood').style.visibility = s.mood ? '' : 'hidden';
     $('.lh-info table').replaceChildren(...(s.rows || []).map(([k, val]) => {
       const tr = document.createElement('tr');
-      tr.append(Object.assign(document.createElement('td'), {textContent: k}),
-                Object.assign(document.createElement('td'), {textContent: val}));
+      const td = document.createElement('td');
+      if (val && typeof val === 'object' && 'meter' in val) {
+        // -1..+1, filled from the middle: pink above zero, grey-blue below
+        const v = Math.max(-1, Math.min(1, Number(val.meter) || 0));
+        const bar = document.createElement('span'), fill = document.createElement('i');
+        bar.className = 'lh-meter';
+        fill.style.left = (v < 0 ? 50 + v * 50 : 50) + '%';
+        fill.style.width = Math.abs(v) * 50 + '%';
+        fill.className = v < 0 ? 'neg' : '';
+        bar.append(fill);
+        td.append(bar, Object.assign(document.createElement('span'), {textContent: ' ' + val.word}));
+      } else td.textContent = val;
+      tr.append(Object.assign(document.createElement('td'), {textContent: k}), td);
       return tr;
     }));
   }

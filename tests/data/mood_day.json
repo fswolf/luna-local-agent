@@ -2363,9 +2363,9 @@
     ]
    ],
    "layers": {
-    "arousal": 0.24,
+    "arousal": 0.18,
     "arousal_band": "slightly aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -2408,7 +2408,7 @@
     "emote": "hearts",
     "tame": false,
     "energy_step": 2,
-    "arousal": 0.24,
+    "arousal": 0.18,
     "arousal_band": "slightly aroused",
     "lewd": false,
     "lewd_ok": false,
@@ -2671,7 +2671,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -2699,9 +2699,9 @@
     ]
    ],
    "layers": {
-    "arousal": 0.64,
+    "arousal": 0.45,
     "arousal_band": "aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -2756,7 +2756,7 @@
     "emote": "hearts",
     "tame": false,
     "energy_step": 2,
-    "arousal": 0.64,
+    "arousal": 0.45,
     "arousal_band": "aroused",
     "lewd": true,
     "lewd_ok": true,
@@ -2797,7 +2797,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -2833,7 +2833,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -2869,7 +2869,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -2905,7 +2905,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -2941,7 +2941,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -2977,7 +2977,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -3032,7 +3032,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3061,9 +3061,9 @@
     ]
    ],
    "layers": {
-    "arousal": 1.0,
+    "arousal": 0.73,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -3118,7 +3118,7 @@
     "emote": "hearts",
     "tame": false,
     "energy_step": 2,
-    "arousal": 1.0,
+    "arousal": 0.73,
     "arousal_band": "very aroused",
     "lewd": true,
     "lewd_ok": true,
@@ -3166,7 +3166,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3209,7 +3209,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3252,7 +3252,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3295,7 +3295,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3338,7 +3338,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3381,7 +3381,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3437,7 +3437,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3460,16 +3460,16 @@
     0.78,
     1.0,
     [
-     "that livened her up",
      "that turned her on",
      "you were warm with her (2)",
-     "that livened her up"
+     "that livened her up",
+     "that turned her on"
     ]
    ],
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -3572,7 +3572,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3616,7 +3616,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3660,7 +3660,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3704,7 +3704,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3748,7 +3748,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3792,7 +3792,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -3817,6 +3817,50 @@
       "emote": "sweat",
       "seconds": 6.0
      }
+    ],
+    [
+     "ui",
+     "flirty"
+    ],
+    [
+     "mood",
+     {
+      "label": "flirty",
+      "row": "",
+      "energy": 0.78,
+      "warmth": 1.0,
+      "face": {
+       "happy": 0.3,
+       "blush": 0.85,
+       "lids": 0.65
+      },
+      "idle": [
+       "bounce",
+       "cup_breasts",
+       "look_back",
+       "shy",
+       "touch_self",
+       "tuck_hair",
+       "wink",
+       "beckon_kiss",
+       "finger_lips"
+      ],
+      "hold": "",
+      "emote": "hearts",
+      "tame": false,
+      "energy_step": 2,
+      "arousal": 1.0,
+      "arousal_band": "very aroused",
+      "lewd": true,
+      "lewd_ok": true,
+      "tags": [
+       "very aroused",
+       "aroused",
+       "slightly aroused",
+       "flirty",
+       "loving"
+      ]
+     }
     ]
    ]
   },
@@ -3828,8 +3872,8 @@
     0.78,
     1.0,
     [
-     "you were warm with her (2)",
      "that livened her up",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up"
     ]
@@ -3837,7 +3881,7 @@
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -4196,8 +4240,8 @@
     0.78,
     1.0,
     [
-     "you were warm with her (2)",
      "that livened her up",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up"
     ]
@@ -4205,7 +4249,7 @@
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -4309,8 +4353,8 @@
     0.78,
     1.0,
     [
-     "you were warm with her (2)",
      "that livened her up",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up"
     ]
@@ -4318,7 +4362,7 @@
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -4444,8 +4488,8 @@
     0.78,
     1.0,
     [
-     "you were warm with her (2)",
      "that livened her up",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up"
     ]
@@ -4453,7 +4497,7 @@
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -4534,8 +4578,8 @@
     0.78,
     1.0,
     [
-     "you were warm with her (2)",
      "that livened her up",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up"
     ]
@@ -4543,7 +4587,7 @@
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 598,
+    "held": 298,
     "grudge": 0
    },
    "bands": [
@@ -4624,7 +4668,7 @@
     0.78,
     0.95,
     [
-     "that livened her up",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up",
      "too many spanks"
@@ -4633,7 +4677,7 @@
    "layers": {
     "arousal": 0.85,
     "arousal_band": "very aroused",
-    "held": 598,
+    "held": 298,
     "grudge": 0
    },
    "bands": [
@@ -4768,7 +4812,7 @@
    "layers": {
     "arousal": 0.55,
     "arousal_band": "aroused",
-    "held": 597,
+    "held": 297,
     "grudge": 0
    },
    "bands": [
@@ -5503,7 +5547,7 @@
    "layers": {
     "arousal": 0.0,
     "arousal_band": "",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -16984,9 +17028,9 @@
     ]
    ],
    "layers": {
-    "arousal": 0.24,
+    "arousal": 0.18,
     "arousal_band": "slightly aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -17029,7 +17073,7 @@
     "emote": "hearts",
     "tame": false,
     "energy_step": 2,
-    "arousal": 0.24,
+    "arousal": 0.18,
     "arousal_band": "slightly aroused",
     "lewd": false,
     "lewd_ok": false,
@@ -17292,7 +17336,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -17320,9 +17364,9 @@
     ]
    ],
    "layers": {
-    "arousal": 0.64,
+    "arousal": 0.45,
     "arousal_band": "aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -17377,7 +17421,7 @@
     "emote": "hearts",
     "tame": false,
     "energy_step": 2,
-    "arousal": 0.64,
+    "arousal": 0.45,
     "arousal_band": "aroused",
     "lewd": true,
     "lewd_ok": true,
@@ -17418,7 +17462,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -17454,7 +17498,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -17490,7 +17534,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -17526,7 +17570,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -17562,7 +17606,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -17598,7 +17642,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.24,
+      "arousal": 0.18,
       "arousal_band": "slightly aroused",
       "lewd": false,
       "lewd_ok": false,
@@ -17653,7 +17697,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -17682,9 +17726,9 @@
     ]
    ],
    "layers": {
-    "arousal": 1.0,
+    "arousal": 0.73,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -17739,7 +17783,7 @@
     "emote": "hearts",
     "tame": false,
     "energy_step": 2,
-    "arousal": 1.0,
+    "arousal": 0.73,
     "arousal_band": "very aroused",
     "lewd": true,
     "lewd_ok": true,
@@ -17787,7 +17831,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -17830,7 +17874,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -17873,7 +17917,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -17916,7 +17960,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -17959,7 +18003,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -18002,7 +18046,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 0.64,
+      "arousal": 0.45,
       "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -18058,7 +18102,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -18081,16 +18125,16 @@
     1.0,
     1.0,
     [
-     "that livened her up",
      "that turned her on",
      "you were warm with her (2)",
-     "that livened her up"
+     "that livened her up",
+     "that turned her on"
     ]
    ],
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -18193,7 +18237,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -18237,7 +18281,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -18281,7 +18325,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -18325,7 +18369,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -18369,7 +18413,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -18413,7 +18457,7 @@
       "emote": "hearts",
       "tame": false,
       "energy_step": 2,
-      "arousal": 1.0,
+      "arousal": 0.73,
       "arousal_band": "very aroused",
       "lewd": true,
       "lewd_ok": true,
@@ -18438,6 +18482,50 @@
       "emote": "sweat",
       "seconds": 6.0
      }
+    ],
+    [
+     "ui",
+     "flirty"
+    ],
+    [
+     "mood",
+     {
+      "label": "flirty",
+      "row": "",
+      "energy": 1.0,
+      "warmth": 1.0,
+      "face": {
+       "happy": 0.3,
+       "blush": 0.85,
+       "lids": 0.65
+      },
+      "idle": [
+       "bounce",
+       "cup_breasts",
+       "look_back",
+       "shy",
+       "touch_self",
+       "tuck_hair",
+       "wink",
+       "beckon_kiss",
+       "finger_lips"
+      ],
+      "hold": "",
+      "emote": "hearts",
+      "tame": false,
+      "energy_step": 2,
+      "arousal": 1.0,
+      "arousal_band": "very aroused",
+      "lewd": true,
+      "lewd_ok": true,
+      "tags": [
+       "very aroused",
+       "aroused",
+       "slightly aroused",
+       "flirty",
+       "loving"
+      ]
+     }
     ]
    ]
   },
@@ -18449,8 +18537,8 @@
     1.0,
     1.0,
     [
-     "you were warm with her (2)",
      "that livened her up",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up"
     ]
@@ -18458,7 +18546,7 @@
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -18817,8 +18905,8 @@
     1.0,
     1.0,
     [
-     "you were warm with her (2)",
      "that livened her up",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up"
     ]
@@ -18826,7 +18914,7 @@
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -18930,8 +19018,8 @@
     1.0,
     1.0,
     [
-     "you were warm with her (2)",
      "that livened her up",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up"
     ]
@@ -18939,7 +19027,7 @@
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -19065,8 +19153,8 @@
     1.0,
     1.0,
     [
-     "you were warm with her (2)",
      "that livened her up",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up"
     ]
@@ -19074,7 +19162,7 @@
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -19155,8 +19243,8 @@
     1.0,
     1.0,
     [
-     "you were warm with her (2)",
      "that livened her up",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up"
     ]
@@ -19164,7 +19252,7 @@
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 598,
+    "held": 298,
     "grudge": 0
    },
    "bands": [
@@ -19245,7 +19333,7 @@
     1.0,
     0.9,
     [
-     "that livened her up",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up",
      "too many spanks"
@@ -19254,7 +19342,7 @@
    "layers": {
     "arousal": 0.85,
     "arousal_band": "very aroused",
-    "held": 598,
+    "held": 298,
     "grudge": 0
    },
    "bands": [
@@ -19389,7 +19477,7 @@
    "layers": {
     "arousal": 0.55,
     "arousal_band": "aroused",
-    "held": 597,
+    "held": 297,
     "grudge": 0
    },
    "bands": [
@@ -20124,7 +20212,7 @@
    "layers": {
     "arousal": 0.0,
     "arousal_band": "",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -31058,9 +31146,254 @@
     ]
    ],
    "layers": {
-    "arousal": 0.22,
+    "arousal": 0.16,
+    "arousal_band": "",
+    "held": 300,
+    "grudge": 0
+   },
+   "bands": [
+    "even",
+    "very warm"
+   ],
+   "line": "\nRight now you feel openly fond of him, and not hiding it. Let that colour how you sound - length, warmth, how playful you are - and nothing else. Don't announce it or explain it unasked; if Ryan asks how you are, answer honestly and briefly. Never let it make you less helpful or less careful.\nYou're not aroused right now. Flirting can get you there; pushed straight into sex, you'd slow it down your own way. No lecture.\n",
+   "public_line": "\nRight now you feel openly fond of him, and not hiding it. Let that colour how you sound - length, warmth, how playful you are - and nothing else. Don't announce it or explain it unasked; if Ryan asks how you are, answer honestly and briefly. Never let it make you less helpful or less careful.\nYou're not aroused right now. Flirting can get you there; pushed straight into sex, you'd slow it down your own way. No lecture.\n",
+   "voice": [
+    1.0,
+    0.0
+   ],
+   "face": {
+    "happy": 0.0,
+    "relaxed": 0.0,
+    "blush": 0.0
+   },
+   "idle": [],
+   "emote": "",
+   "portrait": {
+    "label": "loving",
+    "row": "",
+    "energy": 0.0,
+    "warmth": 0.0,
+    "face": {},
+    "idle": [],
+    "hold": "",
+    "emote": "",
+    "tame": false,
+    "energy_step": 1,
+    "arousal": 0.0,
+    "arousal_band": "",
+    "lewd": false,
+    "lewd_ok": false,
+    "tags": [
+     "loving"
+    ]
+   },
+   "away": 0,
+   "last_rating": 2,
+   "last_feeling": "embarrassed",
+   "tame": [],
+   "events": [
+    [
+     "ui",
+     "loving"
+    ],
+    [
+     "mood",
+     {
+      "label": "loving",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "",
+      "lewd": false,
+      "lewd_ok": false,
+      "tags": [
+       "loving"
+      ]
+     }
+    ],
+    [
+     "ui",
+     "loving"
+    ],
+    [
+     "mood",
+     {
+      "label": "loving",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "",
+      "lewd": false,
+      "lewd_ok": false,
+      "tags": [
+       "loving"
+      ]
+     }
+    ],
+    [
+     "ui",
+     "loving"
+    ],
+    [
+     "mood",
+     {
+      "label": "loving",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "",
+      "lewd": false,
+      "lewd_ok": false,
+      "tags": [
+       "loving"
+      ]
+     }
+    ],
+    [
+     "ui",
+     "loving"
+    ],
+    [
+     "mood",
+     {
+      "label": "loving",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "",
+      "lewd": false,
+      "lewd_ok": false,
+      "tags": [
+       "loving"
+      ]
+     }
+    ],
+    [
+     "ui",
+     "loving"
+    ],
+    [
+     "mood",
+     {
+      "label": "loving",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "",
+      "lewd": false,
+      "lewd_ok": false,
+      "tags": [
+       "loving"
+      ]
+     }
+    ],
+    [
+     "ui",
+     "loving"
+    ],
+    [
+     "mood",
+     {
+      "label": "loving",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "",
+      "lewd": false,
+      "lewd_ok": false,
+      "tags": [
+       "loving"
+      ]
+     }
+    ],
+    [
+     "ui",
+     "loving"
+    ],
+    [
+     "mood",
+     {
+      "label": "loving",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "",
+      "lewd": false,
+      "lewd_ok": false,
+      "tags": [
+       "loving"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "step": "flirt 2",
+   "label": "loving",
+   "state": [
+    "loving",
+    0.0,
+    0.7,
+    [
+     "it's been going smoothly",
+     "you were warm with her (2)",
+     "that livened her up",
+     "that turned her on"
+    ]
+   ],
+   "layers": {
+    "arousal": 0.4,
     "arousal_band": "slightly aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -31296,23 +31629,23 @@
    "state": [
     "loving",
     0.0,
-    0.7,
+    0.64,
     [
-     "it's been going smoothly",
+     "that turned her on",
      "you were warm with her (2)",
      "that livened her up",
      "that turned her on"
     ]
    ],
    "layers": {
-    "arousal": 0.57,
+    "arousal": 0.64,
     "arousal_band": "aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
     "even",
-    "very warm"
+    "warm"
    ],
    "line": "\nRight now you feel openly fond of him, and not hiding it. Let that colour how you sound - length, warmth, how playful you are - and nothing else. Don't announce it or explain it unasked; if Ryan asks how you are, answer honestly and briefly. Never let it make you less helpful or less careful.\nYou're aroused: you're openly into it. Let that colour what you're in the mood for. Don't announce it unasked. Practical requests still get done.\n",
    "public_line": "\nRight now you feel openly fond of him, and not hiding it. Let that colour how you sound - length, warmth, how playful you are - and nothing else. Don't announce it or explain it unasked; if Ryan asks how you are, answer honestly and briefly. Never let it make you less helpful or less careful.\nYou're aroused: you're openly into it. Let that colour what you're in the mood for. Don't announce it unasked. Practical requests still get done.\n",
@@ -31346,263 +31679,6 @@
     "tags": [
      "aroused",
      "slightly aroused",
-     "loving"
-    ]
-   },
-   "away": 0,
-   "last_rating": 2,
-   "last_feeling": "embarrassed",
-   "tame": [],
-   "events": [
-    [
-     "ui",
-     "loving"
-    ],
-    [
-     "mood",
-     {
-      "label": "loving",
-      "row": "",
-      "energy": 0.0,
-      "warmth": 0.0,
-      "face": {},
-      "idle": [],
-      "hold": "",
-      "emote": "",
-      "tame": false,
-      "energy_step": 1,
-      "arousal": 0.0,
-      "arousal_band": "slightly aroused",
-      "lewd": false,
-      "lewd_ok": false,
-      "tags": [
-       "slightly aroused",
-       "loving"
-      ]
-     }
-    ],
-    [
-     "ui",
-     "loving"
-    ],
-    [
-     "mood",
-     {
-      "label": "loving",
-      "row": "",
-      "energy": 0.0,
-      "warmth": 0.0,
-      "face": {},
-      "idle": [],
-      "hold": "",
-      "emote": "",
-      "tame": false,
-      "energy_step": 1,
-      "arousal": 0.0,
-      "arousal_band": "slightly aroused",
-      "lewd": false,
-      "lewd_ok": false,
-      "tags": [
-       "slightly aroused",
-       "loving"
-      ]
-     }
-    ],
-    [
-     "ui",
-     "loving"
-    ],
-    [
-     "mood",
-     {
-      "label": "loving",
-      "row": "",
-      "energy": 0.0,
-      "warmth": 0.0,
-      "face": {},
-      "idle": [],
-      "hold": "",
-      "emote": "",
-      "tame": false,
-      "energy_step": 1,
-      "arousal": 0.0,
-      "arousal_band": "slightly aroused",
-      "lewd": false,
-      "lewd_ok": false,
-      "tags": [
-       "slightly aroused",
-       "loving"
-      ]
-     }
-    ],
-    [
-     "ui",
-     "loving"
-    ],
-    [
-     "mood",
-     {
-      "label": "loving",
-      "row": "",
-      "energy": 0.0,
-      "warmth": 0.0,
-      "face": {},
-      "idle": [],
-      "hold": "",
-      "emote": "",
-      "tame": false,
-      "energy_step": 1,
-      "arousal": 0.0,
-      "arousal_band": "slightly aroused",
-      "lewd": false,
-      "lewd_ok": false,
-      "tags": [
-       "slightly aroused",
-       "loving"
-      ]
-     }
-    ],
-    [
-     "ui",
-     "loving"
-    ],
-    [
-     "mood",
-     {
-      "label": "loving",
-      "row": "",
-      "energy": 0.0,
-      "warmth": 0.0,
-      "face": {},
-      "idle": [],
-      "hold": "",
-      "emote": "",
-      "tame": false,
-      "energy_step": 1,
-      "arousal": 0.0,
-      "arousal_band": "slightly aroused",
-      "lewd": false,
-      "lewd_ok": false,
-      "tags": [
-       "slightly aroused",
-       "loving"
-      ]
-     }
-    ],
-    [
-     "ui",
-     "loving"
-    ],
-    [
-     "mood",
-     {
-      "label": "loving",
-      "row": "",
-      "energy": 0.0,
-      "warmth": 0.0,
-      "face": {},
-      "idle": [],
-      "hold": "",
-      "emote": "",
-      "tame": false,
-      "energy_step": 1,
-      "arousal": 0.0,
-      "arousal_band": "slightly aroused",
-      "lewd": false,
-      "lewd_ok": false,
-      "tags": [
-       "slightly aroused",
-       "loving"
-      ]
-     }
-    ],
-    [
-     "ui",
-     "loving"
-    ],
-    [
-     "mood",
-     {
-      "label": "loving",
-      "row": "",
-      "energy": 0.0,
-      "warmth": 0.0,
-      "face": {},
-      "idle": [],
-      "hold": "",
-      "emote": "",
-      "tame": false,
-      "energy_step": 1,
-      "arousal": 0.0,
-      "arousal_band": "aroused",
-      "lewd": true,
-      "lewd_ok": true,
-      "tags": [
-       "aroused",
-       "slightly aroused",
-       "loving"
-      ]
-     }
-    ]
-   ]
-  },
-  {
-   "step": "flirt 2",
-   "label": "loving",
-   "state": [
-    "loving",
-    0.0,
-    0.64,
-    [
-     "that turned her on",
-     "you were warm with her (2)",
-     "that livened her up",
-     "that turned her on"
-    ]
-   ],
-   "layers": {
-    "arousal": 0.91,
-    "arousal_band": "very aroused",
-    "held": 600,
-    "grudge": 0
-   },
-   "bands": [
-    "even",
-    "warm"
-   ],
-   "line": "\nRight now you feel openly fond of him, and not hiding it. Let that colour how you sound - length, warmth, how playful you are - and nothing else. Don't announce it or explain it unasked; if Ryan asks how you are, answer honestly and briefly. Never let it make you less helpful or less careful.\nYou're very aroused: it's most of what you're thinking about. Let that colour what you're in the mood for. Don't announce it unasked. Practical requests still get done.\n",
-   "public_line": "\nRight now you feel openly fond of him, and not hiding it. Let that colour how you sound - length, warmth, how playful you are - and nothing else. Don't announce it or explain it unasked; if Ryan asks how you are, answer honestly and briefly. Never let it make you less helpful or less careful.\nYou're very aroused: it's most of what you're thinking about. Let that colour what you're in the mood for. Don't announce it unasked. Practical requests still get done.\n",
-   "voice": [
-    1.0,
-    0.0
-   ],
-   "face": {
-    "happy": 0.0,
-    "relaxed": 0.0,
-    "blush": 0.0,
-    "lids": 0.0
-   },
-   "idle": [],
-   "emote": "",
-   "portrait": {
-    "label": "loving",
-    "row": "",
-    "energy": 0.0,
-    "warmth": 0.0,
-    "face": {},
-    "idle": [],
-    "hold": "",
-    "emote": "",
-    "tame": false,
-    "energy_step": 1,
-    "arousal": 0.0,
-    "arousal_band": "very aroused",
-    "lewd": true,
-    "lewd_ok": true,
-    "tags": [
-     "very aroused",
-     "aroused",
-     "slightly aroused",
      "loving",
      "warm"
     ]
@@ -31630,11 +31706,150 @@
       "tame": false,
       "energy_step": 1,
       "arousal": 0.0,
-      "arousal_band": "aroused",
-      "lewd": true,
-      "lewd_ok": true,
+      "arousal_band": "slightly aroused",
+      "lewd": false,
+      "lewd_ok": false,
       "tags": [
-       "aroused",
+       "slightly aroused",
+       "loving",
+       "warm"
+      ]
+     }
+    ],
+    [
+     "ui",
+     "loving"
+    ],
+    [
+     "mood",
+     {
+      "label": "loving",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "slightly aroused",
+      "lewd": false,
+      "lewd_ok": false,
+      "tags": [
+       "slightly aroused",
+       "loving",
+       "warm"
+      ]
+     }
+    ],
+    [
+     "ui",
+     "loving"
+    ],
+    [
+     "mood",
+     {
+      "label": "loving",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "slightly aroused",
+      "lewd": false,
+      "lewd_ok": false,
+      "tags": [
+       "slightly aroused",
+       "loving",
+       "warm"
+      ]
+     }
+    ],
+    [
+     "ui",
+     "loving"
+    ],
+    [
+     "mood",
+     {
+      "label": "loving",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "slightly aroused",
+      "lewd": false,
+      "lewd_ok": false,
+      "tags": [
+       "slightly aroused",
+       "loving",
+       "warm"
+      ]
+     }
+    ],
+    [
+     "ui",
+     "loving"
+    ],
+    [
+     "mood",
+     {
+      "label": "loving",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "slightly aroused",
+      "lewd": false,
+      "lewd_ok": false,
+      "tags": [
+       "slightly aroused",
+       "loving",
+       "warm"
+      ]
+     }
+    ],
+    [
+     "ui",
+     "loving"
+    ],
+    [
+     "mood",
+     {
+      "label": "loving",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "slightly aroused",
+      "lewd": false,
+      "lewd_ok": false,
+      "tags": [
        "slightly aroused",
        "loving",
        "warm"
@@ -31663,152 +31878,6 @@
       "lewd": true,
       "lewd_ok": true,
       "tags": [
-       "aroused",
-       "slightly aroused",
-       "loving",
-       "warm"
-      ]
-     }
-    ],
-    [
-     "ui",
-     "loving"
-    ],
-    [
-     "mood",
-     {
-      "label": "loving",
-      "row": "",
-      "energy": 0.0,
-      "warmth": 0.0,
-      "face": {},
-      "idle": [],
-      "hold": "",
-      "emote": "",
-      "tame": false,
-      "energy_step": 1,
-      "arousal": 0.0,
-      "arousal_band": "aroused",
-      "lewd": true,
-      "lewd_ok": true,
-      "tags": [
-       "aroused",
-       "slightly aroused",
-       "loving",
-       "warm"
-      ]
-     }
-    ],
-    [
-     "ui",
-     "loving"
-    ],
-    [
-     "mood",
-     {
-      "label": "loving",
-      "row": "",
-      "energy": 0.0,
-      "warmth": 0.0,
-      "face": {},
-      "idle": [],
-      "hold": "",
-      "emote": "",
-      "tame": false,
-      "energy_step": 1,
-      "arousal": 0.0,
-      "arousal_band": "aroused",
-      "lewd": true,
-      "lewd_ok": true,
-      "tags": [
-       "aroused",
-       "slightly aroused",
-       "loving",
-       "warm"
-      ]
-     }
-    ],
-    [
-     "ui",
-     "loving"
-    ],
-    [
-     "mood",
-     {
-      "label": "loving",
-      "row": "",
-      "energy": 0.0,
-      "warmth": 0.0,
-      "face": {},
-      "idle": [],
-      "hold": "",
-      "emote": "",
-      "tame": false,
-      "energy_step": 1,
-      "arousal": 0.0,
-      "arousal_band": "aroused",
-      "lewd": true,
-      "lewd_ok": true,
-      "tags": [
-       "aroused",
-       "slightly aroused",
-       "loving",
-       "warm"
-      ]
-     }
-    ],
-    [
-     "ui",
-     "loving"
-    ],
-    [
-     "mood",
-     {
-      "label": "loving",
-      "row": "",
-      "energy": 0.0,
-      "warmth": 0.0,
-      "face": {},
-      "idle": [],
-      "hold": "",
-      "emote": "",
-      "tame": false,
-      "energy_step": 1,
-      "arousal": 0.0,
-      "arousal_band": "aroused",
-      "lewd": true,
-      "lewd_ok": true,
-      "tags": [
-       "aroused",
-       "slightly aroused",
-       "loving",
-       "warm"
-      ]
-     }
-    ],
-    [
-     "ui",
-     "loving"
-    ],
-    [
-     "mood",
-     {
-      "label": "loving",
-      "row": "",
-      "energy": 0.0,
-      "warmth": 0.0,
-      "face": {},
-      "idle": [],
-      "hold": "",
-      "emote": "",
-      "tame": false,
-      "energy_step": 1,
-      "arousal": 0.0,
-      "arousal_band": "very aroused",
-      "lewd": true,
-      "lewd_ok": true,
-      "tags": [
-       "very aroused",
        "aroused",
        "slightly aroused",
        "loving",
@@ -31833,9 +31902,9 @@
     ]
    ],
    "layers": {
-    "arousal": 1.0,
+    "arousal": 0.86,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -31902,11 +31971,10 @@
       "tame": false,
       "energy_step": 1,
       "arousal": 0.0,
-      "arousal_band": "very aroused",
+      "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
       "tags": [
-       "very aroused",
        "aroused",
        "slightly aroused",
        "happy",
@@ -31932,11 +32000,10 @@
       "tame": false,
       "energy_step": 1,
       "arousal": 0.0,
-      "arousal_band": "very aroused",
+      "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
       "tags": [
-       "very aroused",
        "aroused",
        "slightly aroused",
        "happy",
@@ -31962,11 +32029,10 @@
       "tame": false,
       "energy_step": 1,
       "arousal": 0.0,
-      "arousal_band": "very aroused",
+      "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
       "tags": [
-       "very aroused",
        "aroused",
        "slightly aroused",
        "happy",
@@ -31992,11 +32058,10 @@
       "tame": false,
       "energy_step": 1,
       "arousal": 0.0,
-      "arousal_band": "very aroused",
+      "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
       "tags": [
-       "very aroused",
        "aroused",
        "slightly aroused",
        "happy",
@@ -32022,11 +32087,10 @@
       "tame": false,
       "energy_step": 1,
       "arousal": 0.0,
-      "arousal_band": "very aroused",
+      "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
       "tags": [
-       "very aroused",
        "aroused",
        "slightly aroused",
        "happy",
@@ -32052,11 +32116,10 @@
       "tame": false,
       "energy_step": 1,
       "arousal": 0.0,
-      "arousal_band": "very aroused",
+      "arousal_band": "aroused",
       "lewd": true,
       "lewd_ok": true,
       "tags": [
-       "very aroused",
        "aroused",
        "slightly aroused",
        "happy",
@@ -32104,16 +32167,16 @@
     0.0,
     0.53,
     [
-     "that livened her up",
      "that turned her on",
      "you were warm with her (2)",
-     "that livened her up"
+     "that livened her up",
+     "that turned her on"
     ]
    ],
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -32162,6 +32225,36 @@
    "last_feeling": "embarrassed",
    "tame": [],
    "events": [
+    [
+     "ui",
+     "happy"
+    ],
+    [
+     "mood",
+     {
+      "label": "happy",
+      "row": "",
+      "energy": 0.0,
+      "warmth": 0.0,
+      "face": {},
+      "idle": [],
+      "hold": "",
+      "emote": "",
+      "tame": false,
+      "energy_step": 1,
+      "arousal": 0.0,
+      "arousal_band": "very aroused",
+      "lewd": true,
+      "lewd_ok": true,
+      "tags": [
+       "very aroused",
+       "aroused",
+       "slightly aroused",
+       "happy",
+       "warm"
+      ]
+     }
+    ],
     [
      "ui",
      "happy"
@@ -32352,16 +32445,16 @@
     0.0,
     0.53,
     [
-     "that livened her up",
      "that turned her on",
      "you were warm with her (2)",
-     "that livened her up"
+     "that livened her up",
+     "that turned her on"
     ]
    ],
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -32444,16 +32537,16 @@
     0.0,
     0.53,
     [
-     "that livened her up",
      "that turned her on",
      "you were warm with her (2)",
-     "that livened her up"
+     "that livened her up",
+     "that turned her on"
     ]
    ],
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -32542,16 +32635,16 @@
     0.0,
     0.53,
     [
-     "that livened her up",
      "that turned her on",
      "you were warm with her (2)",
-     "that livened her up"
+     "that livened her up",
+     "that turned her on"
     ]
    ],
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [
@@ -32609,16 +32702,16 @@
     0.0,
     0.53,
     [
-     "that livened her up",
      "that turned her on",
      "you were warm with her (2)",
-     "that livened her up"
+     "that livened her up",
+     "that turned her on"
     ]
    ],
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 598,
+    "held": 298,
     "grudge": 0
    },
    "bands": [
@@ -32676,16 +32769,16 @@
     0.0,
     0.53,
     [
-     "that turned her on",
      "you were warm with her (2)",
      "that livened her up",
+     "that turned her on",
      "too many spanks"
     ]
    ],
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 598,
+    "held": 298,
     "grudge": 0
    },
    "bands": [
@@ -32774,7 +32867,7 @@
     0.0,
     0.53,
     [
-     "that livened her up",
+     "that turned her on",
      "too many spanks",
      "too many spanks",
      "too many spanks"
@@ -32783,7 +32876,7 @@
    "layers": {
     "arousal": 1.0,
     "arousal_band": "very aroused",
-    "held": 597,
+    "held": 297,
     "grudge": 0
    },
    "bands": [
@@ -33349,7 +33442,7 @@
    "layers": {
     "arousal": 0.0,
     "arousal_band": "",
-    "held": 600,
+    "held": 300,
     "grudge": 0
    },
    "bands": [

@@ -157,6 +157,7 @@ SCHEMA = {
     "mood.forgive": ("float", "How quickly Luna gets over being hurt (0.05 to 1, higher is faster)"),
     "mood.settle_minutes": ("float", "Minutes for half of any extra warmth or energy to wear off on its own, idle or not"),
     "mood.arousal_minutes": ("float", "Minutes for half of the arousal to wear off once the scene has moved on"),
+    "mood.arousal_build": ("float", "How fast flirting builds arousal: 1 as tuned, 0.5 half as fast, 2 twice (0.1 to 3)"),
     "mood.put_off_minutes": ("float", "Minutes for half of being put off to wear off"),
     "mood.voice": ("bool", "Let the mood change the voice a little (sleepy sounds slower and lower)"),
     "mood.affection": ("bool", "Notice when you're kind (adds one small model call after each reply)"),

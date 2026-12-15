@@ -42,7 +42,8 @@ MOOD_FORGIVE = number(_mood_cfg, "forgive", 0.5, 0.05, 1.0)
 # away from the hour's (settle); arousal once the scene has moved on; being
 # put off, back toward neither (a moment, not a mood).
 MOOD_SETTLE_MINUTES = number(_mood_cfg, "settle_minutes", 45, 1.0)
-MOOD_AROUSAL_MINUTES = number(_mood_cfg, "arousal_minutes", 45, 1.0)
+MOOD_AROUSAL_MINUTES = number(_mood_cfg, "arousal_minutes", 15, 1.0)
+MOOD_AROUSAL_BUILD = number(_mood_cfg, "arousal_build", 1.0, 0.1, 3.0)   # how fast flirting builds it
 MOOD_PUT_OFF_MINUTES = number(_mood_cfg, "put_off_minutes", 3, 1.0)
 # Where the mood shows. voice (above) is one; these are the others.
 MOOD_PROMPT = flag(_mood_cfg.get("prompt", True))      # the line in her system prompt

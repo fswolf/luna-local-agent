@@ -446,12 +446,28 @@ def talk():
     return None
 
 
+def _arousal_row():
+    """Arousal under the mood, as a meter: -1 (very put off) to +1 (very
+    aroused). Not on the header itself (show.header); hidden in tame mode
+    and while it's hidden from the mood line (show.arousal)."""
+    try:
+        import config
+        from mind.mood import core, show
+
+        if not config.MOOD_ENABLED or core.S.tamed_by:
+            return []
+        value, word = show.arousal()
+        return [["Arousal", {"meter": value, "word": word or "none"}]]
+    except Exception:
+        return []
+
+
 def _rows(st):
     """The terminal's status panel (ui/conversation_pane.py), for the menu."""
     from ui.conversation_pane import _voice_on
 
     tts = f"{st['voice']} - {st['voice_server']}" + ("" if _voice_on() else " · voice off")
-    return [["Status", st["status"]], ["Mood", st["mood"] or "off"], ["Voice", st["mode"]],
+    return [["Status", st["status"]], ["Mood", st["mood"] or "off"]] + _arousal_row() + [["Voice", st["mode"]],
             ["Memory", st["memory"]], ["TTS", tts], ["Model", st["model"]]] \
         + ([["Speed", st["speed"] + " (last reply)"]] if st.get("speed") else [])
 

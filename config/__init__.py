@@ -191,6 +191,7 @@ SETTINGS = {
     "mood.forgive":               ("MOOD_FORGIVE",                 True),
     "mood.settle_minutes":        ("MOOD_SETTLE_MINUTES",          True),
     "mood.arousal_minutes":       ("MOOD_AROUSAL_MINUTES",         True),
+    "mood.arousal_build":         ("MOOD_AROUSAL_BUILD",           True),
     "mood.put_off_minutes":       ("MOOD_PUT_OFF_MINUTES",         True),
     "mood.prompt":                ("MOOD_PROMPT",                  True),
     "mood.face":                  ("MOOD_FACE",                    True),
