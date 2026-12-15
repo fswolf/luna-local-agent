@@ -655,7 +655,8 @@ PAGE = r"""<!DOCTYPE html>
 <div id="jfilter">
   <select id="jkind" onchange="renderNotebook()">
     <option value="">everything</option><option value="journal">journal</option><option value="read">reading</option>
-    <option value="look_up">looked up</option><option value="wear">underwear set</option><option value="rest">rests</option>
+    <option value="look_up">looked up</option><option value="library">library</option><option value="make">made</option>
+    <option value="wear">underwear set</option><option value="dress">dressed</option><option value="rest">rests</option>
   </select>
   <input id="jsearch" placeholder="filter..." oninput="renderNotebook()">
 </div>
@@ -855,12 +856,17 @@ function renderNotebook() {
   if (!N) return;
 
   // her free time: what she did, why, what she wrote; rests only when asked for
-  const JKIND = {journal: "journal", read: "reading", look_up: "looked up", wear: "wore", rest: "rest"};
+  const JKIND = {journal: "journal", read: "reading", look_up: "looked up", library: "library", make: "made",
+                 wear: "wore", dress: "dressed", rest: "rest"};
+  // what happened, for the entries that write nothing (getting dressed, a set kept on)
+  const JDID = {dress: "got dressed again", wear: "put the set on", rest: "rested", make: "worked on it (nothing logged)",
+                read: "read for a while", look_up: "looked it up (nothing came back)", library: "looked it up (nothing came back)",
+                journal: "sat down to write, and didn't"};
   const jk = document.getElementById("jkind").value, jq = document.getElementById("jsearch").value.toLowerCase();
   fill("journal", N.journal
     .filter(j => jk ? j.what === jk : j.what !== "rest")
     .filter(j => !jq || (j.note + " " + j.why + " " + j.title).toLowerCase().includes(jq))
-    .map(j => nbRow((j.title ? j.title + (j.note ? ": " : "") : "") + (j.note || (j.title ? "" : "(nothing written)"))
+    .map(j => nbRow((j.title ? j.title + ": " : "") + (j.note || JDID[j.what] || "(nothing written)")
                     + (j.why ? "\n\nwhy: " + j.why : ""),
                     [["game", JKIND[j.what] || j.what], ["date", j.at]], [
       ["forget", "danger", async () => {

@@ -24,13 +24,11 @@
   ]
  },
  "models/sora/sora.vrm": {
-  "wearing": "partly",
-  "off": [
-   "top",
-   "bra"
-  ],
+  "wearing": "dressed",
+  "off": [],
   "pieces": [
    "top",
+   "socks",
    "bra",
    "panties"
   ],
@@ -41,7 +39,8 @@
    "sakura",
    "mint",
    "lavender",
-   "cream"
+   "cream",
+   "espresso"
   ]
  },
  "models/luna/robot_default.vrm": {

@@ -100,6 +100,11 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   // what covers what ("covers" in outfits.json), by label without its number
   let covers = file.covers;
   if (!covers || typeof covers !== 'object' || Array.isArray(covers)) covers = { top: ['bra'], bottoms: ['panties'] };
+  // pieces that stay on through "underwear" and "bare" ("keep" in outfits.json,
+  // by label): only taken off by name. Sora's socks: under them the feet aren't
+  // finished (Ryan 2026-12-15). They don't count toward dressed / bare either.
+  const keep = new Set([].concat(Array.isArray(file.keep) ? file.keep : []).map(String));
+  const kept = g => keep.has(kind(g.label));
   const coveredBy = Object.entries(covers).flatMap(([over, unders]) =>
     [].concat(unders || []).map(under => [String(over), String(under)]));
   const covered = g => isUnder(g) && coveredBy.some(([over, under]) => under === kind(g.label)
@@ -112,7 +117,7 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
     }
   }
   function state() {
-    const all = [...groups.values()], under = all.filter(isUnder);
+    const all = [...groups.values()].filter(g => !kept(g)), under = all.filter(isUnder);
     if (!all.length || all.every(isOn)) return 'dressed';
     if (all.every(g => !isOn(g))) return under.length ? 'bare' : 'underwear';
     if (under.length && under.every(isOn) && all.every(g => isUnder(g) || !isOn(g))) return 'underwear';
@@ -137,7 +142,7 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
     if (!['dressed', 'underwear', 'bare'].includes(name)) return false;
     let any = false;
     for (const g of groups.values()) {
-      const on = name === 'dressed' || (name === 'underwear' && isUnder(g));
+      const on = name === 'dressed' || (name === 'underwear' && isUnder(g)) || (kept(g) && g.on);
       if (g.on !== on) { g.on = on; any = true; }
     }
     show();

@@ -778,6 +778,11 @@ by label: `{"top": ["bra"], "bottoms": ["panties"]}` when the file doesn't
 say. A model with a skirt you can see up would use `"covers": {"top":
 ["bra"]}`, and `"covers": {}` turns it off.
 
+Pieces listed in `keep` stay on through "strip to underwear" and "get
+naked", and only come off when asked for by name ("take your socks off",
+`/outfit off socks`). They don't count toward dressed or bare either. Sora
+keeps her socks (`"keep": ["socks"]`): the feet under them aren't finished.
+
 **Underwear sets** are the same bra and panties in other pictures. The default
 white set is built into `human.vrm` (Dot's white rose, from
 `portrait/source/templates/dot/white-rose-*.png`, put in with
