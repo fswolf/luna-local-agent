@@ -12,6 +12,9 @@ import tests.offline  # noqa: F401,E402
 
 from life import away  # noqa: E402
 from mind import freetime, notebook, reflect  # noqa: E402
+from life import clothes as _clothes  # noqa: E402
+
+_SAVED = _clothes.saved                 # the real one, for the test that needs the file
 
 
 class Base(unittest.TestCase):
@@ -36,6 +39,11 @@ class Base(unittest.TestCase):
             self.addCleanup(p.stop)
         away.clear()
         self.addCleanup(away.clear)
+        from life import clothes                               # no outfit from another test, nor a saved one
+        for p in (mock.patch.dict(clothes._state, wearing="", off=[], pieces=[], set="", sets=[]),
+                  mock.patch.object(clothes, "saved", lambda model: None)):
+            p.start()
+            self.addCleanup(p.stop)
 
     def ask(self, model, prompt, think=0, max_tokens=700, temperature=0.3):
         self.temps.append(temperature)
@@ -285,9 +293,11 @@ class Doing(Base):
                                            "set": "white", "sets": ["white", "mint"]}}, f)
         with mock.patch.object(clothes, "_file", lambda: path), \
                 mock.patch.object(clothes, "_model_ok", lambda m: True), \
+                mock.patch.object(clothes, "saved", _SAVED), \
                 mock.patch.object(clothes, "_open", return_value=False), \
                 mock.patch("config.PORTRAIT_MODEL", "models/luna.vrm", create=True), \
                 mock.patch.object(livefeed, "emit"):
+            clothes._state.update(wearing="")                     # a fresh start: the saved record is it
             self.assertIn("dress", freetime.menu())
             self.assertIn("wear", freetime.menu())
             self.replies = ["dress - getting chilly"]
@@ -299,6 +309,7 @@ class Doing(Base):
             with open(path, "w") as f:
                 json.dump({"models/luna.vrm": {"wearing": "bare", "off": all4, "pieces": all4,
                                                "set": "white", "sets": ["white", "mint"]}}, f)
+            clothes._state.update(wearing="")
             self.replies = ["wear - mint today"]
             freetime.spend("m")
             got = clothes.saved("models/luna.vrm")

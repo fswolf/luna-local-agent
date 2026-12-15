@@ -21,6 +21,10 @@ class Sticks(unittest.TestCase):
     def setUp(self):
         clothes._wanted.update(set="", on=[], at=0.0)
         self.addCleanup(clothes._wanted.update, set="", on=[], at=0.0)
+        for p in (mock.patch.dict(clothes._state, wearing="", off=[], pieces=[], set="", sets=[]),
+                  mock.patch.object(clothes, "saved", lambda model: None)):
+            p.start()
+            self.addCleanup(p.stop)
         p = mock.patch.object(livefeed, "emit")
         self.emit = p.start()
         self.addCleanup(p.stop)

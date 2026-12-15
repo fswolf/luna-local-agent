@@ -217,15 +217,15 @@ def _summary(pieces, off):
 
 
 def known():
-    """What's on and off for free time to go by: the open page's report, or
-    with no page open, the last one saved for the current model
-    (agent/outfit.json), which is what the portrait opens in. Left
-    undressed with the portrait closed is still undressed (2026-12-15:
-    four days without "dress" offered once)."""
-    if _open():
-        return current()
-    got = saved(getattr(config, "PORTRAIT_MODEL", ""))
-    return got or current()
+    """What's on and off for free time to go by, page open or not: the last
+    report (restored from agent/outfit.json at startup and kept in step
+    with it), or before any, the saved record for the current model, which
+    is what the portrait opens in. Left undressed with the portrait closed
+    is still undressed (2026-12-15: four days without "dress" offered once)."""
+    now = current()
+    if now["wearing"]:
+        return now
+    return saved(getattr(config, "PORTRAIT_MODEL", "")) or now
 
 
 def _record_closed(**changes):
