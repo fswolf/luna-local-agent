@@ -52,6 +52,8 @@ WORK_TOOLS = ["list_files", "search_files", "read_file", "write_file", "edit_fil
 
 _state = {"model": None, "thread": None, "stop": threading.Event(), "step_end": None,
           "running": None, "lock": threading.Lock()}
+# one step at a time, whoever asks: the loop here, or free time's single steps (one_step)
+_step_lock = threading.Lock()
 
 
 # ---------------------------------------------------------------------------
@@ -515,6 +517,25 @@ def step(project_id, respond=None, quiet_end=False):
     return result
 
 
+def one_step(project_id):
+    """Exactly one step on a project that has no steps of its own (free
+    time's make). 'skipped' when another step is running right now."""
+    if not _step_lock.acquire(blocking=False):
+        return "skipped"
+    try:
+        _state["running"] = project_id
+        projects.set_work(project_id, steps_left=1)
+        try:
+            return step(project_id, quiet_end=True)
+        finally:
+            p = projects.get(project_id)
+            if p and p["steps_left"] <= 1:        # not taken (stopped early): none left over for the loop
+                projects.set_work(project_id, steps_left=0)
+    finally:
+        _state["running"] = None
+        _step_lock.release()
+
+
 def _first_commit(ws):
     _ok, out = _git(ws, "rev-list --max-parents=0 HEAD")
     first = out.split()
@@ -580,11 +601,14 @@ def _loop():
             if not p:
                 _state["step_end"] = None if not projects.working() else _state["step_end"]
                 continue
+            if not _step_lock.acquire(blocking=False):
+                continue                    # free time is taking a step: next time round
             _state["running"] = p["id"]
             try:
                 step(p["id"])
             finally:
                 _state["running"] = None
+                _step_lock.release()
         except Exception as e:
             logbook.warn("worker", "work step failed: %s", e)
 

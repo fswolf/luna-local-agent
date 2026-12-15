@@ -32,6 +32,12 @@ FRAMES = ("bust", "full")
 # Touching her portrait (portrait/touch.json): she reacts there at once,
 # and with touch_talk on she also answers out loud in one short line
 # (life/touches.py), at most once every touch_talk_cooldown seconds.
+# bust spring bones (VRoid's J_Sec_*_Bust): 0 = the model's own (VRoid's are
+# stiff), 1 = very loose (portrait/viewer/portrait.js setJiggle)
+try:
+    PORTRAIT_JIGGLE = max(0.0, min(1.0, float(_portrait_cfg.get("jiggle", 0.3))))
+except (TypeError, ValueError):
+    PORTRAIT_JIGGLE = 0.3
 PORTRAIT_TOUCH_TALK = flag(_portrait_cfg.get("touch_talk", True))
 PORTRAIT_TOUCH_TALK_COOLDOWN = float(_portrait_cfg.get("touch_talk_cooldown", 12))
 PORTRAIT_FRAME = str(_portrait_cfg.get("frame", "bust")).lower()

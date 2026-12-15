@@ -165,16 +165,18 @@ color:#ece6f7;cursor:pointer}
     $('.lh-info table').replaceChildren(...(s.rows || []).map(([k, val]) => {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      if (val && typeof val === 'object' && 'meter' in val) {
-        // -1..+1, filled from the middle: pink above zero, grey-blue below
-        const v = Math.max(-1, Math.min(1, Number(val.meter) || 0));
+      const m = k === 'Arousal' && /^(.*) \(([+-][\d.]+)\)$/.exec(String(val));
+      if (m) {
+        // "aroused (+0.50)": a meter from -1 to +1, filled from the middle,
+        // pink above zero, grey-blue below
+        const v = Math.max(-1, Math.min(1, Number(m[2]) || 0));
         const bar = document.createElement('span'), fill = document.createElement('i');
         bar.className = 'lh-meter';
         fill.style.left = (v < 0 ? 50 + v * 50 : 50) + '%';
         fill.style.width = Math.abs(v) * 50 + '%';
         fill.className = v < 0 ? 'neg' : '';
         bar.append(fill);
-        td.append(bar, Object.assign(document.createElement('span'), {textContent: ' ' + val.word}));
+        td.append(bar, Object.assign(document.createElement('span'), {textContent: ' ' + m[1]}));
       } else td.textContent = val;
       tr.append(Object.assign(document.createElement('td'), {textContent: k}), td);
       return tr;

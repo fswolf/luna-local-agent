@@ -457,7 +457,9 @@ def _arousal_row():
         if not config.MOOD_ENABLED or core.S.tamed_by:
             return []
         value, word = show.arousal()
-        return [["Arousal", {"meter": value, "word": word or "none"}]]
+        # plain text like every row (anything else reading rows gets words);
+        # the number rides along for the page's meter (web/head.js)
+        return [["Arousal", f"{word or 'none'} ({value:+.2f})"]]
     except Exception:
         return []
 

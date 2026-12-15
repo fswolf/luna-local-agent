@@ -449,6 +449,10 @@ def _after(path, value):
             from web import livefeed
 
             livefeed.lights_changed()
+        elif path == "portrait.jiggle":
+            from web import livefeed
+
+            livefeed.emit("jiggle", amount=float(value))
         elif path == "portrait.frame":
             from web import livefeed
 

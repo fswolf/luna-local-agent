@@ -233,6 +233,7 @@ class Doing(Base):
                 mock.patch.object(projects, "find", return_value=p), \
                 mock.patch.dict(worker._state, model="m"), \
                 mock.patch.object(projects, "set_work") as set_work, \
+                mock.patch.object(projects, "get", side_effect=lambda pid: dict(p, steps_left=0)), \
                 mock.patch.object(projects, "entries", side_effect=lambda pid: list(log)), \
                 mock.patch.object(worker, "step", side_effect=lambda pid, quiet_end: log.append(
                     {"kind": "tried", "text": "made a tiny starfield in index.html"}) or "committed") as step:
@@ -245,6 +246,11 @@ class Doing(Base):
         self.assertEqual(set_work.call_args_list[-1], mock.call(5, steps_left=0))
         self.assertEqual((entry["what"], entry["note"]), ("make", "made a tiny starfield in index.html"))
         self.assertIn("worked on FreeTime (project #5)", away.since(0)[0]["text"])
+        with worker._step_lock:                                          # a step running elsewhere
+            self.assertEqual(worker.one_step(5), "skipped")
+            with mock.patch("config.SELF_FREE_TIME_PROJECT", "FreeTime", create=True), \
+                    mock.patch.object(projects, "find", return_value=p), mock.patch.dict(worker._state, model="m", running=9):
+                self.assertNotIn("make", freetime.menu())
         p["steps_left"] = 3                                             # working through its own steps
         with mock.patch("config.SELF_FREE_TIME_PROJECT", "FreeTime", create=True), \
                 mock.patch.object(projects, "find", return_value=p), mock.patch.dict(worker._state, model="m"):

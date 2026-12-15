@@ -333,6 +333,8 @@ def _own_project():
         p = projects.find(ref)
         if not p or p["status"] != "active" or not p["workspace"] or p["steps_left"] > 0:
             return None
+        if worker.running() is not None:                    # a step is running somewhere already
+            return None
         return p if worker._state["model"] else None       # the worker runs with the app
     except Exception:
         return None
@@ -348,11 +350,7 @@ def _do_make(ask):
     from mind import projects, worker
 
     before = len(projects.entries(p["id"]))
-    projects.set_work(p["id"], steps_left=1)
-    try:
-        result = worker.step(p["id"], quiet_end=True)
-    finally:
-        projects.set_work(p["id"], steps_left=0)
+    result = worker.one_step(p["id"])
     if result in ("skipped", "stopped"):
         return None
     did = worker._said(p, before) or next((e["text"] for e in projects.entries(p["id"])[before:]), "")

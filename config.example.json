@@ -591,6 +591,7 @@
         "frame": "bust",
         "background": "",
         "match_light": 0.6,
+        "jiggle": 0.3,
         "touch_talk": true,
         "touch_talk_cooldown": 12,
         "lights": {

@@ -145,7 +145,10 @@ SELF_CONCLUSIONS = flag(_self_cfg.get("conclusions", True))
 SELF_FREE_TIME = flag(_self_cfg.get("free_time", True))
 SELF_FREE_TIME_EVERY = float(_self_cfg.get("free_time_every", 90))
 SELF_FREE_TIME_PROJECT = str(_self_cfg.get("free_time_project", "") or "")
-SELF_JOURNAL_IN_PROMPT = int(_self_cfg.get("journal_in_prompt", 2) or 0)
+try:
+    SELF_JOURNAL_IN_PROMPT = max(0, min(10, int(_self_cfg.get("journal_in_prompt", 2) or 0)))
+except (TypeError, ValueError):
+    SELF_JOURNAL_IN_PROMPT = 2
 SELF_FREE_TIME_CHOICES = str(_self_cfg.get("free_time_choices", "read, look_up, library, make, journal, wear, dress, rest") or "")
 
 # The situation block (mind/situation.py): focused window, music, machine load,

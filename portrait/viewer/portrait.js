@@ -167,6 +167,28 @@ addEventListener('resize', () => {
 // Model
 // ---------------------------------------------------------------------------
 let vrm = null;
+
+// portrait.jiggle: the bust's spring bones (VRoid's J_Sec_*_Bust), from the
+// model's own settings (0: VRoid's are stiff, they barely move) to loose (1).
+// Only the springs already in the model; one without them is left alone.
+let bustOwn = null;
+function setJiggle(amount) {
+  const a = Math.max(0, Math.min(1, Number(amount) || 0));
+  if (!vrm?.springBoneManager) return;
+  if (!bustOwn || bustOwn.vrm !== vrm) {      // a new model: its own springs
+    bustOwn = [];
+    bustOwn.vrm = vrm;
+    for (const j of vrm.springBoneManager.joints || [])
+      if (/bust/i.test(j.bone?.name || '')) bustOwn.push({ j, own: { ...j.settings, gravityDir: j.settings.gravityDir.clone() } });
+  }
+  const mix = (from, to) => from + (to - from) * a;
+  for (const { j, own } of bustOwn) {
+    j.settings.stiffness = mix(own.stiffness, 0.12);      // softer: it lags and swings
+    j.settings.dragForce = mix(own.dragForce, 0.22);      // ...and settles, not wobbling on
+    j.settings.gravityPower = mix(own.gravityPower, 0.12);
+    j.settings.gravityDir.copy(own.gravityDir.lengthSq() ? own.gravityDir : { x: 0, y: -1, z: 0 });
+  }
+}
 let moves = null;            // gestures.js: wave, hug, jump, idle things
 let fan = null;              // fan.js: casting to a WiFi hologram fan
 let fx = 1;                  // -1 on a VRM 0.x model: it faces the other way in its own space
@@ -333,6 +355,9 @@ function handle(ev) {
       holo?.bright(next === 'speaking' ? 1.12 : next === 'thinking' ? 0.9 : 1);
       break;
     }
+    case 'jiggle':      // /settings: portrait.jiggle
+      setJiggle(ev.amount);
+      break;
     case 'lights':      // /lights, the tools pane, /settings
       setLights(ev.lights || {});
       break;
@@ -1953,6 +1978,7 @@ try {
   props = createProps({ THREE, GLTFLoader, vrm, fx: vrm.meta?.metaVersion === '0' ? -1 : 1 });
   // not awaited: looking for <model>.outfits.json mustn't hold up her first frame
   createOutfits({ THREE, vrm, url: cfg.model }).then(o => { outfits = o; wireOutfits(o); }).catch(e => { console.error(e); outfits = null; });
+  setJiggle(params.has('jiggle') ? params.get('jiggle') : cfg.jiggle ?? 0.3);
   earRange = cfg.vrm?.ear_range ?? (ears.some(e => /catear/i.test(e.node.name)) ? 0.3 : 1);
   fx = vrm.meta?.metaVersion === '0' ? -1 : 1;
   frame();
@@ -1962,7 +1988,7 @@ try {
   const setFrame = f => { if (['bust', 'face', 'full'].includes(f)) { framing = f; frame(); } };
   window.portrait = { setFrame, get fan() { return fan?.status(); }, handle, twitch, fakeVoice, blink, doze, mind, gesture, emote, emotes, mouthShut, blush, tears, drool, orbit, get moves() { return moves; }, get vrm() { return vrm; }, get holo() { return holo; },
                       touchAt: (x, y) => toucher.at(vrm, x, y), touch, spank, get props() { return props; }, get outfits() { return outfits; },
-                      get lights() { return lights; }, setLights };
+                      get lights() { return lights; }, setLights, setJiggle };
   if (cfg.fan?.cast && !params.has('nocast'))
     fan = createFan({ THREE, renderer, scene, cfg: { ...cfg.fan, ...(params.get('fanframe') ? { framing: params.get('fanframe') } : {}) }, place: placeFan });
   if (params.get('debug')) debugPanel();
