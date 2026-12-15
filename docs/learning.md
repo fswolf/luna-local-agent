@@ -160,8 +160,8 @@ last activity, and is asked to pick one:
 | `read` | The next few pages of something in the knowledge folders, picking up where the last read stopped, and a few lines on it. Files marked as spoilers are left alone |
 | `look_up` | A subject from a recent conversation, searched on the web (only with `web_search.enabled`), and a few lines on what came back |
 | `journal` | A private journal entry, two or three sentences. The prompt holds the persona, the notes on your recent conversations, today's free-time activities and the mood, to draw on or not. It runs warmer than the other chores (temperature 0.8) with a small reasoning budget (300 tokens on llama-server) |
-| `wear` | Which underwear set to have on, a new one or the current one (the set named in the reason is the one applied): only on a model with sets (`outfits.json`, see [Companion](companion.md#the-avatars-clothes)) and while the portrait is open. The set's pictures on the bra and panties, and the pieces themselves back on if they were off; nothing comes off. Picked while the portrait was closed, it's applied when the portrait opens |
-| `dress` | Put the avatar's clothes back on: only while some are off and the portrait is open. Left undressed after a scene, the avatar gets dressed when the model picks this, or doesn't: it's a choice like the rest, not a timer |
+| `wear` | Which underwear set to have on, a new one or the current one (the set named in the reason is the one applied): only on a model with sets (`outfits.json`, see [Companion](companion.md#the-avatars-clothes)) (open or closed: with the portrait closed, the outfit as it was left in `agent/outfit.json` counts). The set's pictures on the bra and panties, and the pieces themselves back on if they were off; nothing comes off. Picked while the portrait is closed, it's saved and the portrait opens in it |
+| `dress` | Put the avatar's clothes back on: only while some are off, on the open portrait or as it was left (`agent/outfit.json`); picked while the portrait is closed, it opens dressed. Left undressed after a scene, the avatar gets dressed when the model picks this, or doesn't: it's a choice like the rest, not a timer |
 | `rest` | Nothing |
 
 The model answers with one of them and a sentence on why. The choice, the reason and
@@ -174,6 +174,11 @@ Nothing on the list runs a tool, writes a file or needs your OK. The one
 thing that leaves the house is the search for `look_up`: the prompt asks for a
 general subject, nothing private, but it comes from your conversations, so
 take `look_up` off the list if you'd rather it didn't.
+
+Journal entries don't stay write-only. The newest two from the last three
+days ride along in the prompt (`self.journal_in_prompt`, 0 for none), so
+something written can come up in conversation, and `ask_memory` searches
+all of them, so "what did you write about memory?" finds the entry.
 
 All of it is on the memory page too (127.0.0.1:8792/memory/), under **Journal**: every
 entry, newest first, filtered by kind or by words, each one forgettable.

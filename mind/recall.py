@@ -33,6 +33,7 @@ FACTS = 10
 CONCLUSIONS = 8
 EPISODES = 3
 EXCHANGES = 4
+JOURNAL = 3
 TIMEOUT = 90
 
 
@@ -155,6 +156,17 @@ def _episodes(question):
             for e in notebook.search_episodes(topic(question), limit=EPISODES)]
 
 
+def _journal(question):
+    """Journal entries from free time that bear on the question."""
+    if not _words(question):
+        return []
+    from mind import freetime
+
+    entries = freetime.journal()
+    by_text = {" ".join(t.split()): a for a, t in entries}
+    return [f"({by_text[t][:10]}) {_short(t, 400)}" for t in _pick(question, list(by_text), JOURNAL)]
+
+
 def _short(text, n):
     text = " ".join(str(text or "").split())
     return text if len(text) <= n else text[:n - 1] + "…"
@@ -233,6 +245,7 @@ def gather(question, about=""):
         put(f"What you know about {name} (facts)", _their_facts, question, name)
         put(f"What you've concluded about {name}", _conclusions, question, name)
     put("Your notes on past conversations", _episodes, question)
+    put("Your own journal (written in your free time)", _journal, question)
     put("Past conversations (word for word)", _transcript, question)
     return found
 
@@ -249,7 +262,7 @@ def _prompt(question, found):
         f"Today is {datetime.now():%Y-%m-%d}.\n\n"
         f"The question: {question}\n\n"
         "Answer it in one to three plain sentences, from what's below and nothing else. Say how you "
-        "know: they told you, it's your own read, or it came up in a conversation (with the date when "
+        "know: they told you, it's your own read, you wrote it in your journal, or it came up in a conversation (with the date when "
         "it matters). What they told you outranks your own read, and newer outranks older; if two "
         "disagree, say so. A fact marked (not sure) is a maybe. If nothing below answers it, say you "
         "don't know, and what's closest if anything is. Don't add anything that isn't below.\n\n"
@@ -273,6 +286,7 @@ def _ask(prompt):
 
 _KINDS = (("(facts)", "fact", "facts"), ("concluded", "conclusion", "conclusions"),
           ("notes", "note on a conversation", "notes on conversations"),
+          ("journal", "journal entry", "journal entries"),
           ("", "past exchange", "past exchanges"))
 
 

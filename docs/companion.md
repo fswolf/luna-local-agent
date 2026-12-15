@@ -676,6 +676,7 @@ on a tame stream) · 🔒 private (never from stream chat) · 🧍 full body onl
 | `sultry_beckon` | sultry, inviting, come here: curls her fingers to beckon you, other hand on her hip, a sly smile | 3.4 s | 🔒 | - | any |
 | `surprise` | happily surprised, delighted by something unexpected: a little gasp, hands flying to her chest | 3.2 s | - | - | any |
 | `touch_self` | lewd, heated: one hand on her breast, one between her legs, blushing and panting | 10 s | 🔥🔒 | - | any |
+| `tremble` | lewd, overwhelmed: a shiver runs through her, trembling, knees weak | 3.2 s | 🔥🔒 | neck, tummy, back | aroused |
 | `tuck_hair` | - | 2.6 s | 💤 | - | any |
 | `turn_around` | turning around, showing you her back: the view swings round behind her | turn (180°) | - | - | any |
 | `turn_side` | turning to the side, showing her profile: the view swings round to her side | turn (90°) | - | - | any |

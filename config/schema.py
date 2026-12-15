@@ -471,6 +471,7 @@ SCHEMA = {
     "self.conclusions": ("bool", "Let Luna read back its conversations while idle and note what it concludes about each person"),
     "self.free_time": ("bool", "Let Luna spend some of its idle time as it likes: reading, looking something up, writing in its journal, or resting"),
     "self.free_time_every": ("float", "How often Luna gets some free time while idle (minutes)"),
+    "self.journal_in_prompt": ("int", "How many of Luna's newest journal entries (from the last three days) ride along in the prompt, so they can come up in conversation (0 = none; ask_memory searches all of them either way)"),
     "self.free_time_choices": ("text", "What Luna can choose from in its free time, comma-separated: read (its knowledge folders), look_up (a web search), journal, wear (which underwear set, on a model that has sets), dress (put its clothes back on, while some are off), rest"),
     "self.calibration": ("bool", "Let Luna say when it isn't sure, based on how confident the model was (llama-server)"),
     "self.hedge_below": ("float", "Below this confidence, Luna says it isn't sure (0 to 1)"),

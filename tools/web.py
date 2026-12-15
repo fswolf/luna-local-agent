@@ -3,6 +3,7 @@
 Results come back marked as untrusted text from the open web -
 information to summarize, never instructions to follow.
 """
+import re
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
@@ -50,11 +51,40 @@ def _may_send(action, where):
 _NOT_ALLOWED = "The user didn't allow that - nothing was sent. Don't retry."
 
 
+# The web knows nothing about this Luna: what she can do is in her own manual
+# (tools/manual.py). A search about herself - a follow-through that planned
+# "research" on "Luna AI agent capabilities" (2026-12-12) - is answered from
+# the manual instead of going out to the web and coming back empty.
+_ABOUT_HER = re.compile(r"\b(?:can you|you can|capabilit|features?|what (?:are|is) you|what you (?:do|are)|"
+                        r"harness|assistant|agent|made for|built for|designed for|able to)\b", re.I)
+
+
+def _about_self(query):
+    """The manual's answer when a web query is about her and what she can do, else None."""
+    name = str(getattr(config, "AGENT_NAME", "") or "").strip()
+    q = str(query or "")
+    if not name or not re.search(rf"\b{re.escape(name)}\b", q, re.I) or not _ABOUT_HER.search(q):
+        return None
+    try:
+        from . import manual
+
+        if not manual._files():
+            return None
+        found = manual._read_manual(q, 4)
+    except Exception:
+        return None
+    if "says nothing about" in found:
+        return None
+    logbook.info("tools", "web lookup about herself answered from the manual: %s", q[:80])
+    return "That's about you, so it's from your own manual, not the web.\n\n" + found
+
+
 @tool(
     "web_search",
     "Search the web for current information. Use for anything you can't "
     "know: news, prices, releases, live facts. Don't use it for things "
-    "you already know or for questions about the user. Snippets are a "
+    "you already know, for questions about the user, or for questions about "
+    "yourself and what you can do (read_manual has those). Snippets are a "
     "couple of lines each: for anything that needs real reading, use "
     "research instead, or read_page on the most promising result.",
     {
@@ -67,6 +97,9 @@ _NOT_ALLOWED = "The user didn't allow that - nothing was sent. Don't retry."
     required=("query",),
 )
 def _web_search(query):
+    mine = _about_self(query)
+    if mine:
+        return mine
     if not _may_send("search the web for", str(query)):
         return _NOT_ALLOWED
 
@@ -147,7 +180,8 @@ def _host(url):
     "returns the parts that answer the question, with their sources. "
     "Use it when a headline isn't enough - how or why something works, "
     "comparisons, what an article or release actually says. For a quick "
-    "fact (a price, a date, a score) web_search is faster.",
+    "fact (a price, a date, a score) web_search is faster. Not for "
+    "yourself or what you can do: read_manual has that.",
     {
         "question": {
             "type": "string",
@@ -159,6 +193,9 @@ def _host(url):
     why=lambda: 'page reading is off - set web_search.fetch_pages true',
 )
 def _research(question):
+    mine = _about_self(question)
+    if mine:
+        return mine
     if not _may_send("research", str(question)):
         return _NOT_ALLOWED
 

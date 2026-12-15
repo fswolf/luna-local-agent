@@ -205,8 +205,6 @@ class Doing(Base):
         from life import clothes
         from web import livefeed
 
-        with mock.patch.object(clothes, "_open", return_value=False):
-            self.assertNotIn("wear", freetime.menu())             # no portrait: nothing to wear
         clothes.note("underwear", [], ["bra", "panties"], "white", ["white", "mint", "midnight"])
         with mock.patch.object(clothes, "_open", return_value=True), \
                 mock.patch.object(livefeed, "emit") as emit:
@@ -257,8 +255,6 @@ class Doing(Base):
         with mock.patch.object(clothes, "_open", return_value=True):
             self.assertNotIn("dress", freetime.menu())            # nothing off
         clothes.note("bare", ["top", "bottoms", "bra", "panties"], ["top", "bottoms", "bra", "panties"])
-        with mock.patch.object(clothes, "_open", return_value=False):
-            self.assertNotIn("dress", freetime.menu())            # no portrait open
         with mock.patch.object(clothes, "_open", return_value=True), \
                 mock.patch.object(livefeed, "emit") as emit:
             self.assertIn("dress", freetime.menu())
@@ -274,6 +270,39 @@ class Doing(Base):
             self.replies = ["journal - I like it like this", "A quiet afternoon."]   # her call: she stays as she is
             freetime.spend("m")
             emit.assert_not_called()
+
+    def test_getting_dressed_with_the_portrait_closed(self):
+        """2026-12-15: four days of free time without "dress" offered once,
+        because no portrait was open. The saved record is what she's in."""
+        import json
+        from life import clothes
+        from web import livefeed
+
+        path = os.path.join(self.dir, "outfit.json")
+        all4 = ["top", "bottoms", "bra", "panties"]
+        with open(path, "w") as f:
+            json.dump({"models/luna.vrm": {"wearing": "bare", "off": all4, "pieces": all4,
+                                           "set": "white", "sets": ["white", "mint"]}}, f)
+        with mock.patch.object(clothes, "_file", lambda: path), \
+                mock.patch.object(clothes, "_model_ok", lambda m: True), \
+                mock.patch.object(clothes, "_open", return_value=False), \
+                mock.patch("config.PORTRAIT_MODEL", "models/luna.vrm", create=True), \
+                mock.patch.object(livefeed, "emit"):
+            self.assertIn("dress", freetime.menu())
+            self.assertIn("wear", freetime.menu())
+            self.replies = ["dress - getting chilly"]
+            self.assertEqual(freetime.spend("m")["what"], "dress")
+            got = clothes.saved("models/luna.vrm")
+            self.assertEqual((got["wearing"], got["off"]), ("dressed", []))   # the portrait opens dressed
+            self.assertNotIn("dress", freetime.menu())
+            # bare again, then a set picked while closed: the underwear goes on in it
+            with open(path, "w") as f:
+                json.dump({"models/luna.vrm": {"wearing": "bare", "off": all4, "pieces": all4,
+                                               "set": "white", "sets": ["white", "mint"]}}, f)
+            self.replies = ["wear - mint today"]
+            freetime.spend("m")
+            got = clothes.saved("models/luna.vrm")
+            self.assertEqual((got["set"], got["wearing"], sorted(got["off"])), ("mint", "underwear", ["bottoms", "top"]))
 
     def test_getting_dressed_said_plainly(self):
         self.assertEqual(freetime._parse("I think I'll get dressed, it's chilly", ["read", "dress", "rest"])[0], "dress")
@@ -313,6 +342,31 @@ class JournalPage(Base):
         self.assertEqual(page[1]["note"], "A quiet day.")
         self.m._apply("nb_journal_forget", {"id": page[1]["id"]})
         self.assertEqual([j["what"] for j in self.m.notebook_state()["journal"]], ["read"])
+
+
+class JournalRemembered(Base):
+    """What she wrote isn't write-only: the newest entries ride in the prompt."""
+
+    def test_newest_entries_in_the_prompt(self):
+        self.assertEqual(freetime.prompt_block(), "")
+        freetime.add_entry("read", "more", "moonlit library", "The cat kept reading.")
+        for i in range(3):
+            freetime.add_entry("journal", "get it down", "", f"Entry {i}: memory is a strange thing.")
+        block = freetime.prompt_block()
+        self.assertIn("Your own journal", block)
+        self.assertNotIn("Entry 0", block)                       # two by default, the newest
+        self.assertIn("Entry 1", block)
+        self.assertIn("Entry 2", block)
+        self.assertNotIn("cat kept reading", block)              # journal entries only
+        with mock.patch("config.SELF_JOURNAL_IN_PROMPT", 0, create=True):
+            self.assertEqual(freetime.prompt_block(), "")
+
+    def test_old_entries_stay_out_of_the_prompt(self):
+        freetime.add_entry("journal", "get it down", "", "Last week's thought.")
+        old = (datetime.now() - timedelta(days=5)).isoformat(timespec="seconds")
+        notebook._run(lambda c: c.execute("UPDATE free_time SET at=?", (old,)))
+        self.assertEqual(freetime.prompt_block(), "")
+        self.assertEqual(freetime.journal(), [(old, "Last week's thought.")])
 
 
 if __name__ == "__main__":

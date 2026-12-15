@@ -24,9 +24,10 @@
   ]
  },
  "models/sora/sora.vrm": {
-  "wearing": "underwear",
+  "wearing": "partly",
   "off": [
-   "top"
+   "top",
+   "bra"
   ],
   "pieces": [
    "top",

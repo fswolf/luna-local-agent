@@ -65,6 +65,23 @@ class Recall(Base):
         self.assertNotIn("Shannon drinks green tea", p)       # nobody named: not her facts
         self.assertIn("1 fact, 1 conclusion, 1 note on a conversation", said)
 
+    def test_her_journal_is_searched(self):
+        from mind import freetime
+        freetime.add_entry("journal", "get it down", "", "Memory feels like a lamp left on in an empty room.")
+        freetime.add_entry("journal", "get it down", "", "The rain sounded nice today.")
+        said = self.ask("what did you write about memory lately?", reply="That it's a lamp left on.")
+        p = self.asked[0]
+        self.assertIn("Your own journal", p)
+        self.assertIn("lamp left on in an empty room", p)
+        self.assertNotIn("rain sounded nice", p)
+        self.assertIn("1 journal entry", said)
+
+    def test_journal_stays_out_on_their_turn(self):
+        from mind import freetime
+        freetime.add_entry("journal", "get it down", "", "Shannon's tea smelled like flowers.")
+        self.ask("what does Shannon drink? tea?", speaker="Shannon")
+        self.assertNotIn("Your own journal", self.asked[0])
+
     def test_naming_someone_brings_in_what_she_has_on_them(self):
         self.ask("does Shannon drink coffee?")
         self.assertIn("What you know about Shannon (facts)", self.asked[0])

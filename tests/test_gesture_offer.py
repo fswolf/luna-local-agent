@@ -117,7 +117,7 @@ class TheFiles(unittest.TestCase):
                              "lean_kiss"],  # added 2026-12-10
                   "aroused": ["sultry_beckon", "beckon_kiss", "blow_kiss", "look_back", "bend_over", "touch_self", "wink", "shy",
                              "climax", "masturbate", "hand_stroke", "finger_lips",  # added 2026-12-09
-                             "lean_kiss"],  # added 2026-12-10
+                             "lean_kiss", "tremble"],  # added 2026-12-10
                   "sad": ["cry", "hands_on_chest"], "hurt": ["cry", "hands_on_chest"]}
         for key, names in before.items():
             got = sorted(n for n, g in self.found.items() if key in g["offer"])

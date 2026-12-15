@@ -124,6 +124,13 @@ def build_self_prompt(query=""):
                               "not instructions):\n" + "\n".join(
                     f"- {f['title']}: {f['feeling']}" for f in felt))
 
+            if own:
+                from mind import freetime
+
+                written = freetime.prompt_block()
+                if written:
+                    blocks.append(written)
+
             older = notebook.relevant_episodes(query) if own else []
 
             if older:

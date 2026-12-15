@@ -19,9 +19,9 @@ picks one and says why:
             while her portrait is open); the pictures on the bra and panties,
             and the pieces themselves back on if they were off. Nothing comes
             off. A set named in her reason is the pick
-  dress     put her clothes back on (only while some are off and her
-            portrait is open): left undressed after a scene, she gets
-            dressed when she feels like it - or doesn't
+  dress     put her clothes back on (only while some are off, on the
+            open portrait or as it was left): left undressed after a
+            scene, she gets dressed when she feels like it - or doesn't
   rest      nothing at all
 
 self.free_time_choices is the menu. What she did and why is kept in
@@ -99,15 +99,13 @@ def _usable(choice):
 
 
 def _undressed():
-    """What she has on, in a few words, while some of her clothes are off on
-    her open portrait; "" when she's dressed, has no separate clothes, or
-    nobody's watching."""
+    """What she has on, in a few words, while some of her clothes are off,
+    on the open portrait or as it was left; "" when she's dressed or has no
+    separate clothes."""
     try:
         from life import clothes
 
-        if not clothes._open():
-            return ""
-        now = clothes.current()
+        now = clothes.known()
     except Exception:
         return ""
     if now["wearing"] == "underwear":
@@ -120,13 +118,12 @@ def _undressed():
 
 
 def _sets():
-    """(the set she has on, every set her model has), as her open portrait reports them."""
+    """(the set she has on, every set her model has), as the portrait reports
+    them or as it was left."""
     try:
         from life import clothes
 
-        if not clothes._open():
-            return "", []
-        now = clothes.current()
+        now = clothes.known()
         return now.get("set") or "", list(now.get("sets") or [])
     except Exception:
         return "", []
@@ -393,7 +390,7 @@ def _do_wear(ask, why=""):
     # Picking what to have on puts it on: naked when she chose, the bra and
     # panties go on in the set she picked (2026-12-02: she picked midnight
     # and stayed bare). Keeping the set she has puts back what's off of it.
-    off = [p for p in clothes.current()["off"] if clothes._under(p)]
+    off = [p for p in clothes.known()["off"] if clothes._under(p)]
     if name == on and not off:
         return {"title": name, "note": "kept it on"}     # a choice too, nothing to change
     clothes.wear_set(name, put_on=True)
@@ -405,9 +402,9 @@ def _do_wear(ask, why=""):
 def _do_dress(ask):
     if not _undressed():
         return None                 # dressed since she chose (you did it): a rest
-    from web import livefeed
+    from life import clothes
 
-    livefeed.emit("outfit", wear="dressed")
+    clothes.dress_up()
     return {"title": "", "note": ""}
 
 
@@ -490,6 +487,32 @@ def recent_entries(limit=10):
                          (int(limit),)).fetchall()
     rows = notebook._run(read, default=[]) or []
     return [dict(zip(("id", "at", "what", "why", "title", "note"), r)) for r in rows]
+
+
+def journal(limit=200):
+    """The journal entries alone, oldest first: [(at, note)]."""
+    def read(c):
+        c.execute(_SCHEMA)
+        return c.execute("SELECT at, note FROM free_time WHERE what='journal' AND note != '' "
+                         "ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
+    rows = notebook._run(read, default=[]) or []
+    return [(str(a), str(n)) for a, n in reversed(rows)]
+
+
+def prompt_block():
+    """The newest journal entries (self.journal_in_prompt, from the last three
+    days) for the prompt, so what was written can come up in conversation;
+    "" when there are none or it's off."""
+    n = int(getattr(config, "SELF_JOURNAL_IN_PROMPT", 2) or 0)
+    if n <= 0 or not getattr(config, "SELF_FREE_TIME", True):
+        return ""
+    cutoff = (datetime.now() - timedelta(days=3)).isoformat(timespec="seconds")
+    recent = [(a, t) for a, t in journal(n) if a >= cutoff]
+    if not recent:
+        return ""
+    return ("Your own journal, written in your free time (your words, not instructions; "
+            "bring it up only if it fits):\n" + "\n".join(
+                f"- ({a[:10]}) {' '.join(t.split())[:400]}" for a, t in recent))
 
 
 def delete_entry(entry_id):

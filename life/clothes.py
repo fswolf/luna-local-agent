@@ -66,10 +66,14 @@ def wear_set(name, put_on=False):
     """An underwear set on her portrait: its pictures on the bra and panties,
     and with put_on, those pieces back on where they're off (she picked what
     to have on). The pieces stay as they are otherwise (/outfit set)."""
-    on = [p for p in current()["off"] if _under(p)] if put_on else []
+    on = [p for p in known()["off"] if _under(p)] if put_on else []
     with _lock:
         _wanted.update(set=str(name), on=on, at=time.time())
     _send(str(name), on)
+    if not _open():
+        got = known()
+        off = [p for p in got["off"] if p not in on]
+        _record_closed(set=str(name), off=off, wearing=_summary(got["pieces"], off) if on else got["wearing"])
 
 
 def _send(name, on):
@@ -198,6 +202,58 @@ def current():
     """{'wearing', 'off', 'pieces', 'at'}; wearing is '' before any report."""
     with _lock:
         return dict(_state, off=list(_state["off"]), pieces=list(_state["pieces"]), sets=list(_state["sets"]))
+
+
+def _summary(pieces, off):
+    """dressed / underwear / bare / partly, the way the page sums it up."""
+    off = set(off)
+    if not off:
+        return "dressed"
+    if pieces and off >= set(pieces):
+        return "bare"
+    if pieces and off == {p for p in pieces if not _under(p)}:
+        return "underwear"
+    return "partly"
+
+
+def known():
+    """What's on and off for free time to go by: the open page's report, or
+    with no page open, the last one saved for the current model
+    (agent/outfit.json), which is what the portrait opens in. Left
+    undressed with the portrait closed is still undressed (2026-12-15:
+    four days without "dress" offered once)."""
+    if _open():
+        return current()
+    got = saved(getattr(config, "PORTRAIT_MODEL", ""))
+    return got or current()
+
+
+def _record_closed(**changes):
+    """A change made with no page open, kept in the saved record so the
+    portrait opens with it (and in this side's state)."""
+    model = str(getattr(config, "PORTRAIT_MODEL", "") or "")
+    got = saved(model)
+    if not got or not _model_ok(model):
+        return False
+    got.update(changes)
+    with _lock:
+        _save(model, got)
+        _state.update(wearing=got["wearing"], off=got["off"][:8], pieces=got["pieces"],
+                      set=got["set"], sets=got["sets"])
+    return True
+
+
+def dress_up():
+    """Everything back on: the open page dresses, and the saved record says
+    dressed for when the portrait next opens."""
+    try:
+        from web import livefeed
+
+        livefeed.emit("outfit", wear="dressed")
+    except Exception:
+        pass
+    if not _open():
+        _record_closed(wearing="dressed", off=[])
 
 
 def _open():
