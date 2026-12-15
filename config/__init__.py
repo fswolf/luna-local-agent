@@ -343,6 +343,7 @@ SETTINGS = {
     "self.free_time_every":       ("SELF_FREE_TIME_EVERY",         True),
     "self.free_time_choices":     ("SELF_FREE_TIME_CHOICES",       True),
     "self.journal_in_prompt":     ("SELF_JOURNAL_IN_PROMPT",       True),
+    "self.free_time_project":     ("SELF_FREE_TIME_PROJECT",       True),
     "situation.enabled":          ("SITUATION_ENABLED",            True),
     "situation.clock":            ("SITUATION_CLOCK",              True),
     "music.url":                  ("MUSIC_URL",                    True),

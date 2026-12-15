@@ -706,8 +706,8 @@ function surePill(r, long) {
   const b = (S.base || {})[r.model || ""];
   const band = !b ? (r.conf < 0.6 ? "low" : "") : r.conf < b.low ? "low" : r.conf > b.high ? "high" : "";
   const p = el("span", "pill" + (band === "low" ? " warn" : band === "high" ? " ok" : ""),
-    pct(r.conf) + " sure" + (long && b && band ? (band === "low" ? " · low for this model" : " · high for this model") : ""));
-  p.title = (b ? `her usual on this model: ${pct(b.low)} to ${pct(b.high)}, median ${pct(b.median)} (last ${b.n} replies)`
+    pct(r.conf) + " sure");   // the colour says low or high; the tooltip says against what
+  p.title = (b ? `this model's usual: ${pct(b.low)} to ${pct(b.high)}, median ${pct(b.median)} (last ${b.n} replies)`
               : "not enough replies from this model yet to know its usual: read against 60%") +
     `\nmean probability of the reply's tokens · ${r.low_tokens} of them under 30%`;
   return p;

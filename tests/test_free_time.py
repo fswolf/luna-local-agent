@@ -33,7 +33,7 @@ class Base(unittest.TestCase):
                   mock.patch.object(reflect, "_ask", self.ask),
                   mock.patch.object(freetime, "_mood", lambda: "happy"),
                   mock.patch("config.SELF_FREE_TIME", True, create=True),
-                  mock.patch("config.SELF_FREE_TIME_CHOICES", "read, look_up, journal, wear, dress, rest", create=True),
+                  mock.patch("config.SELF_FREE_TIME_CHOICES", "read, look_up, library, make, journal, wear, dress, rest", create=True),
                   mock.patch("config.WEB_SEARCH_ENABLED", True, create=True)):
             p.start()
             self.addCleanup(p.stop)
@@ -185,6 +185,70 @@ class Doing(Base):
             entry = freetime.spend("m")
         search.assert_called_once_with("octopus brains", 5)
         self.assertEqual((entry["title"], entry["note"]), ("octopus brains", "Octopuses have nine brains, sort of."))
+
+    def test_looking_it_up_in_the_offline_library(self):
+        from plugins import kiwix
+
+        with mock.patch.object(kiwix, "running", return_value=False):
+            self.assertNotIn("library", freetime.menu())             # Kiwix off: not offered
+        hits = [{"title": "Octopus", "path": "/content/wiki/A/Octopus", "book": "Wikipedia", "snippet": "..."}]
+        with mock.patch.object(kiwix, "running", return_value=True), \
+                mock.patch.object(kiwix, "search", return_value=hits) as search, \
+                mock.patch.object(kiwix, "read", return_value=("Octopuses have a central brain and...", "Octopus")) as read:
+            self.assertIn("library", freetime.menu())
+            self.replies = ["library - curious", "octopus brains", "Nine brains, kind of."]
+            entry = freetime.spend("m")
+        search.assert_called_once_with("octopus brains")
+        read.assert_called_once_with("/content/wiki/A/Octopus", "octopus brains")
+        self.assertEqual((entry["what"], entry["note"]), ("library", "Nine brains, kind of."))
+        self.assertIn("offline library", self.asked[-1])
+        self.assertIn("looked up octopus brains (Octopus) in the offline library", away.since(0)[0]["text"])
+
+    def test_about_itself_from_its_own_manual(self):
+        """2026-12-15: it looked up how memory works, then how its own memory
+        works, on the web. Nothing out there is about this install."""
+        from mind import websearch
+        from tools import manual
+
+        self.replies = ["look_up - curious", "how my own memory works", "So that's how I remember things."]
+        with mock.patch.object(manual, "_files", return_value=["docs/memory.md"]), \
+                mock.patch.object(manual, "_read_manual", return_value="[1] docs/memory.md > Memory\nFacts live in..."), \
+                mock.patch.object(websearch, "search") as search:
+            entry = freetime.spend("m")
+        search.assert_not_called()
+        self.assertIn("your own manual", self.asked[-1])
+        self.assertIn("Facts live in", self.asked[-1])
+        self.assertIn("read up on how my own memory works in its own manual", away.since(0)[0]["text"])
+        self.assertEqual(entry["note"], "So that's how I remember things.")
+
+    def test_making_something_on_its_own_project(self):
+        from mind import projects, worker
+
+        p = {"id": 5, "title": "FreeTime", "goal": "make something", "status": "active",
+             "workspace": "/sandbox", "steps_left": 0}
+        log = []
+        with mock.patch("config.SELF_FREE_TIME_PROJECT", "", create=True):
+            self.assertNotIn("make", freetime.menu())                  # none set aside
+        with mock.patch("config.SELF_FREE_TIME_PROJECT", "FreeTime", create=True), \
+                mock.patch.object(projects, "find", return_value=p), \
+                mock.patch.dict(worker._state, model="m"), \
+                mock.patch.object(projects, "set_work") as set_work, \
+                mock.patch.object(projects, "entries", side_effect=lambda pid: list(log)), \
+                mock.patch.object(worker, "step", side_effect=lambda pid, quiet_end: log.append(
+                    {"kind": "tried", "text": "made a tiny starfield in index.html"}) or "committed") as step:
+            self.assertIn("make", freetime.menu())
+            self.assertIn("(#5 FreeTime: make something)", freetime._choice_prompt(freetime.menu()))
+            self.replies = ["make - I want to build something pretty"]
+            entry = freetime.spend("m")
+        step.assert_called_once_with(5, quiet_end=True)
+        self.assertEqual(set_work.call_args_list[0], mock.call(5, steps_left=1))
+        self.assertEqual(set_work.call_args_list[-1], mock.call(5, steps_left=0))
+        self.assertEqual((entry["what"], entry["note"]), ("make", "made a tiny starfield in index.html"))
+        self.assertIn("worked on FreeTime (project #5)", away.since(0)[0]["text"])
+        p["steps_left"] = 3                                             # working through its own steps
+        with mock.patch("config.SELF_FREE_TIME_PROJECT", "FreeTime", create=True), \
+                mock.patch.object(projects, "find", return_value=p), mock.patch.dict(worker._state, model="m"):
+            self.assertNotIn("make", freetime.menu())
 
     def test_a_book_she_no_longer_has_is_dropped(self):
         notebook.put("free_time_place", {"path": "/gone/old_book.txt", "offset": 900})

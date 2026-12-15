@@ -142,6 +142,17 @@ picks up again once you've been quiet for `self.work_idle_seconds`.
 **Without a check command** nothing is caught or undone: every step is
 committed as it is. Give it one, even a simple one.
 
+### In free time
+
+One project can be set aside for the agent's own free time:
+`self.free_time_project` (its number or name, on the settings page). Give
+it a folder and an open goal ("make something you feel like in the
+sandbox"), and `make` joins the free-time choices
+([Learning](learning.md#free-time-what-the-model-picks)). Each time it's picked, the project
+gets exactly one work step, the same step as above: checked, committed
+or undone. It isn't offered while the project is working through steps
+you gave it with `/projects work`.
+
 ### A role
 
 A project can have a role: a line or two on who to be while working on

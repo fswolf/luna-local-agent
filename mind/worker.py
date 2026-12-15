@@ -386,9 +386,10 @@ def _respond(text, p, ws):
     return answer, outcome
 
 
-def step(project_id, respond=None):
+def step(project_id, respond=None, quiet_end=False):
     """Take one work step on a project. Returns what happened, one word:
-    'committed', 'undone', 'kept', 'nothing', 'skipped', 'stopped'."""
+    'committed', 'undone', 'kept', 'nothing', 'skipped', 'stopped'.
+    quiet_end: no "its work steps ran out" (free time's single steps)."""
     respond = respond or _respond
     p = projects.get(project_id)
 
@@ -506,7 +507,7 @@ def step(project_id, respond=None):
         _report(p, f"stopped after {stuck} steps in a row that got nowhere. "
                 + (f"Last check: {_last_line(p['last_check'])}. " if p["check_ok"] == 0 else "")
                 + f"/projects show {p['id']} for its notes.")
-    elif p["steps_left"] <= 0 and not stopped:
+    elif p["steps_left"] <= 0 and not stopped and not quiet_end:
         state = (f"the check is {'passing' if p['check_ok'] else 'failing'}" if p["check_cmd"]
                  else "no check command")
         _report(p, f"its work steps ran out ({state}). /projects work {p['id']} gives it more.")
