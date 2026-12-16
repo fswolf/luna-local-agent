@@ -273,6 +273,8 @@ what you already run.
   usual ports are found on their own.
 - **The voice:** put your [kokoro-reader](https://github.com/fswolf/kokoro-reader)
   address in Settings (`tts.url`). Until then the replies are text only.
+- **Installed from source as well?** The app runs that install instead of its own
+  copy: one set of settings and memories, however it's started.
 - **Where its files go:** `~/.local/share/luna` (Linux), `~/Library/Application Support/Luna`
   (macOS), `%LOCALAPPDATA%\Luna` (Windows). Settings, memories and the
   rest live there as in a normal install, and an update never touches them.

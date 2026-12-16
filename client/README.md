@@ -20,9 +20,11 @@ Ollama: anything OpenAI-compatible). After that it goes straight to the chat.
 - **Closing the main window hides it.** Luna keeps running, and its tray icon (Open)
   brings the window back. Exit in Luna's menu or tray (or `/quit`) closes the app.
   With no tray icon, closing the window quits Luna and the app.
-- **A Luna you already have:** put its folder's path in a file called `luna-folder`
-  in the data folder (or start the app with `--luna-folder=PATH`). The app then runs
-  that Luna as it is: its settings, memories and Python, no copy and no setup.
+- **A Luna you already have:** the installer (`installer/install.sh`, `install.ps1`)
+  writes its folder's path into a file called `luna-folder` in the data folder, and
+  the app then runs that Luna as it is: its settings, memories and Python, no copy
+  and no setup, so the app and `start.sh` are one Luna. The file can be written by
+  hand too, or the app started with `--luna-folder=PATH`; the uninstaller removes it.
 - **Already running?** If Luna is already up (started from a terminal), the app
   just opens its chat.
 

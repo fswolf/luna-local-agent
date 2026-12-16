@@ -63,6 +63,13 @@ def main():
         if s.get(key):
             gone(s[key], what)
     gone(os.path.join(ROOT, "luna.cmd"), "launcher")
+    pointer = os.path.join(app_dir(), "luna-folder")      # the desktop app running this install
+    try:
+        with open(pointer, encoding="utf-8") as f:
+            if os.path.realpath(f.readline().strip()) == os.path.realpath(ROOT):
+                gone(pointer, "the desktop app's link to this install")
+    except OSError:
+        pass
     gone(os.path.join(ROOT, "Luna.command"), "launcher")
 
     v = s.get("venv")

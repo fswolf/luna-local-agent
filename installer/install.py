@@ -1103,6 +1103,28 @@ def extras_files(extras):
 # ---------------------------------------------------------------------------
 # 7. Launchers
 # ---------------------------------------------------------------------------
+def app_data_dir():
+    """The desktop app's data folder (client/luna.js dataDir, app/bootstrap.py)."""
+    if WIN:
+        return os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser(r"~\AppData\Local"), "Luna")
+    if SYSTEM == "Darwin":
+        return os.path.expanduser("~/Library/Application Support/Luna")
+    return os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "luna")
+
+
+def point_app():
+    """The desktop app runs this install (its luna-folder file), so the app and
+    start.sh are one Luna: one agent folder, one config, one Python."""
+    try:
+        d = app_data_dir()
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "luna-folder"), "w", encoding="utf-8") as f:
+            f.write(ROOT + "\n")
+        ok("the Luna desktop app uses this install too")
+    except OSError as e:
+        warn(f"couldn't tell the desktop app about this install: {e}")
+
+
 def launchers(state):
     step("Launchers")
     if os.environ.get("LUNA_APP"):
@@ -1110,6 +1132,7 @@ def launchers(state):
         ok("the Luna app starts her - nothing to add")
         note("launcher", True, "the Luna app")
         return
+    point_app()
     launch = os.path.join(ROOT, "launch.py")
     py = state["venv_python"]
     if WIN:

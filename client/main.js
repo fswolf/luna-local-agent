@@ -42,11 +42,21 @@ function guard(win) {
   });
 }
 
-function windowFor(width, height, title) {
+// Each window gets its own session, the way Luna gives each browser window its own
+// profile. Chromium lets one session hold 6 connections to a server, and every Luna
+// page keeps one open waiting for news (the portrait two): shared, a few windows
+// use them all up, and a page opened next waits (the settings page's agent file
+// came up empty until Reload).
+function partitionFor(profile) {
+  return /^luna-[a-z0-9-]+$/.test(profile || "") && !profile.startsWith("luna-extra-")
+    ? "persist:" + profile : "luna-extra";            // a link opened from a page: one shared, kept in memory
+}
+
+function windowFor(width, height, title, profile) {
   const win = new BrowserWindow({
     width, height, minWidth: 360, minHeight: 400, title: title || "Luna", backgroundColor: BG, show: false,
     icon: path.join(__dirname, "icon.png"), autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, partition: partitionFor(profile),
                       preload: path.join(__dirname, "preload.js"), devTools: !app.isPackaged },
   });
   win.once("ready-to-show", () => win.show());
@@ -77,7 +87,7 @@ function openPage(url, width, height, profile) {
     }
   }
   const id = String(nextId++);
-  const win = windowFor(width, height);
+  const win = windowFor(width, height, null, profile);
   wins.set(id, { win, profile });
   win.on("closed", () => { wins.delete(id); closedId(id); });
   win.loadURL(url);
@@ -170,7 +180,7 @@ app.on("second-instance", () => { if (mainWin) { if (mainWin.isMinimized()) main
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   nativeTheme.themeSource = "dark";
-  mainWin = windowFor(900, 980, "Luna");
+  mainWin = windowFor(900, 980, "Luna", "luna-chat");
   mainWin.loadFile(path.join(__dirname, "loading.html"));
   mainWin.on("close", async e => {
     if (quitting) return;
