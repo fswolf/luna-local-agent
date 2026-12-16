@@ -19,10 +19,11 @@ explanation ending in "(?)" is a guess from the key's name.
 MERGED = {"tts": "voice"}
 # A setting shown in a section other than its key's: roleplay mode sits
 # under Voice in its own section, though it lives in config.json's "tools".
-PATH_SECTIONS = {"tools.roleplay": "roleplay"}
+PATH_SECTIONS = {"tools.roleplay": "roleplay", "ui.theme": "look"}
 
 SECTIONS = {
     "name": "Name",
+    "look": "Look",
     "voice": "Voice",
     "roleplay": "Roleplay",
     "stt": "Listening",
@@ -35,7 +36,7 @@ SECTIONS = {
     "offers": "Offers",
     "portrait": "Portrait",
     "ui": "Terminal",
-    "theme": "Theme",
+    "theme": "Terminal colours",
     "vision": "Vision",
     "camera": "Camera",
     "people": "People",
@@ -69,6 +70,10 @@ SECTIONS = {
 SCHEMA = {
     # --- Name ---------------------------------------------------------------
     "name": ("text", "Luna's name, if agent/agent.json doesn't set one"),
+
+    # --- Look (the web pages' colours; lives under config.json's "ui") ---
+    "ui.theme": ("choice", "The colours of every Luna page: chat, settings, projects, thoughts and the rest (also in the menu under the Online dot, top right)",
+                 ("purple", "midnight", "forest", "ember", "mono", "light")),
 
     # --- Voice (her voice and how it's made: tts.* sits here too) ----------
     "tts.enabled": ("bool", "Speak replies out loud. Off: replies only show on screen (alarms still ring)"),
@@ -280,8 +285,6 @@ SCHEMA = {
     "portrait.fan.gain": ("float", "Brightens dark pictures on the fan (1 = off)"),
 
     # --- Terminal -----------------------------------------------------------
-    "ui.theme": ("choice", "The colours of Luna's web pages (also in the menu under the status dot)",
-                 ("purple", "midnight", "forest", "ember", "mono", "light")),
     "ui.mouse": ("bool", "Scroll with the mouse wheel in the terminal (but you can't select text to copy)"),
 
     # --- Theme --------------------------------------------------------------

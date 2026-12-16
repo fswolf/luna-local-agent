@@ -4,8 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Luna, examples</title>
 <style>
-:root{--t-bg:#0e0a16;--t-deep:#000000;--t-text:#e6dcff;--t-hi:#ffffff;--t-accent:#c49dff;--t-accent2:#7c5cc4;--t-pink:#ff8fd0;--t-ok:#7fe0a8;--t-warn:#ffcf7a;--t-bad:#ff8a8a;--t-info:#7fcfcf;}
-:root{--bg:var(--t-bg);--panel:color-mix(in srgb,var(--t-accent) 4%,var(--t-bg));--line:color-mix(in srgb,var(--t-accent) 17%,var(--t-bg));--text:var(--t-text);--dim:color-mix(in srgb,var(--t-text) 66%,var(--t-bg));--accent:var(--t-accent);--pink:var(--t-pink);--ok:var(--t-ok);--warn:var(--t-warn);--bad:var(--t-bad)}
+:root{--t-bg:#0e0a16;--t-deep:#000000;--t-text:#e6dcff;--t-hi:#ffffff;--t-accent:#c49dff;--t-accent2:#7c5cc4;--t-pink:#ff8fd0;--t-ok:#7fe0a8;--t-warn:#ffcf7a;--t-bad:#ff8a8a;--t-info:#7fcfcf;--t-c-14081c:#14081c;--t-c-2c2140:#2c2140;--t-c-9a8dbb:#9a8dbb;}
+:root{--bg:var(--t-bg);--panel:color-mix(in srgb,var(--t-accent) 4%,var(--t-bg));--line:var(--t-c-2c2140);--text:var(--t-text);--dim:var(--t-c-9a8dbb);--accent:var(--t-accent);--pink:var(--t-pink);--ok:var(--t-ok);--warn:var(--t-warn);--bad:var(--t-bad)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -15,7 +15,7 @@ h1{font-size:17px;margin:0;color:var(--pink);letter-spacing:.3px}
 h1 small{color:var(--dim);font-weight:400;font-size:13px;margin-left:6px}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:none;border:0;color:var(--dim);padding:7px 12px;font:inherit;cursor:pointer}
-.seg button.on{background:var(--accent);color:color-mix(in srgb,var(--t-accent2) 3%,var(--t-bg))}
+.seg button.on{background:var(--accent);color:var(--t-c-14081c)}
 .counts{color:var(--dim);font-size:12.5px;flex:1;text-align:right}
 main{max-width:980px;margin:0 auto;padding:16px 20px 90px}
 .empty{color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
@@ -24,7 +24,7 @@ main{max-width:980px;margin:0 auto;padding:16px 20px 90px}
 .ex.yes{border-left-color:var(--ok)}.ex.bad{border-left-color:var(--bad)}.ex.no{border-left-color:var(--line);opacity:.6}.ex.wait{border-left-color:var(--warn)}
 .meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--dim);font-size:12px;margin-bottom:8px}
 .meta select{background:var(--t-bg);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:2px 6px;font:inherit}
-.badge{border-radius:999px;padding:1px 8px;font-size:11px;color:color-mix(in srgb,var(--t-accent2) 3%,var(--t-bg))}
+.badge{border-radius:999px;padding:1px 8px;font-size:11px;color:var(--t-c-14081c)}
 .badge.copy{background:var(--warn);cursor:help}
 .badge.yes{background:var(--ok)}.badge.bad{background:var(--bad)}.badge.no{background:var(--dim)}.badge.wait{background:var(--warn)}
 .who{font-size:12px;color:var(--dim);margin:8px 0 3px}
@@ -36,8 +36,8 @@ details{margin-top:8px;color:var(--dim);font-size:12.5px}
 details pre{white-space:pre-wrap;max-height:320px;overflow:auto;background:var(--t-bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--text)}
 .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .acts button{background:none;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit}
-.acts button:hover{background:var(--accent);color:color-mix(in srgb,var(--t-accent2) 3%,var(--t-bg))}
-.acts button.bad{border-color:var(--bad);color:var(--bad)}.acts button.bad:hover{background:var(--bad);color:color-mix(in srgb,var(--t-accent2) 3%,var(--t-bg))}
+.acts button:hover{background:var(--accent);color:var(--t-c-14081c)}
+.acts button.bad{border-color:var(--bad);color:var(--bad)}.acts button.bad:hover{background:var(--bad);color:var(--t-c-14081c)}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:8px 14px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}#toast.bad{border-color:var(--bad)}
 </style>

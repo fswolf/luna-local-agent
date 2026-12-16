@@ -638,7 +638,8 @@ def handle(method, sub, body, request=None):
             js = f.read().replace("__NAV__", json.dumps(_nav()).replace("</", "<\\/"))
         from web import themes
 
-        js = js.replace("__THEMES__", json.dumps(themes.THEMES)).replace("__THEME__", json.dumps(themes.current()))
+        js = (js.replace("__THEMES__", json.dumps(themes.THEMES)).replace("__APPROX__", json.dumps(themes.APPROX))
+              .replace("__THEME__", json.dumps(themes.current())))
         return 200, "text/javascript; charset=utf-8", js
     if method == "GET" and sub == "/logo.png":
         with open(_LOGO, "rb") as f:

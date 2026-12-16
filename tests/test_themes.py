@@ -41,6 +41,17 @@ class Themes(unittest.TestCase):
             defaults = dict(re.findall(r"--t-([a-z0-9]+):(#[0-9a-f]+);", line))
             self.assertEqual(defaults, {k: purple[k] for k in themes.TOKENS}, path)
 
+    def test_one_off_colours_are_exact_in_purple_and_mixed_elsewhere(self):
+        head = read("web/head.js")
+        for path in PAGES + ["web/head.js"]:
+            text = read(path)
+            used = set(re.findall(r"var\(--t-c-([0-9a-f]{6})\)", text))
+            have = set(re.findall(r"--t-c-([0-9a-f]{6}):#\1;", text + head))
+            self.assertEqual(used - have, set(), f"{path}: no default for these")
+            self.assertEqual(used - set(themes.APPROX), set(), f"{path}: no mix for these")
+        for six, mix in themes.APPROX.items():
+            self.assertTrue(set(re.findall(r"var\(--t-([a-z0-9]+)\)", mix)) <= set(themes.TOKENS), six)
+
     def test_the_header_gets_the_themes(self):
         with mock.patch("config.UI_THEME", "light", create=True):
             _code, _kind, js = chat_web.handle("GET", "/head.js", b"")
