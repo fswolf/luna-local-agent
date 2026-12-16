@@ -1,7 +1,7 @@
 {
   "name": "luna",
   "productName": "Luna",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "description": "Luna's desktop app: Luna and its pages in windows of their own, set up on first run.",
   "main": "main.js",
   "private": true,

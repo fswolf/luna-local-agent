@@ -1,6 +1,6 @@
 "use strict";
-// Builds the Luna app: copies Luna's code into build/luna (the files git
-// tracks, less what only the project needs), fetches uv for the target into
+// Builds the Luna app: copies Luna's code into build/luna (the committed files,
+// less what only the project needs), fetches uv for the target into
 // build/uv, then runs electron-builder.
 //
 //   npm run dist                 this platform (Linux: AppImage + zip)
@@ -29,18 +29,41 @@ const arch = args.includes("--arm64") ? "arm64" : args.includes("--x64") ? "x64"
 const LEAVE_OUT = [/^client\//, /^tests\//, /^lab\//, /^evals\//, /^portrait\/source\//, /^\.github\//,
                    /^assets\/.*\.(png|jpe?g|gif)$/i, /^docs\/.*\.(png|jpe?g|gif)$/i];
 
+// The committed files (HEAD), never the working copies: a build here is the same
+// as GitHub's from the same commit, and settings or edits you haven't committed
+// (your config.json, say) never end up inside it.
+function committed() {
+  const tree = execFileSync("git", ["ls-tree", "-r", "-z", "HEAD"], { cwd: ROOT, maxBuffer: 1 << 26 }).toString()
+    .split("\0").filter(Boolean).map(line => {
+      const [meta, rel] = line.split("\t");
+      const [, type, sha] = meta.split(" ");
+      return { rel, type, sha };
+    }).filter(f => f.type === "blob" && !LEAVE_OUT.some(re => re.test(f.rel)));
+  // every file's bytes from one git process: "<sha> blob <size>\n<bytes>\n" each
+  const raw = execFileSync("git", ["cat-file", "--batch"], { cwd: ROOT, input: tree.map(f => f.sha).join("\n") + "\n",
+                                                             maxBuffer: 1 << 30 });
+  let at = 0;
+  for (const f of tree) {
+    const nl = raw.indexOf(10, at);
+    const size = parseInt(raw.toString("utf8", at, nl).split(" ")[2], 10);
+    f.data = raw.subarray(nl + 1, nl + 1 + size);
+    at = nl + 1 + size + 1;
+  }
+  return tree;
+}
+
 function code() {
   const out = path.join(BUILD, "luna");
   fs.rmSync(out, { recursive: true, force: true });
-  const files = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, maxBuffer: 1 << 26 }).toString()
-    .split("\0").filter(f => f && !LEAVE_OUT.some(re => re.test(f)) && fs.existsSync(path.join(ROOT, f)));
+  const changed = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: ROOT }).toString().trim();
+  if (changed) console.log("Not in this build (not committed):\n" + changed.split("\n").map(l => "  " + l).join("\n"));
+  const tree = committed(), files = tree.map(f => f.rel);
   const hash = crypto.createHash("sha256");
   const hashes = {};                       // the files that become yours (luna.js yours()): updated only while unchanged
-  for (const rel of files) {
+  for (const { rel, data } of tree) {
     const dst = path.join(out, rel);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
-    fs.copyFileSync(path.join(ROOT, rel), dst);
-    const data = fs.readFileSync(dst);
+    fs.writeFileSync(dst, data);
     hash.update(rel); hash.update(data);
     if (rel === "config.json" || rel.startsWith("agent/")) hashes[rel] = crypto.createHash("sha256").update(data).digest("hex");
   }
