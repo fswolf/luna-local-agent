@@ -3,6 +3,7 @@
 
 Part of the commands package; see commands/__init__.py.
 """
+import os
 import threading
 
 import config
@@ -12,6 +13,16 @@ from web import portrait_window
 import ui
 
 from . import ctx
+
+
+def _open(url, profile):
+    """A settings page: inside the desktop app (LUNA_SHELL) a window of the app's,
+    like the portrait and the rest (open_app); otherwise the default browser, as
+    before, with its output kept off her screen."""
+    if os.environ.get("LUNA_SHELL"):
+        portrait_window.open_app(url, 1000, 900, profile=profile)
+    else:
+        portrait_window.quiet_open(url)
 
 
 def handle(text):
@@ -26,7 +37,7 @@ def handle(text):
             return True
 
 
-        portrait_window.quiet_open(settings_web.url())     # its output kept off her screen
+        _open(settings_web.url(), "luna-settings")
         ui.add_message("system", f"Settings: {settings_web.url()}")
         return True
 
@@ -42,7 +53,7 @@ def handle(text):
                            "to true in config.json and restart. /plugins and /mcp list them here.")
             return True
 
-        portrait_window.quiet_open(connections_web.url())
+        _open(connections_web.url(), "luna-connections")
         ui.add_message("system", f"Connections: {connections_web.url()}")
         return True
 

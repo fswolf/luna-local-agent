@@ -40,6 +40,8 @@ section>h2{margin:0;font-size:14px;padding:10px 14px;cursor:pointer;display:flex
 section>h2 span{color:var(--dim);font-weight:400}
 section.closed .rows{display:none}
 #agentbox .rows{border-top:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+#agentbox>h2{cursor:default}           /* always open: nothing to fold */
+/* #agentbox.closed .rows{display:none}   (when it could be folded: the rule above, an id, outweighed section.closed) */
 #agentbox p{margin:0;color:var(--dim);font-size:12.5px}
 #agentbox code{font-family:ui-monospace,monospace;font-size:12px}
 #agenttext{width:100%;min-height:340px;resize:vertical;background:var(--t-bg);border:1px solid var(--line);border-radius:8px;color:var(--text);
@@ -176,7 +178,7 @@ section>h2 .live{font-size:12px;font-weight:400;margin-left:10px;color:var(--dim
 <div class="ptitle">Context window <span>how much of the model server's window the last prompt filled, estimated at about 3.5 characters a token. Close to full, a smaller model size above, or fewer messages kept in History, makes room</span></div>
 <div class="ctxbox" title="How full the last prompt was, as the live view shows it. Estimated, at about 3.5 characters a token">
 <span class="bar"><i id="ctxbar"></i></span><span id="ctxtext">no turn yet</span><span id="ctxwhen"></span></div></div>
-<section id="agentbox" class="closed" data-group="agent"><h2><div>Personality <em style="color:var(--dim)">agent/agent.json</em></div> <span>edit</span></h2>
+<section id="agentbox" data-group="agent"><h2><div>Personality <em style="color:var(--dim)">agent/agent.json</em></div></h2>
 <div class="rows">
 <p>The name, personality, tone, traits and rules, and who you are, as the file holds them. Save checks it first and keeps the old one in <code>agent/backups/</code>; it's used from the next turn. Ctrl+S saves; Tab indents, Esc leaves the box.</p>
 <textarea id="agenttext" spellcheck="false" autocomplete="off" aria-label="agent.json"></textarea>
@@ -574,6 +576,9 @@ function render() {
 // Who she is: agent.json as text. Kept out of #list, so a re-render of
 // the settings never throws away what you're typing.
 const agent = {stamp: "", saved: "", loading: false, typed: false};
+// // TEMP (agent box empty until Reload): what happened, shown when it does
+// const agentTrace = [];                                                                      // TEMP
+// const tr = what => agentTrace.push(Math.round(performance.now()) + " " + what);            // TEMP
 function agentState(text, kind) { const el = $("#agentstate"); el.textContent = text; el.className = kind || ""; }
 function agentDirty() {
   const dirty = $("#agenttext").value !== agent.saved;
@@ -585,16 +590,21 @@ function agentDirty() {
 // The box open and the file not loaded yet (a fetch that failed while she was
 // starting, a page the browser brought back from its cache): load it.
 function agentEnsure() {
+  // tr("ensure closed=" + $("#agentbox").classList.contains("closed") + " stamp=" + !!agent.stamp + " loading=" + agent.loading);   // TEMP
   if (!$("#agentbox").classList.contains("closed") && !agent.stamp) agentLoad();
 }
 async function agentLoad() {
+  // if (agent.loading) { tr("load skipped"); return; }                     // one fetch at a time (TEMP: the tr)
   if (agent.loading) return;                       // one fetch at a time
   agent.loading = true;
+  // tr("load start");                                                       // TEMP
   let out;
   try { out = await (await fetch("api/agent", {cache: "no-store"})).json(); }
+  // catch (e) { tr("load failed " + e); return agentState("no answer from Luna - is it running?", "bad"); }   // TEMP: the tr
   catch (e) { return agentState("no answer from Luna - is it running?", "bad"); }
   finally { agent.loading = false; }
   if (!out.ok) return agentState(out.message, "bad");
+  // tr("load ok " + (out.text || "").length);                               // TEMP
   agent.stamp = out.stamp; agent.saved = out.text; agent.typed = false;
   $("#agenttext").value = out.text;
   agentState(out.text ? "" : "agent.json doesn't exist yet: Save makes it");
@@ -620,6 +630,7 @@ $("#agentload").addEventListener("click", () => {
   if (agentDirty() && !confirm("Throw away your changes to agent.json?")) return;
   agentLoad();
 });
+// $("#agenttext").addEventListener("input", e => tr("input " + e.inputType + " trusted=" + e.isTrusted + " len=" + e.target.value.length));   // TEMP
 $("#agenttext").addEventListener("input", () => { agent.typed = true; if ($("#agentstate").className) agentState(""); agentDirty(); });
 $("#agenttext").addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); agentSave(); }
@@ -630,16 +641,31 @@ $("#agenttext").addEventListener("keydown", e => {
     t.setRangeText("    ", a, t.selectionEnd, "end"); agentDirty();
   }
 });
-$("#agentbox > h2").addEventListener("click", e => {
-  const box = $("#agentbox");
-  box.classList.toggle("closed");
-  box.classList.contains("closed") ? closed.delete("agent.json") : closed.add("agent.json");   // remembered open, unlike the rest
-  try { localStorage.setItem("luna.settings.closed", JSON.stringify([...closed])); } catch (err) {}
-  agentEnsure();
-});
-if (closed.has("agent.json")) { $("#agentbox").classList.remove("closed"); agentEnsure(); }
+// The box is always open and loads the file at once (it used to fold, and a folded
+// box drew open and never loaded: empty until Reload).
+// $("#agentbox > h2").addEventListener("click", e => {
+//   const box = $("#agentbox");
+//   box.classList.toggle("closed");
+//   box.classList.contains("closed") ? closed.delete("agent.json") : closed.add("agent.json");   // remembered open, unlike the rest
+//   try { localStorage.setItem("luna.settings.closed", JSON.stringify([...closed])); } catch (err) {}
+//   agentEnsure();
+// });
+// if (closed.has("agent.json")) { $("#agentbox").classList.remove("closed"); agentEnsure(); }
+agentEnsure();
 // Back to this page from another (the page switcher): the browser may show
 // it from its cache, file and all. Fetch it fresh unless you were editing.
+// window.addEventListener("pageshow", e => tr("pageshow persisted=" + e.persisted));       // TEMP
+// window.addEventListener("load", () => tr("load event len=" + $("#agenttext").value.length));   // TEMP
+// addEventListener("load", () => setTimeout(() => {                                          // TEMP: the check, from here
+  // const box = $("#agenttext");                                                             // TEMP
+  // if ($("#agentbox").classList.contains("closed") || box.value) return;                     // TEMP
+  // const nav = performance.getEntriesByType("navigation")[0];                               // TEMP
+  // let ls = ""; try { ls = localStorage.getItem("luna.settings.closed"); } catch (err) { ls = "unreadable"; }   // TEMP
+  // const ua = navigator.userAgent;                                                          // TEMP: Electron's has Chrome/ in it too
+  // agentState([(ua.match(/(Firefox|Electron)\/[\d.]+/) || ua.match(/Chrome\/[\d.]+/) || [ua])[0], "nav=" + (nav && nav.type),   // TEMP
+    // "vis=" + document.visibilityState, "stamp=" + agent.stamp, "saved=" + agent.saved.length,                    // TEMP
+    // "ls=" + ls, ...agentTrace].join(" | "), "bad");                                                               // TEMP
+// }, 2000));                                                                                 // TEMP: to here
 window.addEventListener("pageshow", e => { if (e.persisted && !agentDirty()) { agent.stamp = ""; agentEnsure(); } });
 // Firefox puts a textarea back the way it was before a refresh, and can do it
 // after the file has already been filled in: once the page has finished

@@ -55,8 +55,6 @@ function committed() {
 function code() {
   const out = path.join(BUILD, "luna");
   fs.rmSync(out, { recursive: true, force: true });
-  const changed = execFileSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: ROOT }).toString().trim();
-  if (changed) console.log("Not in this build (not committed):\n" + changed.split("\n").map(l => "  " + l).join("\n"));
   const tree = committed(), files = tree.map(f => f.rel);
   const hash = crypto.createHash("sha256");
   const hashes = {};                       // the files that become yours (luna.js yours()): updated only while unchanged

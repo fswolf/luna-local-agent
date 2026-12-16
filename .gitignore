@@ -66,6 +66,7 @@ agent/jobs/
 # Face and voice prints of the people she knows (people.py). Personal: never commit.
 agent/people/
 agent/coffee.json
+agent/outfit.json
 # Examples for her patches (training/dataset.py): her whole prompt, your facts included.
 agent/dataset/
 games/zork/saves/
