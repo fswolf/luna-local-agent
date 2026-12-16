@@ -22,6 +22,8 @@ CONTROL_SOCKET = os.environ.get(
 # because a window full of log lines you can't copy is worse than one
 # you scroll with PgUp.
 UI_MOUSE = flag(setting("ui", {}).get("mouse", False))
+# the web pages' colours (web/themes.py): purple, midnight, forest, ember, mono, light
+UI_THEME = str(setting("ui", {}).get("theme", "purple") or "purple").strip().lower()
 
 # -------------------------
 # TUI theme

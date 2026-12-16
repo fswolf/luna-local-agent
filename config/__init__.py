@@ -141,6 +141,7 @@ SETTINGS = {
     "tts.elevenlabs.similarity_boost": ("ELEVENLABS_SIMILARITY",   True),
 
     "ui.mouse":                   ("UI_MOUSE",                     True),
+    "ui.theme":                   ("UI_THEME",                     True),
 
     "logging.enabled":            ("LOG_ENABLED",                  False),
     "logging.level":              ("LOG_LEVEL",                    False),

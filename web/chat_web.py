@@ -112,7 +112,10 @@ def state(version=None, have=0, epoch=None, wait=WAIT, head=False):
     if head:
         from ui.conversation_pane import _voice_on
 
+        from web import themes
+
         return {"v": now_version, "status": status, "name": name, "mood": mood, "rows": rows,
+                "theme": themes.current(),
                 "busy": interrupts.busy(), "stoppable": _stoppable(),
                 "mic": _mic(), "can_talk": bool(ui.view.on_hotkey),
                 "voice_on": _voice_on()}
@@ -464,6 +467,24 @@ def _arousal_row():
         return []
 
 
+def _theme(body):
+    """The header's theme picker: ui.theme, saved like /set."""
+    import config
+    from web import themes
+
+    try:
+        name = str(json.loads(body or b"{}").get("name") or "").strip().lower()
+    except (ValueError, AttributeError):
+        name = ""
+    if name not in themes.THEMES:
+        return _json(400, {"ok": False, "error": "no such theme"})
+    try:
+        config.save_any("ui.theme", name)
+    except (ValueError, OSError) as e:
+        return _json(500, {"ok": False, "error": str(e)})
+    return _json(200, {"ok": True, "theme": name})
+
+
 def _rows(st):
     """The terminal's status panel (ui/conversation_pane.py), for the menu."""
     from ui.conversation_pane import _voice_on
@@ -615,6 +636,9 @@ def handle(method, sub, body, request=None):
     if method == "GET" and sub == "/head.js":
         with open(_HEAD, encoding="utf-8") as f:
             js = f.read().replace("__NAV__", json.dumps(_nav()).replace("</", "<\\/"))
+        from web import themes
+
+        js = js.replace("__THEMES__", json.dumps(themes.THEMES)).replace("__THEME__", json.dumps(themes.current()))
         return 200, "text/javascript; charset=utf-8", js
     if method == "GET" and sub == "/logo.png":
         with open(_LOGO, "rb") as f:
@@ -643,6 +667,8 @@ def handle(method, sub, body, request=None):
         return _json(200, spelling.check_many(query.get("w") or []))
     if method == "POST" and sub == "/speak":
         return _speak(body)
+    if method == "POST" and sub == "/theme":
+        return _theme(body)
     if method == "POST" and sub == "/stop":
         stop()
         return _json(200, {"ok": True})

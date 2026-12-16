@@ -461,10 +461,11 @@ PAGE = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Luna's memory</title>
 <style>
+:root{--t-bg:#0e0a16;--t-deep:#000000;--t-text:#e6dcff;--t-hi:#ffffff;--t-accent:#c49dff;--t-accent2:#7c5cc4;--t-pink:#ff8fd0;--t-ok:#7fe0a8;--t-warn:#ffcf7a;--t-bad:#ff8a8a;--t-info:#7fcfcf;}
   :root {
-    --bg: #16121f; --panel: #1e1830; --line: #322a4a;
-    --text: #d8d2e8; --dim: #8a80a5; --accent: #b48aff;
-    --accent-dim: #7c5cc4; --danger: #e06c8a; --ok: #7ad4a0;
+    --bg: color-mix(in srgb,var(--t-text) 4%,var(--t-bg)); --panel: color-mix(in srgb,var(--t-accent2) 15%,var(--t-bg)); --line: color-mix(in srgb,var(--t-accent) 21%,var(--t-bg));
+    --text: color-mix(in srgb,var(--t-text) 93%,var(--t-bg)); --dim: color-mix(in srgb,var(--t-text) 59%,var(--t-bg)); --accent: color-mix(in srgb,var(--t-accent) 95%,var(--t-bg));
+    --accent-dim: var(--t-accent2); --danger: color-mix(in srgb,var(--t-bad) 87%,var(--t-bg)); --ok: color-mix(in srgb,var(--t-ok) 95%,var(--t-bg));
   }
   * { box-sizing: border-box; }
   body {
@@ -478,8 +479,8 @@ PAGE = r"""<!DOCTYPE html>
        text-transform: uppercase; letter-spacing: .08em; }
   #meta { color: var(--dim); font-size: 13px; margin-bottom: 12px; }
   #warning {
-    display: none; background: #3a2438; border: 1px solid #6a3a55;
-    color: #e8b8c8; padding: 8px 12px; border-radius: 8px;
+    display: none; background: color-mix(in srgb,var(--t-pink) 18%,var(--t-bg)); border: 1px solid color-mix(in srgb,var(--t-pink) 36%,var(--t-bg));
+    color: color-mix(in srgb,var(--t-bad) 45%,var(--t-text)); padding: 8px 12px; border-radius: 8px;
     font-size: 13px; margin: 10px 0;
   }
   #search, #addrow input {
@@ -559,7 +560,7 @@ PAGE = r"""<!DOCTYPE html>
   .card .line b { color: var(--text); font-weight: 500; }
   .card .chip { font-size: 12px; border: 1px solid var(--line); border-radius: 20px;
                 padding: 1px 9px; white-space: nowrap; margin-top: 2px; color: var(--accent-dim); }
-  .card .chip.active { color: var(--ok); } .card .chip.paused { color: #e0c070; } .card .chip.done { color: var(--dim); }
+  .card .chip.active { color: var(--ok); } .card .chip.paused { color: color-mix(in srgb,var(--t-warn) 89%,var(--t-bg)); } .card .chip.done { color: var(--dim); }
   .card .date { color: var(--dim); font-size: 12px; white-space: nowrap; margin-top: 3px; }
   .card .row-buttons { flex-wrap: wrap; margin-top: 8px; }
   .card ol { margin: 6px 0 0; padding-left: 22px; font-size: 14px; }

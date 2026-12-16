@@ -6,60 +6,108 @@
 // else it keeps itself up to date from /chat/state.
 (() => {
   const NAV = __NAV__;
+  // the colour theme (ui.theme, web/themes.py): every page's colours are mixes of
+  // these tokens, with the purple ones as each page's own defaults
+  const THEMES = __THEMES__;
+  let theme = __THEME__;
+  const themeCss = document.createElement('style');
+  themeCss.id = 'luna-theme';
+  document.head.appendChild(themeCss);
+  // A browser without color-mix() (an old tablet's) can't read the pages' colours,
+  // so there they're worked out here and written into the page's styles instead.
+  const mixes = !(window.CSS && CSS.supports('color', 'color-mix(in srgb, red 50%, blue)'));
+  const asWritten = new Map();                           // style element -> its text as written
+  function flat(css, t) {
+    const hex = h => { h = h.slice(1); if (h.length === 3) h = [...h].map(c => c + c).join('');
+      return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).concat(h.length === 8 ? parseInt(h.slice(6), 16) / 255 : 1); };
+    const rgba = c => `rgba(${c.slice(0, 3).map(Math.round).join(',')},${+c[3].toFixed(3)})`;
+    const col = s => s === 'transparent' ? [0, 0, 0, 0] : s[0] === '#' ? hex(s) : s.match(/[\d.]+/g).map(Number);
+    css = css.replace(/var\(--t-([a-z0-9]+)\)/g, (m, k) => t[k] || m);
+    const one = /color-mix\(in srgb,\s*(#[0-9a-f]+|rgba\([^)]*\)|transparent)\s+(\d+)%,\s*(#[0-9a-f]+|rgba\([^)]*\)|transparent)\)/i;
+    for (let m; (m = one.exec(css));) {           // innermost first: a mix of mixes comes out right
+      const a = col(m[1]), b = col(m[3]), p = m[2] / 100, w = a[3] * p + b[3] * (1 - p);
+      const c = [0, 1, 2].map(i => w ? (a[i] * a[3] * p + b[i] * b[3] * (1 - p)) / w : 0).concat(w);
+      css = css.slice(0, m.index) + rgba(c) + css.slice(m.index + m[0].length);
+    }
+    return css;
+  }
+  function flatten(t) {
+    for (const el of document.querySelectorAll('style')) {
+      if (el === themeCss) continue;
+      if (!asWritten.has(el)) asWritten.set(el, el.textContent);
+      if (/--t-|color-mix/.test(asWritten.get(el))) el.textContent = flat(asWritten.get(el), t);
+    }
+  }
+  function setTheme(name) {
+    theme = THEMES[name] ? name : 'purple';
+    const t = THEMES[theme];
+    themeCss.textContent = 'html:root{' + Object.entries(t).filter(([k]) => k !== 'label')
+      .map(([k, v]) => `--t-${k}:${v};`).join('') + `color-scheme:${theme === 'light' ? 'light' : 'dark'}}`;
+    if (mixes) flatten(t);
+    const bar = document.querySelector('meta[name=theme-color]');     // the phone's browser bar
+    if (bar) bar.content = t.bg;
+    const pick = document.querySelector('#luna-head .lh-theme select');
+    if (pick) pick.value = theme;
+  }
+  setTheme(theme);
   const here = location.pathname;
   const css = `
 #luna-head,#luna-head *{box-sizing:border-box}
-#luna-head{flex:none;position:relative;z-index:50;border-bottom:1px solid #3a2d55;background:#1a1328;color:#ece6f7;
+#luna-head{flex:none;position:relative;z-index:50;border-bottom:1px solid color-mix(in srgb,var(--t-accent) 26%,var(--t-bg));background:color-mix(in srgb,var(--t-accent2) 11%,var(--t-bg));color:color-mix(in srgb,var(--t-accent2) 15%,var(--t-hi));
 font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}
 #luna-head button{all:unset;box-sizing:border-box;cursor:pointer}
 #luna-head .lh-top{max-width:860px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;
 padding:10px 16px;position:relative}
 #luna-head .lh-id{display:flex;align-items:center;gap:12px;min-width:0}
-#luna-head .lh-name{color:#ff87d7;font-size:19px;font-weight:700}
+#luna-head .lh-name{color:var(--t-pink);font-size:19px;font-weight:700}
 #luna-head .lh-logo{flex:none;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px transparent;transition:box-shadow .15s}
 #luna-head .lh-logo img{width:100%;height:100%;display:block;border-radius:50%}
-#luna-head .lh-logo:hover,#luna-head .lh-logo[aria-expanded=true]{box-shadow:0 0 0 2px #ff87d7}
-#luna-head .lh-mood{color:#a49bc0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#luna-head .lh-mood b{color:#ff87d7;font-weight:500}
-#luna-head .lh-status{justify-self:center;color:#ece6f7;font-size:12.5px;background:#2a2040;border:1px solid #3a2d55;border-radius:999px;
+#luna-head .lh-logo:hover,#luna-head .lh-logo[aria-expanded=true]{box-shadow:0 0 0 2px var(--t-pink)}
+#luna-head .lh-mood{color:color-mix(in srgb,var(--t-text) 71%,var(--t-bg));font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#luna-head .lh-mood b{color:var(--t-pink);font-weight:500}
+#luna-head .lh-status{justify-self:center;color:color-mix(in srgb,var(--t-accent2) 15%,var(--t-hi));font-size:12.5px;background:color-mix(in srgb,var(--t-accent2) 25%,var(--t-bg));border:1px solid color-mix(in srgb,var(--t-accent) 26%,var(--t-bg));border-radius:999px;
 padding:2px 10px;white-space:nowrap;text-decoration:none}
 #luna-head .lh-status:empty{visibility:hidden}
-#luna-head a.lh-status:hover{border-color:#ff87d7}
+#luna-head a.lh-status:hover{border-color:var(--t-pink)}
 #luna-head .lh-online{justify-self:end;display:flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:999px;
 padding:4px 11px;font-size:13px}
-#luna-head .lh-online:hover,#luna-head .lh-online[aria-expanded=true]{background:#2a2040;border-color:#3a2d55}
-#luna-head .lh-online i{width:9px;height:9px;border-radius:50%;background:#7be0a8;box-shadow:0 0 6px #7be0a8}
-#luna-head.away .lh-online i{background:#ff8fa3;box-shadow:0 0 6px #ff8fa3}
-#luna-head .lh-drop{position:absolute;top:58px;z-index:60;background:#1a1328;border:1px solid #3a2d55;border-radius:14px;
+#luna-head .lh-online:hover,#luna-head .lh-online[aria-expanded=true]{background:color-mix(in srgb,var(--t-accent2) 25%,var(--t-bg));border-color:color-mix(in srgb,var(--t-accent) 26%,var(--t-bg))}
+#luna-head .lh-online i{width:9px;height:9px;border-radius:50%;background:color-mix(in srgb,var(--t-ok) 99%,var(--t-bg));box-shadow:0 0 6px color-mix(in srgb,var(--t-ok) 99%,var(--t-bg))}
+#luna-head.away .lh-online i{background:color-mix(in srgb,var(--t-bad) 84%,var(--t-text));box-shadow:0 0 6px color-mix(in srgb,var(--t-bad) 84%,var(--t-text))}
+#luna-head .lh-drop{position:absolute;top:58px;z-index:60;background:color-mix(in srgb,var(--t-accent2) 11%,var(--t-bg));border:1px solid color-mix(in srgb,var(--t-accent) 26%,var(--t-bg));border-radius:14px;
 box-shadow:0 12px 32px #0009;display:none;max-width:min(440px,calc(100vw - 32px));max-height:calc(100vh - 80px);overflow-y:auto}
 #luna-head .lh-drop.on{display:block}
 #luna-head .lh-pages{left:16px;min-width:250px;padding:6px 0}
-#luna-head .lh-pages .lh-h{padding:8px 18px 10px;border-bottom:1px solid #3a2d55;margin-bottom:6px;color:#ff87d7;font-size:18px;font-weight:700}
-#luna-head .lh-pages a,#luna-head .lh-pages button{display:flex;align-items:center;gap:14px;width:100%;padding:10px 18px;color:#ece6f7;
+#luna-head .lh-pages .lh-h{padding:8px 18px 10px;border-bottom:1px solid color-mix(in srgb,var(--t-accent) 26%,var(--t-bg));margin-bottom:6px;color:var(--t-pink);font-size:18px;font-weight:700}
+#luna-head .lh-pages a,#luna-head .lh-pages button{display:flex;align-items:center;gap:14px;width:100%;padding:10px 18px;color:color-mix(in srgb,var(--t-accent2) 15%,var(--t-hi));
 text-decoration:none;font-size:15px}
-#luna-head .lh-pages a:hover,#luna-head .lh-pages button:hover{background:#2a2040}
-#luna-head .lh-pages hr{border:0;border-top:1px solid #3a2d55;margin:6px 0;height:0}
-#luna-head .lh-pages svg{width:20px;height:20px;flex:none;fill:none;stroke:#a49bc0;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#luna-head .lh-pages .on{color:#ff87d7}#luna-head .lh-pages .on svg{stroke:#ff87d7}
+#luna-head .lh-pages a:hover,#luna-head .lh-pages button:hover{background:color-mix(in srgb,var(--t-accent2) 25%,var(--t-bg))}
+#luna-head .lh-pages hr{border:0;border-top:1px solid color-mix(in srgb,var(--t-accent) 26%,var(--t-bg));margin:6px 0;height:0}
+#luna-head .lh-pages svg{width:20px;height:20px;flex:none;fill:none;stroke:color-mix(in srgb,var(--t-text) 71%,var(--t-bg));stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#luna-head .lh-pages .on{color:var(--t-pink)}#luna-head .lh-pages .on svg{stroke:var(--t-pink)}
 #luna-head .lh-info{right:16px;min-width:260px;padding:12px 18px}
 #luna-head .lh-info table{border-collapse:collapse;font-size:13px;width:100%}
+#luna-head .lh-theme{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding-top:10px;
+  border-top:1px solid color-mix(in srgb,var(--t-accent) 22%,var(--t-bg));font-size:13px;color:color-mix(in srgb,var(--t-text) 68%,var(--t-bg))}
+#luna-head .lh-theme select{all:revert;font:inherit;font-size:13px;padding:3px 6px;border-radius:6px;cursor:pointer;
+  background:color-mix(in srgb,var(--t-accent) 8%,var(--t-bg));color:var(--t-text);border:1px solid color-mix(in srgb,var(--t-accent) 30%,var(--t-bg))}
 #luna-head .lh-info td{padding:2px 0;vertical-align:top;border:0;background:none}
-#luna-head .lh-info td:first-child{color:#a49bc0;padding-right:14px;white-space:nowrap}
+#luna-head .lh-info td:first-child{color:color-mix(in srgb,var(--t-text) 71%,var(--t-bg));padding-right:14px;white-space:nowrap}
 #luna-head .lh-info td:last-child{overflow-wrap:anywhere}
-#luna-head .lh-meter{display:inline-block;position:relative;width:90px;height:7px;border-radius:4px;background:#2c2640;vertical-align:middle;overflow:hidden}
-#luna-head .lh-meter::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:#6b6290}
-#luna-head .lh-meter i{position:absolute;top:0;bottom:0;background:#e57ab8;border-radius:4px}
-#luna-head .lh-meter i.neg{background:#7f8fb8}
-#luna-ctx{position:fixed;z-index:9999;min-width:180px;background:#1a1328;border:1px solid #3a2d55;border-radius:10px;
+#luna-head .lh-meter{display:inline-block;position:relative;width:90px;height:7px;border-radius:4px;background:color-mix(in srgb,var(--t-accent) 18%,var(--t-bg));vertical-align:middle;overflow:hidden}
+#luna-head .lh-meter::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:color-mix(in srgb,var(--t-accent) 53%,var(--t-bg))}
+#luna-head .lh-meter i{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--t-pink) 88%,var(--t-bg));border-radius:4px}
+#luna-head .lh-meter i.neg{background:color-mix(in srgb,var(--t-text) 62%,var(--t-bg))}
+#luna-ctx{position:fixed;z-index:9999;min-width:180px;background:color-mix(in srgb,var(--t-accent2) 11%,var(--t-bg));border:1px solid color-mix(in srgb,var(--t-accent) 26%,var(--t-bg));border-radius:10px;
 box-shadow:0 10px 28px #0009;padding:5px 0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;display:none}
 #luna-ctx.on{display:block}
 #luna-ctx button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:24px;width:100%;padding:7px 14px;
-color:#ece6f7;cursor:pointer}
-#luna-ctx button:hover:not([disabled]){background:#2a2040}
-#luna-ctx button[disabled]{color:#5d5378;cursor:default}
-#luna-ctx kbd{font:12px system-ui,sans-serif;color:#a49bc0}
-#luna-ctx .sp{font-weight:600;color:#fff}
-#luna-ctx hr{border:0;border-top:1px solid #3a2d55;margin:5px 0}
+color:color-mix(in srgb,var(--t-accent2) 15%,var(--t-hi));cursor:pointer}
+#luna-ctx button:hover:not([disabled]){background:color-mix(in srgb,var(--t-accent2) 25%,var(--t-bg))}
+#luna-ctx button[disabled]{color:color-mix(in srgb,var(--t-accent) 44%,var(--t-bg));cursor:default}
+#luna-ctx kbd{font:12px system-ui,sans-serif;color:color-mix(in srgb,var(--t-text) 71%,var(--t-bg))}
+#luna-ctx .sp{font-weight:600;color:var(--t-hi)}
+#luna-ctx hr{border:0;border-top:1px solid color-mix(in srgb,var(--t-accent) 26%,var(--t-bg));margin:5px 0}
 @media print{#luna-head,#luna-ctx{display:none}}`;
   const ICONS = {
     Chat: '<path d="M4 5h16v11H9l-5 4z"/>',
@@ -81,6 +129,7 @@ color:#ece6f7;cursor:pointer}
   const style = document.createElement('style');
   style.textContent = css;
   document.head.appendChild(style);
+  if (mixes) flatten(THEMES[theme]);
   const head = document.createElement('div');
   head.id = 'luna-head';
   head.innerHTML = `<div class=lh-top>
@@ -89,7 +138,7 @@ color:#ece6f7;cursor:pointer}
     <${onChat ? 'span' : 'a href="/chat/" title="to the chat"'} class=lh-status></${onChat ? 'span' : 'a'}>
     <button class=lh-online title="what Luna is running on" aria-haspopup=true aria-expanded=false><i></i><span>Online</span></button>
     <div class="lh-drop lh-pages" role=menu><div class=lh-h>Luna</div></div>
-    <div class="lh-drop lh-info"><table></table></div></div>`;
+    <div class="lh-drop lh-info"><table></table><label class=lh-theme>Theme <select title="the colours of these pages"></select></label></div></div>`;
   const at = document.currentScript;      // right after <body>, so the header comes first
   if (at && at.parentNode === document.body) at.after(head); else document.body.prepend(head);
   // edge to edge and flush with the top, even on a page whose body has padding
@@ -105,6 +154,14 @@ color:#ece6f7;cursor:pointer}
   addEventListener('resize', fit);
   const $ = s => head.querySelector(s);
   const pages = $('.lh-pages'), info = $('.lh-info'), logo = $('.lh-logo'), online = $('.lh-online');
+  const pick = $('.lh-theme select');
+  for (const [name, t] of Object.entries(THEMES)) pick.append(new Option(t.label || name, name));
+  pick.value = theme;
+  pick.onchange = () => {
+    setTheme(pick.value);
+    fetch('/chat/theme', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                          body: JSON.stringify({name: pick.value})}).catch(() => {});
+  };
 
   // --- her pages ------------------------------------------------------------
   const say = text => fetch('/chat/say', {method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -157,6 +214,7 @@ color:#ece6f7;cursor:pointer}
 
   // --- what she's doing -----------------------------------------------------
   function update(s) {
+    if (s.theme && s.theme !== theme) setTheme(s.theme);     // changed on another page or in /set
     const name = s.name || 'Luna';
     $('.lh-name').textContent = $('.lh-h').textContent = name;
     $('.lh-status').textContent = s.status && s.status !== 'Idle' ? s.status : '';
@@ -186,7 +244,7 @@ color:#ece6f7;cursor:pointer}
     head.classList.toggle('away', !yes);
     $('.lh-online span').textContent = yes ? 'Online' : 'Offline';
   }
-  window.lunaHead = {update, reachable, fed: false};
+  window.lunaHead = {update, reachable, setTheme, fed: false};
 
   // --- right click, in her colours -------------------------------------------
   // Copy, select all; in a text box cut, copy, paste and, on a misspelt word,

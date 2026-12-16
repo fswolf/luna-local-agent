@@ -280,6 +280,8 @@ SCHEMA = {
     "portrait.fan.gain": ("float", "Brightens dark pictures on the fan (1 = off)"),
 
     # --- Terminal -----------------------------------------------------------
+    "ui.theme": ("choice", "The colours of Luna's web pages (also in the menu under the status dot)",
+                 ("purple", "midnight", "forest", "ember", "mono", "light")),
     "ui.mouse": ("bool", "Scroll with the mouse wheel in the terminal (but you can't select text to copy)"),
 
     # --- Theme --------------------------------------------------------------
@@ -732,7 +734,7 @@ BASIC = (
     "portrait.hologram.enabled", "portrait.lights.enabled", "portrait.chat_gestures", "portrait.touch_talk", "portrait.jiggle",
     "camera.presence.enabled", "people.voice", "station.enabled",
     "vision.enabled", "knowledge.enabled", "reminders.enabled", "alarms.volume",
-    "long_term_memory.enabled", "self.greet", "self.free_time", "self.free_time_every", "self.free_time_project", "network_map.enabled", "weather.location", "thoughts.enabled", "tools.roleplay", "tools.notify_asks", "ui.mouse",
+    "long_term_memory.enabled", "self.greet", "self.free_time", "self.free_time_every", "self.free_time_project", "network_map.enabled", "weather.location", "thoughts.enabled", "tools.roleplay", "tools.notify_asks", "ui.theme", "ui.mouse",
     # toys: on at startup and the limits, for each way of connecting them
     "plugins.lovense.enabled", "plugins.lovense.max_strength", "plugins.lovense.max_motion",
     "plugins.lovense.max_seconds",

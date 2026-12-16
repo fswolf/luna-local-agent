@@ -686,7 +686,8 @@
         "watch_every": 5
     },
     "ui": {
-        "mouse": false
+        "mouse": false,
+        "theme": "purple"
     },
     "theme": {
         "accent": "#ff87d7",

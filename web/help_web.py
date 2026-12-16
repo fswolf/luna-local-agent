@@ -45,7 +45,8 @@ def url():
 
 _PAGE = """<!doctype html><html lang=en><head><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Luna, help</title><style>
-:root{--bg:#0e0a16;--panel:#161021;--line:#2c2140;--text:#e6dcff;--dim:#9a8dbb;--accent:#c49dff;--pink:#ff8fd0}
+:root{--t-bg:#0e0a16;--t-deep:#000000;--t-text:#e6dcff;--t-hi:#ffffff;--t-accent:#c49dff;--t-accent2:#7c5cc4;--t-pink:#ff8fd0;--t-ok:#7fe0a8;--t-warn:#ffcf7a;--t-bad:#ff8a8a;--t-info:#7fcfcf;}
+:root{--bg:var(--t-bg);--panel:color-mix(in srgb,var(--t-accent) 4%,var(--t-bg));--line:color-mix(in srgb,var(--t-accent) 17%,var(--t-bg));--text:var(--t-text);--dim:color-mix(in srgb,var(--t-text) 66%,var(--t-bg));--accent:var(--t-accent);--pink:var(--t-pink)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:900px;margin:0 auto;padding:24px 18px 60px}
