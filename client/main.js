@@ -138,14 +138,22 @@ async function start(shellUrl, token) {
   boot.on("exit", code => { if (code && !lunaSeen) status(`Luna didn't start (code ${code}). The log is ${path.join(data, "app.log")}`, true); });
 }
 
-// Luna quit on its own (Exit in its menu, /quit): the app goes with it
+// Luna quit (Exit in its menu or tray, /quit): it says so (shellserver /quit) and
+// the app goes at once. This catches the rest: a crash, or a Luna that couldn't say.
+function lunaQuit() {
+  if (quitting) return;
+  quitting = true;
+  for (const w of BrowserWindow.getAllWindows()) w.hide();
+  app.quit();
+}
+
 function watch() {
   let misses = 0;
   setInterval(async () => {
     if (!BASE || quitting) return;
     if (await answers(BASE + "/chat/state")) { lunaSeen = true; misses = 0; return; }
-    if (lunaSeen && ++misses >= 3) { quitting = true; app.quit(); }
-  }, 4000);
+    if (lunaSeen && ++misses >= 2) lunaQuit();
+  }, 2000);
 }
 
 async function quitLuna() {
@@ -179,7 +187,7 @@ app.whenReady().then(async () => {
     await quitLuna();
     app.quit();
   });
-  const { token, url } = await startShellServer({ open: openPage, close: closePage, isOpen, onClosed: fn => closedListeners.push(fn) });
+  const { token, url } = await startShellServer({ open: openPage, close: closePage, isOpen, onClosed: fn => closedListeners.push(fn), onQuit: lunaQuit });
   if (process.env.LUNA_APP_DEBUG) console.log(`shell ${url} ${token}`);
   watch();
   try { await start(url, token); }

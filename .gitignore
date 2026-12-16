@@ -56,6 +56,8 @@ agent/starcross/
 agent/adventures/
 # Every game's saves now: chess, zork, planetfall... (plugins/_game.py tidy moves the old folders here)
 agent/games/
+# the chess saves' old home (moved to agent/games/chess/ on start): a fresh install starts a fresh game
+agent/chess/
 # What she said on each game turn - see docs/plugins.md
 agent/playlogs/
 agent/backups/

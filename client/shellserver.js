@@ -8,11 +8,12 @@
 //   POST /wait  {id} -> {open}                          returns when it closes (or after a minute)
 //   POST /close {id}                                    close it
 //   POST /ping                                          the app is still here
+//   POST /quit                                          Luna is quitting: the app closes
 
 const http = require("http");
 const crypto = require("crypto");
 
-function startShellServer({ open, close, isOpen, onClosed }) {
+function startShellServer({ open, close, isOpen, onClosed, onQuit }) {
   const token = crypto.randomBytes(24).toString("hex");
   const waiting = new Map();                 // id -> [res]
   onClosed(id => {
@@ -27,6 +28,7 @@ function startShellServer({ open, close, isOpen, onClosed }) {
       let data = {};
       try { data = JSON.parse(body || "{}"); } catch { return reply(res, 400, { error: "not JSON" }); }
       if (req.url === "/ping") return reply(res, 200, { ok: true });
+      if (req.url === "/quit") { reply(res, 200, { ok: true }); if (onQuit) setImmediate(onQuit); return; }
       if (req.url === "/open") {
         const id = open(String(data.url || ""), +data.width || 900, +data.height || 900, String(data.profile || ""));
         return id ? reply(res, 200, { id }) : reply(res, 400, { error: "not one of Luna's pages" });

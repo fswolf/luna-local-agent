@@ -60,6 +60,12 @@
   const css = `
 :root{--t-c-2a2040:#2a2040;--t-c-2c2640:#2c2640;--t-c-3a2d55:#3a2d55;--t-c-5d5378:#5d5378;--t-c-6b6290:#6b6290;--t-c-7be0a8:#7be0a8;--t-c-7f8fb8:#7f8fb8;--t-c-a49bc0:#a49bc0;--t-c-e57ab8:#e57ab8;--t-c-ff87d7:#ff87d7;--t-c-ff8fa3:#ff8fa3;}
 #luna-head,#luna-head *{box-sizing:border-box}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--t-accent) 35%,transparent);background-clip:padding-box;border:3px solid transparent;border-radius:10px}
+::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--t-accent) 65%,transparent)}
+::-webkit-scrollbar-button{display:none}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--t-accent) 40%,transparent) transparent}}
 #luna-head{flex:none;position:relative;z-index:50;border-bottom:1px solid var(--t-c-3a2d55);background:color-mix(in srgb,var(--t-accent2) 11%,var(--t-bg));color:color-mix(in srgb,var(--t-accent2) 15%,var(--t-hi));
 font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left}
 #luna-head button{all:unset;box-sizing:border-box;cursor:pointer}
@@ -94,10 +100,12 @@ text-decoration:none;font-size:15px}
 #luna-head .lh-pages .on{color:var(--t-c-ff87d7)}#luna-head .lh-pages .on svg{stroke:var(--t-c-ff87d7)}
 #luna-head .lh-info{right:16px;min-width:260px;padding:12px 18px}
 #luna-head .lh-info table{border-collapse:collapse;font-size:13px;width:100%}
+/* the theme picker under Online, taken out: the theme is set on the settings page (Theme)
 #luna-head .lh-theme{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding-top:10px;
   border-top:1px solid color-mix(in srgb,var(--t-accent) 22%,var(--t-bg));font-size:13px;color:color-mix(in srgb,var(--t-text) 68%,var(--t-bg))}
 #luna-head .lh-theme select{all:revert;font:inherit;font-size:13px;padding:3px 6px;border-radius:6px;cursor:pointer;
   background:color-mix(in srgb,var(--t-accent) 8%,var(--t-bg));color:var(--t-text);border:1px solid color-mix(in srgb,var(--t-accent) 30%,var(--t-bg))}
+*/
 #luna-head .lh-info td{padding:2px 0;vertical-align:top;border:0;background:none}
 #luna-head .lh-info td:first-child{color:var(--t-c-a49bc0);padding-right:14px;white-space:nowrap}
 #luna-head .lh-info td:last-child{overflow-wrap:anywhere}
@@ -145,7 +153,7 @@ color:color-mix(in srgb,var(--t-accent2) 15%,var(--t-hi));cursor:pointer}
     <${onChat ? 'span' : 'a href="/chat/" title="to the chat"'} class=lh-status></${onChat ? 'span' : 'a'}>
     <button class=lh-online title="what Luna is running on" aria-haspopup=true aria-expanded=false><i></i><span>Online</span></button>
     <div class="lh-drop lh-pages" role=menu><div class=lh-h>Luna</div></div>
-    <div class="lh-drop lh-info"><table></table><label class=lh-theme>Theme <select title="the colours of these pages"></select></label></div></div>`;
+    <div class="lh-drop lh-info"><table></table><!-- <label class=lh-theme>Theme <select title="the colours of these pages"></select></label> --></div></div>`;
   const at = document.currentScript;      // right after <body>, so the header comes first
   if (at && at.parentNode === document.body) at.after(head); else document.body.prepend(head);
   // edge to edge and flush with the top, even on a page whose body has padding
@@ -161,14 +169,15 @@ color:color-mix(in srgb,var(--t-accent2) 15%,var(--t-hi));cursor:pointer}
   addEventListener('resize', fit);
   const $ = s => head.querySelector(s);
   const pages = $('.lh-pages'), info = $('.lh-info'), logo = $('.lh-logo'), online = $('.lh-online');
-  const pick = $('.lh-theme select');
-  for (const [name, t] of Object.entries(THEMES)) pick.append(new Option(t.label || name, name));
-  pick.value = theme;
-  pick.onchange = () => {
-    setTheme(pick.value);
-    fetch('/chat/theme', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                          body: JSON.stringify({name: pick.value})}).catch(() => {});
-  };
+  // the theme picker under Online, taken out: the theme is set on the settings page (Theme)
+  // const pick = $('.lh-theme select');
+  // for (const [name, t] of Object.entries(THEMES)) pick.append(new Option(t.label || name, name));
+  // pick.value = theme;
+  // pick.onchange = () => {
+  //   setTheme(pick.value);
+  //   fetch('/chat/theme', {method: 'POST', headers: {'Content-Type': 'application/json'},
+  //                         body: JSON.stringify({name: pick.value})}).catch(() => {});
+  // };
 
   // --- her pages ------------------------------------------------------------
   const say = text => fetch('/chat/say', {method: 'POST', headers: {'Content-Type': 'application/json'},

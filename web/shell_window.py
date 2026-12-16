@@ -28,6 +28,17 @@ def _call(path, body=None, timeout=10):
         return json.loads(r.read() or b"{}")
 
 
+def tell_quitting():
+    """Luna is quitting: the app closes its windows straight away instead of
+    noticing a few seconds later that Luna's gone. Nothing outside the app."""
+    if not os.environ.get("LUNA_SHELL"):
+        return
+    try:
+        _call("/quit", timeout=1)
+    except Exception:
+        pass                             # the app's gone already, or going
+
+
 def main(argv):
     if len(argv) < 5 or not os.environ.get("LUNA_SHELL"):
         print(__doc__.strip().split("\n\n")[1], file=sys.stderr)

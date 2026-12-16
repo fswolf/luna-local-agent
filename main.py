@@ -31,8 +31,19 @@ import ui
 from voice import wakeword
 
 
+def _tell_app():
+    """In the desktop app: its windows close now, not when it notices."""
+    try:
+        from web import shell_window
+
+        shell_window.tell_quitting()
+    except Exception:
+        pass
+
+
 def shutdown(code=0):
     """os._exit skips atexit, so every exit path comes through here."""
+    _tell_app()
     control.cleanup()
 
     # The portrait window is its own process; MCP servers end when their
@@ -360,6 +371,7 @@ def handle_input(text, attachment=None):
         return
 
     if text in ("/quit", "/exit"):
+        _tell_app()                     # the app's windows go now; the rest shuts down behind them
         ui.stop()
         return
 

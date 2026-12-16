@@ -79,6 +79,21 @@ class ShellWindow(unittest.TestCase):
         proc.wait(5)
         self.assertIn(("/close", {"id": "1"}), FakeApp.calls)
 
+    def test_quitting_tells_the_app(self):
+        from web import shell_window
+
+        with mock.patch.dict(os.environ, {"LUNA_SHELL": "http://127.0.0.1:1", "LUNA_SHELL_TOKEN": "tok"}), \
+                mock.patch.object(shell_window, "_call") as call:
+            shell_window.tell_quitting()
+        call.assert_called_once_with("/quit", timeout=1)
+        with mock.patch.dict(os.environ, {}), mock.patch.object(shell_window, "_call") as call:
+            os.environ.pop("LUNA_SHELL", None)
+            shell_window.tell_quitting()                 # not in the app: nothing asked
+        call.assert_not_called()
+        with mock.patch.dict(os.environ, {"LUNA_SHELL": "http://127.0.0.1:1"}), \
+                mock.patch.object(shell_window, "_call", side_effect=OSError("gone")):
+            shell_window.tell_quitting()                 # the app's gone already: quietly nothing
+
     def test_without_the_app_it_says_how_to_use_it(self):
         env = dict(os.environ)
         env.pop("LUNA_SHELL", None)

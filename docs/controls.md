@@ -210,8 +210,8 @@ Slash commands:
 
 **The web pages** (chat, settings, projects, thoughts, memory and the rest)
 have six colour themes: purple (Luna's own), midnight blue, forest, ember,
-mono and light. Pick one under the green Online dot at the top right of any
-page, or with `ui.theme` on the settings page (`/set ui.theme light`). It's
+mono and light. Pick one in the Theme section of the settings page, or with
+`/set ui.theme light`. It's
 saved in `config.json`, so every browser and window shows the same one, and
 open pages switch straight away. The station pages on phones and the
 portrait keep their own look.

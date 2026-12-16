@@ -23,7 +23,7 @@ PATH_SECTIONS = {"tools.roleplay": "roleplay", "ui.theme": "look"}
 
 SECTIONS = {
     "name": "Name",
-    "look": "Look",
+    "look": "Theme",
     "voice": "Voice",
     "roleplay": "Roleplay",
     "stt": "Listening",
@@ -71,8 +71,8 @@ SCHEMA = {
     # --- Name ---------------------------------------------------------------
     "name": ("text", "Luna's name, if agent/agent.json doesn't set one"),
 
-    # --- Look (the web pages' colours; lives under config.json's "ui") ---
-    "ui.theme": ("choice", "The colours of every Luna page: chat, settings, projects, thoughts and the rest (also in the menu under the Online dot, top right)",
+    # --- Theme (the web pages' colours; lives under config.json's "ui") ---
+    "ui.theme": ("choice", "Colours for every page",
                  ("purple", "midnight", "forest", "ember", "mono", "light")),
 
     # --- Voice (her voice and how it's made: tts.* sits here too) ----------

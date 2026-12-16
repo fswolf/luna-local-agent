@@ -34,6 +34,12 @@ function readJson(p, fallback) {
   try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; }
 }
 
+// The files Luna ships as a starting point that are then yours to change: the
+// settings, the agent file and the moods file. A first run
+// puts them there; an update never replaces or removes them.
+const YOURS = new Set(["config.json", "agent/agent.json", "agent/moods.json"]);
+const yours = rel => YOURS.has(rel);
+
 // resources/luna -> <data>/app, when the app has a newer copy than the one there
 function syncCode(from, to, log) {
   const shipped = readJson(path.join(from, LIST), null);
@@ -43,13 +49,14 @@ function syncCode(from, to, log) {
   log(`Updating Luna's files (${have.version || "first run"} -> ${shipped.version})`);
   for (const rel of shipped.files) {
     const dst = path.join(to, rel);
+    if (yours(rel) && fs.existsSync(dst)) continue;
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     fs.copyFileSync(path.join(from, rel), dst);
     if (!WIN && /\.(sh|command|py)$/.test(rel)) fs.chmodSync(dst, 0o755);
   }
   const now = new Set(shipped.files);
   for (const rel of have.files || []) {           // files a newer version no longer has
-    if (now.has(rel)) continue;
+    if (now.has(rel) || yours(rel)) continue;
     try { fs.unlinkSync(path.join(to, rel)); } catch { /* already gone */ }
   }
   fs.writeFileSync(path.join(to, LIST), JSON.stringify(shipped));
@@ -141,4 +148,4 @@ function monitorUrl(root) {
   return `http://127.0.0.1:${port}`;
 }
 
-module.exports = { dataDir, syncCode, python, uvEnv, monitorUrl, readJson, lunaFolder };
+module.exports = { yours, dataDir, syncCode, python, uvEnv, monitorUrl, readJson, lunaFolder };

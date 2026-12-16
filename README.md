@@ -7,6 +7,7 @@
 # luna-local-agent
 
 [![Tests](https://github.com/fswolf/luna-local-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/fswolf/luna-local-agent/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/fswolf/luna-local-agent)](https://github.com/fswolf/luna-local-agent/releases/latest)
 [![Sponsor](https://img.shields.io/badge/sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors)](https://github.com/sponsors/fswolf)
 [![Discord](https://img.shields.io/badge/chat-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/zCP5wZm5VZ)
 
@@ -42,11 +43,10 @@ grew from there.
 
 <img width="1210" alt="How Luna's memory works on each turn. Your message comes in at the top. In the middle is this turn's prompt: built fresh each time, and only what fits goes in. Always included, on the left: who you are (a profile written from your facts and stored conclusions), the conversation so far and the open projects. Found by meaning, on the right: the facts that fit (scored again by the reranker), pages, notes on past sessions and lessons that fit, passages from your own notes, and ask my memory, a search the model can run mid-answer. Afterwards, underneath: the model saves facts with when they were true and every change is logged, a note is written when a conversation goes quiet, conversations are read back between sessions and conclusions about each person are stored, and an overnight pass writes lessons, tidies facts, merges conclusions and lets old guesses fade. The memory store stays on your PC in plain SQLite files." src="assets/luna-memory.png" />
 
-```bash
-git clone https://github.com/fswolf/luna-local-agent.git ~/luna-ai
-```
-
-(Every path below assumes `~/luna-ai`. An older install in `~/ai-voice` works just the same: only the folder name differs.)
+Two ways to run it: the [desktop app](#the-desktop-app), a download
+that connects to the model server you already run, or [from
+source](#from-source) with the installer, which can set the model server
+up for you as well.
 
 Powered by:
 
@@ -83,10 +83,10 @@ What it does:
 - **Your TV remote:** plays and controls shows, movies and music from your own Jellyfin server on your TVs: the next episode, pause, seek, volume, subtitles ([details](docs/jellyfin.md))
 - **Adult toys (18+):** Lovense, and most other brands through Intiface Central (Buttplug.io), driven by tool calls during a roleplay, with limits you set ([details](docs/devices.md#lovense))
 - **From your phone:** Discord, with approvals answered right in the chat, and scheduled jobs ([details](docs/sysadmin.md))
-- **Easy to set up:** the installer picks a model that fits your graphics card, the first run asks your name, and every setting is on one page in your browser, with presets: Assistant, Companion, Streamer, and Small, Medium or Large to fit your model ([details](docs/configuration.md#the-settings-page))
+- **Easy to set up:** download the desktop app and point it at your model server, or run the installer, which picks a model that fits your graphics card. The first run asks your name, and every setting is on one page, with presets: Assistant, Companion, Streamer, and Small, Medium or Large to fit your model ([details](docs/configuration.md#the-settings-page))
 - **Built-in manual:** ask how to do something and the model looks it up in the docs and gives the exact command
+- **Three ways to use it:** the desktop app, the web UI in a browser window with no terminal (`./start_web.sh`), or the full-screen terminal interface
 - Linux first, also on macOS and Windows
-- Full-screen terminal interface, or a web UI in its own window with no terminal at all (`./start_web.sh`)
 
 Everything runs locally. No cloud APIs required.
 
@@ -248,6 +248,49 @@ even if they're in there ([details](docs/knowledge.md)).
 
 # Quick start
 
+## The desktop app
+
+For the web UI on your desktop with nothing to install by hand. Get the
+zip for your system from the [latest
+release](https://github.com/fswolf/luna-local-agent/releases/latest):
+
+| System | Download |
+|--------|----------|
+| Linux | the `linux` zip, or the `.AppImage` |
+| Windows | the `win` zip |
+| macOS, Apple Silicon | the `mac-arm64` zip |
+| macOS, Intel | the `mac-x64` zip |
+
+Unzip it anywhere and run `luna` (`Luna.exe` on Windows, `Luna.app` on a
+Mac). The app doesn't install a model server or a voice: it connects to
+what you already run.
+
+- **First run:** it sets up its own Python and the packages it needs (a
+  few minutes, once, and it needs the internet for that), then the
+  Connect page asks where your model server is: llama.cpp, LM Studio,
+  Ollama, vLLM or anything OpenAI-compatible, on this computer or another
+  one on your network, with its API key if it has one. Servers on the
+  usual ports are found on their own.
+- **The voice:** put your [kokoro-reader](https://github.com/fswolf/kokoro-reader)
+  address in Settings (`tts.url`). Until then the replies are text only.
+- **Where its files go:** `~/.local/share/luna` (Linux), `~/Library/Application Support/Luna`
+  (macOS), `%LOCALAPPDATA%\Luna` (Windows). Settings, memories and the
+  rest live there as in a normal install, and an update never touches them.
+- **Its windows:** the pages open as app windows, and closing the main
+  window quits the agent.
+- **Unsigned builds:** Windows shows a SmartScreen warning the first time
+  (More info, then Run anyway). On a Mac, right-click the app and pick
+  Open the first time. On Linux the microphone needs PortAudio from your
+  system packages.
+
+Every release is built on GitHub from the tagged source. To build it
+yourself: `cd client && npm install && npm run dist:dir`
+([client/README.md](client/README.md)).
+
+## From source
+
+For the terminal, a server, or the full install with the model server
+set up for you:
 
 ```bash
 git clone https://github.com/fswolf/luna-local-agent.git ~/luna-ai
@@ -274,7 +317,8 @@ tool calling on LM Studio or llama.cpp should work, and
 [docs/models.md](docs/models.md) says what's been tested and how to use
 your own. The first run asks what to call you and what you mostly want it for.
 After that, `/settings` has everything, and you can just ask how things
-work.
+work. Paths in these docs assume `~/luna-ai`; an older install in
+`~/ai-voice` works the same.
 
 The installer asks before anything that touches your system, and can be run again any time to repair or update. The whole story, including running LM Studio or llama.cpp and the voice server, is in [docs/install.md](docs/install.md).
 
