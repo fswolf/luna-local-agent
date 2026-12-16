@@ -83,14 +83,15 @@ function venvPython(venv) {
 }
 
 // Luna's Python: the one its installer set up (install.json), or a private one
-// made with uv in the data folder, like app/luna.sh does
-async function python(root, data, resources, log) {
-  // the same places start.sh looks: the installer's record, then the usual venv folders
+// made with uv in the data folder, like app/luna.sh does. For an install of
+// your own (a Luna folder, or the project folder) it also looks where
+// start.sh does; the app's own copy only ever uses its own.
+async function python(root, data, resources, log, yours) {
   const home = require("os").homedir();
-  const known = [readJson(path.join(root, "install.json"), {}).venv_python,
-                 process.env.VIRTUAL_ENV && venvPython(process.env.VIRTUAL_ENV),
-                 ...[path.join(home, "luna-ai-venv"), path.join(home, "ai-voice-venv"), path.join(root, "ai-voice-venv"),
-                     path.join(root, "venv"), path.join(root, ".venv")].map(venvPython)];
+  const known = [readJson(path.join(root, "install.json"), {}).venv_python];
+  if (yours) known.push(process.env.VIRTUAL_ENV && venvPython(process.env.VIRTUAL_ENV),
+                        ...[path.join(home, "luna-ai-venv"), path.join(home, "ai-voice-venv"), path.join(root, "ai-voice-venv"),
+                            path.join(root, "venv"), path.join(root, ".venv")].map(venvPython));
   const found = known.find(p => p && fs.existsSync(p));
   if (found) return found;
   const venv = path.join(data, "venv"), py = venvPython(venv);
@@ -114,6 +115,22 @@ function run(cmd, args, opts) {
   });
 }
 
+// --- your own Luna folder ---------------------------------------------------------
+// The app can run a Luna you already have (a git clone, ~/luna-ai) instead of
+// its own copy: its settings, memories and Python, as they are. Named by
+// --luna-folder=PATH, or by a file called luna-folder in the data folder
+// holding the path (one line, ~ allowed). Null when neither names a Luna.
+function lunaFolder(data, argv) {
+  const arg = argv.find(a => a.startsWith("--luna-folder="));
+  let p = arg ? arg.slice("--luna-folder=".length) : "";
+  if (!p) { try { p = fs.readFileSync(path.join(data, "luna-folder"), "utf8").split(/\r?\n/)[0]; } catch { /* none */ } }
+  p = p.trim().replace(/^["']|["']$/g, "");
+  if (!p) return null;
+  if (p === "~" || p.startsWith("~/") || p.startsWith("~\\")) p = path.join(require("os").homedir(), p.slice(1));
+  p = path.resolve(p);
+  return fs.existsSync(path.join(p, "launch.py")) ? p : null;
+}
+
 // --- where Luna's pages are --------------------------------------------------
 function monitorUrl(root) {
   let port = 8792;
@@ -124,4 +141,4 @@ function monitorUrl(root) {
   return `http://127.0.0.1:${port}`;
 }
 
-module.exports = { dataDir, syncCode, python, uvEnv, monitorUrl, readJson };
+module.exports = { dataDir, syncCode, python, uvEnv, monitorUrl, readJson, lunaFolder };

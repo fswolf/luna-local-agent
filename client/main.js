@@ -6,8 +6,9 @@
 //
 // Luna asks for its windows through web/shell_window.py (shellserver.js): the
 // chat, setup and connect pages share the main window; the others (portrait,
-// pose studio, live monitor) each get their own. Closing the main window
-// quits Luna; Luna quitting (Exit in its menu, /quit) closes the app.
+// pose studio, live monitor) each get their own. Closing the main window hides
+// it and Luna keeps running (its tray icon opens it again); Luna quitting (Exit
+// in its menu or tray, /quit) closes the app. Before Luna is up, closing quits.
 
 const { app, BrowserWindow, Menu, shell, nativeTheme } = require("electron");
 const path = require("path");
@@ -22,7 +23,7 @@ const BG = "#0e0a16";                       // the purple theme's page, so no wh
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let mainWin = null, mainId = null, quitting = false, lunaSeen = false;
-let ROOT = null, BASE = null;
+let ROOT = null, BASE = null, yours = false;
 const wins = new Map();                     // id -> {win, profile}
 const closedListeners = [];
 let nextId = 1;
@@ -106,11 +107,14 @@ async function answers(url) {
 // --- starting Luna --------------------------------------------------------------------
 async function start(shellUrl, token) {
   const data = luna.dataDir();
-  if (app.isPackaged) {
+  const folder = luna.lunaFolder(data, process.argv);
+  if (folder) {
+    ROOT = folder; yours = true;                       // a Luna of your own, as it is (no copy, no setup)
+  } else if (app.isPackaged) {
     ROOT = path.join(data, "app");
     luna.syncCode(path.join(process.resourcesPath, "luna"), ROOT, status);
   } else {
-    ROOT = path.join(__dirname, "..");                  // from the project folder: the code right here
+    ROOT = path.join(__dirname, ".."); yours = true;    // from the project folder: the code right here
   }
   BASE = luna.monitorUrl(ROOT);
   if (await answers(BASE + "/chat/state")) {           // already running (started some other way)
@@ -119,16 +123,16 @@ async function start(shellUrl, token) {
     return;
   }
   status("Getting Luna ready...");
-  const py = await luna.python(ROOT, data, app.isPackaged ? process.resourcesPath : null, status);
+  const py = await luna.python(ROOT, data, app.isPackaged ? process.resourcesPath : null, status, yours);
   status("Starting Luna...");
   const env = { ...process.env, ...luna.uvEnv(data), LUNA_SHELL: shellUrl, LUNA_SHELL_TOKEN: token,
                 PYTHONUNBUFFERED: "1" };
   const log = fs.openSync(path.join(data, "app.log"), "a");
-  // Packaged: bootstrap sets Luna up if it needs to (its setup page comes here),
-  // then starts it. From the project folder, Luna's already installed the usual
-  // way, so it's started straight away (no setup run over your own install).
-  const script = app.isPackaged ? ["app", "bootstrap.py"] : ["launch.py"];
-  const boot = spawn(py, [path.join(ROOT, ...script), ...(app.isPackaged ? [] : ["--web"])],
+  // The app's own copy: bootstrap sets Luna up if it needs to (its setup page
+  // comes here), then starts it. A Luna of your own is installed already, so
+  // it's started straight away (no setup run over your install).
+  const script = yours ? ["launch.py"] : ["app", "bootstrap.py"];
+  const boot = spawn(py, [path.join(ROOT, ...script), ...(yours ? ["--web"] : [])],
                      { cwd: ROOT, env, windowsHide: true, stdio: ["ignore", log, log] });
   boot.on("error", e => status("Couldn't start Luna: " + e.message, true));
   boot.on("exit", code => { if (code && !lunaSeen) status(`Luna didn't start (code ${code}). The log is ${path.join(data, "app.log")}`, true); });
@@ -162,8 +166,15 @@ app.whenReady().then(async () => {
   mainWin.loadFile(path.join(__dirname, "loading.html"));
   mainWin.on("close", async e => {
     if (quitting) return;
-    e.preventDefault();                                 // Luna first, then the app
-    quitting = true;
+    e.preventDefault();
+    if (lunaSeen && await answers(BASE + "/chat/state")) {
+      // Luna's up: the window goes, Luna stays (its tray icon opens it again).
+      // Luna hears its chat window closed; with no tray icon it quits, and the app with it.
+      mainWin.hide();
+      if (mainId) { const id = mainId; mainId = null; closedId(id); }
+      return;
+    }
+    quitting = true;                                    // not up yet: Luna first, then the app
     status("Closing Luna...");
     await quitLuna();
     app.quit();

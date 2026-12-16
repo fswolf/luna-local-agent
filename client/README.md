@@ -16,7 +16,12 @@ Ollama: anything OpenAI-compatible). After that it goes straight to the chat.
   and your settings and memories live next to it, as in a normal install.
   An update replaces only the files the app shipped: your `config.json`,
   `agent/` and the rest are never touched.
-- **Closing the main window quits Luna.** Exit in Luna's menu (or `/quit`) closes the app.
+- **Closing the main window hides it.** Luna keeps running, and its tray icon (Open)
+  brings the window back. Exit in Luna's menu or tray (or `/quit`) closes the app.
+  With no tray icon, closing the window quits Luna and the app.
+- **A Luna you already have:** put its folder's path in a file called `luna-folder`
+  in the data folder (or start the app with `--luna-folder=PATH`). The app then runs
+  that Luna as it is: its settings, memories and Python, no copy and no setup.
 - **Already running?** If Luna is already up (started from a terminal), the app
   just opens its chat.
 
