@@ -29,7 +29,7 @@ from datetime import datetime
 import config
 from core import logbook
 
-STATE_FILE = os.path.join(config.BASE_DIR, "agent", "coffee.json")
+STATE_FILE = os.path.join(config.AGENT_DIR, "coffee.json")
 AROUND_SECONDS = 300          # talked to her this recently: you're here
 FIRST_SIP = (25, 50)          # seconds after picking it up
 

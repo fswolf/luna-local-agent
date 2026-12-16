@@ -62,7 +62,7 @@ SUMMARY = "Meshtastic mesh radio: read, search and send mesh messages"
 
 DEFAULTS = {"connect": "serial", "owner_nodes": [], "answer": True, "remember": True, "speak": False,
             "tools": None, "max_chars": 200, "max_parts": 3, "keep_days": 90, "results": 20}
-DB_FILE = os.path.join(config.BASE_DIR, "agent", "mesh.db")
+DB_FILE = os.path.join(config.AGENT_DIR, "mesh.db")
 BROADCAST = "^all"
 BROADCAST_NUM = 0xFFFFFFFF
 RECONNECT_SECONDS = 30

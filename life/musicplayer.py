@@ -84,7 +84,7 @@ def why_unavailable():
 # The list of songs
 # ---------------------------------------------------------------------------
 def _index_file():
-    return os.path.join(config.BASE_DIR, "agent", "music_index.json")
+    return os.path.join(config.AGENT_DIR, "music_index.json")
 
 
 def _tags(path):

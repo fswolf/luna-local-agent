@@ -22,7 +22,7 @@ import time
 import config
 from core import logbook
 
-FILE = os.path.join(config.BASE_DIR, "agent", "timers.json")
+FILE = os.path.join(config.AGENT_DIR, "timers.json")
 LATE = 300                      # ended this long ago while she was closed: say so, don't ring
 MAX_SECONDS = 24 * 3600
 

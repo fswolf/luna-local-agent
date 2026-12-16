@@ -59,8 +59,8 @@ import tools
 NAME = "cron"
 SUMMARY = "scheduled jobs - she wakes up and does them"
 
-JOBS_FILE = os.path.join(config.BASE_DIR, "agent", "cron.json")
-SCRIPTS_DIR = os.path.join(config.BASE_DIR, "agent", "jobs")
+JOBS_FILE = os.path.join(config.AGENT_DIR, "cron.json")
+SCRIPTS_DIR = os.path.join(config.AGENT_DIR, "jobs")
 SCRIPT_TIMEOUT = 3600           # plugins.cron.script_timeout, seconds
 MAX_SCRIPT_BYTES = 64 * 1024    # a script you can read in a popup
 MAX_SCRIPT_OUTPUT = 6000        # characters of its output she gets (the end, where summaries are)

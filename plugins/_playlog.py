@@ -22,7 +22,7 @@ from datetime import datetime
 
 import config
 
-DIR = os.path.join(config.BASE_DIR, "agent", "playlogs")
+DIR = os.path.join(config.AGENT_DIR, "playlogs")
 WIDTH = 78
 
 

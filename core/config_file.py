@@ -28,7 +28,9 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(ROOT, "config.json")
 EXAMPLE = os.path.join(ROOT, "config.example.json")
-STATE = os.path.join(ROOT, "agent", "config_updates.json")
+# her folder (config.AGENT_DIR, the same rule: this module doesn't import config)
+STATE = os.path.join(os.path.abspath(os.path.expanduser(os.environ.get("LUNA_AGENT_DIR") or os.path.join(ROOT, "agent"))),
+                     "config_updates.json")
 
 # Settings whose value is a whole {...} of its own: taken as they are,
 # never filled in key by key (config/schema.py marks them "dict").

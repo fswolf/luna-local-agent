@@ -79,9 +79,15 @@ def _complain(text):
         pass
 
 
-AGENT_FILE = os.path.join(BASE_DIR, "agent", "agent.json")
+# Her folder: the agent file, moods, memories, journal, knowledge base, saves and
+# backups. agent/ in this folder, unless LUNA_AGENT_DIR names another: the desktop
+# app keeps it in Documents/Luna, where people can find it. Everything that reads
+# or writes her files goes through AGENT_DIR (core/config_file.py and
+# plugins/_zgame.py, which don't import config, follow the same rule).
+AGENT_DIR = os.path.abspath(os.path.expanduser(os.environ.get("LUNA_AGENT_DIR") or os.path.join(BASE_DIR, "agent")))
+AGENT_FILE = os.path.join(AGENT_DIR, "agent.json")
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
-MEMORY_FILE = os.path.join(BASE_DIR, "agent", "memory.json")
+MEMORY_FILE = os.path.join(AGENT_DIR, "memory.json")
 
 agent = _load_json(AGENT_FILE)
 settings = _load_json(CONFIG_FILE)

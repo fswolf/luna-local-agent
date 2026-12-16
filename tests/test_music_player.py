@@ -65,6 +65,7 @@ class Player(unittest.TestCase):
         for p in (mock.patch.object(config, "MUSIC_FOLDER", music, create=True),
                   mock.patch.object(config, "MUSIC_VOLUME", 100, create=True),
                   mock.patch.object(config, "BASE_DIR", self.dir),
+                  mock.patch.object(config, "AGENT_DIR", os.path.join(self.dir, "agent")),
                   mock.patch("miniaudio.PlaybackDevice", FakeDevice)):
             p.start()
             self.addCleanup(p.stop)

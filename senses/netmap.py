@@ -39,7 +39,7 @@ import time
 import config
 from core import logbook
 
-DB_FILE = os.path.join(config.BASE_DIR, "agent", "netmap.db")
+DB_FILE = os.path.join(config.AGENT_DIR, "netmap.db")
 NEW_FOR = 24 * 3600                  # a new device stays in her situation this long
 _lock = threading.RLock()
 _state = {"thread": None, "last": 0.0, "running": False}

@@ -33,9 +33,9 @@ import config
 from core import logbook
 from core import safe
 
-from config import BASE_DIR
+from config import AGENT_DIR, BASE_DIR
 
-DB_FILE = os.path.join(BASE_DIR, "agent", "thoughts.db")
+DB_FILE = os.path.join(AGENT_DIR, "thoughts.db")
 
 _lock = threading.Lock()
 

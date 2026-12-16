@@ -110,19 +110,22 @@ function status(text, failed) {
   mainWin.webContents.executeJavaScript(`window.setStatus(${JSON.stringify(String(text))}, ${!!failed})`).catch(() => {});
 }
 
-async function answers(url) {
-  try { const r = await fetch(url, { signal: AbortSignal.timeout(1500) }); return r.ok; } catch { return false; }
+async function answers(url, ms = 1500) {
+  try { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); return r.ok; } catch { return false; }
 }
 
 // --- starting Luna --------------------------------------------------------------------
 async function start(shellUrl, token) {
   const data = luna.dataDir();
   const folder = luna.lunaFolder(data, process.argv);
+  let agent = null;                                    // the app's own copy keeps Luna's folder in Documents
   if (folder) {
     ROOT = folder; yours = true;                       // a Luna of your own, as it is (no copy, no setup)
   } else if (app.isPackaged) {
     ROOT = path.join(data, "app");
-    luna.syncCode(path.join(process.resourcesPath, "luna"), ROOT, status);
+    agent = luna.agentDir(app.getPath("documents"));
+    luna.moveOldAgent(ROOT, agent, status);
+    luna.syncCode(path.join(process.resourcesPath, "luna"), ROOT, agent, status);
   } else {
     ROOT = path.join(__dirname, ".."); yours = true;    // from the project folder: the code right here
   }
@@ -136,7 +139,7 @@ async function start(shellUrl, token) {
   const py = await luna.python(ROOT, data, app.isPackaged ? process.resourcesPath : null, status, yours);
   status("Starting Luna...");
   const env = { ...process.env, ...luna.uvEnv(data), LUNA_SHELL: shellUrl, LUNA_SHELL_TOKEN: token,
-                PYTHONUNBUFFERED: "1" };
+                PYTHONUNBUFFERED: "1", ...(agent ? { LUNA_AGENT_DIR: agent } : {}) };
   const log = fs.openSync(path.join(data, "app.log"), "a");
   // The app's own copy: bootstrap sets Luna up if it needs to (its setup page
   // comes here), then starts it. A Luna of your own is installed already, so
@@ -157,13 +160,15 @@ function lunaQuit() {
   app.quit();
 }
 
+// Slow on purpose: a quit is already instant, and a busy Luna (a model loading,
+// a long tool) can be slow to answer for a few seconds without being gone.
 function watch() {
   let misses = 0;
   setInterval(async () => {
     if (!BASE || quitting) return;
-    if (await answers(BASE + "/chat/state")) { lunaSeen = true; misses = 0; return; }
-    if (lunaSeen && ++misses >= 2) lunaQuit();
-  }, 2000);
+    if (await answers(BASE + "/chat/state", 3000)) { lunaSeen = true; misses = 0; return; }
+    if (lunaSeen && ++misses >= 3) lunaQuit();
+  }, 3000);
 }
 
 async function quitLuna() {
@@ -175,7 +180,20 @@ async function quitLuna() {
   for (let i = 0; i < 20 && await answers(BASE + "/chat/state"); i++) await new Promise(r => setTimeout(r, 500));
 }
 
-app.on("second-instance", () => { if (mainWin) { if (mainWin.isMinimized()) mainWin.restore(); mainWin.show(); mainWin.focus(); } });
+// Started again: Luna opens its chat (as its tray icon would), so Luna knows the
+// window's open; before Luna's up, the loading window comes to the front.
+app.on("second-instance", async () => {
+  if (!mainWin) return;
+  if (lunaSeen && BASE) {
+    try {
+      const r = await fetch(BASE + "/chat/tray", { method: "POST", headers: { "Content-Type": "application/json" },
+                                                    body: JSON.stringify({ action: "chat" }), signal: AbortSignal.timeout(3000) });
+      if (r.ok) return;
+    } catch { /* not answering: show what's there */ }
+  }
+  if (mainWin.isMinimized()) mainWin.restore();
+  mainWin.show(); mainWin.focus();
+});
 
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);

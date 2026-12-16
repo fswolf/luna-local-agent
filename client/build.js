@@ -35,14 +35,17 @@ function code() {
   const files = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, maxBuffer: 1 << 26 }).toString()
     .split("\0").filter(f => f && !LEAVE_OUT.some(re => re.test(f)) && fs.existsSync(path.join(ROOT, f)));
   const hash = crypto.createHash("sha256");
+  const hashes = {};                       // the files that become yours (luna.js yours()): updated only while unchanged
   for (const rel of files) {
     const dst = path.join(out, rel);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     fs.copyFileSync(path.join(ROOT, rel), dst);
-    hash.update(rel); hash.update(fs.readFileSync(dst));
+    const data = fs.readFileSync(dst);
+    hash.update(rel); hash.update(data);
+    if (rel === "config.json" || rel.startsWith("agent/")) hashes[rel] = crypto.createHash("sha256").update(data).digest("hex");
   }
   const version = require("./package.json").version + "+" + hash.digest("hex").slice(0, 10);
-  fs.writeFileSync(path.join(out, ".shipped.json"), JSON.stringify({ version, files }));
+  fs.writeFileSync(path.join(out, ".shipped.json"), JSON.stringify({ version, files, hashes }));
   console.log(`Luna's code: ${files.length} files, ${version}`);
 }
 

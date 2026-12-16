@@ -52,9 +52,9 @@ import threading
 import time
 import uuid
 
-from config import BASE_DIR
+from config import AGENT_DIR
 
-FOLDER = os.path.join(BASE_DIR, "agent", "dataset")
+FOLDER = os.path.join(AGENT_DIR, "dataset")
 FILE = os.path.join(FOLDER, "examples.jsonl")
 CONTEXT = 6          # turns of conversation kept before your message
 KINDS = ("habit", "gesture")

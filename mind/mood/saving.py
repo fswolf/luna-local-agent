@@ -7,12 +7,12 @@ import json
 import os
 import time
 from core import logbook
-from config import BASE_DIR
+from config import AGENT_DIR
 from mind.mood.core import GRUDGE_MAX, S, _clamp, _lock, _settle
 from mind.mood import drift
 
 
-STATE_FILE = os.path.join(BASE_DIR, "agent", "mood.json")
+STATE_FILE = os.path.join(AGENT_DIR, "mood.json")
 
 
 # ---------------------------------------------------------------------------

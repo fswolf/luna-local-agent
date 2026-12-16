@@ -5,10 +5,11 @@
 // (with its setup window) and starts Luna.
 //
 // Packaged, Luna's code travels inside the app (resources/luna) and is copied
-// to the data folder, since Luna writes next to its code (config.json, agent/,
-// history/) and an AppImage or a Mac app can't be written to. Only the files
-// the app shipped are copied, and only those are ever replaced or removed: your
-// settings, memories and anything else you put there are never touched.
+// to the data folder, since Luna writes next to its code (config.json, history/)
+// and an AppImage or a Mac app can't be written to. Luna's own folder (agent/ in
+// the repo: the agent file, knowledge base, memories) goes to Documents/Luna
+// instead, where people can find it. Only the files the app shipped are copied,
+// and a file you've changed is never replaced or removed (syncCode).
 
 const path = require("path");
 const fs = require("fs");
@@ -34,32 +35,61 @@ function readJson(p, fallback) {
   try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; }
 }
 
-// The files Luna ships as a starting point that are then yours to change: the
-// settings, the agent file and the moods file. A first run
-// puts them there; an update never replaces or removes them.
-const YOURS = new Set(["config.json", "agent/agent.json", "agent/moods.json"]);
-const yours = rel => YOURS.has(rel);
+// Luna's own folder, where people can find it: the agent file, moods, the knowledge
+// base, memories, journal, saves and backups (Luna reads it as LUNA_AGENT_DIR).
+// The code, Python and the rest stay out of sight in the data folder.
+function agentDir(documents) {
+  // with no Documents folder set up (no xdg user-dirs), Electron says the home folder itself
+  const home = require("os").homedir();
+  if (!documents || path.resolve(documents) === path.resolve(home)) documents = path.join(home, "Documents");
+  return path.join(documents, "Luna");
+}
 
-// resources/luna -> <data>/app, when the app has a newer copy than the one there
-function syncCode(from, to, log) {
+// The files that are a starting point and then yours to change: the settings and
+// everything shipped in agent/ (the agent file, moods, the starter knowledge base).
+// The first run puts them there; an update brings a newer one only over a file
+// you haven't changed since (build.js keeps each one's hash), and never removes
+// one you have.
+const yours = rel => rel === "config.json" || rel.startsWith("agent/");
+const sha = p => { try { return require("crypto").createHash("sha256").update(fs.readFileSync(p)).digest("hex"); } catch { return null; } };
+
+// resources/luna -> <data>/app (and agent/ -> the agent folder), when the app has
+// a newer copy than the one there
+function syncCode(from, to, agent, log) {
   const shipped = readJson(path.join(from, LIST), null);
   if (!shipped) throw new Error("this app has no copy of Luna in it (resources/luna)");
   const have = readJson(path.join(to, LIST), { version: "", files: [] });
-  if (have.version === shipped.version && fs.existsSync(path.join(to, "launch.py"))) return false;
+  if (have.version === shipped.version && fs.existsSync(path.join(to, "launch.py")) && fs.existsSync(agent)) return false;
   log(`Updating Luna's files (${have.version || "first run"} -> ${shipped.version})`);
+  const where = rel => rel.startsWith("agent/") ? path.join(agent, rel.slice("agent/".length)) : path.join(to, rel);
+  const untouched = (rel, dst) => (have.hashes || {})[rel] && sha(dst) === have.hashes[rel];
   for (const rel of shipped.files) {
-    const dst = path.join(to, rel);
-    if (yours(rel) && fs.existsSync(dst)) continue;
+    const dst = where(rel);
+    if (yours(rel) && fs.existsSync(dst) && !untouched(rel, dst)) continue;
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     fs.copyFileSync(path.join(from, rel), dst);
     if (!WIN && /\.(sh|command|py)$/.test(rel)) fs.chmodSync(dst, 0o755);
   }
   const now = new Set(shipped.files);
   for (const rel of have.files || []) {           // files a newer version no longer has
-    if (now.has(rel) || yours(rel)) continue;
-    try { fs.unlinkSync(path.join(to, rel)); } catch { /* already gone */ }
+    if (now.has(rel)) continue;
+    const dst = where(rel);
+    if (yours(rel) && !untouched(rel, dst)) continue;
+    try { fs.unlinkSync(dst); } catch { /* already gone */ }
   }
   fs.writeFileSync(path.join(to, LIST), JSON.stringify(shipped));
+  return true;
+}
+
+// Before the agent folder moved to Documents, it was <data>/app/agent: moved there
+// once, whole. Never over an agent folder that's already there (that's left as it is).
+function moveOldAgent(to, agent, log) {
+  const old = path.join(to, "agent");
+  if (!fs.existsSync(old) || fs.existsSync(agent)) return false;
+  log(`Moving Luna's folder to ${agent}`);
+  fs.mkdirSync(path.dirname(agent), { recursive: true });
+  try { fs.renameSync(old, agent); }
+  catch { fs.cpSync(old, agent, { recursive: true }); fs.rmSync(old, { recursive: true, force: true }); }   // another drive
   return true;
 }
 
@@ -148,4 +178,4 @@ function monitorUrl(root) {
   return `http://127.0.0.1:${port}`;
 }
 
-module.exports = { yours, dataDir, syncCode, python, uvEnv, monitorUrl, readJson, lunaFolder };
+module.exports = { agentDir, moveOldAgent, dataDir, syncCode, python, uvEnv, monitorUrl, readJson, lunaFolder };

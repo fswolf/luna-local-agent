@@ -108,7 +108,7 @@ def _follow_up(now_set, sets, off):
 
 
 def _file():
-    return os.path.join(config.BASE_DIR, "agent", "outfit.json")
+    return os.path.join(config.AGENT_DIR, "outfit.json")
 
 
 def _model_ok(model):

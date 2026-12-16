@@ -6,8 +6,8 @@ Part of mind/mood (see mind/mood/__init__.py).
 import json
 import os
 from core import logbook
-from config import BASE_DIR
-MOODS_FILE = os.path.join(BASE_DIR, "agent", "moods.json")
+from config import AGENT_DIR
+MOODS_FILE = os.path.join(AGENT_DIR, "moods.json")
 
 
 # ---------------------------------------------------------------------------

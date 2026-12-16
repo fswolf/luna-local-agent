@@ -35,7 +35,7 @@ import config
 from core import logbook
 from core import safe
 
-DB_FILE = os.path.join(config.BASE_DIR, "agent", "notebook.db")
+DB_FILE = os.path.join(config.AGENT_DIR, "notebook.db")
 
 _lock = threading.Lock()
 

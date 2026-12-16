@@ -73,9 +73,9 @@ import time
 from datetime import datetime
 
 from core import logbook
-from config import BASE_DIR
+from config import AGENT_DIR
 
-DB_FILE = os.path.join(BASE_DIR, "agent", "facts.db")
+DB_FILE = os.path.join(AGENT_DIR, "facts.db")
 
 _lock = threading.Lock()
 _db = None

@@ -81,7 +81,7 @@ DEFAULTS = {"host": "localhost", "port": 25565, "username": "Luna", "step_second
 
 # Places she pinned with remember_minecraft_spot - kept across restarts,
 # per world, because "the base" is the same place tomorrow.
-SPOTS_FILE = os.path.join(config.BASE_DIR, "agent", "minecraft.json")
+SPOTS_FILE = os.path.join(config.AGENT_DIR, "minecraft.json")
 
 _state = {"model": None, "tools": [], "goal": "", "notes": [], "steps": 0,
           "paused": False, "busy": False, "error": "", "last": ""}

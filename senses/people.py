@@ -39,7 +39,7 @@ import time
 
 import config
 
-FOLDER = os.path.join(config.BASE_DIR, "agent", "people")
+FOLDER = os.path.join(config.AGENT_DIR, "people")
 _lock = threading.Lock()
 MAX_PRINTS = 40            # per kind per person: plenty of angles, bounded file
 

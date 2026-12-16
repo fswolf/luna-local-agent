@@ -69,7 +69,7 @@ SUMMARY = "play chess against her on a board you can drag pieces on"
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.path.join(HERE, "games", "chess", "board.html")
-SAVES = os.path.join(HERE, "agent", "games", "chess")      # (agent/chess/ before: plugins/_game.py tidy moves it)
+SAVES = os.path.join(config.AGENT_DIR, "games", "chess")      # (agent/chess/ before: plugins/_game.py tidy moves it)
 GAME_FILE = os.path.join(SAVES, "game.json")
 
 DEFAULTS = {"side": "white", "speak": True, "open": True, "think_seconds": 1.5, "turn_seconds": 90}

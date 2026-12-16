@@ -18,6 +18,8 @@ import sys
 from plugins import _game
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# her folder (config.AGENT_DIR, the same rule: this module doesn't import config)
+AGENT = os.path.abspath(os.path.expanduser(os.environ.get("LUNA_AGENT_DIR") or os.path.join(HERE, "agent")))
 SERVER_SCRIPT = os.path.join(HERE, "games", "zork", "zork_server.py")
 WATCH_SCRIPT = os.path.join(HERE, "games", "zork", "watch.py")
 STORY_TYPES = (".z3", ".z4", ".z5", ".z8", ".dat")
@@ -114,7 +116,7 @@ class ZGame:
         self.start_at, self.missing = start_at, missing
         self._story = story
         self.server = name
-        self.saves = saves or os.path.join(HERE, "agent", "games", name)      # gitignored, like her other state
+        self.saves = saves or os.path.join(AGENT, "games", name)      # gitignored, like her other state
         self.config = config or name
         self.play_tool = play or f"play_{name}"
         self.cmd = cmd or name              # the command she's driven with: /zork, /adventure

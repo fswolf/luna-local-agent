@@ -37,7 +37,7 @@ import config
 from core import logbook
 from core import safe
 
-DB_FILE = os.path.join(config.BASE_DIR, "agent", "embeddings.db")
+DB_FILE = os.path.join(config.AGENT_DIR, "embeddings.db")
 TIMEOUT = 2.0      # per request; a turn waits this long at most
 RECHECK = 30.0     # seconds between "is it up?" checks
 

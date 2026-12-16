@@ -239,6 +239,7 @@ The first start makes the folder for you:
 |--------|--------|
 | Linux, macOS | `~/luna-ai/agent/knowledge` |
 | Windows | `luna-ai\agent\knowledge`, wherever you installed it |
+| The desktop app | `Documents/Luna/knowledge` |
 
 Drop files in, or `/knowledge add` any folder you already keep notes
 in. It all stays on your machine, and keys and credentials are skipped
@@ -275,9 +276,11 @@ what you already run.
   address in Settings (`tts.url`). Until then the replies are text only.
 - **Installed from source as well?** The app runs that install instead of its own
   copy: one set of settings and memories, however it's started.
-- **Where its files go:** `~/.local/share/luna` (Linux), `~/Library/Application Support/Luna`
-  (macOS), `%LOCALAPPDATA%\Luna` (Windows). Settings, memories and the
-  rest live there as in a normal install, and an update never touches them.
+- **Where its files go:** Luna's own folder is `Documents/Luna`: the agent
+  file, moods, the knowledge base, memories, the journal and backups. The
+  code and Python stay out of sight in `~/.local/share/luna` (Linux),
+  `~/Library/Application Support/Luna` (macOS) or `%LOCALAPPDATA%\Luna`
+  (Windows). An update never replaces a file you've changed.
 - **Its windows:** the pages open as app windows, and closing the main
   window quits the agent.
 - **Unsigned builds:** Windows shows a SmartScreen warning the first time

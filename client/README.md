@@ -11,12 +11,15 @@ Python from uv, then Luna's packages, with a setup window showing each step),
 then the Connect page asks where your model server is (llama.cpp, LM Studio,
 Ollama: anything OpenAI-compatible). After that it goes straight to the chat.
 
-- **Data folder:** `~/.local/share/luna` (Linux), `~/Library/Application Support/Luna`
-  (Mac), `%LOCALAPPDATA%\Luna` (Windows). Luna's code is copied to `app/` there,
-  and your settings and memories live next to it, as in a normal install.
-  An update replaces only the code the app shipped. Your settings (`config.json`),
-  the agent and moods files and everything Luna writes in `agent/`
-  are never replaced: the first run puts the starting ones there, then they're yours.
+- **Luna's folder: `Documents/Luna`.** The agent file, moods, the knowledge base,
+  memories, the journal, game saves and backups: everything you might open, back
+  up or carry to another computer (what a source install keeps in `agent/`).
+- **Out of sight:** `~/.local/share/luna` (Linux), `~/Library/Application Support/Luna`
+  (Mac), `%LOCALAPPDATA%\Luna` (Windows) hold the code (`app/`, with `config.json`),
+  Python and the log.
+- **Updates** replace the code. Your settings and the files in `Documents/Luna` are
+  yours: a newer starter file (a knowledge guide, the default agent file) only
+  replaces one you haven't changed, and nothing you've changed is ever removed.
 - **Closing the main window hides it.** Luna keeps running, and its tray icon (Open)
   brings the window back. Exit in Luna's menu or tray (or `/quit`) closes the app.
   With no tray icon, closing the window quits Luna and the app.

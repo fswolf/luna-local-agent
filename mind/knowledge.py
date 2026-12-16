@@ -80,9 +80,15 @@ def enabled():
 
 def resolve(folder):
     """A folder as written (~/notes, agent/knowledge) -> its full path. A
-    relative one is inside Luna's folder, wherever Luna was started from."""
+    relative one is inside Luna's folder, wherever Luna was started from;
+    agent/... is inside her own folder (config.AGENT_DIR), wherever that is."""
     path = os.path.expanduser(str(folder))
-    return os.path.realpath(path if os.path.isabs(path) else os.path.join(config.BASE_DIR, path))
+    if os.path.isabs(path):
+        return os.path.realpath(path)
+    parts = path.replace("\\", "/").split("/", 1)
+    if parts[0] == "agent":
+        return os.path.realpath(os.path.join(config.AGENT_DIR, *(parts[1:] or [])))
+    return os.path.realpath(os.path.join(config.BASE_DIR, path))
 
 
 def folders():

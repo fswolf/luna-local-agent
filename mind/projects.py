@@ -36,7 +36,7 @@ import config
 from core import logbook
 from core import safe
 
-DB_FILE = os.path.join(config.BASE_DIR, "agent", "projects.db")
+DB_FILE = os.path.join(config.AGENT_DIR, "projects.db")
 
 KINDS = ("tried", "found", "decided", "next", "note")
 MAX_ENTRY = 300

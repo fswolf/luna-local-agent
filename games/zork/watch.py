@@ -17,7 +17,8 @@ import textwrap
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SAVES = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "agent", "games", "zork")
+SAVES = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
+    os.environ.get("LUNA_AGENT_DIR") or os.path.join(HERE, "..", "..", "agent"), "games", "zork")
 PATH = os.path.join(SAVES, "transcript.txt")
 TITLE = sys.argv[2] if len(sys.argv) > 2 else "Luna plays Zork"
 

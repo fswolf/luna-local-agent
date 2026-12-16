@@ -38,7 +38,7 @@ def tidy(agent=None):
     into it, so agent/ holds her own state and not a folder per game.
     Never over saves that are already there: a clash is left as it is and
     logged. Empty leftovers go. Returns what moved, as [(old, new)]."""
-    agent = agent or os.path.join(config.BASE_DIR, "agent")
+    agent = agent or config.AGENT_DIR
     games = os.path.join(agent, "games")
     names = set(_ROOT_GAMES)
     try:

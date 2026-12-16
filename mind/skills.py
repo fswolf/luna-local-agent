@@ -36,7 +36,7 @@ import config
 from core import logbook
 from core import safe
 
-DB_FILE = os.path.join(config.BASE_DIR, "agent", "skills.db")
+DB_FILE = os.path.join(config.AGENT_DIR, "skills.db")
 
 MAX_STEPS = 12
 MAX_STEP_CHARS = 300

@@ -5,7 +5,7 @@ Part of the config package (it was one config.py); see config/__init__.py.
 """
 import os
 
-from .base import BASE_DIR, flag, setting
+from .base import AGENT_DIR, BASE_DIR, flag, setting
 
 # -------------------------
 # Logging
@@ -90,7 +90,7 @@ if isinstance(_old_enabled, (list, tuple)):
 #                  "auto_passages": 2, "min_score": 0.55, "rescan_minutes": 10 }
 _knowledge_cfg = setting("knowledge", {})
 KNOWLEDGE_ENABLED = flag(_knowledge_cfg.get("enabled", True))
-KNOWLEDGE_DEFAULT = os.path.join(BASE_DIR, "agent", "knowledge")
+KNOWLEDGE_DEFAULT = os.path.join(AGENT_DIR, "knowledge")
 KNOWLEDGE_FOLDERS = list(_knowledge_cfg.get("folders") or [KNOWLEDGE_DEFAULT])
 KNOWLEDGE_AUTO = flag(_knowledge_cfg.get("auto", True))           # matching passages travel with the turn unasked
 KNOWLEDGE_AUTO_PASSAGES = int(_knowledge_cfg.get("auto_passages", 2))

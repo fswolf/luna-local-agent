@@ -20,7 +20,7 @@ import time
 
 import config
 
-DB_FILE = os.path.join(config.BASE_DIR, "agent", "lists.db")
+DB_FILE = os.path.join(config.AGENT_DIR, "lists.db")
 DONE_KEPT = 24 * 3600            # ticked items show this long, then go
 MAX_ITEM = 200
 MAX_ITEMS = 500
