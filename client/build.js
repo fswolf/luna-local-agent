@@ -65,7 +65,12 @@ function uv() {
   if (want !== got) throw new Error(`uv checksum mismatch: ${got} != ${want}`);
   const tmp = path.join(BUILD, "uv.tmp");
   fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp);
-  execFileSync("tar", ["-xf", file, "-C", tmp], { stdio: "inherit" });          // bsdtar reads the zip too
+  // Windows' own tar.exe (bsdtar) reads zips; the GNU tar that Git Bash puts first on the PATH
+  // can't, and takes "D:\..." for a remote host. Elsewhere a zip goes through unzip.
+  if (process.platform === "win32")
+    execFileSync(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe"), ["-xf", file, "-C", tmp], { stdio: "inherit" });
+  else if (name.endsWith(".zip")) execFileSync("unzip", ["-q", file, "-d", tmp], { stdio: "inherit" });
+  else execFileSync("tar", ["-xzf", file, "-C", tmp], { stdio: "inherit" });
   const exe = target === "win" ? "uv.exe" : "uv";
   const found = (function find(d) {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
