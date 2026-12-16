@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Commits the desktop app's files, pushes, and (re)points the release tag at
-# the new commit so GitHub builds again. Only client/ and the workflows are
-# committed; nothing else you have changed goes in.
-#   client/release.sh                 tag v0.1.0, message "desktop app update"
-#   client/release.sh v0.2.0 "msg"
+# Commits the desktop app's files, pushes, and points the release tag at the
+# new commit so GitHub builds it. Only client/, the workflows, app/, installer/
+# and .gitignore go in; nothing else you have changed does.
+#   bash client/release.sh                    tag v0.2.0
+#   bash client/release.sh v0.3.0 "message"
 set -euo pipefail
 cd "$(dirname "$0")/.."
-tag="${1:-v0.1.0}"; msg="${2:-desktop app update}"
-git add client .github/workflows
+tag="${1:-v0.2.0}"; msg="${2:-desktop app $tag}"
+git add .gitignore client .github/workflows app installer tests/test_app_bootstrap.py
 git diff --cached --quiet || git commit -m "$msg"
 git push
 git tag -f "$tag"

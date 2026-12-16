@@ -142,7 +142,7 @@ class Setup(unittest.TestCase):
     def test_keeps_an_earlier_voice(self):
         for voice, extra in (({"mode": "external", "url": "http://box:8899"}, ["--voice", "url:http://box:8899"]),
                              ({"mode": "none"}, ["--voice", "skip"]),
-                             ({"mode": "managed"}, []), (None, [])):
+                             ({"mode": "managed"}, []), (None, ["--voice", "skip"])):
             with mock.patch.object(b, "load", return_value={"voice": voice}):
                 self.assertEqual(b.install_args(), b.INSTALL_ARGS + extra)
 

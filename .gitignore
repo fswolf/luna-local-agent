@@ -164,3 +164,8 @@ portrait/sounds/source/
 
 # Notes for coding agents working on this repo: local only.
 AGENTS.md
+
+# desktop app: its builds are made on GitHub (release workflow)
+client/node_modules/
+client/build/
+client/dist/

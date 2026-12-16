@@ -232,14 +232,15 @@ def write_log(text):
 
 
 def install_args():
-    """INSTALL_ARGS, keeping the choices an earlier install made: a voice
-    on another machine, or none, stays that way (the installer's default
-    would set one up here)."""
+    """INSTALL_ARGS, keeping the choices an earlier install made. Like the
+    model server, the voice server isn't the app's to install: she's text-only
+    until Settings -> tts.url points at one (a voice on another machine stays;
+    one an earlier full install set up here is kept up to date)."""
     args = list(INSTALL_ARGS)
     v = load(os.path.join(ROOT, "install.json")).get("voice") or {}
     if v.get("mode") == "external" and v.get("url"):
         args += ["--voice", "url:" + v["url"]]
-    elif v.get("mode") == "none":
+    elif v.get("mode") in (None, "none"):
         args += ["--voice", "skip"]
     return args
 
