@@ -88,4 +88,5 @@ function uv() {
 code();
 uv();
 const builder = ["electron-builder", "--" + target, "--" + arch, "--publish", "never"].concat(args.includes("--dir") ? ["--dir"] : []);
-execFileSync(process.platform === "win32" ? "npx.cmd" : "npx", builder, { cwd: HERE, stdio: "inherit" });
+// electron-builder's own script, run with this node: no npx.cmd (Node won't start a .cmd without a shell)
+execFileSync(process.execPath, [require.resolve("electron-builder/cli.js")].concat(builder.slice(1)), { cwd: HERE, stdio: "inherit" });
