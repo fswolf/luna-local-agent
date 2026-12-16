@@ -113,6 +113,10 @@ def command(url, w, h, profile="luna-portrait"):
     it's a window of its own beside the portrait's."""
     import shutil
 
+    helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), "shell_window.py")
+    if os.environ.get("LUNA_SHELL") and os.path.exists(helper):   # inside the Luna desktop app: its window
+        return [sys.executable, helper, url, str(int(w)), str(int(h)), profile]
+
     home = os.path.expanduser("~")
     app = [f"--app={url}", f"--window-size={w},{h}", "--no-first-run", "--no-default-browser-check"]
 
@@ -287,17 +291,18 @@ def open_app(url, w, h, profile):
 
     import config
 
+    shell = bool(os.environ.get("LUNA_SHELL"))   # the desktop app brings its own window to the front
     mine = _mine.get(profile)
-    if mine is not None and mine.poll() is None:
+    if mine is not None and mine.poll() is None and not shell:
         _front(mine.pid, profile)
         return mine
-    held = _holder(profile)
+    held = None if shell else _holder(profile)
     if held is not None:               # a window this run didn't open, still on its profile
         _front(held, profile)
         return None
 
     try:
-        if getattr(config, "PORTRAIT_BROWSER", ""):
+        if getattr(config, "PORTRAIT_BROWSER", "") and not shell:
             from core.machine import split_command
 
             cmd = split_command(config.PORTRAIT_BROWSER.format(url=url, w=w, h=h))
@@ -403,7 +408,7 @@ def toggle(obs=False):
         w, h = 420, 560
 
     try:
-        if config.PORTRAIT_BROWSER:
+        if config.PORTRAIT_BROWSER and not os.environ.get("LUNA_SHELL"):
             from core.machine import split_command
 
             cmd = split_command(config.PORTRAIT_BROWSER.format(url=url, w=w, h=h))

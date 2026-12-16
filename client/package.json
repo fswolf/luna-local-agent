@@ -1,0 +1,70 @@
+{
+  "name": "luna",
+  "productName": "Luna",
+  "version": "0.1.0",
+  "description": "Luna's desktop app: Luna and its pages in windows of their own, set up on first run.",
+  "main": "main.js",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "node build.js",
+    "dist:dir": "node build.js --dir"
+  },
+  "devDependencies": {
+    "electron": "^44.4.3",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "me.imbored.luna",
+    "productName": "Luna",
+    "files": [
+      "main.js",
+      "luna.js",
+      "shellserver.js",
+      "preload.js",
+      "loading.html",
+      "icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "build/luna",
+        "to": "luna"
+      },
+      {
+        "from": "build/uv",
+        "to": "uv"
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "zip"
+      ],
+      "icon": "icon.png",
+      "category": "Utility"
+    },
+    "win": {
+      "target": [
+        "zip"
+      ],
+      "icon": "icon.ico"
+    },
+    "mac": {
+      "target": [
+        "zip"
+      ],
+      "icon": "icon.png",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Luna listens when you talk to it."
+      }
+    },
+    "publish": null,
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}"
+  },
+  "author": "fswolf",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fswolf/luna-local-agent"
+  }
+}

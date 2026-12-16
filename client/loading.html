@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang=en><head><meta charset=utf-8><title>Luna</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+html,body{height:100%;margin:0;background:#0e0a16;color:#e6dcff;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center}
+img{width:120px;height:120px;border-radius:50%;animation:b 2.4s ease-in-out infinite}
+@keyframes b{50%{transform:scale(1.04);filter:drop-shadow(0 0 14px #c49dff66)}}
+#s{color:#9a8dbb;max-width:520px}
+#s.bad{color:#ff8a8a}
+body.bad img{animation:none;opacity:.6}
+</style></head>
+<body><img src="icon.png" alt="Luna"><div id=s>Starting...</div>
+<script>
+window.setStatus = (text, bad) => {
+  const s = document.getElementById("s");
+  s.textContent = text; s.classList.toggle("bad", !!bad); document.body.classList.toggle("bad", !!bad);
+};
+</script></body></html>

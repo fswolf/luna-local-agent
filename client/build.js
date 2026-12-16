@@ -1,0 +1,86 @@
+"use strict";
+// Builds the Luna app: copies Luna's code into build/luna (the files git
+// tracks, less what only the project needs), fetches uv for the target into
+// build/uv, then runs electron-builder.
+//
+//   npm run dist                 this platform (Linux: AppImage + zip)
+//   npm run dist -- --win        Windows (zip)    --mac  macOS (zip)
+//   npm run dist:dir             unpacked, to try without packing
+//   --x64 / --arm64              another CPU (a Mac build for Intel on an Apple runner)
+//   UV_VERSION=0.x.y             pin uv (default: its latest release)
+//
+// Unsigned: Windows warns the first time (More info -> Run anyway), and on a
+// Mac it's right-click -> Open the first time.
+
+const path = require("path");
+const fs = require("fs");
+const crypto = require("crypto");
+const { execFileSync } = require("child_process");
+
+const HERE = __dirname, ROOT = path.join(HERE, "..");
+const BUILD = path.join(HERE, "build");
+const args = process.argv.slice(2);
+const target = args.includes("--win") ? "win" : args.includes("--mac") ? "mac" : args.includes("--linux") ? "linux"
+  : process.platform === "win32" ? "win" : process.platform === "darwin" ? "mac" : "linux";
+const arch = args.includes("--arm64") ? "arm64" : args.includes("--x64") ? "x64" : process.arch;
+
+// Not in the app: the app itself, tests, the art sources and the screenshots
+// (alarm.wav stays: Luna rings it)
+const LEAVE_OUT = [/^client\//, /^tests\//, /^lab\//, /^evals\//, /^portrait\/source\//, /^\.github\//,
+                   /^assets\/.*\.(png|jpe?g|gif)$/i, /^docs\/.*\.(png|jpe?g|gif)$/i];
+
+function code() {
+  const out = path.join(BUILD, "luna");
+  fs.rmSync(out, { recursive: true, force: true });
+  const files = execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, maxBuffer: 1 << 26 }).toString()
+    .split("\0").filter(f => f && !LEAVE_OUT.some(re => re.test(f)) && fs.existsSync(path.join(ROOT, f)));
+  const hash = crypto.createHash("sha256");
+  for (const rel of files) {
+    const dst = path.join(out, rel);
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, rel), dst);
+    hash.update(rel); hash.update(fs.readFileSync(dst));
+  }
+  const version = require("./package.json").version + "+" + hash.digest("hex").slice(0, 10);
+  fs.writeFileSync(path.join(out, ".shipped.json"), JSON.stringify({ version, files }));
+  console.log(`Luna's code: ${files.length} files, ${version}`);
+}
+
+function uv() {
+  const out = path.join(BUILD, "uv");
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(out, { recursive: true });
+  const cpu = arch === "arm64" ? "aarch64" : "x86_64";
+  const name = { linux: `uv-${cpu}-unknown-linux-gnu.tar.gz`, win: `uv-${cpu}-pc-windows-msvc.zip`,
+                 mac: `uv-${cpu}-apple-darwin.tar.gz` }[target];
+  const pin = process.env.UV_VERSION;
+  const url = pin ? `https://github.com/astral-sh/uv/releases/download/${pin}/${name}`
+                  : `https://github.com/astral-sh/uv/releases/latest/download/${name}`;
+  const file = path.join(BUILD, name);
+  console.log("uv: " + url);
+  execFileSync("curl", ["-fsSL", "--retry", "3", "-o", file, url], { stdio: "inherit" });
+  // uv publishes a .sha256 beside each archive: a damaged or swapped download stops the build
+  const want = execFileSync("curl", ["-fsSL", "--retry", "3", url + ".sha256"]).toString().trim().split(/\s+/)[0].toLowerCase();
+  const got = crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+  if (want !== got) throw new Error(`uv checksum mismatch: ${got} != ${want}`);
+  const tmp = path.join(BUILD, "uv.tmp");
+  fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp);
+  execFileSync("tar", ["-xf", file, "-C", tmp], { stdio: "inherit" });          // bsdtar reads the zip too
+  const exe = target === "win" ? "uv.exe" : "uv";
+  const found = (function find(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { const f = find(p); if (f) return f; } else if (e.name === exe) return p;
+    }
+    return null;
+  })(tmp);
+  if (!found) throw new Error("no " + exe + " in " + name);
+  fs.copyFileSync(found, path.join(out, exe));
+  if (target !== "win") fs.chmodSync(path.join(out, exe), 0o755);
+  fs.rmSync(tmp, { recursive: true, force: true }); fs.rmSync(file, { force: true });
+}
+
+code();
+uv();
+const builder = ["electron-builder", "--" + target, "--" + arch, "--publish", "never"].concat(args.includes("--dir") ? ["--dir"] : []);
+execFileSync(process.platform === "win32" ? "npx.cmd" : "npx", builder, { cwd: HERE, stdio: "inherit" });

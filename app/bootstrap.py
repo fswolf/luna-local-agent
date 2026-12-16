@@ -354,7 +354,8 @@ def work():
         return
     with open(MARK, "w", encoding="utf-8") as f:
         json.dump({"fingerprint": fingerprint(), "root": ROOT, "when": time.strftime("%Y-%m-%d %H:%M:%S")}, f)
-    menu_entry()
+    if not os.environ.get("LUNA_SHELL"):    # the desktop app is its own menu entry
+        menu_entry()
     P.set(phase="starting", message="All set. Starting Luna...")
     url = monitor_url() + "/chat/"
     start_luna(her_python())           # already running: it opens her window instead
