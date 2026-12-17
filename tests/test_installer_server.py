@@ -29,7 +29,9 @@ class Server(unittest.TestCase):
         with mock.patch.object(install, "ARGS", args(server=server)), \
                 mock.patch.object(install, "package_manager", return_value=("apt-get", ["sudo", "apt-get", "install", "-y"])), \
                 mock.patch.object(install, "installed", return_value=False), \
-                mock.patch.object(install, "SYSTEM", "Linux"), contextlib.redirect_stdout(out):
+                mock.patch.object(install, "SYSTEM", "Linux"), \
+                mock.patch.object(install.sys, "base_prefix", "/usr"), contextlib.redirect_stdout(out):
+            # the system's own Python (/usr): a Python of its own, like GitHub's, needs no venv package
             install.system_packages()
         return out.getvalue()
 
