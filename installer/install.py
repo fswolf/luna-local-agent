@@ -47,23 +47,38 @@ RERANK_URL = ("https://huggingface.co/ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF/res
               "qwen3-reranker-0.6b-q8_0.gguf")
 CUBISM_URL = "https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js"
 
+# Each line: what the extra adds, then what leaving it out means, so the choice
+# can be made from the line alone (the extras checklist shows them).
 EXTRAS = {
-    "wakeword": (["openwakeword"], "\"hey Luna\" instead of a key press"),
-    "mcp": (["mcp"], "tools from MCP servers (OBS, Home Assistant, ComfyUI...), and the Zork, Minecraft and REALITI games"),
-    "portrait": (["pillow"], "portrait tools: Live2D import, textures"),
-    "live2d": ([], "Live2D's runtime saved locally, so the portrait works offline"),
-    "embeddings": ([], "recall by meaning: a 600 MB embedding model (llama.cpp backend)"),
-    "reranker": ([], "sharper recall: a 640 MB reranker beside the embedding model (on the CPU if the card is tight)"),
-    "chat": (["websocket-client"], "the pomf.tv stream-chat plugin"),
-    "documents": (["pypdf"], "PDFs in her knowledge folder (Markdown, text, Word and web pages need nothing)"),
-    "toys": (["websocket-client"], "the Intiface Central plugin: toys of most brands (the Buttplug.io protocol)"),
-    "camera": (["opencv-python-headless"], "look_at_camera: one webcam picture when you ask (off until you switch it on)"),
-    "voices": (["speechbrain"], "tell people in the house apart by voice (/people enroll voice)"),
-    "stations": (["cryptography", "segno", "pillow"], "talk to her from another room on an old phone or tablet (relay stations)"),
-    "satellites": (["aioesphomeapi"], "EXPERIMENTAL: ESPHome voice satellites (Satellite1, Voice PE) as relay stations"),
-    "mesh": (["meshtastic"], "Meshtastic mesh radios: she reads, searches and sends mesh messages"),
-    "gameboy": (["mcp", "pyboy", "pillow"], "she plays Game Boy games you have (Pokemon Red and Blue read as text)"),
+    "wakeword": (["openwakeword"], "say \"hey Luna\" to start talking. Without it: a key or the mic button"),
+    "mcp": (["mcp"], "tools from MCP servers (OBS, Home Assistant, ComfyUI...) and the Zork, Minecraft and "
+                     "REALITI games. Without it: none of those"),
+    "portrait": (["pillow"], "Live2D import and textures for the portrait. Without it the portrait still shows"),
+    "live2d": ([], "a local copy of Live2D's runtime. Without it a Live2D portrait fetches it from the internet "
+                   "each time (VRM portraits don't use it)"),
+    "embeddings": ([], "recall by meaning: a 600 MB embedding model (llama.cpp backend). Without it: recall by "
+                       "matching words"),
+    "reranker": ([], "sharper recall: a 640 MB reranker beside the embedding model (on the CPU if the card is "
+                     "tight). Without it: the embedding model's order"),
+    "chat": (["websocket-client"], "pomf.tv stream chat. Twitch, YouTube and IRC chat work without it"),
+    "documents": (["pypdf"], "PDFs in the knowledge folder. Without it PDFs are skipped; Markdown, text, Word "
+                             "and web pages are still read"),
+    "toys": (["websocket-client"], "the Intiface Central plugin: toys of most brands (the Buttplug.io protocol). "
+                                   "The Lovense plugin works without it"),
+    "camera": (["opencv-python-headless"], "webcam pictures (look_at_camera, off until you switch it on). "
+                                           "Without it: no webcam"),
+    "voices": (["speechbrain"], "tell people in the house apart by voice (/people enroll voice). Without it "
+                                "voices aren't told apart"),
+    "stations": (["cryptography", "segno", "pillow"], "relay stations: talk from another room on a phone or "
+                                                      "tablet. Without it: no stations"),
+    "satellites": (["aioesphomeapi"], "EXPERIMENTAL: ESPHome voice satellites (Satellite1, Voice PE) as relay "
+                                      "stations"),
+    "mesh": (["meshtastic"], "Meshtastic mesh radios: read, search and send mesh messages"),
+    "gameboy": (["mcp", "pyboy", "pillow"], "Game Boy games you have, played from the screen (Pokemon Red and "
+                                            "Blue read as text)"),
 }
+DEFAULT_EXTRAS = ("mcp", "portrait")
+RECALL = ("embeddings", "reranker")     # only for Luna's own llama.cpp
 
 # ---------------------------------------------------------------------------
 # Output
@@ -106,31 +121,86 @@ def note(name, good, text=""):
 
 
 def ask(question, default=True):
+    """Yes or no. Enter takes the default; anything that isn't y, yes, n or
+    no is asked again (a stray key next to y used to count as no)."""
     if ARGS.yes:
         return default
     hint = "Y/n" if default else "y/N"
-    try:
-        answer = input(f"  {question} [{hint}] ").strip().lower()
-    except EOFError:
-        return default
-    return default if not answer else answer.startswith("y")
+    while True:
+        try:
+            answer = input(f"  {question} [{hint}] ").strip().lower()
+        except EOFError:
+            return default
+        if not answer:
+            return default
+        if answer in ("y", "yes"):
+            return True
+        if answer in ("n", "no"):
+            return False
+        warn(f"y or n (Enter is {'yes' if default else 'no'})")
 
 
 def choose(question, options, default):
-    """options: [(key, label)]"""
+    """One of options: [(key, label)], by its number or key. Enter takes the
+    default; anything else is asked again."""
     if ARGS.yes:
         return default
     print(f"  {question}")
     for i, (key, label) in enumerate(options, 1):
         mark = " (default)" if key == default else ""
         print(f"    {i}. {label}{D}{mark}{X}")
-    try:
-        raw = input("  > ").strip()
-    except EOFError:
-        return default
-    if raw.isdigit() and 1 <= int(raw) <= len(options):
-        return options[int(raw) - 1][0]
-    return next((k for k, _l in options if raw == k), default)
+    while True:
+        try:
+            raw = input("  > ").strip()
+        except EOFError:
+            return default
+        if not raw:
+            return default
+        if raw.isdigit() and 1 <= int(raw) <= len(options):
+            return options[int(raw) - 1][0]
+        found = next((k for k, _l in options if raw == k), None)
+        if found is not None:
+            return found
+        warn(f"a number from 1 to {len(options)} (Enter is the default)")
+
+
+def pick_many(question, options, ticked):
+    """A checklist: options [(key, label)], the keys in ticked ticked to start
+    with. Numbers (or keys) tick or untick, several at once ("2 5 7"); "all"
+    and "none" do what they say; Enter takes the list as it is. Returns the
+    ticked keys in the list's order."""
+    ticked = {k for k, _l in options if k in set(ticked)}
+    if ARGS.yes:
+        return [k for k, _l in options if k in ticked]
+    keys = [k for k, _l in options]
+    print(f"  {question}")
+    while True:
+        for i, (key, label) in enumerate(options, 1):
+            box = f"{G}[x]{X}" if key in ticked else "[ ]"
+            print(f"   {i:>2}. {box} {key}: {D}{label}{X}")
+        try:
+            raw = input("  numbers to tick or untick (like 2 5), Enter when done > ").strip().lower()
+        except EOFError:
+            raw = ""
+        if not raw:
+            return [k for k in keys if k in ticked]
+        words = raw.replace(",", " ").split()
+        if words in (["all"], ["none"]):
+            ticked = set(keys) if words == ["all"] else set()
+            continue
+        picked, wrong = [], []
+        for w in words:
+            if w.isdigit() and 1 <= int(w) <= len(keys):
+                picked.append(keys[int(w) - 1])
+            elif w in keys:
+                picked.append(w)
+            else:
+                wrong.append(w)
+        if wrong:
+            warn(f"not on the list: {' '.join(wrong)} (numbers 1 to {len(keys)}; nothing changed)")
+            continue
+        for key in dict.fromkeys(picked):     # "1 3 1" is 1 and 3, not 1 twice
+            ticked ^= {key}
 
 
 def run(cmd, cwd=None, env=None, quiet=False):
@@ -1413,20 +1483,20 @@ def main():
         summary()
         return
 
+    # what was picked last time, if anything: ticked again to start with
+    before = state.get("extras")
+    before = list(DEFAULT_EXTRAS) if before is None else list(before)
     if ARGS.extras is None:
         if ARGS.yes:
-            extras = ["mcp", "portrait"]
+            extras = list(DEFAULT_EXTRAS)
         else:
             step("Extras")
-            extras = []
-            for key, (_pkgs, what) in EXTRAS.items():
-                # only for Luna's own llama.cpp: asked once that's chosen (below), not before
-                if key in ("embeddings", "reranker") and ARGS.backend != "llama":
-                    continue
-                if headless() and key in SERVER_EXTRAS_SKIP:
-                    continue
-                if ask(f"{key}: {what}?", default=key in ("mcp", "portrait")):
-                    extras.append(key)
+            offered = [(key, what) for key, (_pkgs, what) in EXTRAS.items()
+                       # only for Luna's own llama.cpp: offered once that's chosen (below), not before
+                       if not (key in RECALL and ARGS.backend != "llama")
+                       and not (headless() and key in SERVER_EXTRAS_SKIP)]
+            extras = pick_many("Pick any (all of them can be added later by running this again):",
+                               offered, before)
     else:
         extras = [e for e in (EXTRAS if ARGS.extras == "all" else ARGS.extras.split(",")) if e in EXTRAS]
     state["extras"] = extras
@@ -1442,11 +1512,10 @@ def main():
     save_state(state)
     backend(state)
     if (state.get("backend") == "llama" and ARGS.extras is None and not ARGS.yes
-            and ARGS.backend != "llama"):          # chosen just now: its two recall models
+            and ARGS.backend != "llama" and any(k not in extras for k in RECALL)):   # chosen just now: its recall models
         step("Recall models (for Luna's own llama.cpp)")
-        for key in ("embeddings", "reranker"):
-            if key not in extras and ask(f"{key}: {EXTRAS[key][1]}?", default=False):
-                extras.append(key)
+        extras += pick_many("Pick any:", [(key, EXTRAS[key][1]) for key in RECALL if key not in extras],
+                            [key for key in RECALL if key in before])
         state["extras"] = extras
     model(state)
     save_state(state)

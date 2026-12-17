@@ -104,8 +104,12 @@ system:
    Qwen's own release, which turns down some requests; `--standard`
    picks it without asking. The download sizes are the same as above,
    give or take a few hundred MB.
-7. **Extras, pick any:** wake word, MCP, portrait tools, Live2D runtime,
-   embedding model, the pomf chat plugin.
+7. **Extras, pick any**, from one checklist: wake word, MCP, portrait
+   tools, Live2D runtime, pomf.tv chat, PDFs, toys, webcam, voices,
+   stations and more. Each line says what it adds and what leaving it out
+   means. Type the numbers to tick or untick (like `2 5`), then Enter.
+   MCP and portrait tools start ticked; running the installer again starts
+   from what you picked last time.
 8. **Launchers.** A `luna` command and an app-launcher entry on Linux,
    `Luna.command` on macOS, `luna.cmd` and a Start menu shortcut on
    Windows.

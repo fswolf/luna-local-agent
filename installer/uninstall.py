@@ -22,10 +22,20 @@ YES = "--yes" in sys.argv or "-y" in sys.argv
 
 
 def ask(q, default=False):
+    """Yes or no. Enter takes the default; anything that isn't y, yes, n or
+    no is asked again (a stray key used to count as no)."""
     if YES:
         return default
-    a = input(f"{q} [{'Y/n' if default else 'y/N'}] ").strip().lower()
-    return default if not a else a.startswith("y")
+    while True:
+        try:
+            a = input(f"{q} [{'Y/n' if default else 'y/N'}] ").strip().lower()
+        except EOFError:
+            return default
+        if not a:
+            return default
+        if a in ("y", "yes", "n", "no"):
+            return a.startswith("y")
+        print(f"  y or n (Enter is {'yes' if default else 'no'})")
 
 
 def gone(path, what):
