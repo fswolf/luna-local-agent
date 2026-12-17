@@ -300,7 +300,7 @@ set up for you:
 ```bash
 git clone https://github.com/fswolf/luna-local-agent.git ~/luna-ai
 cd ~/luna-ai
-./installer/install.sh                 # Linux, macOS
+bash installer/install.sh               # Linux, macOS
 ```
 
 ```powershell

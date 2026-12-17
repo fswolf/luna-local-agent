@@ -12,7 +12,7 @@ answers, Luna can use it.
 ```bash
 git clone https://github.com/fswolf/luna-local-agent.git ~/luna-ai
 cd ~/luna-ai
-./installer/install.sh                 # Linux, macOS
+bash installer/install.sh               # Linux, macOS
 ```
 
 ```powershell
@@ -162,7 +162,7 @@ another computer (and its API key, if it has one). On Linux and macOS it
 can also set one up for you: **Set it up** downloads llama.cpp's ready-made
 release (Vulkan, or Metal on a Mac, under 50 MB) and a Qwen 3.5 model sized
 for your graphics card into Luna's folder, with a progress bar, then starts
-it (the same as `./installer/install.sh --only llama --backend llama
+it (the same as `bash installer/install.sh --only llama --backend llama
 --prebuilt`). Luna starts the moment one answers with a model loaded, and what it found is saved (`llm` in
 `config.json`; a key goes in `~/.config/ai-voice/llm.json`, outside the
 repo), so next time it starts straight away. "Not now" closes it. Running it

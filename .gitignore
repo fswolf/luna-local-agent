@@ -67,6 +67,8 @@ agent/jobs/
 agent/people/
 agent/coffee.json
 agent/outfit.json
+# books you give her to read: your copies, never in the repo
+agent/knowledge/books/
 # Examples for her patches (training/dataset.py): her whole prompt, your facts included.
 agent/dataset/
 games/zork/saves/
