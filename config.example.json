@@ -361,6 +361,10 @@
             "results": 5,
             "max_chars": 6000
         },
+        "reader": {
+            "enabled": false,
+            "library": ""
+        },
         "buttplug": {
             "enabled": false,
             "url": "ws://127.0.0.1:12345",

@@ -603,6 +603,8 @@ SCHEMA = {
     "plugins.kiwix.books": ("list", "Books to search (/kiwix lists them). Empty searches them all"),
     "plugins.kiwix.results": ("int", "How many search results to get (1 to 20)"),
     "plugins.kiwix.max_chars": ("int", "How much of a library page Luna reads (characters)"),
+    "plugins.reader.enabled": ("bool", "Switch the book reader on at startup"),
+    "plugins.reader.library": ("text", "The folder your .epub books are in (searched all the way down)"),
     "plugins.jellyfin.enabled": ("bool", "Connect to your Jellyfin media server at startup"),
     "plugins.jellyfin.url": ("text", "Your Jellyfin server, like http://192.168.1.50:8096"),
     "plugins.jellyfin.user": ("text", "With an API key: whose next up, watched marks and players count as yours. Empty is the first admin"),

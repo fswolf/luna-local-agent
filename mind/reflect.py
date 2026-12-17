@@ -107,6 +107,12 @@ def touch():
     _activity["turns"] += 1
 
 
+def still_busy():
+    """Something of yours is going on without a turn (a book being read
+    aloud): the idle clock starts again, but it isn't a conversation."""
+    _activity["last"] = time.monotonic()
+
+
 def idle_seconds():
     return time.monotonic() - _activity["last"]
 

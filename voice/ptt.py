@@ -134,6 +134,17 @@ def _hands_free_loop(model):
         while _hands_free:
             mic_failed = False
 
+            # A book being read aloud (plugins/reader.py) is coming out of the
+            # speakers: an open mic would take it for you talking. With a wake
+            # word she waits for her name (no open follow-up), and hearing it
+            # stops the book so you're heard; without one, the mic waits until
+            # the book stops (the Stop button, or anything you type).
+            if _reading():
+                if not wakeword.available():
+                    _pause(0.5)
+                    continue
+                follow_up_until = 0.0
+
             if wakeword.available() and time.monotonic() > follow_up_until:
                 heard = speech.wait_for_wake_word(lambda: not _hands_free)
 
@@ -142,6 +153,7 @@ def _hands_free_loop(model):
                 elif not heard or not _hands_free:
                     break
                 else:
+                    interrupts.stop_all(kinds=READING)
                     _pause(safe.seconds(wakeword.cooldown_seconds(), 1.0, hi=60))
 
             if not mic_failed:
@@ -203,6 +215,13 @@ def _hands_free_loop(model):
 
 # Mic failures in a row before hands-free gives up rather than retrying.
 MIC_FAILURES_TO_STOP = 3
+
+
+READING = ("reader",)        # the Stop kind of a book read aloud
+
+
+def _reading():
+    return interrupts.busy(kinds=READING)
 
 
 def _pause(seconds):
@@ -272,9 +291,11 @@ def stop(model=None):
     """Interrupt only - never starts a turn. Unlike HOME it has only the
     one meaning, so it stops whatever she's doing that can be stopped,
     not just your own turn."""
-    if _mode == "open":
+    if _mode == "open" and _hands_free:
         stop_hands_free()
         return
 
+    # open mode with hands-free off falls through: Stop still stops what's
+    # speaking (a reminder, a book being read), where it used to do nothing
     if interrupts.busy(kinds=None):
         _interrupt()

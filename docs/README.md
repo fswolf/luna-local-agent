@@ -54,6 +54,7 @@ Everything the README only touches on, one subject per page.
 - [Jellyfin (TV remote)](jellyfin.md): play and control shows, movies and music on your TVs through your own Jellyfin server
 - [Meshtastic (mesh radio)](mesh.md): read, search and send messages on a LoRa mesh, and talk to the agent from your handheld with no internet
 - [Offline library](library.md): Wikipedia and other reference books on your own disks through Kiwix, no internet needed
+- [Book reader](reader.md): your EPUB books read aloud at the PC or on a phone station, with bookmarks
 - [Sysadmin](sysadmin.md): looking after your machines, scheduled checks, other boxes over SSH, helper scripts (health, backups, CVEs, updates, website security), from your phone
 - [Plugins](plugins.md): how they work, writing your own, scheduled jobs and Discord
 - [Stream chat](chat.md): pomf.tv, Twitch, YouTube and IRC, and what viewers can and can't reach
@@ -127,6 +128,7 @@ Everything the README only touches on, one subject per page.
 - Runs your [smart home](home.md) through a Home Assistant on your own network, locks and garage doors always asking first
 - Works your TVs through your own [Jellyfin](jellyfin.md) server: "play the next episode of Frieren on the Samsung TV", pause, seek, volume, subtitles
 - Looks things up in an [offline library](library.md) (Wikipedia and more, through Kiwix) when the internet is down or you'd rather keep it home
+- [Reads your books aloud](reader.md): EPUBs from your own folder, a chapter at a time, at the PC or on your phone, each with its own bookmark
 - Searchable archive of every conversation, which pruning never deletes
 - Reasoning kept per turn, with token probabilities, review flags and a browser viewer
 - Adaptive thinking: when an answer comes out shaky, the question is asked again and the answer most replies agree on wins

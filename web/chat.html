@@ -24,6 +24,9 @@ body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .her .code pre{margin:0;padding:9px 11px;overflow-x:auto;white-space:pre}
 .her .code pre code{border:0;padding:0;background:none}
 .guest{align-self:flex-start;background:var(--t-c-16202a);border:1px solid var(--t-c-2b4050);border-bottom-left-radius:5px}
+.book{align-self:center;max-width:86%;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--t-accent);
+border-radius:6px 12px 12px 6px;font:16.5px/1.65 Georgia,"Iowan Old Style","Palatino Linotype",serif;color:var(--text)}
+.book.head{font-weight:650;letter-spacing:.02em;border-left-width:3px;background:none;border-style:none none none solid;padding:4px 13px}
 .who{display:block;font-size:12px;color:var(--dim);margin-bottom:2px}
 .sys{align-self:flex-end;max-width:62%;color:var(--t-c-e9d9a6);background:color-mix(in srgb,var(--t-warn) 15%,var(--t-deep));border:1px solid var(--t-c-5a4a22);border-radius:12px;
 border-bottom-right-radius:4px;padding:6px 11px;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -200,6 +203,9 @@ function draw(el, speaker, words, asked) {
     // long lines fold (a tool's log); a /command's answer is what you asked for, so it starts open
     if (words.split('\n').length > 2 || words.length > 240) el.classList.add(asked ? 'open' : 'long');
     el.onclick = () => { if (getSelection().toString()) return; if (el.classList.contains('long') || el.classList.contains('open')) { el.classList.toggle('open'); el.classList.toggle('long'); } };
+  } else if (speaker === 'book' || speaker === 'book:head') {
+    // a book read aloud (plugins/reader.py): the page, not her
+    el.className = 'msg book' + (speaker === 'book:head' ? ' head' : ''); el.textContent = words;
   } else if (speaker.startsWith('chat:')) {
     el.className = 'msg guest'; el.innerHTML = `<span class=who>${esc(speaker.slice(5))}</span>${esc(words)}`;
   } else {
@@ -551,11 +557,17 @@ text.addEventListener('paste', ev => {
   const f = [...(ev.clipboardData?.files || [])][0];
   if (f) { ev.preventDefault(); attach(f); }
 });
-let drags = 0;
-addEventListener('dragenter', ev => { if (ev.dataTransfer?.types?.includes('Files')) { drags++; document.body.classList.add('drag'); } });
+// Files dropped in from outside the page attach; anything dragged from the page
+// itself (the logo, a picture in the chat, selected text) doesn't: a browser hands
+// an in-page image over as a file too, which is how the logo could be attached.
+let drags = 0, inPage = false;
+addEventListener('dragstart', () => { inPage = true; });
+addEventListener('dragend', () => { inPage = false; });
+addEventListener('dragenter', ev => { if (!inPage && ev.dataTransfer?.types?.includes('Files')) { drags++; document.body.classList.add('drag'); } });
 addEventListener('dragleave', () => { if (--drags <= 0) { drags = 0; document.body.classList.remove('drag'); } });
-addEventListener('dragover', ev => ev.preventDefault());
+addEventListener('dragover', ev => { if (!inPage) ev.preventDefault(); });
 addEventListener('drop', ev => {
+  if (inPage) { inPage = false; return; }          // the browser's own handling (text into the box)
   ev.preventDefault(); drags = 0; document.body.classList.remove('drag');
   const f = ev.dataTransfer?.files?.[0]; if (f) attach(f);
 });

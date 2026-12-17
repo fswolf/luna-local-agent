@@ -105,6 +105,9 @@ def _conversation_lines():
             label, name_style = "You", "class:user"
         elif speaker == "system":
             label, name_style = "sys", "class:system"
+        elif speaker in ("book", "book:head"):
+            # a book read aloud (plugins/reader.py): the page, not her
+            label, name_style = "book", "class:system"
         elif speaker.startswith("chat:"):
             # A stream viewer, not the person sitting here. The column
             # names the source rather than the person, because viewer

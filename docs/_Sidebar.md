@@ -44,6 +44,7 @@
 - [Jellyfin (TV remote)](jellyfin.md)
 - [Meshtastic (mesh radio)](mesh.md)
 - [Offline library](library.md)
+- [Book reader](reader.md)
 - [Sysadmin](sysadmin.md)
 - [Plugins](plugins.md)
 - [Stream chat](chat.md)

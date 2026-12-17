@@ -336,6 +336,13 @@ class Turn:
         self.stopped = False               # the station's Stop button
         self.stopper = None                # the turn's Stop (core/interrupts), once it runs
         self.done_at = 0.0
+        self.seen = time.time()            # the device last asked after it (a reading stops when it goes)
+        self.playing = -1                  # the clip the device says it's starting (/playing)
+        # Something to run once her answer is spoken, before the turn ends:
+        # a book read aloud (plugins/reader.py) adds its own clips here.
+        self.after = None
+        self.reading = False               # ...and is doing that now
+        self.captions = None               # [(clip, text)]: the words of the clip playing, shown instead
         self._answer = None
         self._asked = threading.Event()
         self._sentences = []
@@ -405,8 +412,18 @@ class Turn:
         self._answer = bool(allow)
         self._asked.set()
 
+    def caption(self):
+        """While a book is read: the paragraph of the clip playing (or the
+        latest made, when the device doesn't say which)."""
+        captions = self.captions or []
+        if not captions:
+            return None
+        at = self.playing if self.playing >= captions[0][0] else captions[-1][0]
+        text = next((t for i, t in reversed(captions) if i <= at and t), None)
+        return " ".join(self.reply[:-1] + [text]) if text and self.reply else text
+
     def view(self):
-        return {"state": self.state, "heard": self.heard, "reply": " ".join(self.reply),
+        return {"state": self.state, "heard": self.heard, "reply": self.caption() or " ".join(self.reply),
                 "clips": len(self.clips), "ask": self.ask, "error": self.error,
                 "typed": self.typed, "stopped": self.stopped}
 
@@ -527,6 +544,11 @@ def _run(turn, audio=None, text=None, attachment=None):
     finally:
         turn.close()
         voice.join(timeout=180)
+        if turn.after is not None:          # it sees turn.stopped and turn.error itself
+            try:
+                turn.after(turn)
+            except Exception:
+                logbook.exception("station", "after a station turn")
         turn.state = "done"
         turn.done_at = time.time()
         if path:
@@ -973,12 +995,15 @@ class _Station(_Base):
             return self._json(200, {"messages": msgs})
         if url.path.startswith("/turn/"):
             turn = self._turn(url.path[6:], device)
+            if turn:
+                turn.seen = time.time()
             return self._json(200, turn.view()) if turn else self._json(404, {"error": "no such turn"})
         if url.path.startswith("/clip/"):
             tid, _, n = url.path[6:].partition("/")
             turn = self._turn(tid, device)
             if not turn or not n.isdigit() or int(n) >= len(turn.clips):
                 return self._json(404, {"error": "no such clip"})
+            turn.seen = time.time()
             return self._send(200, turn.clips[int(n)], "audio/wav")
         self._json(404, {"error": "not found"})
 
@@ -1057,8 +1082,10 @@ class _Station(_Base):
                 return self._json(503, {"error": "relay stations are switched off"})
             _tidy()
             with _lock:
-                if any(t.device == device["key"] and not t.done_at for t in _turns.values()):
-                    return self._json(409, {"error": "still answering the last one"})
+                busy = next((t for t in _turns.values() if t.device == device["key"] and not t.done_at), None)
+                if busy is not None:
+                    return self._json(409, {"error": "reading a book aloud - press Stop first" if busy.reading
+                                            else "still answering the last one"})
                 turn = Turn(device["name"], device["key"])
                 _turns[turn.id] = turn
             threading.Thread(target=_run, args=(turn,) + args, daemon=True, name="station-turn").start()
@@ -1136,6 +1163,8 @@ class _Station(_Base):
             turn = self._turn(tid, device)
             if not turn or not n.isdigit() or int(n) >= len(turn.clips):
                 return self._json(404, {"error": "no such clip"})
+            turn.playing = max(turn.playing, int(n))
+            turn.seen = time.time()
             _lips(turn.clips[int(n)])
             return self._json(200, {"ok": True})
         if url.path.startswith("/answer/"):

@@ -91,6 +91,7 @@ PICKERS = {
     "plugins.gameboy.saves": ("folder", ()),
     "plugins.realiti.path": ("folder", ()),
     "plugins.realiti.node": ("file", ()),
+    "plugins.reader.library": ("folder", ()),
 }
 BROWSE_MAX = 1000       # entries shown from one folder
 
