@@ -45,7 +45,8 @@ SHOWING = os.path.join((os.environ.get("LOCALAPPDATA") if os.name == "nt" else
 WINDOW = (720, 860)
 
 # Where a model server on this computer usually is: (what, base address)
-LOCAL = (("LM Studio", "http://localhost:1234"), ("llama.cpp", "http://127.0.0.1:8080"))
+LOCAL = (("LM Studio", "http://localhost:1234"), ("llama.cpp", "http://127.0.0.1:8080"),
+         ("Ollama", "http://localhost:11434"), ("vLLM", "http://localhost:8000"))
 
 
 # ---------------------------------------------------------------------------

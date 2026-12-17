@@ -58,8 +58,8 @@ npm run dist:dir       # unpacked, to try without packing
 ```
 
 On GitHub (`.github/workflows/release.yml`): push a tag like `v0.1.0` and the
-tests run, then Linux, Windows and Mac (Apple and Intel) are built and put on a
-**draft** release with a SHA256SUMS.txt; check it and press Publish. The tag sets
+tests run, then Linux, Windows and Mac (Apple and Intel) are built and published
+as a release with a SHA256SUMS.txt. The tag sets
 the version. Actions -> release -> Run workflow builds the same without a release.
 
 `build.js` copies the files git tracks (less tests, art sources and

@@ -186,7 +186,8 @@ class Places(unittest.TestCase):
         with mock.patch.object(connect, "llm_settings", return_value=llm), \
                 mock.patch.object(connect, "saved_key", return_value=""), mock.patch.object(connect, "llama_key", return_value=""):
             bases = [b for _w, b, _k in connect.places()]
-        self.assertEqual(bases, ["http://box:1234", "http://127.0.0.1:8080", "http://localhost:1234"])
+        self.assertEqual(bases, ["http://box:1234", "http://127.0.0.1:8080", "http://localhost:1234",
+                                 "http://localhost:11434", "http://localhost:8000"])
 
 
 class Keys(unittest.TestCase):

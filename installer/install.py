@@ -18,6 +18,8 @@ without asking first - system packages show the exact command and wait.
     --prebuilt           with --backend llama: llama.cpp's ready-made release (Vulkan, or Metal
                          on a Mac) instead of building it; LUNA_LLAMA_TAG=b12397 pins a release
     --only llama         just the model server and her model (her window's "Set it up for me")
+    --server             a headless box (no speakers, mic or keyboard of its own): no audio or
+                         keyboard packages; use her from a browser, a station or the terminal over SSH
     --check              only run the health check
 """
 import argparse
@@ -71,6 +73,16 @@ P, G, Y, R, D, X = (("\033[95m", "\033[92m", "\033[93m", "\033[91m", "\033[2m", 
                     else ("",) * 6)
 ARGS = None
 REPORT = []          # (step, ok, note) for the summary
+
+# --server: what a headless box leaves out. The audio library (PortAudio) and what
+# builds evdev (the push-to-talk key) are for a desk; so are the wake word and the
+# webcam. She still hears and speaks through stations, so the voice stays.
+SERVER_SKIPS = {"audio", "building evdev"}
+SERVER_EXTRAS_SKIP = {"wakeword", "camera"}
+
+
+def headless():
+    return bool(ARGS and getattr(ARGS, "server", False))
 
 
 def step(title):
@@ -320,15 +332,19 @@ def system_packages():
         note("system packages", False, "unknown package manager")
         return False
     wanted = dict(PACKAGES[pm])
+    if headless():
+        wanted = {p: why for p, why in wanted.items() if why not in SERVER_SKIPS}
     # evdev compiles against the headers of the Python the venv uses, which
     # isn't always the system's default python3 (Fedora 44 ships 3.14; the
     # venv may well be 3.12).
     mm = f"{sys.version_info.major}.{sys.version_info.minor}"
     if pm == "dnf":
-        wanted[f"python{mm}-devel"] = "building evdev"
+        if not headless():
+            wanted[f"python{mm}-devel"] = "building evdev"
         wanted.pop("python3-devel", None)
     elif pm == "apt-get":
-        wanted[f"python{mm}-dev"] = "building evdev"
+        if not headless():
+            wanted[f"python{mm}-dev"] = "building evdev"
         wanted[f"python{mm}-venv"] = "virtual environments"
         wanted.pop("python3-dev", None)
         wanted.pop("python3-venv", None)
@@ -380,6 +396,24 @@ def system_packages():
         return good
     note("system packages", not missing, "you said no")
     return not missing
+
+
+def venv_needed():
+    """Debian and Ubuntu split venv out of Python. Without it nothing after this
+    step can work, so stop here and say what to run, rather than fail one step
+    later with ensurepip's error."""
+    if WIN or not sys.base_prefix.startswith("/usr") or not shutil.which("dpkg"):
+        return
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="luna-venv-check-") as tmp:   # the only sure test: make one
+        if subprocess.run([sys.executable, "-m", "venv", tmp], stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL).returncode == 0:
+            return
+    pkg = f"python{sys.version_info.major}.{sys.version_info.minor}-venv"
+    fail(f"Luna needs {pkg} to make its Python environment, and it isn't installed.")
+    print(f"  Run:  sudo apt-get install {pkg}")
+    print("  then run this installer again: it carries on from where it stopped.")
+    sys.exit(1)
 
 
 def executables():
@@ -452,7 +486,16 @@ def python_env(state, extras):
             warn("couldn't reach PyTorch's CPU index - the regular (much bigger) build will come from PyPI")
 
     print("  Luna's packages")
-    good = pip(py, "-r", os.path.join(HERE, "requirements.txt"))
+    reqs = os.path.join(HERE, "requirements.txt")
+    if headless():
+        # no evdev on a server: it's the push-to-talk key, and it needs a compiler
+        import tempfile
+        with open(reqs, encoding="utf-8") as f:
+            lines = [l for l in f if not l.strip().lower().startswith("evdev")]
+        fd, reqs = tempfile.mkstemp(suffix=".txt", prefix="luna-reqs-")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.writelines(lines)
+    good = pip(py, "-r", reqs)
     names = sorted({p for e in extras for p in EXTRAS[e][0]})
     if names:
         print(f"  extras: {', '.join(names)}")
@@ -1219,6 +1262,53 @@ def set_config(section, key, value):
 
 
 # ---------------------------------------------------------------------------
+# A model server you already run
+# ---------------------------------------------------------------------------
+def _connect():
+    """web/connect.py (standard library only): the same look-around her Connect page does."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("luna_connect", os.path.join(ROOT, "web", "connect.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def existing_server(save=True):
+    """A model server already answering (Ollama, LM Studio, llama.cpp, vLLM, or the
+    address in config.json): {what, base, ok, why}, or None. save: point her at it
+    when it has a model loaded, as her Connect page would."""
+    try:
+        conn = _connect()
+        for what, base, key in conn.places():
+            p = conn.probe(base, key, timeout=1.5)
+            if p["ok"] or p["needs_key"] or p["kind"]:
+                if p["ok"] and save:
+                    conn.save(p)
+                return {"what": what if p["kind"] in ("", "model server") else p["kind"], "base": base,
+                        "ok": p["ok"], "why": p["why"]}
+    except Exception as e:
+        warn(f"couldn't look for a model server: {e}")
+    return None
+
+
+def found_server(state):
+    """Before anything about model servers is asked: one you already run means
+    none is set up here (no llama.cpp, no model download, no embedding models)."""
+    step("Model server")
+    found = existing_server()
+    if not found:
+        print("  none answering on this computer yet")
+        return None
+    if found["ok"]:
+        ok(f"{found['what']} at {found['base']} - Luna will use it; nothing to set up here")
+    else:
+        ok(f"{found['what']} at {found['base']} ({found['why']}) - Luna's Connect page finishes it on first start")
+    state["backend"] = "skip"
+    note("model server", True, f"{found['what']} at {found['base']} (yours)")
+    return found
+
+
+# ---------------------------------------------------------------------------
 # 8. Health check
 # ---------------------------------------------------------------------------
 def health(state):
@@ -1238,22 +1328,25 @@ def health(state):
         bad = {"python": str(e)}
     if bad:
         for m, e in bad.items():
-            if m == "sounddevice":       # she starts without it (voice/nosound.py), typing only
+            if m == "sounddevice" and headless():
+                ok("no sound devices here (a server install): her voice goes to stations and the browser")
+            elif m == "sounddevice":       # she starts without it (voice/nosound.py), typing only
                 warn(f"{m}: {e} - no voice or microphone until PortAudio is installed "
                      "(the system packages step's audio package)")
             else:
                 fail(f"{m}: {e}")
     else:
         ok("every package imports")
+    if headless():
+        bad.pop("sounddevice", None)     # no sound devices on a server is how it should be
     note("imports", not bad, ", ".join(bad) if bad else "")
 
-    lm = http_ok("http://localhost:1234/v1/models")
-    ll = http_ok("http://127.0.0.1:8080/health")
+    found = existing_server(save=False)
     built = os.path.exists(os.path.join(ROOT, "server", "llama", "bin", "llama-server"))
     idle = ("none running yet - ./start.sh starts llama.cpp with her" if built
             else "none running yet - build llama.cpp with server/llama/install.sh first" if state.get("backend") == "llama"
-            else "none running yet - start LM Studio's server")
-    (ok if lm or ll else warn)("model server: " + ("llama.cpp :8080" if ll else "LM Studio :1234" if lm else idle))
+            else "none answering yet - start yours (Ollama, LM Studio, llama.cpp...); her Connect page asks where it is")
+    (ok if found else warn)("model server: " + (f"{found['what']} at {found['base']}" if found else idle))
     v = state.get("voice", {})
     if v.get("mode") == "managed":
         ok("voice: the launcher starts kokoro-reader with her")
@@ -1290,6 +1383,8 @@ def main():
     ap.add_argument("--only", choices=["llama"],
                     help="llama: just the model server and her model (what Luna's connect page runs)")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--server", action="store_true",
+                    help="a headless box: no audio or keyboard packages, no wake word or webcam")
     ARGS = ap.parse_args()
 
     print(f"{P}Luna - local AI companion - installer{X}  {D}{ROOT}{X}")
@@ -1301,6 +1396,14 @@ def main():
     gpu = check_system()
     if ARGS.gpu != "auto":
         gpu = ARGS.gpu
+    if headless():
+        ok("server install: no audio or keyboard packages - use her from a browser, a Luna Station, "
+           "or the terminal over SSH")
+
+    # a model server you already run (Ollama, LM Studio...) comes first: then nothing
+    # about setting one up is asked at all
+    if ARGS.only != "llama" and ARGS.backend is None and found_server(state):
+        ARGS.backend = ARGS.model = "skip"
 
     if ARGS.only == "llama":
         backend(state)
@@ -1317,7 +1420,10 @@ def main():
             step("Extras")
             extras = []
             for key, (_pkgs, what) in EXTRAS.items():
-                if key in ("embeddings", "reranker") and ARGS.backend not in (None, "llama"):
+                # only for Luna's own llama.cpp: asked once that's chosen (below), not before
+                if key in ("embeddings", "reranker") and ARGS.backend != "llama":
+                    continue
+                if headless() and key in SERVER_EXTRAS_SKIP:
                     continue
                 if ask(f"{key}: {what}?", default=key in ("mcp", "portrait")):
                     extras.append(key)
@@ -1326,6 +1432,7 @@ def main():
     state["extras"] = extras
 
     system_packages()
+    venv_needed()
     executables()
     py = python_env(state, extras)
     if py:
@@ -1334,6 +1441,13 @@ def main():
     voice(state, gpu)
     save_state(state)
     backend(state)
+    if (state.get("backend") == "llama" and ARGS.extras is None and not ARGS.yes
+            and ARGS.backend != "llama"):          # chosen just now: its two recall models
+        step("Recall models (for Luna's own llama.cpp)")
+        for key in ("embeddings", "reranker"):
+            if key not in extras and ask(f"{key}: {EXTRAS[key][1]}?", default=False):
+                extras.append(key)
+        state["extras"] = extras
     model(state)
     save_state(state)
     extras_files(extras)

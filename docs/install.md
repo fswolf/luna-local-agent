@@ -19,6 +19,26 @@ bash installer/install.sh               # Linux, macOS
 powershell -ExecutionPolicy Bypass -File installer\install.ps1    # Windows
 ```
 
+**Already running a model server** (Ollama, LM Studio, llama.cpp, vLLM)? The
+installer looks for one first, on its usual port (11434, 1234, 8080, 8000) and
+at the address in `config.json`. If one answers, Luna is pointed at it and
+nothing about model servers is set up or downloaded here: no llama.cpp, no
+model, no embedding or reranker models. One on another machine, or on another
+port, is found on Luna's first start instead: its Connect page asks for the
+address. Luna sits happily next to other agents using the same server.
+
+**A headless server** (no speakers, microphone or keyboard of its own, used
+from a browser, a [Luna Station](stations.md) or the terminal over SSH):
+
+```bash
+bash installer/install.sh --server
+```
+
+That leaves out what only a desk needs: PortAudio (the audio library), the
+compiler and headers for `evdev` (the push-to-talk key), and the wake word and
+webcam extras. Her voice still works on stations and in the browser, since
+it's made here and played there.
+
 The installer walks through it, asking before anything that touches the
 system:
 
@@ -26,8 +46,11 @@ system:
    none), your GPU, disk space.
 2. **System packages** through your package manager (dnf, apt, pacman,
    zypper, brew or winget): PortAudio for audio, espeak-ng for the
-   voice, git. On Linux it also offers grim, slurp, wl-clipboard and
-   unrar. It shows the exact command first.
+   voice, git, and on Linux what builds `evdev` for the push-to-talk key.
+   On Linux it also offers grim, slurp, wl-clipboard and unrar. It shows
+   the exact command first. On Debian and Ubuntu, if the `python3.X-venv`
+   package isn't there afterwards, it stops and says what to run, since
+   nothing after this step can work without it.
 3. **Luna's Python environment.** It reuses `~/luna-ai-venv` (or an
    older `~/ai-voice-venv`) if you already have one, otherwise it makes `.venv`. PyTorch comes as the
    small CPU build, since only voice detection uses it here.
@@ -35,8 +58,11 @@ system:
    next to this folder, in its own environment, with PyTorch for your GPU
    (NVIDIA, AMD with ROCm, Apple) or the CPU. If a voice server is
    already answering on :8899, it uses that instead.
-5. **The model server.** LM Studio (it tells you what to click), or llama.cpp
-   built here (Linux) for the research features.
+5. **The model server**, only when none was found already running: LM Studio
+   (it tells you what to click), or llama.cpp built here (Linux) for the
+   research features. Choosing llama.cpp is when it asks about the two recall
+   models (embeddings and the reranker), since only Luna's own llama.cpp uses
+   them.
 6. **The chat model, picked for your machine.** These are the models I run
    and test Luna on, not the only ones it works with: any model with tool
    calling on llama.cpp or LM Studio should do (see [Models](models.md)
