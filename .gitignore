@@ -69,6 +69,9 @@ agent/coffee.json
 agent/outfit.json
 # books you give her to read: your copies, never in the repo
 agent/knowledge/books/
+# where each of your books is up to (plugins/reader.py): your bookmarks
+agent/reader.json
+agent/reader.json.tmp
 # Examples for her patches (training/dataset.py): her whole prompt, your facts included.
 agent/dataset/
 games/zork/saves/
