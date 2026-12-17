@@ -497,6 +497,15 @@ def unwatch(mac):
         return c.execute("DELETE FROM watch WHERE mac = ?", (mac,)).rowcount > 0
 
 
+def forget(mac):
+    """Take a device off the map (and off the watch list): a phone's old
+    private MAC, a guest long gone. If it's still out there, the next look
+    finds it again as new. True if it was on the map."""
+    with _lock, _db() as c:
+        c.execute("DELETE FROM watch WHERE mac = ?", (mac,))
+        return c.execute("DELETE FROM devices WHERE mac = ?", (mac,)).rowcount > 0
+
+
 def watched():
     """[{mac, ip, name, label, up (1, 0, -1 not checked yet), changed, checked}]."""
     if not os.path.exists(DB_FILE):

@@ -120,6 +120,17 @@ class Watching(unittest.TestCase):
         network_web._act({"do": "unwatch", "key_of": "aa:bb:cc:dd:ee:98"})
         self.assertEqual(netmap.watched(), [])
 
+    def test_the_page_forgets_a_device_and_its_watch(self):
+        later = mock.patch.object(netmap, "check_watched")
+        later.start()
+        self.addCleanup(later.stop)
+        network_web._act({"do": "watch", "key_of": "aa:bb:cc:dd:ee:98"})
+        ok, message = network_web._act({"do": "forget", "key_of": "aa:bb:cc:dd:ee:98"})
+        self.assertTrue(ok, message)
+        self.assertNotIn("aa:bb:cc:dd:ee:98", [d["mac"] for d in netmap.devices()[0]])
+        self.assertEqual(netmap.watched(), [])
+        self.assertFalse(network_web._act({"do": "forget", "key_of": "aa:bb:cc:dd:ee:98"})[0])
+
 
 if __name__ == "__main__":
     unittest.main()

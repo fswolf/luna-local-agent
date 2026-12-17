@@ -62,6 +62,7 @@ input[type=search]:focus{outline:none;border-color:var(--accent)}
 .wb{margin-left:auto;flex:none;background:none;border:1px solid var(--line);color:var(--faint);border-radius:6px;font-size:11px;padding:0 7px}
 .wb:hover{color:var(--text);border-color:var(--warn)}
 .wb.on{color:var(--warn);border-color:var(--t-c-5a4422)}
+.wb.fg{margin-left:5px}.wb.fg:hover{border-color:var(--bad)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--faint);font-size:12px;margin-top:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 
@@ -228,7 +229,7 @@ function drawList() {
     if (!list.length) { out.push(`<div class="empty">${s.count ? "nothing matches" : "nothing seen here yet"}</div>`); continue; }
     out.push('<div class="cards">' + list.map(d => `
       <div class="card${d.online ? "" : " off"}${d.watch && d.watch.up === 0 ? " down" : ""}" id="c-${esc(key(d))}">
-        <div class="t"><i class="dot"></i>${label(d) ? `<span title="${esc(label(d))}">${esc(label(d))}</span>` : '<span class="un">no name</span>'}${d.new ? '<b class="badge">NEW</b>' : ""}<button class="wb${d.watched ? " on" : ""}" data-watch="${esc(d.key)}" title="${d.watched ? "stop watching it" : "watch it: checked every few minutes, and you're told when it goes down or comes back"}">${d.watched ? "watching" : "watch"}</button></div>
+        <div class="t"><i class="dot"></i>${label(d) ? `<span title="${esc(label(d))}">${esc(label(d))}</span>` : '<span class="un">no name</span>'}${d.new ? '<b class="badge">NEW</b>' : ""}<button class="wb${d.watched ? " on" : ""}" data-watch="${esc(d.key)}" title="${d.watched ? "stop watching it" : "watch it: checked every few minutes, and you're told when it goes down or comes back"}">${d.watched ? "watching" : "watch"}</button><button class="wb fg" data-forget="${esc(d.key)}" title="forget it: off the map until it's seen again (a phone's old private MAC, a guest long gone)">forget</button></div>
         <div class="l mono">${esc(d.ip)}</div>
         ${d.mac ? `<div class="l mono f">${esc(d.mac)}</div>` : ""}
         ${d.remembered && d.name ? `<div class="l" title="${esc(d.remembered)}">remembered: ${esc(d.remembered)}</div>` : ""}
@@ -256,6 +257,8 @@ async function post(body) {
   $("msg").textContent = r.message || ""; setTimeout(() => $("msg").textContent = "", 6000); load();
 }
 $("list").addEventListener("click", e => {
+  const f = e.target.closest("[data-forget]");
+  if (f) { post({do: "forget", key_of: f.dataset.forget}); return; }
   const b = e.target.closest("[data-watch]");
   if (!b) return;
   const d = data.devices.find(x => x.key === b.dataset.watch);

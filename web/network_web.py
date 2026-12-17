@@ -98,6 +98,11 @@ def _look():
 
 
 def _act(data):
+    if data.get("do") == "forget":
+        from senses import netmap
+        key = str(data.get("key_of") or "")
+        return (True, "forgotten: off the map until it's seen again") if key and netmap.forget(key) \
+            else (False, "that device isn't on the map")
     if data.get("do") in ("watch", "unwatch"):
         from senses import netmap
         key = str(data.get("key_of") or "")
