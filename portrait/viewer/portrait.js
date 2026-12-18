@@ -811,16 +811,24 @@ function undress(pieces) {
   next();
 }
 // Her free time picked another underwear set (life/clothes.py wear_set, show):
-// where you'd see it, she puts down what's in her hands, turns her back and
-// changes (change_set), the pictures swapping at its swap_at. Where you
-// wouldn't (dressed over it, asleep, already wearing it) it just swaps.
+// where you'd see it, she puts down what's in her hands, turns her back, takes
+// off the bra and panties that show (change_bra_off, change_panties_off), the
+// new set's pictures go on while they're off, and she puts them on again
+// (change_panties_on, change_bra_on: the same moves backwards) and turns back.
+// Only socks showing, or a stream with lewd off: the short change_set instead.
+// Where you wouldn't see it (dressed over it, asleep, already wearing it) it
+// just swaps.
 const changing = { set: '' };
 function changeSet(name, on) {
   const put = () => { changing.set = ''; outfits?.wearSet?.(name); if (on.length) clothes({ on }, 'command'); };
-  const g = GESTURES.change_set;
   const seen = on.length || outfits?.wearing !== name;
-  if (!g || !outfits?.has || !seen || !outfits.setShows?.() || doze.on) return put();
+  if (!outfits?.has || !seen || !outfits.setShows?.() || doze.on || !(GESTURES.change_set || GESTURES.change_bra_off)) return put();
   changing.set = name;
+  // the pieces she takes off and puts back on: underwear that shows, and what her pick puts on
+  const shown = new Set(outfits.pieces().filter(p => p.shown && p.under).map(p => kind(p.label)));
+  const offs = ['bra', 'panties'].filter(p => shown.has(p) && GESTURES[`change_${p}_off`]);
+  const ons = ['panties', 'bra'].filter(p => (shown.has(p) || on.includes(p)) && GESTURES[`change_${p}_on`]);
+  const steps = mind.tame || !ons.length ? [] : [...offs.map(p => `change_${p}_off`), 'swap', ...ons.map(p => `change_${p}_on`)];
   let wait = 0;
   const held = props?.names().find(n => props.held(n) && !props.PROPS[n].free);
   if (held) {                                         // the book, her mug: down first
@@ -828,10 +836,27 @@ function changeSet(name, on) {
     propEvent({ name: held, on: false });
     wait = (down ? lengthOf(down) : 0) + 0.3;
   }
+  const still = () => changing.set === name;          // nothing else picked since
+  const next = () => {
+    if (!still()) return;
+    const step = steps.shift();
+    if (!step) return put();
+    if (step === 'swap') { outfits.wearSet(name); return next(); }
+    const g = GESTURES[step];
+    if (!moves.play(step)) return next();
+    for (const e of g.clothes || []) setTimeout(() => {
+      if (!still()) return;
+      for (const p of [].concat(e.off || [])) outfits.set(String(p), false);
+      for (const p of [].concat(e.on || [])) outfits.set(String(p), true);
+    }, e.at * 1000);
+    // the next one fades in as this one fades out, so she stays turned away
+    setTimeout(next, Math.max(0.5, g.dur - (g.fade?.[1] ?? 0.4)) * 1000);
+  };
   setTimeout(() => {
-    if (changing.set !== name) return;               // something else since
+    if (!still()) return;
+    if (steps.length) { idle.next = clock.elapsedTime + 40; return next(); }
     if (!gesture('change_set')) return put();
-    setTimeout(() => { if (changing.set === name) put(); }, (+g.swap_at || 2) * 1000);
+    setTimeout(() => { if (still()) put(); }, (+GESTURES.change_set.swap_at || 2) * 1000);
   }, wait * 1000);
 }
 
