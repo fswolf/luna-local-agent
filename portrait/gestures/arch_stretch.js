@@ -3,7 +3,12 @@
 // and lets go. An idle: she does it on her own.
 import { both } from './_pose.js';
 
-const HANDS = both({ rightUpperArm: [0, -0.3, -1.1], rightLowerArm: [0, 0.7, -2.2] });   // hands behind her head
+// Hands behind her head. The elbow is a hinge: the lower arm bends on y only, and the
+// upper arm turns so that bend carries the hand behind her head (solved against the
+// human model, 2026-12-18). The old pose bent the elbow sideways (z -2.2), which read
+// as a broken joint on the human skin.
+// const HANDS = both({ rightUpperArm: [0, -0.3, -1.1], rightLowerArm: [0, 0.7, -2.2] });
+const HANDS = both({ rightUpperArm: [-2.018, 0.639, 0.25], rightLowerArm: [0, 2.045, 0] });
 const ARCH = d => ({ '+spine': [-0.12, 0, d], '+chest': [-0.08, 0, 0], '+head': [-0.08, 0, -d] });
 
 export default {
