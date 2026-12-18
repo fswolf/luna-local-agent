@@ -19,6 +19,7 @@
 //                     the underwear off) or 'bare' (everything off)
 //   state()           'dressed', 'underwear', 'bare' or 'partly'
 //   onChange(fn)      called after any change, with state()
+//   owns(object)      is this mesh part of a piece of clothing (the bum blush skips those)
 //   sets()            the underwear sets: the model's own first, then outfits.json "sets"
 //   wearSet(name)     put one on (its pictures on those pieces); wearing: which one is on
 //
@@ -77,6 +78,10 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   });
   // VRoid leaves an empty two-triangle placeholder in every outfit: not a piece
   for (const [id, g] of groups) if (g.tris <= 4) groups.delete(id);
+  // seams that don't meet (see closeSeams): pulled shut, once, on every piece
+  for (const g of groups.values()) for (const o of g.objects) {
+    try { closeSeams(o.geometry); } catch (e) { console.warn('seams:', g.id, e); }
+  }
 
   guessLabels(THREE, vrm, [...groups.values()]);
 
@@ -212,9 +217,71 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   const setNames = () => [defaultName, ...Object.keys(sets)];
 
   show();                                          // dressed at the start: nothing poking through
+  const clothing = new Set([...groups.values()].flatMap(g => g.objects));
   return { pieces, set, wear, state, onChange: fn => listeners.push(fn), get has() { return groups.size > 0; },
+           owns: o => clothing.has(o),
            sets: setNames, wearSet, get wearing() { return wearing; }, defaultSet: defaultName,
            onSet: fn => setListeners.push(fn) };
+}
+
+// A piece's seams, closed. Some exports leave a piece's UV seams (down the
+// side of a sock, round its sole and heel) as two rows of vertices a fraction
+// of a millimetre apart instead of one: the skin shows through the crack as a
+// thin light line. Every edge that only one triangle uses is a seam or an
+// opening; an end of one within TOL of another such end it isn't joined to is
+// its other half. Each such set of vertices gets one position, one normal and
+// the same skinning (so posing doesn't pull them apart again), and the same
+// shape-key offsets. Openings (a sock's top) have no other half, so stay open.
+const SEAM_TOL = 0.0015;      // metres: well under any real gap between pieces
+export function closeSeams(geo) {
+  const pos = geo?.attributes?.position, index = geo?.index?.array;
+  if (!pos || !index) return 0;
+  const n = pos.count, edges = new Map(), key = (a, b) => (a < b ? a * n + b : b * n + a);
+  for (let t = 0; t < index.length; t += 3)
+    for (const [a, b] of [[index[t], index[t + 1]], [index[t + 1], index[t + 2]], [index[t + 2], index[t]]]) {
+      const k = key(a, b); edges.set(k, (edges.get(k) || 0) + 1);
+    }
+  const open = new Set();
+  for (const [k, c] of edges) if (c === 1) { open.add(Math.floor(k / n)); open.add(k % n); }
+  // the open ends, in a grid of TOL-sized cells: only neighbours are compared
+  const cell = i => [pos.getX(i), pos.getY(i), pos.getZ(i)].map(v => Math.floor(v / SEAM_TOL));
+  const grid = new Map();
+  for (const i of open) { const c = cell(i).join(); if (!grid.has(c)) grid.set(c, []); grid.get(c).push(i); }
+  const up = new Map(open.size ? [...open].map(i => [i, i]) : []);
+  const root = i => { while (up.get(i) !== i) i = up.get(i); return i; };
+  const d2 = (i, j) => (pos.getX(i) - pos.getX(j)) ** 2 + (pos.getY(i) - pos.getY(j)) ** 2 + (pos.getZ(i) - pos.getZ(j)) ** 2;
+  for (const i of open) {
+    const [x, y, z] = cell(i);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++)
+      for (const j of grid.get([x + dx, y + dy, z + dz].join()) || [])
+        if (j > i && !edges.has(key(i, j)) && d2(i, j) < SEAM_TOL * SEAM_TOL) up.set(root(j), root(i));
+  }
+  const sets = new Map();
+  for (const i of open) { const r = root(i); if (!sets.has(r)) sets.set(r, []); sets.get(r).push(i); }
+  const nor = geo.attributes.normal, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const morphs = [...(geo.morphAttributes.position || []), ...(geo.morphAttributes.normal || [])];
+  const mean = (attr, set) => [0, 1, 2].map(c => set.reduce((s, i) => s + attr.getComponent(i, c), 0) / set.length);
+  let closed = 0;
+  for (const set of sets.values()) {
+    if (set.length < 2) continue;
+    const p = mean(pos, set), nm = nor ? mean(nor, set) : null, len = nm ? Math.hypot(...nm) || 1 : 1;
+    const ms = morphs.map(m => mean(m, set));
+    for (const i of set) {
+      pos.setXYZ(i, ...p);
+      if (nm) nor.setXYZ(i, nm[0] / len, nm[1] / len, nm[2] / len);
+      morphs.forEach((m, k) => m.setXYZ(i, ...ms[k]));
+      if (si && sw && i !== set[0]) {
+        si.setXYZW(i, si.getX(set[0]), si.getY(set[0]), si.getZ(set[0]), si.getW(set[0]));
+        sw.setXYZW(i, sw.getX(set[0]), sw.getY(set[0]), sw.getZ(set[0]), sw.getW(set[0]));
+      }
+    }
+    closed += set.length;
+  }
+  if (closed) {
+    for (const a of [pos, nor, si, sw, ...morphs]) if (a) a.needsUpdate = true;
+    geo.computeBoundingSphere();
+  }
+  return closed;
 }
 
 // Where each piece sits on her, from its vertices in the rest pose: a piece

@@ -104,7 +104,8 @@ let framing = params.get('frame') || (fanView ? cfg.fan?.framing || 'full' : cfg
 // ---------------------------------------------------------------------------
 // Scene
 // ---------------------------------------------------------------------------
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+// stencil: clothes mark where they're drawn so the bum blush stays off them (buildBumBlush)
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1766,7 +1767,8 @@ function react(r, zone, side) {
 }
 // Spanks. From warm up (warm, very warm, or lewd) a click on her bum is a
 // spank: she flinches (spank_flinch), and her bum reddens - a glow painted
-// over her cheeks, a step redder each spank, fading slowly as they're forgotten
+// over her cheeks (her skin only: clothes and underwear keep their own colour,
+// so the red shows around panties and not at all under shorts), a step redder each spank, fading slowly as they're forgotten
 // (one every SPANK_FORGET seconds). Not while a tame stream is live.
 // Each one also goes to Luna as 'spank' (touches.py -> mood.note_spank): the
 // first SPANK_FREE of a burst are playful, every one after cools her off. A
@@ -1775,8 +1777,16 @@ function react(r, zone, side) {
 const SPANK_FORGET = 45, SPANK_FREE = 3, SPANK_RESET = 30;   // FORGET: the glow only; her mood counts by RESET
 const spank = { n: 0, flash: 0, layers: [], built: false, burst: 0, at: -1e9 };
 function spankMode() { return !mind.tame && (mind.lewd || ['warm', 'loving'].includes(warmthBand())); }
+const CLOTH_STENCIL = 1;      // clothes mark the pixels they cover; the bum blush leaves those alone
 function buildBumBlush() {
   spank.built = true;
+  // every piece of clothing marks where it's drawn (opaque, so before the blush)
+  vrm.scene.traverse(o => {
+    if (!o.isMesh || !outfits?.owns?.(o)) return;
+    for (const m of [].concat(o.material))
+      Object.assign(m, { stencilWrite: true, stencilRef: CLOTH_STENCIL, stencilFunc: THREE.AlwaysStencilFunc,
+                         stencilZPass: THREE.ReplaceStencilOp });
+  });
   // which vertices are her cheeks: in the hips bone's own frame at rest (from
   // the skin's bind matrices, so it doesn't matter how she's posed right now),
   // behind her and either side of the middle, fading out toward the edges
@@ -1784,6 +1794,7 @@ function buildBumBlush() {
   const p = new THREE.Vector3(), m = new THREE.Matrix4();
   vrm.scene.traverse(o => {
     if (!o.isSkinnedMesh || !o.skeleton || o.userData.bumBlush) return;
+    if (outfits?.owns?.(o)) return;                              // a piece of clothing: not her skin
     const bi = o.skeleton.bones.indexOf(rawHips);
     if (bi < 0) return;
     m.multiplyMatrices(o.skeleton.boneInverses[bi], o.bindMatrix);
@@ -1821,7 +1832,10 @@ function buildBumBlush() {
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false,
                                               blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
                                               blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor,
-                                              polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+                                              polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+                                              // not where clothes were drawn (marked below): underwear sits a hair
+                                              // off the skin, closer than the offset, and went red with it
+                                              stencilWrite: true, stencilRef: CLOTH_STENCIL, stencilFunc: THREE.NotEqualStencilFunc });
     mat.onBeforeCompile = sh => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>',
         '#include <dithering_fragment>\n  gl_FragColor = vec4(mix(vec3(1.0), gl_FragColor.rgb, clamp(gl_FragColor.a, 0.0, 1.0)), 1.0);');
