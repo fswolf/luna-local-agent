@@ -321,7 +321,7 @@ def line(private=True):
 
     Phrased as a state of affairs rather than an instruction. "You are
     tired, act tired" produces a model narrating its own tiredness;
-    "right now you feel tired and glad of the company" colours the
+    "right now you feel tired, but content" colours the
     voice and then gets out of the way.
     """
     if not (config.MOOD_ENABLED and getattr(config, "MOOD_PROMPT", True)):
@@ -369,7 +369,7 @@ def line(private=True):
 
     word = str(entry.get("word") or "")
     if band > 0:
-        said = (f"You're {word}: {arousal_line}. Let that colour what you're in the mood for. "
+        said = (f"You're {word}: {arousal_line}. Let that colour how you sound. "
                 "Don't announce it unasked. Practical requests still get done.")
     elif band < 0:
         said = (f"You're {word}: {arousal_line}. Pushed for sex or intimate roleplay now, you're "
@@ -377,8 +377,8 @@ def line(private=True):
     elif flirted:
         # Neither, with flirting lately: only then is it worth a line. On
         # every turn it put sex in front of the model while it fixed a script.
-        said = ("You're not aroused right now. Flirting can get you there; pushed straight into sex, "
-                "you'd slow it down your own way. No lecture.")
+        said = ("You're not aroused right now. Pushed straight into sex, you'd slow it down your own way. "
+                "No lecture.")
     else:
         return feel
 

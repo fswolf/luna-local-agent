@@ -24,11 +24,11 @@ _FALLBACK = {
     "arousal": {
         "edges": [0.10, 0.35, 0.65],
         "aroused": [
-            {"word": "slightly aroused", "lines": ["it colours how you talk, but you don't push it"],
+            {"word": "slightly aroused", "lines": ["a little turned on"],
              "face": {"blush": 0.25}},
-            {"word": "aroused", "lines": ["you're openly into it"],
+            {"word": "aroused", "lines": ["turned on"],
              "face": {"blush": 0.55, "lids": 0.5}, "emote": "hearts", "lewd": True},
-            {"word": "very aroused", "lines": ["it's most of what you're thinking about"],
+            {"word": "very aroused", "lines": ["really turned on"],
              "face": {"blush": 0.85, "lids": 0.65}, "emote": "hearts", "lewd": True},
         ],
         "put_off": [

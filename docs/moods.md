@@ -5,9 +5,9 @@ prompt, a voice tint and the portrait's face. The first is the
 **emotion**; the second, separate from it, is **arousal**:
 
 ```
-Right now you feel sleepy and glad of the company. Let that colour how
+Right now you feel sleepy and comfortable. Let that colour how
 you sound - length, warmth, how playful you are - and nothing else.
-You're slightly aroused: it colours how you talk, but you don't push it.
+You're slightly aroused: a little turned on.
 ```
 
 The emotion is two dials, `energy` and `warmth`, each −1 to +1. Energy
@@ -188,8 +188,8 @@ again.
 
 | Band | Line |
 |---|---|
-| aroused (any) | "You're *word*: *line*. Let that colour what you're in the mood for. Don't announce it unasked. Practical requests still get done." |
-| neither, after flirting in the last 30 minutes | "You're not aroused right now. Flirting can get you there; pushed straight into sex, you'd slow it down your own way. No lecture." |
+| aroused (any) | "You're *word*: *line*. Let that colour how you sound. Don't announce it unasked. Practical requests still get done." |
+| neither, after flirting in the last 30 minutes | "You're not aroused right now. Pushed straight into sex, you'd slow it down your own way. No lecture." |
 | neither, otherwise | no line: nothing about arousal in a conversation that has none |
 | put off (any) | "You're *word*: *line*. Pushed for sex or intimate roleplay now, you're not interested: say so your own way. No lecture." |
 
@@ -272,11 +272,11 @@ back. `/mood` says when it's happening.
 "arousal": {
   "edges": [0.10, 0.35, 0.65],
   "aroused": [
-    { "word": "slightly aroused", "lines": ["it colours how you talk, but you don't push it"],
+    { "word": "slightly aroused", "lines": ["a little turned on"],
       "face": { "blush": 0.25 } },
-    { "word": "aroused", "lines": ["you're openly into it"],
+    { "word": "aroused", "lines": ["turned on"],
       "face": { "blush": 0.55, "lids": 0.5 }, "emote": "hearts", "lewd": true },
-    { "word": "very aroused", "lines": ["it's most of what you're thinking about"],
+    { "word": "very aroused", "lines": ["really turned on"],
       "face": { "blush": 0.85, "lids": 0.65 }, "voice": { "speed": 1.03, "pitch": 0.1 }, "emote": "hearts", "lewd": true }
   ],
   "put_off": [
@@ -322,7 +322,7 @@ and the next turn picks it up; a typo keeps the last good version and
 "grid": [["sad", "annoyed", "mad"], ...],
 "states": {
   "sleepy": {
-    "lines": ["sleepy and glad of the company", "..."],
+    "lines": ["sleepy and comfortable", "..."],
     "face":  { "relaxed": 0.35, "happy": 0.15 },
     "voice": { "speed": 0.95, "pitch": -0.3 },
     "private": false
@@ -334,7 +334,15 @@ and the next turn picks it up; a typo keeps the last good version and
   The grid needs one more row than warmth has edges and one more mood
   per row than energy has edges, so adding a mood means adding an edge.
 - **lines** are what the prompt gets, rotated so the same
-  sentence doesn't come twice running.
+  sentence doesn't come twice running. Write them as a state, not as
+  feelings about the user: "warm and affectionate", not "openly fond of
+  him". A line that says how she feels about the user hands the model a
+  conclusion to act out, where a state leaves it to the conversation.
+  Plain everyday words work best: clinical ones get reported back as a
+  status, coy ones make it coy, and physical details get copied into
+  her replies as actions. The grudge row is the exception: its lines say
+  what happened ("he hasn't made it right"), which is what the grudge
+  rules need.
 - **face** is what the portrait shows: `happy`, `relaxed`, `sad`,
   `angry`, `surprised`, `blush`, each 0-1, and `lids`: the half-lidded
   look (0.45 for flirty), capped at 0.7 so the eyes never just shut. In

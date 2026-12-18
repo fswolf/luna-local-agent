@@ -14,11 +14,11 @@
   "arousal": { "_about": "Its own track beside the grid, -1 very put off .. 0 neither .. +1 very aroused. edges: where each band starts, the same both ways. Flirting builds it, faster the warmer she is; it holds while the scene stays intimate and fades once it moves on (mood.arousal_minutes). Something off-putting or hostile drops it below zero, which wears off fast (mood.put_off_minutes). word and lines go into her prompt as \"You're <word>: <line>.\" The word is also the tag gesture files and touch.json use (it matches that band and stronger). face is laid over her mood's face, the stronger of the two for each part (a negative number takes that much off hers); voice and emote replace her mood's while the band lasts (emote \"none\": none); idle adds moves. lewd: from this band, gestures and touches marked lewd play and clothes can come off (never while a stream with lewd off is live).",
               "edges": [0.10, 0.35, 0.65],
               "aroused": [
-                { "word": "slightly aroused", "lines": ["it colours how you talk, but you don't push it"],
+                { "word": "slightly aroused", "lines": ["a little turned on"],
                   "face": { "blush": 0.25 } },
-                { "word": "aroused", "lines": ["you're openly into it"],
+                { "word": "aroused", "lines": ["turned on"],
                   "face": { "blush": 0.55, "lids": 0.5 }, "emote": "hearts", "lewd": true },
-                { "word": "very aroused", "lines": ["it's most of what you're thinking about"],
+                { "word": "very aroused", "lines": ["really turned on"],
                   "face": { "blush": 0.85, "lids": 0.65 }, "voice": { "speed": 1.03, "pitch": 0.1 }, "emote": "hearts", "lewd": true }
               ],
               "put_off": [
@@ -40,25 +40,25 @@
     "mad":     { "lines": ["mad and wound up", "cross, with no patience to spare"],
                  "face": { "angry": 0.85 }, "voice": { "speed": 1.04, "pitch": 0.2 }, "emote": "anger" },
 
-    "tired":   { "lines": ["tired, but here", "tired enough that everything takes a beat longer"],
+    "tired":   { "lines": ["tired", "tired enough that everything takes a beat longer"],
                  "face": { "sad": 0.3, "relaxed": 0.15 }, "voice": { "speed": 0.95, "pitch": -0.3 } },
     "calm":    { "lines": ["calm, nothing much either way", "fine, unhurried"],
                  "face": { "happy": 0.06 } },
     "focused": { "lines": ["focused and interested", "alert, and enjoying having something to chew on"],
                  "face": { "happy": 0.12 }, "voice": { "speed": 1.03, "pitch": 0.2 } },
 
-    "sleepy":  { "lines": ["sleepy and glad of the company", "sleepy and happy to just be here with him"],
+    "sleepy":  { "lines": ["sleepy and comfortable", "sleepy, slow and content"],
                  "face": { "relaxed": 0.35, "happy": 0.15 }, "voice": { "speed": 0.95, "pitch": -0.3 } },
-    "happy":   { "lines": ["happy, easy company", "happy and relaxed with him"],
+    "happy":   { "lines": ["happy and at ease", "happy and relaxed"],
                  "face": { "happy": 0.3, "relaxed": 0.1 } },
     "excited": { "lines": ["excited and enjoying this", "wide awake, happy and talking a little fast"],
                  "face": { "happy": 0.45 }, "voice": { "speed": 1.05, "pitch": 0.35 } },
 
-    "cuddly":  { "lines": ["sleepy and cuddly, not wanting to be anywhere else", "half asleep and very attached to him"],
+    "cuddly":  { "lines": ["sleepy, cozy and affectionate", "half asleep, warm and snug"],
                  "face": { "relaxed": 0.4, "happy": 0.3, "blush": 0.2 }, "voice": { "speed": 0.96, "pitch": -0.25 } },
-    "loving":  { "lines": ["openly fond of him, and not hiding it", "loving, and soft on him"],
+    "loving":  { "lines": ["warm and affectionate", "content, soft and tender"],
                  "face": { "happy": 0.4, "relaxed": 0.2, "blush": 0.25 }, "emote": "hearts" },
-    "flirty":  { "lines": ["flirty and playful with him", "in a teasing, flirty mood, pleased with him"],
+    "flirty":  { "lines": ["playful and flirty", "in a teasing, playful mood"],
                  "face": { "happy": 0.3, "blush": 0.4, "lids": 0.45 }, "voice": { "speed": 1.03, "pitch": 0.25 }, "emote": "hearts" },
 
     "sulky":   { "lines": ["sulking and short with him, not over it", "quietly hurt and in no mood to be nice"],
