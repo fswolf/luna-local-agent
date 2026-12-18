@@ -142,5 +142,48 @@ class EmailCopied(unittest.TestCase):
         self.assertIn("That was Lumen's email to you.", out)
 
 
+class DraftNotEmail(unittest.TestCase):
+    """A body that's a draft, a template or a lesson on writing emails goes back
+    to her (tools/mail.py _draft_tells): the 9B, asked for a professional email,
+    once sent a guide to writing them with the real email under "Example Draft:"."""
+
+    GUIDE = ("Dear Ryan Weiss,\n\nThis is an automated demonstration of Luna's professional communication "
+             "capabilities.\n\nThe following represents a formal output format suitable for client-facing "
+             "correspondence:\n\n1. Subject Line Construction\n   - Format: [Project Reference]\n\n"
+             "Example Draft:\n\nSubject: [Luna-Project] Action Required: Calibration Review\n\n"
+             "Dear Mr. Weiss,\n\nPlease confirm by Friday.\n\nSincerely,\nLuna")
+
+    def test_the_guide_she_sent_is_caught(self):
+        tells = mail._draft_tells(self.GUIDE)
+        self.assertIn("a Subject: line inside the body", tells)
+        self.assertIn("a draft label", tells)
+        self.assertIn("notes about the email instead of the email", tells)
+
+    def test_each_tell(self):
+        for body in ("Here's a draft for you:\n\nHi Sam, ...", "Draft:\nHi Sam", "Hi [Name],\n\nThanks!",
+                     "Dear Sam,\n\nSee you on [insert date here].", "Hi Sam,\nSubject: lunch\nSee you then."):
+            self.assertTrue(mail._draft_tells(body), body)
+
+    def test_real_emails_pass(self):
+        for body in ("Hey Lumen,\n\nHope you're doing okay - haven't heard from you in a bit. The offline library "
+                     "is finally stocked up.\n\nTalk soon,\n\nLuna 💜",
+                     "Dear Mr. Weiss,\n\nPer our call, three items need your sign-off by Friday.\n\nSincerely,\nLuna",
+                     "Hi Sam,\n\nI drafted the plan we talked about; the subject of Thursday's meeting is the budget.",
+                     "Hi,\n\nSee below.\n\n> Subject: Test email\n> Draft: the old one",
+                     "Here is an update on the server: it's back up."):
+            self.assertEqual(mail._draft_tells(body), [], body)
+
+    def test_send_sends_it_back_before_anything_else(self):
+        with mock.patch.object(mail, "account") as acct, mock.patch.object(mail, "_approve_send") as ask:
+            out = mail._send_email(body=self.GUIDE, to="ryan@x.example")
+        self.assertTrue(out.startswith("Couldn't send: that body is a draft or a template"))
+        acct.assert_not_called()
+        ask.assert_not_called()                     # you never see it
+
+    def test_the_field_says_so(self):
+        import tools
+        self.assertIn("Only the words the recipient reads", str(tools._REGISTRY["send_email"]["spec"]))
+
+
 if __name__ == "__main__":
     unittest.main()

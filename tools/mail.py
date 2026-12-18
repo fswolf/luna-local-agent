@@ -713,6 +713,27 @@ def _addresses(text):
     return [a for _n, a in getaddresses([str(text or "")]) if "@" in a]
 
 
+# What a finished email never has, and a draft or a lesson on writing one does.
+# The 9B asked for "a professional email" once sent a guide to writing them,
+# a second Subject: line and an "Example Draft:" with the real email under it.
+_DRAFT_TELLS = (
+    (re.compile(r"(?im)^[ \t]*subject[ \t]*:"), "a Subject: line inside the body"),
+    (re.compile(r"(?im)^[ \t]*(?:example|sample|final|email)?[ \t]*draft[ \t]*:|\bhere(?:'s| is) (?:a|the|your|my) (?:\w+ )?draft\b"),
+     "a draft label"),
+    (re.compile(r"(?i)\b(?:this is|here is|here's) an? (?:\w+ )?(?:demonstration|template|sample email|example email)\b"
+                r"|\bthe following (?:represents|is an? (?:\w+ )?(?:example|template|draft))\b"),
+     "notes about the email instead of the email"),
+    (re.compile(r"\[(?:your |recipient'?s? |their )?(?:name|date|company|title|address|phone|signature)\]"
+                r"|\[insert[^\]\n]{0,40}\]", re.I),
+     "template placeholders"),
+)
+
+
+def _draft_tells(body):
+    """What in a body says it's a draft or a template, not the email: [] when it reads as one."""
+    return [why for rx, why in _DRAFT_TELLS if rx.search(str(body or ""))]
+
+
 @tool(
     "mark_email",
     "Mark emails read or unread in the user's mailbox. Only when the user asks for it "
@@ -771,7 +792,9 @@ def _mark_email(ids, read=True, folder="INBOX"):
         "to": {"type": "string", "description": "Address(es), comma separated. Replying: leave "
                                                  "empty and it goes back to whoever sent it."},
         "subject": {"type": "string", "description": "A short subject line. Ignored when replying."},
-        "body": {"type": "string", "description": "The message, plain text."},
+        "body": {"type": "string", "description": "Only the words the recipient reads, plain text: the "
+                                                   "finished email, written for them. No notes to the user, "
+                                                   "no draft labels, no second Subject: line, no placeholders."},
         "reply_to": {"type": "string", "description": "Optional: the number of the email being answered."},
     },
     required=("body",),
@@ -779,6 +802,13 @@ def _mark_email(ids, read=True, folder="INBOX"):
     why=_why_send,
 )
 def _send_email(body, to="", subject="", reply_to=""):
+    tells = _draft_tells(body)
+    if tells:
+        logbook.info("email", "body was a draft, not an email (%s) - sent back to her", ", ".join(tells))
+        return ("Couldn't send: that body is a draft or a template, not the email (" + ", ".join(tells) + "). "
+                "Send only the finished message the recipient should read, written for them, with the "
+                "subject in its own field and no made-up details.")
+
     acct = account()
     to = ", ".join(_addresses(to))
     ours = {a.lower() for a in _addresses(acct.get("from")) + _addresses(acct.get("user"))}
