@@ -1,22 +1,26 @@
-"""Connect a model: what her window shows when no model server answers.
+"""First-time setup: the connections page, shown when no model server answers.
 
-Luna thinks with a model on a model server (LM Studio, llama.cpp, Ollama,
-vLLM: anything that speaks the OpenAI API), and without one she can't
-start. Started with --web (the app, ./start_web.sh), launch.py opens this
-instead of quitting: a small page in her window that
+The agent needs a model server (llama.cpp, LM Studio, Ollama, vLLM: anything
+that speaks the OpenAI API) and can use a speech server (kokoro-reader).
+Started with --web (the app, ./start_web.sh), launch.py opens this page
+instead of quitting. Two steps:
 
-- keeps looking where config.json says, and where LM Studio and llama.cpp
-  usually are on this computer, and goes on the moment one has a model;
-- on Linux and macOS, sets one up here with a click: llama.cpp's ready-made
-  release and a model sized for the graphics card (installer/install.py
-  --only llama), then starts it;
-- says how to get LM Studio going here;
-- takes the address of a server on another computer (and its key, when it
-  wants one), tries it, and saves it.
+1. Model server (required): on this computer (each kind is checked on its
+   usual port, live) or on another computer (an address, and a key when it
+   wants one). The first one that answers with a model is used; another one
+   that answers can be picked instead.
+2. Speech server (optional): this computer (port 8899), another computer,
+   or none (replies as text only).
 
-What it finds is saved in config.json's llm section (an API key goes in
-~/.config/ai-voice/llm.json, outside the repo), so next time she starts
-straight away. Standard library only, like launch.py.
+Then Start. The page doesn't run off on its own the moment a model server
+answers: step 2 would vanish before anyone saw it.
+
+What's chosen is saved in config.json (llm and tts sections; an API key goes
+in ~/.config/ai-voice/llm.json, outside the repo), so next time the agent
+starts straight away and this page doesn't show. It doesn't install or start
+any server itself (that was "Set it up for me", taken out 2026-12-17: the
+harness connects to servers people run, it doesn't set them up).
+Standard library only, like launch.py.
 
     python web/connect.py      the page on its own (prints its address)
 """
@@ -44,9 +48,11 @@ SHOWING = os.path.join((os.environ.get("LOCALAPPDATA") if os.name == "nt" else
                        or os.path.expanduser("~"), "ai-voice", "connect.url")
 WINDOW = (720, 860)
 
-# Where a model server on this computer usually is: (what, base address)
-LOCAL = (("LM Studio", "http://localhost:1234"), ("llama.cpp", "http://127.0.0.1:8080"),
+# Where a model server on this computer usually is: (what, base address).
+# llama.cpp first: it's the one recommended.
+LOCAL = (("llama.cpp", "http://127.0.0.1:8080"), ("LM Studio", "http://localhost:1234"),
          ("Ollama", "http://localhost:11434"), ("vLLM", "http://localhost:8000"))
+SPEECH_LOCAL = "http://127.0.0.1:8899"          # kokoro-reader's usual address
 
 
 # ---------------------------------------------------------------------------
@@ -119,10 +125,10 @@ def _save(found, key):
 # ---------------------------------------------------------------------------
 # Looking for a server
 # ---------------------------------------------------------------------------
-def base_of(address):
+def base_of(address, port_if_none=8080):
     """http://host:port from whatever was typed: "192.168.1.50:8080",
     "box", "http://box:1234/v1/chat/completions"... None if it isn't one.
-    No port: llama.cpp's 8080."""
+    No port: llama.cpp's 8080 (the speech server's 8899 for that step)."""
     text = str(address or "").strip()
     if not text or any(c.isspace() for c in text):
         return None
@@ -134,7 +140,7 @@ def base_of(address):
     scheme, host, port = m.groups()
     if port and not 0 < int(port) < 65536:
         return None
-    return f"{scheme}://{host}:{port or 8080}"
+    return f"{scheme}://{host}:{port or port_if_none}"
 
 
 def _get(url, key="", timeout=3.0):
@@ -216,142 +222,219 @@ def places():
 class State:
     def __init__(self):
         self.lock = threading.Lock()
-        self.looking = []          # [{what, base, why}] the last look round
-        self.found = None          # probe() of the one she connected to
+        self.looking = []          # [{what, base, why, ok, model, local}] the last look round, every place
+        self.found = None          # probe() of the model server in use
+        self.speech = {"choice": "", "base": "", "ok": False, "why": "", "local_ok": False}
+        self.go = False            # Start pressed
         self.closed = False        # "Not now"
-        # "Set it up for me": idle | running | starting | failed, the step it's on,
-        # its last line, what went wrong, and the whole log for "details"
-        self.setup = {"state": "idle", "step": "", "line": "", "errors": [], "log": []}
-        self.start = None          # wait()'s start: starts the server set up here
-        self.server = None         # ...and the process it returned (launch.py stops it)
-        self.installer = None      # the installer while it runs (stopped if she goes on without it)
+        self.start = None          # wait()'s start= (was for "Set it up for me"; kept so launch.py's call stands)
+        self.server = None         # a server process launch.py should stop when the agent exits (none now)
 
     def snapshot(self):
         with self.lock:
-            setup = dict(self.setup, log=self.setup["log"][-300:])
             return json.dumps({"looking": self.looking, "found": self.found, "os": sys.platform,
-                               "can_setup": can_setup(), "setup": setup})
+                               "speech": self.speech, "speech_local": SPEECH_LOCAL})
 
 
 S = State()
 
 
 def use(found, key=""):
-    """Save it and tell the page; the caller's wait() sees S.found and goes on."""
+    """Save it and show it on the page as the model server in use."""
     save(found, key)
     with S.lock:
         S.found = found
 
 
+def _local(base):
+    return bool(re.match(r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:|$)", base))
+
+
 def look_once():
+    """Check every place once: config.json's addresses and this computer's
+    usual ports. The first that answers with a model is used if none is yet
+    (the page can switch to another). True once one is in use."""
     seen = []
     for what, base, key in places():
-        with S.lock:
-            if S.found:
-                return True
         p = probe(base, key, timeout=1.5)
-        if p["ok"]:
+        seen.append({"what": what, "base": base, "why": p["why"], "ok": p["ok"], "model": p["model"],
+                     "kind": p["kind"], "local": _local(base)})
+        with S.lock:
+            first = p["ok"] and S.found is None
+        if first:
             use(p)                           # a key found with it is already where it came from
-            return True
-        seen.append({"what": what, "base": base, "why": p["why"]})
+    local_speech = probe_speech(SPEECH_LOCAL, timeout=1.0)["ok"]
     with S.lock:
         S.looking = seen
-    return False
+        S.speech["local_ok"] = local_speech
+        return S.found is not None
+
+
+def use_place(body):
+    """The page picked one of the places looked at: {"base"}."""
+    try:
+        base = str(json.loads(body or b"{}").get("base") or "")
+    except (ValueError, AttributeError):
+        base = ""
+    hit = next(((w, b, k) for w, b, k in places() if b == base), None)
+    if not hit:
+        return {"ok": False, "why": "that address isn't one of the ones checked"}
+    p = probe(hit[1], hit[2])
+    if p["ok"]:
+        use(p)
+    return p
 
 
 # ---------------------------------------------------------------------------
-# "Set it up for me": llama.cpp and a model on this computer
+# The speech server (kokoro-reader): optional
 # ---------------------------------------------------------------------------
-def can_setup():
-    """llama.cpp's ready-made releases and server/llama/start.sh cover Linux and
-    macOS; on Windows it's LM Studio for now."""
-    return sys.platform.startswith("linux") or sys.platform == "darwin"
+def probe_speech(base, timeout=3.0):
+    """{"ok", "base", "why"}: kokoro-reader answers GET /health with {"ok": true}."""
+    status, data = _get(base + "/health", timeout=timeout)
+    if status == 200 and isinstance(data, dict) and data.get("ok"):
+        return {"ok": True, "base": base, "why": ""}
+    why = "no response" if status == 0 else f"answered {status}, not a speech server"
+    return {"ok": False, "base": base, "why": why}
 
 
-def _local_env_model():
-    """The model server/llama/server.local.env points at, when that file is there."""
-    try:
-        with open(os.path.join(ROOT, "server", "llama", "server.local.env"), encoding="utf-8") as f:
-            for line in f:
-                m = re.match(r'\s*MODEL\s*=\s*"?([^"\n]*)"?', line)
-                if m:
-                    return m.group(1).strip()
-    except OSError:
-        pass
-    return ""
-
-
-def llama_ready():
-    """llama.cpp is here and a model for it was downloaded."""
-    server = os.path.join(ROOT, "server", "llama", "bin", "llama-server")
-    model = _local_env_model()
-    return os.path.exists(server) and bool(model) and os.path.exists(model)
-
-
-def _set(**kw):
-    with S.lock:
-        S.setup.update(kw)
-
-
-def run_setup(standard=False):
-    """The installer's model-server steps, unattended, fed to the page; then
-    point her at it and start it. Runs in a thread of its own."""
-    import subprocess
-
-    _set(state="running", step="Starting", line="", errors=[], log=[])
-    cmd = [sys.executable, "-u", os.path.join(ROOT, "installer", "install.py"), "--only", "llama", "--yes",
-           "--no-system", "--backend", "llama", "--prebuilt", "--model", "auto"] + (["--standard"] if standard else [])
-    env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8", NO_COLOR="1")
-    env.pop("WT_SESSION", None)
-    try:
-        proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1)
-    except OSError as e:
-        _set(state="failed", errors=[f"couldn't run the installer: {e}"])
-        return
-    with S.lock:
-        S.installer = proc
-    for raw in proc.stdout:
-        text = re.sub(r"\x1b\[[0-9;]*m", "", raw.rstrip("\r\n"))
-        with S.lock:
-            S.setup["log"].append(text)
-            stripped = text.strip()
-            if stripped.startswith("== "):
-                if stripped[3:] != "Summary":
-                    S.setup["step"], S.setup["line"] = stripped[3:], ""
-            elif stripped.startswith("✗"):
-                S.setup["errors"].append(stripped[1:].strip())
-            elif stripped.startswith("downloading "):
-                S.setup["file"] = stripped.rsplit("/", 1)[-1]
-                S.setup["line"] = f"downloading {S.setup['file']}"
-            elif re.match(r"\d+% of \d+ MB$", stripped) and S.setup.get("file"):
-                S.setup["line"] = f"{S.setup['file']}: {stripped}"
-            elif stripped:
-                S.setup["line"] = stripped.lstrip("✓! ").strip()
-    proc.wait()
-    with S.lock:
-        S.installer = None
-        elsewhere = S.found is not None
-    if elsewhere:
-        # she found another server meanwhile (LM Studio switched on, an address typed): that one stands
-        _set(state="done")
-        return
-    if proc.returncode != 0 or not llama_ready():
-        with S.lock:
-            if not S.setup["errors"]:
-                S.setup["errors"].append("it didn't finish - the details below say why")
-            S.setup["state"] = "failed"
-        return
-    save({"kind": "llama.cpp", "base": "http://127.0.0.1:8080"})
-    _set(state="starting", step="Starting the model", line="loading it onto the graphics card...")
-    started = S.start() if S.start else None
-    with S.lock:
-        S.server = started
-        if started is None:
-            S.setup.update(state="failed", errors=["it's set up, but llama.cpp didn't start: "
-                                                   "server/llama/server.log says why"])
+def save_speech(choice, base=""):
+    """tts.url and tts.enabled in config.json: "none" switches speech off
+    (replies as text only); the other two point it at base and switch it on."""
+    with _saving:
+        cfg = _read(CONFIG) if os.path.exists(CONFIG) else _read(EXAMPLE)
+        tts = cfg.setdefault("tts", {})
+        if not isinstance(tts, dict):
+            tts = cfg["tts"] = {}
+        if choice == "none":
+            tts["enabled"] = False
         else:
-            S.setup["state"] = "done"
+            tts["url"], tts["enabled"] = base, True
+        tmp = CONFIG + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=4, ensure_ascii=False)
+            f.write("\n")
+        os.replace(tmp, CONFIG)
+
+
+def set_speech(body):
+    """The page's step 2: {"choice": "local" | "remote" | "none", "address"}."""
+    try:
+        data = json.loads(body or b"{}")
+    except ValueError:
+        data = {}
+    choice = str(data.get("choice") or "")
+    if choice == "none":
+        save_speech("none")
+        out = {"ok": True, "base": "", "why": ""}
+    elif choice in ("local", "remote"):
+        base = SPEECH_LOCAL if choice == "local" else base_of(data.get("address"), 8899)
+        if not base:
+            return {"ok": False, "base": "", "why": "that doesn't look like an address, like 192.168.1.50:8899"}
+        out = probe_speech(base)
+        save_speech(choice, base)            # saved even when it doesn't answer yet: it may be started later
+    else:
+        return {"ok": False, "base": "", "why": "pick one"}
+    with S.lock:
+        S.speech.update(choice=choice, base=out["base"], ok=out["ok"], why=out["why"])
+    return out
+
+
+# "Set it up for me" (llama.cpp and a model installed and started from this
+# page) taken out 2026-12-17: the harness connects to servers people run, it
+# doesn't set them up. Kept, commented out, in case parts are wanted again.
+# # ---------------------------------------------------------------------------
+# # "Set it up for me": llama.cpp and a model on this computer
+# # ---------------------------------------------------------------------------
+# def can_setup():
+#     """llama.cpp's ready-made releases and server/llama/start.sh cover Linux and
+#     macOS; on Windows it's LM Studio for now."""
+#     return sys.platform.startswith("linux") or sys.platform == "darwin"
+#
+#
+# def _local_env_model():
+#     """The model server/llama/server.local.env points at, when that file is there."""
+#     try:
+#         with open(os.path.join(ROOT, "server", "llama", "server.local.env"), encoding="utf-8") as f:
+#             for line in f:
+#                 m = re.match(r'\s*MODEL\s*=\s*"?([^"\n]*)"?', line)
+#                 if m:
+#                     return m.group(1).strip()
+#     except OSError:
+#         pass
+#     return ""
+#
+#
+# def llama_ready():
+#     """llama.cpp is here and a model for it was downloaded."""
+#     server = os.path.join(ROOT, "server", "llama", "bin", "llama-server")
+#     model = _local_env_model()
+#     return os.path.exists(server) and bool(model) and os.path.exists(model)
+#
+#
+# def _set(**kw):
+#     with S.lock:
+#         S.setup.update(kw)
+#
+#
+# def run_setup(standard=False):
+#     """The installer's model-server steps, unattended, fed to the page; then
+#     point her at it and start it. Runs in a thread of its own."""
+#     import subprocess
+#
+#     _set(state="running", step="Starting", line="", errors=[], log=[])
+#     cmd = [sys.executable, "-u", os.path.join(ROOT, "installer", "install.py"), "--only", "llama", "--yes",
+#            "--no-system", "--backend", "llama", "--prebuilt", "--model", "auto"] + (["--standard"] if standard else [])
+#     env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8", NO_COLOR="1")
+#     env.pop("WT_SESSION", None)
+#     try:
+#         proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+#                                 stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", bufsize=1)
+#     except OSError as e:
+#         _set(state="failed", errors=[f"couldn't run the installer: {e}"])
+#         return
+#     with S.lock:
+#         S.installer = proc
+#     for raw in proc.stdout:
+#         text = re.sub(r"\x1b\[[0-9;]*m", "", raw.rstrip("\r\n"))
+#         with S.lock:
+#             S.setup["log"].append(text)
+#             stripped = text.strip()
+#             if stripped.startswith("== "):
+#                 if stripped[3:] != "Summary":
+#                     S.setup["step"], S.setup["line"] = stripped[3:], ""
+#             elif stripped.startswith("✗"):
+#                 S.setup["errors"].append(stripped[1:].strip())
+#             elif stripped.startswith("downloading "):
+#                 S.setup["file"] = stripped.rsplit("/", 1)[-1]
+#                 S.setup["line"] = f"downloading {S.setup['file']}"
+#             elif re.match(r"\d+% of \d+ MB$", stripped) and S.setup.get("file"):
+#                 S.setup["line"] = f"{S.setup['file']}: {stripped}"
+#             elif stripped:
+#                 S.setup["line"] = stripped.lstrip("✓! ").strip()
+#     proc.wait()
+#     with S.lock:
+#         S.installer = None
+#         elsewhere = S.found is not None
+#     if elsewhere:
+#         # she found another server meanwhile (LM Studio switched on, an address typed): that one stands
+#         _set(state="done")
+#         return
+#     if proc.returncode != 0 or not llama_ready():
+#         with S.lock:
+#             if not S.setup["errors"]:
+#                 S.setup["errors"].append("it didn't finish - the details below say why")
+#             S.setup["state"] = "failed"
+#         return
+#     save({"kind": "llama.cpp", "base": "http://127.0.0.1:8080"})
+#     _set(state="starting", step="Starting the model", line="loading it onto the graphics card...")
+#     started = S.start() if S.start else None
+#     with S.lock:
+#         S.server = started
+#         if started is None:
+#             S.setup.update(state="failed", errors=["it's set up, but llama.cpp didn't start: "
+#                                                    "server/llama/server.log says why"])
+#         else:
+#             S.setup["state"] = "done"
 
 
 def try_address(body):
@@ -417,16 +500,15 @@ class Page(BaseHTTPRequestHandler):
         body = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1 << 16))
         if self.path == "/try":
             self._send(200, json.dumps(try_address(body)))
-        elif self.path == "/setup":
-            try:
-                standard = bool(json.loads(body or b"{}").get("standard"))
-            except (ValueError, AttributeError):
-                standard = False
+        elif self.path == "/use":
+            self._send(200, json.dumps(use_place(body)))
+        elif self.path == "/speech":
+            self._send(200, json.dumps(set_speech(body)))
+        elif self.path == "/start":
             with S.lock:
-                busy = S.setup["state"] in ("running", "starting")
-            if can_setup() and not busy:
-                threading.Thread(target=run_setup, args=(standard,), daemon=True, name="connect-setup").start()
-            self._send(200, "{}")
+                ready = S.found is not None
+                S.go = S.go or ready
+            self._send(200, json.dumps({"ok": ready}))
         elif self.path == "/close":
             with S.lock:
                 S.closed = True
@@ -461,11 +543,11 @@ def _open(url):
 
 
 def wait(show=True, say=print, start=None):
-    """Show the page and look until a server with a model answers. True:
-    connected (config.json says where), go on and start her. False: "Not
-    now", or her window closed. start: starts the model server once "Set it
-    up for me" has put one here, returning its process (or None); that
-    process is S.server afterwards, for the caller to stop when she exits."""
+    """Show the page until Start. True: a model server is connected
+    (config.json says where), go on and start the agent. False: "Not now", or
+    the window closed with none connected. A model server already answering
+    when this is called: True at once, no page. start: kept for launch.py's
+    call; nothing here starts a server any more."""
     S.start = start
     if look_once():
         return True
@@ -475,7 +557,7 @@ def wait(show=True, say=print, start=None):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     window = _open(url) if show else None
     opened = time.monotonic()
-    say(f"No model server answering - the window asks where one is ({url}).")
+    say(f"No model server answering - the connections page is open ({url}).")
     try:
         os.makedirs(os.path.dirname(SHOWING), exist_ok=True)
         with open(SHOWING, "w", encoding="utf-8") as f:
@@ -484,28 +566,21 @@ def wait(show=True, say=print, start=None):
         pass
     try:
         while True:
-            if look_once():
-                # the server "Set it up" started: its process is handed over once start() returns
-                for _ in range(240):
-                    with S.lock:
-                        if S.setup["state"] != "starting":
-                            break
-                    time.sleep(0.5)
-                time.sleep(2.5)                     # long enough for the page to say who she found
+            look_once()
+            with S.lock:
+                go, closed, found = S.go, S.closed, S.found is not None
+            if go:
+                time.sleep(1.5)                     # long enough for the page to say it's starting
                 return True
-            if S.closed:
+            if closed:
                 return False
             if window is not None and window.poll() is not None:
                 if time.monotonic() - opened < 5:
                     window = None                   # handed to a browser already open: it's a tab now
                 else:
-                    return False                    # closed: like "Not now"
+                    return found                    # closed: connected counts as Start, else "Not now"
             time.sleep(LOOK_EVERY)
     finally:
-        with S.lock:
-            installer = S.installer
-        if installer is not None and installer.poll() is None:
-            installer.terminate()                   # not needed any more: "Not now", or another server answered
         if window is not None and window.poll() is None:
             window.terminate()
         server.shutdown()

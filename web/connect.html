@@ -3,55 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Connect Luna to a model</title>
+<title>Server connections</title>
 <link rel="icon" href="/logo.png">
 <style>
-:root{--bg:#120d1c;--panel:#1a1328;--line:#3a2d55;--text:#ece6f7;--dim:#a49bc0;--accent:#ff87d7;
+:root{--bg:#120d1c;--panel:#1a1328;--deep:#0d0914;--line:#3a2d55;--text:#ece6f7;--dim:#a49bc0;--accent:#ff87d7;
 --ok:#7be0a8;--warn:#ffcf6b;--bad:#ff7b8a}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);
 font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:620px;margin:0 auto;padding:26px 18px 40px}
-header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
-header img{width:56px;height:56px;border-radius:14px}
+main{max-width:640px;margin:0 auto;padding:24px 18px 40px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+header img{width:52px;height:52px;border-radius:13px}
 h1{font-size:21px;margin:0}
-h2{font-size:16px;margin:0 0 6px}
-p{margin:6px 0}
+p{margin:5px 0}
 .dim{color:var(--dim)}
-.look{display:flex;gap:10px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);
-border-radius:12px;padding:10px 12px;margin:10px 0 16px;font-size:13.5px}
-.spin{width:16px;height:16px;flex:none;margin-top:2px;border-radius:50%;border:2px solid var(--accent);
-border-top-color:transparent;animation:spin 1s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-.look ul{margin:2px 0 0;padding-left:18px;color:var(--dim)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
-ol{margin:6px 0;padding-left:22px}
-li{margin:3px 0}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.step h2{display:flex;align-items:center;gap:10px;font-size:16px;margin:0 0 10px}
+.num{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#2a0d22;display:grid;place-items:center;
+font-size:13px;font-weight:700;flex:none}
+.step h2 small{font-weight:400;color:var(--dim);font-size:13px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.seg button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel))}
+.kinds{display:flex;flex-direction:column;gap:6px}
+.kind{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);
+border-radius:10px;cursor:pointer;background:var(--deep)}
+.kind:hover{border-color:var(--accent)}
+.kind.on{border-color:var(--accent)}
+.kind .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--dim)}
+.kind.on .dot{border-color:var(--accent);background:var(--accent)}
+.kind b{font-weight:600}
+.kind .port{color:var(--dim);font-size:13px;margin-left:6px}
+.state{font-size:13px;color:var(--dim);text-align:right}
+.state.ok{color:var(--ok)}
+.how{margin:2px 0 4px 28px;font-size:13.5px;color:var(--dim)}
+.how ol{margin:4px 0;padding-left:20px}.how li{margin:2px 0}
+.conn{margin-top:10px;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));
+background:color-mix(in srgb,var(--ok) 8%,var(--panel))}
+.conn b{color:var(--ok)}
 a{color:var(--accent)}
-code{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0d0914;
+code{font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--deep);
 border:1px solid var(--line);border-radius:6px;padding:1px 5px}
-label{display:block;font-size:13px;color:var(--dim);margin:8px 0 3px}
-input{width:100%;background:#0d0914;color:var(--text);border:1px solid var(--line);border-radius:9px;
-padding:8px 10px;font:inherit}
+label{display:block;font-size:13px;color:var(--dim);margin:6px 0 3px}
+input{width:100%;background:var(--deep);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit}
 input:focus{outline:none;border-color:var(--accent)}
 .row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
-button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 14px;
-font:inherit;cursor:pointer}
+button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 14px;font:inherit;cursor:pointer}
 button:hover{border-color:var(--accent)}
 button.main{background:var(--accent);color:#2a0d22;border-color:var(--accent);font-weight:600}
-button:disabled{opacity:.6;cursor:default}
-.msg{font-size:13.5px}
-.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
-.card.pick{border-color:var(--accent)}
-.note{margin-top:10px}
-.prog{margin-top:10px;font-size:13.5px}
-.prog .now{display:flex;gap:8px;align-items:center}
-.prog .line{color:var(--dim);margin:3px 0 0 24px;overflow-wrap:anywhere}
-.check{display:flex;gap:7px;align-items:center;font-size:13px;color:var(--dim);margin-top:8px}
-.check input{width:auto}
-details{margin-top:8px}summary{cursor:pointer;color:var(--dim);font-size:13px}
-pre{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0d0914;border:1px solid var(--line);
-border-radius:9px;padding:8px;max-height:200px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#cfc6e4}
+button:disabled{opacity:.5;cursor:default}
+.msg{font-size:13.5px}.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.foot{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:16px;flex-wrap:wrap}
+.foot .main{padding:9px 26px;font-size:16px}
 .done{text-align:center;padding:40px 10px}
 .done .big{font-size:20px;color:var(--ok);margin-bottom:6px}
 [hidden]{display:none!important}
@@ -61,133 +63,184 @@ border-radius:9px;padding:8px;max-height:200px;overflow:auto;white-space:pre-wra
 <main>
   <header>
     <img src="/logo.png" alt="">
-    <div><h1>Connect Luna to a model</h1>
-      <p class="dim">Luna thinks with a language model on a model server, and none is answering yet.</p></div>
+    <div><h1>Server connections</h1>
+      <p class="dim">First-time setup: connect the client to a model server, and optionally a speech server.</p></div>
   </header>
 
   <div id="ask">
-    <div class="look"><span class="spin"></span>
-      <div>Looking for one now, every couple of seconds. Luna starts on its own as soon as one answers.
-        <ul id="places"></ul></div>
-    </div>
-
-    <div class="card pick" id="setupcard" hidden>
-      <h2>On this computer: set it up for me</h2>
-      <p class="dim">Luna downloads llama.cpp (under 50 MB) and a Qwen 3.5 model sized for your graphics card
-        (3 to 20 GB) into Luna's own folder, and runs it. No password, nothing installed system-wide.</p>
-      <label class="check"><input type="checkbox" id="standard"> Qwen's own release instead of the uncensored one</label>
-      <div class="row"><button class="main" id="setup">Set it up</button></div>
-      <div class="prog" id="prog" hidden>
-        <div class="now"><span class="spin" id="progspin"></span><b id="progstep"></b></div>
-        <div class="line" id="progline"></div>
-        <div class="msg bad" id="progerr"></div>
-        <details><summary>Show details</summary><pre id="proglog"></pre></details>
+    <section class="step">
+      <h2><span class="num">1</span> Model server <small>required</small></h2>
+      <div class="seg" id="where">
+        <button data-where="here">This computer</button>
+        <button data-where="remote">Another computer</button>
       </div>
-      <p class="dim note">Already running llama.cpp? Start <code>llama-server</code> on port 8080 with a model, and Luna finds it.</p>
-    </div>
 
-    <div class="card">
-      <h2>On this computer: LM Studio</h2>
-      <p class="dim">An app with a model browser. Free, for Linux, Windows and Mac.</p>
-      <ol>
-        <li>Get it from <a href="https://lmstudio.ai" target="_blank" rel="noopener">lmstudio.ai</a> and open it.</li>
-        <li>Download a model: search for <code>qwen3.5 9b</code> (or <code>4b</code> on a smaller graphics card) and load it.</li>
-        <li>In the <b>Developer</b> tab, switch on <b>Status: Running</b>.</li>
-      </ol>
-      <p class="dim">That's all: Luna finds it on its own.</p>
-    </div>
-
-    <div class="card">
-      <h2>On another computer</h2>
-      <p class="dim">A llama.cpp, LM Studio, Ollama or vLLM server on your network, like a home server.</p>
-      <label for="addr">Its address</label>
-      <input id="addr" placeholder="192.168.1.50:8080" autocomplete="off" spellcheck="false">
-      <div id="keybox" hidden>
-        <label for="key">Its API key</label>
-        <input id="key" type="password" autocomplete="off" spellcheck="false">
+      <div id="here" hidden>
+        <p class="dim">Which one? Each is checked on its usual port every couple of seconds.</p>
+        <div class="kinds" id="kinds"></div>
       </div>
-      <div class="row">
-        <button class="main" id="go">Connect</button>
-        <button id="addkey">It has a key</button>
-        <span class="msg" id="msg"></span>
-      </div>
-    </div>
 
-    <div class="row"><button id="later">Not now</button>
-      <span class="dim">Luna can't start without one; this window asks again next time.</span></div>
+      <div id="remote" hidden>
+        <p class="dim">A llama.cpp, LM Studio, Ollama or vLLM server on your network.</p>
+        <div id="saved"></div>
+        <label for="addr">Address</label>
+        <input id="addr" placeholder="192.168.1.50:8080" autocomplete="off" spellcheck="false">
+        <div id="keybox" hidden>
+          <label for="key">API key</label>
+          <input id="key" type="password" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="row">
+          <button class="main" id="go">Connect</button>
+          <button id="addkey">Add API key</button>
+          <span class="msg" id="msg"></span>
+        </div>
+      </div>
+
+      <div class="conn" id="conn" hidden></div>
+    </section>
+
+    <section class="step">
+      <h2><span class="num">2</span> Speech server <small>optional: <a href="https://github.com/fswolf/kokoro-reader" target="_blank" rel="noopener">kokoro-reader</a></small></h2>
+      <div class="seg" id="speechseg">
+        <button data-speech="local">This computer</button>
+        <button data-speech="remote">Another computer</button>
+        <button data-speech="none">None: text only</button>
+      </div>
+      <div id="speechremote" hidden>
+        <label for="saddr">Address</label>
+        <input id="saddr" placeholder="192.168.1.50:8899" autocomplete="off" spellcheck="false">
+        <div class="row"><button class="main" id="sgo">Connect</button></div>
+      </div>
+      <p class="msg" id="smsg"></p>
+    </section>
+
+    <div class="foot">
+      <button id="later">Not now</button>
+      <span class="dim" id="starthint">Connect a model server to start.</span>
+      <button class="main" id="start" disabled>Start</button>
+    </div>
   </div>
 
   <div class="done" id="done" hidden>
-    <div class="big" id="donetitle">Connected</div>
+    <div class="big" id="donetitle">Starting</div>
     <div id="donetext" class="dim"></div>
   </div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; };
+const host = b => String(b || "").replace(/^https?:\/\//, "");
+const post = async (path, body) => (await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"},
+                                                       body: JSON.stringify(body || {})})).json();
+// what each kind needs on this computer
+const HOW = {
+  "llama.cpp": `<ol><li>Get llama.cpp from <a href="https://github.com/ggml-org/llama.cpp/releases" target="_blank" rel="noopener">its releases</a>.</li>
+    <li>Start it with a model: <code>llama-server -m model.gguf --port 8080</code></li></ol>`,
+  "LM Studio": `<ol><li>Install LM Studio from <a href="https://lmstudio.ai" target="_blank" rel="noopener">lmstudio.ai</a>.</li>
+    <li>Download and load a model, for example <code>qwen3.5 9b</code> (<code>4b</code> for less graphics memory).</li>
+    <li>Developer tab: set <b>Status</b> to <b>Running</b>.</li></ol>`,
+  "Ollama": `<ol><li>Install Ollama from <a href="https://ollama.com" target="_blank" rel="noopener">ollama.com</a>.</li>
+    <li>Pull a model: <code>ollama pull &lt;model&gt;</code>. It serves on port 11434 while running.</li></ol>`,
+  "vLLM": `<ol><li>Start it with a model: <code>vllm serve &lt;model&gt;</code> (port 8000).</li></ol>`,
+};
+let where = "", picked = "", speech = "", last = null, started = false;
 
-function render(s){
-  if (s.found) {
-    $("ask").hidden = true; $("done").hidden = false;
-    $("donetitle").textContent = `Connected to ${s.found.kind}`;
-    $("donetext").textContent = `${s.found.model} at ${s.found.base}. Luna's starting...`;
-    return;
+function render(s) {
+  last = s;
+  if (started) return;
+  const local = s.looking.filter(p => p.local), remote = s.looking.filter(p => !p.local);
+  if (!where) where = local.some(p => p.ok) || !remote.some(p => p.ok) ? "here" : "remote";
+  for (const b of document.querySelectorAll("#where button")) b.classList.toggle("on", b.dataset.where === where);
+  $("here").hidden = where !== "here"; $("remote").hidden = where !== "remote";
+  // this computer: one row per kind, its port, whether it answers
+  if (!picked) picked = (local.find(p => p.ok) || local[0] || {}).what || "";
+  $("kinds").innerHTML = local.map(p => {
+    const port = host(p.base).split(":").pop(), on = p.what === picked;
+    const state = p.ok ? `found: ${esc(p.model)}` : esc(p.why || "checking");
+    return `<div class="kind${on ? " on" : ""}" data-kind="${esc(p.what)}" data-base="${esc(p.base)}">
+        <span class="dot"></span><span><b>${esc(p.what)}</b>${p.what === "llama.cpp" ? ' <span class="dim">(recommended)</span>' : ""}<span class="port">port ${esc(port)}</span></span>
+        <span class="state${p.ok ? " ok" : ""}">${state}</span></div>` +
+      (on ? `<div class="how">${HOW[p.what] || ""}${p.ok && (!s.found || s.found.base !== p.base) ?
+        `<div class="row"><button class="main" data-use="${esc(p.base)}">Use ${esc(p.what)}</button></div>` : ""}</div>` : "");
+  }).join("");
+  // another computer: addresses already in config.json, with their state
+  $("saved").innerHTML = remote.map(p =>
+    `<p class="dim">Saved: <code>${esc(host(p.base))}</code> <span class="state${p.ok ? " ok" : ""}">${p.ok ? "found: " + esc(p.model) : esc(p.why || "checking")}</span>
+     ${p.ok && (!s.found || s.found.base !== p.base) ? `<button data-use="${esc(p.base)}">Use it</button>` : ""}</p>`).join("");
+  // in use
+  $("conn").hidden = !s.found;
+  if (s.found) $("conn").innerHTML = `<b>Connected</b>: ${esc(s.found.model)} on ${esc(s.found.kind)} at <code>${esc(host(s.found.base))}</code>`;
+  // speech
+  const sp = s.speech || {};
+  if (!speech && sp.choice) speech = sp.choice;
+  for (const b of document.querySelectorAll("#speechseg button")) b.classList.toggle("on", b.dataset.speech === speech);
+  $("speechremote").hidden = speech !== "remote";
+  if (!speech) {
+    $("smsg").className = "msg" + (sp.local_ok ? " ok" : "");
+    $("smsg").textContent = sp.local_ok ? `Found on this computer at ${host(s.speech_local)}.` : "Not found on this computer (port 8899). Pick one, or leave it for later.";
+  } else if (speech === "none") { $("smsg").className = "msg"; $("smsg").textContent = "Replies as text only. Turn speech on later in the settings."; }
+  else if (sp.choice === speech && sp.base) {
+    $("smsg").className = "msg" + (sp.ok ? " ok" : " bad");
+    $("smsg").textContent = sp.ok ? `Connected at ${host(sp.base)}.` : `Saved ${host(sp.base)}, but ${sp.why}. It's used once it answers.`;
   }
-  $("places").innerHTML = s.looking.map(p =>
-    `<li>${esc(p.what)} at ${esc(p.base.replace(/^https?:\/\//, ""))}: ${esc(p.why || "checking")}</li>`).join("");
-  $("setupcard").hidden = !s.can_setup;
-  const u = s.setup, busy = u.state === "running" || u.state === "starting";
-  $("setup").disabled = busy;
-  $("setup").textContent = u.state === "failed" ? "Try again" : "Set it up";
-  $("standard").disabled = busy;
-  $("prog").hidden = u.state === "idle";
-  $("progspin").hidden = !busy;
-  $("progstep").textContent = u.state === "failed" ? "Didn't finish" : u.step;
-  $("progline").textContent = busy ? u.line : "";
-  $("progerr").textContent = u.state === "failed" ? u.errors.join(" · ") : "";
-  const pre = $("proglog"), atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
-  pre.textContent = u.log.join("\n");
-  if (atEnd) pre.scrollTop = pre.scrollHeight;
+  $("start").disabled = !s.found;
+  $("starthint").textContent = s.found ? "Saved to config.json. Change it later in the settings." : "Connect a model server to start.";
 }
 
-async function poll(){
+async function poll() {
   try { render(await (await fetch("/status", {cache: "no-store"})).json()); }
-  catch (e) { $("places").innerHTML = "<li>this window has stopped - start Luna again</li>"; return; }
+  catch (e) { if (!started) { $("starthint").textContent = "This page has stopped. Start the app again."; } return; }
   setTimeout(poll, 1000);
 }
 
+$("where").onclick = e => { const b = e.target.closest("button"); if (b) { where = b.dataset.where; if (last) render(last); } };
+$("kinds").onclick = e => {
+  const use = e.target.closest("[data-use]");
+  if (use) { use.disabled = true; post("/use", {base: use.dataset.use}); return; }
+  const k = e.target.closest(".kind"); if (k) { picked = k.dataset.kind; if (last) render(last); }
+};
+$("saved").onclick = e => { const use = e.target.closest("[data-use]"); if (use) { use.disabled = true; post("/use", {base: use.dataset.use}); } };
 $("addkey").onclick = () => { $("keybox").hidden = false; $("addkey").hidden = true; $("key").focus(); };
-$("addr").addEventListener("keydown", e => { if (e.key === "Enter") $("go").click(); });
-$("key").addEventListener("keydown", e => { if (e.key === "Enter") $("go").click(); });
-
+for (const id of ["addr", "key"]) $(id).addEventListener("keydown", e => { if (e.key === "Enter") $("go").click(); });
 $("go").onclick = async () => {
   const address = $("addr").value.trim();
   if (!address) { $("addr").focus(); return; }
   $("go").disabled = true; $("msg").className = "msg"; $("msg").textContent = "trying...";
   try {
-    const r = await (await fetch("/try", {method: "POST", headers: {"Content-Type": "application/json"},
-                                           body: JSON.stringify({address, key: $("key").value})})).json();
-    if (r.ok) { $("msg").className = "msg ok"; $("msg").textContent = `found ${r.model}`; }
-    else {
-      $("msg").className = "msg bad"; $("msg").textContent = r.why;
-      if (r.needs_key) { $("keybox").hidden = false; $("addkey").hidden = true; $("key").focus(); }
-    }
+    const r = await post("/try", {address, key: $("key").value});
+    $("msg").className = "msg " + (r.ok ? "ok" : "bad");
+    $("msg").textContent = r.ok ? `found ${r.model}` : r.why;
+    if (!r.ok && r.needs_key) { $("keybox").hidden = false; $("addkey").hidden = true; $("key").focus(); }
   } catch (e) { $("msg").className = "msg bad"; $("msg").textContent = "couldn't ask"; }
   $("go").disabled = false;
 };
 
-$("setup").onclick = () => {
-  $("setup").disabled = true;
-  fetch("/setup", {method: "POST", headers: {"Content-Type": "application/json"},
-                   body: JSON.stringify({standard: $("standard").checked})}).catch(() => {});
+$("speechseg").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  speech = b.dataset.speech; if (last) render(last);
+  if (speech !== "remote") { $("smsg").className = "msg"; $("smsg").textContent = "checking..."; await post("/speech", {choice: speech}); }
+  else $("saddr").focus();
+};
+$("saddr").addEventListener("keydown", e => { if (e.key === "Enter") $("sgo").click(); });
+$("sgo").onclick = async () => {
+  const address = $("saddr").value.trim(); if (!address) { $("saddr").focus(); return; }
+  $("smsg").className = "msg"; $("smsg").textContent = "trying...";
+  const r = await post("/speech", {choice: "remote", address});
+  if (!r.base) { $("smsg").className = "msg bad"; $("smsg").textContent = r.why; }
 };
 
+$("start").onclick = async () => {
+  const r = await post("/start");
+  if (!r.ok) return;
+  started = true; $("ask").hidden = true; $("done").hidden = false;
+  $("donetext").textContent = `${last.found.model} on ${last.found.kind}. The agent is starting...`;
+};
 $("later").onclick = async () => {
   try { await fetch("/close", {method: "POST"}); } catch (e) {}
-  window.close();
+  started = true; window.close();
   $("ask").hidden = true; $("done").hidden = false;
   $("donetitle").textContent = "Not now"; $("donetitle").style.color = "var(--dim)";
-  $("donetext").textContent = "You can close this window. Start Luna again once a model server is running.";
+  $("donetext").textContent = "You can close this window. The agent needs a model server to start; this page opens again next time.";
 };
 poll();
 </script>

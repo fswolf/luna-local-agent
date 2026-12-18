@@ -228,7 +228,8 @@ class Page(unittest.TestCase):
         return out
 
     def test_page_status_and_logo(self):
-        self.assertIn(b"Connect Luna", self.ask("GET", "/")[1])
+        self.assertIn(b"Server connections", self.ask("GET", "/")[1])
+        self.assertIn("speech", json.loads(self.ask("GET", "/status")[1]))
         self.assertIn("looking", json.loads(self.ask("GET", "/status")[1]))
         self.assertEqual(self.ask("GET", "/logo.png")[1][:4], b"\x89PNG")
 
@@ -245,6 +246,66 @@ class Page(unittest.TestCase):
     def test_not_now(self):
         self.ask("POST", "/close", b"{}")
         self.assertTrue(connect.S.closed)
+
+    def test_start_waits_for_a_model_server(self):
+        r = json.loads(self.ask("POST", "/start", b"{}")[1])
+        self.assertFalse(r["ok"])
+        self.assertFalse(connect.S.go)
+        connect.S.found = {"ok": True, "kind": "llama.cpp", "base": "http://127.0.0.1:8080", "model": "q"}
+        self.assertTrue(json.loads(self.ask("POST", "/start", b"{}")[1])["ok"])
+        self.assertTrue(connect.S.go)
+
+    def test_use_only_a_place_it_checked(self):
+        with mock.patch.object(connect, "places", return_value=[("llama.cpp", "http://127.0.0.1:8080", "")]), \
+                mock.patch.object(connect, "probe", return_value={"ok": True, "kind": "llama.cpp", "base": "http://127.0.0.1:8080",
+                                                                   "model": "q", "why": "", "needs_key": False}), \
+                mock.patch.object(connect, "save") as saved:
+            r = json.loads(self.ask("POST", "/use", b'{"base":"http://evil:1"}')[1])
+            self.assertFalse(r["ok"])
+            saved.assert_not_called()
+            r = json.loads(self.ask("POST", "/use", b'{"base":"http://127.0.0.1:8080"}')[1])
+            self.assertTrue(r["ok"])
+            saved.assert_called_once()
+            self.assertEqual(connect.S.found["base"], "http://127.0.0.1:8080")
+
+
+class Speech(unittest.TestCase):
+    def setUp(self):
+        connect.S.__init__()
+        self.dir = tempfile.mkdtemp()
+        self.config = os.path.join(self.dir, "config.json")
+        with open(self.config, "w") as f:
+            json.dump({"llm": {"backend": "llama"}, "tts": {"voice": "af_heart"}}, f)
+        self.p = mock.patch.object(connect, "CONFIG", self.config)
+        self.p.start()
+
+    def tearDown(self):
+        self.p.stop()
+
+    def cfg(self):
+        with open(self.config) as f:
+            return json.load(f)
+
+    def test_none_is_text_only(self):
+        connect.set_speech(b'{"choice":"none"}')
+        c = self.cfg()
+        self.assertFalse(c["tts"]["enabled"])
+        self.assertEqual(c["tts"]["voice"], "af_heart")        # the rest left alone
+        self.assertEqual(c["llm"], {"backend": "llama"})
+
+    def test_another_computer_is_saved_even_before_it_answers(self):
+        with mock.patch.object(connect, "_get", return_value=(0, None)):
+            r = connect.set_speech(b'{"choice":"remote","address":"192.168.1.9"}')
+        self.assertEqual(r["base"], "http://192.168.1.9:8899")
+        self.assertFalse(r["ok"])
+        self.assertEqual(self.cfg()["tts"]["url"], "http://192.168.1.9:8899")
+        self.assertTrue(self.cfg()["tts"]["enabled"])
+
+    def test_this_computer(self):
+        with mock.patch.object(connect, "_get", return_value=(200, {"ok": True})):
+            r = connect.set_speech(b'{"choice":"local"}')
+        self.assertTrue(r["ok"])
+        self.assertEqual(self.cfg()["tts"]["url"], connect.SPEECH_LOCAL)
 
 
 class Waiting(unittest.TestCase):
@@ -266,85 +327,87 @@ class Waiting(unittest.TestCase):
             self.assertFalse(connect.wait(show=False, say=lambda *_: None))
 
 
-class SetItUp(unittest.TestCase):
-    """"Set it up for me": the installer's output reaches the page, and a
-    finished setup points her at llama.cpp and starts it. A stand-in installer."""
-
-    FAKE = r"""import os, sys
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-print("== Model server")
-print("  downloading llama.cpp")
-print("    50% of 35 MB")
-if "--standard" in sys.argv:
-    print("  ✗ pretend it failed")
-    sys.exit(1)
-os.makedirs(os.path.join(root, "server", "llama", "bin"), exist_ok=True)
-open(os.path.join(root, "server", "llama", "bin", "llama-server"), "w").close()
-model = os.path.join(root, "server", "llama", "models", "m.gguf")
-os.makedirs(os.path.dirname(model), exist_ok=True)
-open(model, "w").close()
-with open(os.path.join(root, "server", "llama", "server.local.env"), "w") as f:
-    f.write('MODEL="%s"\n' % model)
-print("== Model")
-print("  ✓ Qwen3.5 4B")
-print("== Summary")
-print("  ✓ model server")
-"""
-
-    def setUp(self):
-        self.root = tempfile.mkdtemp()
-        os.makedirs(os.path.join(self.root, "installer"))
-        with open(os.path.join(self.root, "installer", "install.py"), "w", encoding="utf-8") as f:
-            f.write(self.FAKE)
-        connect.S.__init__()
-        self.p = [mock.patch.object(connect, "ROOT", self.root), mock.patch.object(connect, "save")]
-        self.saved = None
-        for p in self.p:
-            started = p.start()
-            if p is self.p[1]:
-                self.saved = started
-
-    def tearDown(self):
-        for p in self.p:
-            p.stop()
-
-    def test_done_then_started(self):
-        server = object()
-        connect.S.start = lambda: server
-        connect.run_setup()
-        s = json.loads(connect.S.snapshot())["setup"]
-        self.assertEqual(s["state"], "done")
-        self.assertIn("    50% of 35 MB", s["log"])
-        self.assertIs(connect.S.server, server)
-        self.saved.assert_called_once_with({"kind": "llama.cpp", "base": "http://127.0.0.1:8080"})
-        self.assertTrue(connect.llama_ready())
-
-    def test_a_failure_is_said(self):
-        connect.S.start = lambda: self.fail("nothing to start")
-        connect.run_setup(standard=True)
-        s = connect.S.setup
-        self.assertEqual(s["state"], "failed")
-        self.assertEqual(s["errors"], ["pretend it failed"])
-        self.saved.assert_not_called()
-
-    def test_set_up_but_wont_start(self):
-        connect.S.start = lambda: None
-        connect.run_setup()
-        self.assertEqual(connect.S.setup["state"], "failed")
-        self.assertIn("didn't start", connect.S.setup["errors"][0])
-
-    def test_another_server_found_meanwhile_stands(self):
-        connect.S.start = lambda: self.fail("nothing to start: she has one")
-        connect.S.found = {"ok": True, "kind": "LM Studio", "base": "http://localhost:1234", "model": "q"}
-        connect.run_setup()
-        self.assertEqual(connect.S.setup["state"], "done")
-        self.saved.assert_not_called()
-
-    def test_only_where_it_can(self):
-        with mock.patch.object(connect.sys, "platform", "win32"):
-            self.assertFalse(connect.can_setup())
-        with mock.patch.object(connect.sys, "platform", "darwin"):
-            self.assertTrue(connect.can_setup())
+# "Set it up for me" was taken off the page on 2026-12-17 (web/connect.py), so these
+# tests are kept for when it comes back.
+# class SetItUp(unittest.TestCase):
+#     """"Set it up for me": the installer's output reaches the page, and a
+#     finished setup points her at llama.cpp and starts it. A stand-in installer."""
+#
+#     FAKE = r"""import os, sys
+# root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# print("== Model server")
+# print("  downloading llama.cpp")
+# print("    50% of 35 MB")
+# if "--standard" in sys.argv:
+#     print("  ✗ pretend it failed")
+#     sys.exit(1)
+# os.makedirs(os.path.join(root, "server", "llama", "bin"), exist_ok=True)
+# open(os.path.join(root, "server", "llama", "bin", "llama-server"), "w").close()
+# model = os.path.join(root, "server", "llama", "models", "m.gguf")
+# os.makedirs(os.path.dirname(model), exist_ok=True)
+# open(model, "w").close()
+# with open(os.path.join(root, "server", "llama", "server.local.env"), "w") as f:
+#     f.write('MODEL="%s"\n' % model)
+# print("== Model")
+# print("  ✓ Qwen3.5 4B")
+# print("== Summary")
+# print("  ✓ model server")
+# """
+#
+#     def setUp(self):
+#         self.root = tempfile.mkdtemp()
+#         os.makedirs(os.path.join(self.root, "installer"))
+#         with open(os.path.join(self.root, "installer", "install.py"), "w", encoding="utf-8") as f:
+#             f.write(self.FAKE)
+#         connect.S.__init__()
+#         self.p = [mock.patch.object(connect, "ROOT", self.root), mock.patch.object(connect, "save")]
+#         self.saved = None
+#         for p in self.p:
+#             started = p.start()
+#             if p is self.p[1]:
+#                 self.saved = started
+#
+#     def tearDown(self):
+#         for p in self.p:
+#             p.stop()
+#
+#     def test_done_then_started(self):
+#         server = object()
+#         connect.S.start = lambda: server
+#         connect.run_setup()
+#         s = json.loads(connect.S.snapshot())["setup"]
+#         self.assertEqual(s["state"], "done")
+#         self.assertIn("    50% of 35 MB", s["log"])
+#         self.assertIs(connect.S.server, server)
+#         self.saved.assert_called_once_with({"kind": "llama.cpp", "base": "http://127.0.0.1:8080"})
+#         self.assertTrue(connect.llama_ready())
+#
+#     def test_a_failure_is_said(self):
+#         connect.S.start = lambda: self.fail("nothing to start")
+#         connect.run_setup(standard=True)
+#         s = connect.S.setup
+#         self.assertEqual(s["state"], "failed")
+#         self.assertEqual(s["errors"], ["pretend it failed"])
+#         self.saved.assert_not_called()
+#
+#     def test_set_up_but_wont_start(self):
+#         connect.S.start = lambda: None
+#         connect.run_setup()
+#         self.assertEqual(connect.S.setup["state"], "failed")
+#         self.assertIn("didn't start", connect.S.setup["errors"][0])
+#
+#     def test_another_server_found_meanwhile_stands(self):
+#         connect.S.start = lambda: self.fail("nothing to start: she has one")
+#         connect.S.found = {"ok": True, "kind": "LM Studio", "base": "http://localhost:1234", "model": "q"}
+#         connect.run_setup()
+#         self.assertEqual(connect.S.setup["state"], "done")
+#         self.saved.assert_not_called()
+#
+#     def test_only_where_it_can(self):
+#         with mock.patch.object(connect.sys, "platform", "win32"):
+#             self.assertFalse(connect.can_setup())
+#         with mock.patch.object(connect.sys, "platform", "darwin"):
+#             self.assertTrue(connect.can_setup())
 
 
 if __name__ == "__main__":
