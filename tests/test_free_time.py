@@ -289,7 +289,7 @@ class Doing(Base):
             self.assertIn("wear", freetime.menu())
             self.replies = ["wear - feeling fresh", "The **mint** one."]
             entry = freetime.spend("m")
-            emit.assert_called_once_with("outfit", set="mint")
+            emit.assert_called_once_with("outfit", set="mint", show=True)
             self.assertEqual(entry["title"], "mint")
             self.assertIn("picked her mint underwear set", away.since(0)[0]["text"])
             emit.reset_mock()
@@ -301,7 +301,7 @@ class Doing(Base):
             self.assertIn("Keep it, or change", self.asked[-1])
             self.replies = ["wear - a change", "From mint to midnight tonight."]
             freetime.spend("m")
-            emit.assert_called_once_with("outfit", set="midnight")
+            emit.assert_called_once_with("outfit", set="midnight", show=True)
             emit.reset_mock()
             # her reason already says which: that's the pick, no second question, and
             # a set mentioned later in the answer doesn't change it
@@ -312,12 +312,12 @@ class Doing(Base):
             emit.assert_not_called()
             self.replies = ["wear - the white one today"]
             freetime.spend("m")
-            emit.assert_called_once_with("outfit", set="white")
+            emit.assert_called_once_with("outfit", set="white", show=True)
             emit.reset_mock()
             clothes.note("underwear", [], ["bra", "panties"], "white", ["white", "sakura", "midnight"])
             self.replies = ["wear - tired of white, something darker", "midnight"]   # only mentioned: asked
             freetime.spend("m")
-            emit.assert_called_once_with("outfit", set="midnight")
+            emit.assert_called_once_with("outfit", set="midnight", show=True)
             self.assertIn("tired of white", self.asked[-1])
         clothes.note("dressed", [], ["top"], "", [])              # a model without sets
         with mock.patch.object(clothes, "_open", return_value=True):

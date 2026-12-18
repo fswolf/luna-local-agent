@@ -69,18 +69,20 @@ def wear_set(name, put_on=False):
     on = [p for p in known()["off"] if _under(p)] if put_on else []
     with _lock:
         _wanted.update(set=str(name), on=on, at=time.time())
-    _send(str(name), on)
+    _send(str(name), on, show=put_on)
     if not _open():
         got = known()
         off = [p for p in got["off"] if p not in on]
         _record_closed(set=str(name), off=off, wearing=_summary(got["pieces"], off) if on else got["wearing"])
 
 
-def _send(name, on):
+def _send(name, on, show=False):
+    """show: her own pick, so the portrait has her change on screen (change_set);
+    /outfit set and the resends just swap."""
     try:
         from web import livefeed
 
-        livefeed.emit("outfit", set=name, **({"on": list(on)} if on else {}))
+        livefeed.emit("outfit", set=name, **({"on": list(on)} if on else {}), **({"show": True} if show else {}))
     except Exception:
         pass
 

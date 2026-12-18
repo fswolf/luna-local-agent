@@ -13,7 +13,7 @@
 // whatever its material is called, so a model that isn't VRoid's, with
 // materials like "Jacket" and "Skirt", works from that file alone.
 //
-//   pieces()          [{ id, label, on, under }]
+//   pieces()          [{ id, label, on, under, shown }]  shown: on and not under something
 //   set(id, on)       one piece on or off (by id or label)
 //   wear(name)        'dressed' (everything on), 'underwear' (everything but
 //                     the underwear off) or 'bare' (everything off)
@@ -22,6 +22,7 @@
 //   owns(object)      is this mesh part of a piece of clothing (the bum blush skips those)
 //   sets()            the underwear sets: the model's own first, then outfits.json "sets"
 //   wearSet(name)     put one on (its pictures on those pieces); wearing: which one is on
+//   setShows()        whether a change of set would be seen (portrait.js changeSet)
 //
 // Underwear is a piece labelled bra or panties (<model>.outfits.json names
 // them: a VRoid export paints underwear on the skin, so a model only has
@@ -154,7 +155,7 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
     if (any) changed();
     return true;
   }
-  const pieces = () => [...groups.values()].map(g => ({ id: g.id, label: g.label, on: isOn(g), under: isUnder(g) }));
+  const pieces = () => [...groups.values()].map(g => ({ id: g.id, label: g.label, on: isOn(g), under: isUnder(g), shown: isOn(g) && !covered(g) }));
 
   // -- sets: the same pieces in other textures (outfits.json "sets") ----------
   // {"sets": {"mint": {"bra": "sets/mint-bra.png", "panties": "sets/mint-panties.png"}},
@@ -215,12 +216,17 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
     return true;
   }
   const setNames = () => [defaultName, ...Object.keys(sets)];
+  // would changing sets show: a piece some set has pictures for is on her and not under anything
+  function setShows() {
+    const labels = new Set(Object.values(sets).flatMap(p => Object.keys(p)));
+    return [...groups.values()].some(g => isOn(g) && !covered(g) && (labels.has(g.label) || labels.has(kind(g.label))));
+  }
 
   show();                                          // dressed at the start: nothing poking through
   const clothing = new Set([...groups.values()].flatMap(g => g.objects));
   return { pieces, set, wear, state, onChange: fn => listeners.push(fn), get has() { return groups.size > 0; },
            owns: o => clothing.has(o),
-           sets: setNames, wearSet, get wearing() { return wearing; }, defaultSet: defaultName,
+           sets: setNames, wearSet, setShows, get wearing() { return wearing; }, defaultSet: defaultName,
            onSet: fn => setListeners.push(fn) };
 }
 

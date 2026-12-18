@@ -397,8 +397,12 @@ function handle(ev) {
       break;
     case 'outfit':      // /outfit in her terminal, or a clothes [tag] she wrote (src: tag)
       if (ev.set) {   // /outfit set mint: the same pieces in other pictures; her free time's pick puts them on too
+        const on = Array.isArray(ev.on) ? ev.on.map(String) : [];
+        if (ev.show) { changeSet(String(ev.set), on); break; }   // her free time's pick: she changes, on screen
+        if (changing.set && changing.set === String(ev.set)) break;   // sent again while she's changing into it
+        changing.set = '';
         outfits?.wearSet?.(String(ev.set));
-        if (Array.isArray(ev.on) && ev.on.length) clothes({ on: ev.on.map(String) }, 'command');
+        if (on.length) clothes({ on }, 'command');
         break;
       }
       if (ev.src === 'tag') { if (gmode.clothes !== 'off') clothes(ev, 'her'); }
@@ -806,6 +810,31 @@ function undress(pieces) {
   };
   next();
 }
+// Her free time picked another underwear set (life/clothes.py wear_set, show):
+// where you'd see it, she puts down what's in her hands, turns her back and
+// changes (change_set), the pictures swapping at its swap_at. Where you
+// wouldn't (dressed over it, asleep, already wearing it) it just swaps.
+const changing = { set: '' };
+function changeSet(name, on) {
+  const put = () => { changing.set = ''; outfits?.wearSet?.(name); if (on.length) clothes({ on }, 'command'); };
+  const g = GESTURES.change_set;
+  const seen = on.length || outfits?.wearing !== name;
+  if (!g || !outfits?.has || !seen || !outfits.setShows?.() || doze.on) return put();
+  changing.set = name;
+  let wait = 0;
+  const held = props?.names().find(n => props.held(n) && !props.PROPS[n].free);
+  if (held) {                                         // the book, her mug: down first
+    const down = GESTURES[props.PROPS[held].putdown || held + '_putdown'];
+    propEvent({ name: held, on: false });
+    wait = (down ? lengthOf(down) : 0) + 0.3;
+  }
+  setTimeout(() => {
+    if (changing.set !== name) return;               // something else since
+    if (!gesture('change_set')) return put();
+    setTimeout(() => { if (changing.set === name) put(); }, (+g.swap_at || 2) * 1000);
+  }, wait * 1000);
+}
+
 // Each finished action in her reply so far (*...* or (...)), once a turn
 function clothesFromHer(text) {
   if (!outfits?.has) return;

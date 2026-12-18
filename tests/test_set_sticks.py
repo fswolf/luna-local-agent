@@ -32,7 +32,7 @@ class Sticks(unittest.TestCase):
     def test_sent_again_when_a_page_shows_something_else(self):
         clothes.note("bare", PIECES, PIECES, "sakura", SETS)
         clothes.wear_set("midnight", put_on=True)
-        self.emit.assert_called_with("outfit", set="midnight", on=["bra", "panties"])
+        self.emit.assert_called_with("outfit", set="midnight", on=["bra", "panties"], show=True)
         self.emit.reset_mock()
         with mock.patch.object(clothes.time, "time", return_value=clothes.time.time() + 5):
             clothes.note("bare", PIECES, PIECES, "sakura", SETS)        # the portrait opens, in sakura
@@ -73,12 +73,12 @@ class FreeTimePutsItOn(unittest.TestCase):
 
     def test_naked_and_picking_a_set(self):
         done, emit = self.wear("bare", PIECES, "midnight")
-        emit.assert_called_once_with("outfit", set="midnight", on=["bra", "panties"])
+        emit.assert_called_once_with("outfit", set="midnight", on=["bra", "panties"], show=True)
         self.assertEqual(done["title"], "midnight")
 
     def test_keeping_the_set_she_has_off(self):
         done, emit = self.wear("bare", PIECES, "sakura")
-        emit.assert_called_once_with("outfit", set="sakura", on=["bra", "panties"])
+        emit.assert_called_once_with("outfit", set="sakura", on=["bra", "panties"], show=True)
         self.assertEqual(done["note"], "put it back on")
 
     def test_keeping_the_set_she_has_on(self):

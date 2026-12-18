@@ -194,6 +194,8 @@ def gesture_file(data):
         g["prop"] = _words([str(data["prop"])], 1, _GNAME)[0]
     if data.get("prop_at") not in (None, ""):
         g["prop_at"] = _num(data["prop_at"], 0, 600)
+    if data.get("swap_at") not in (None, ""):         # change_set: when the new set's pictures go on
+        g["swap_at"] = _num(data["swap_at"], 0, 600)
     if data.get("hold") is True:
         g["hold"] = True
     if isinstance(data.get("lights"), list):        # her light strips' throb: [[seconds, level], ...]
