@@ -120,7 +120,15 @@ avatar alone.
 The room is `portrait/room/room.glb`, made in Blender from `portrait/room/room.blend`.
 The avatar stands on its `spot_stand` node. When the camera is outside the room (full
 body from far back, or turned to look at her from behind), the wall in the way is left
-out, like a cutaway. Two things in it change on their own:
+out, like a cutaway.
+
+**Looking around.** Drag (mouse or finger) to turn the view a little either way and up or
+down; the wheel or a two-finger pinch comes closer, up to about a bust shot of her face. A
+double-click or double-tap goes back to the usual view, and so does a minute of leaving it
+alone. A quick click or tap on her is still a touch; a drag never is. It works the same in
+the Android app's portrait, with nothing to update in the app.
+
+Two things in the room change on their own:
 
 - **the window** shows a picture from `portrait/room/textures/window/` by the date and
   the time of day, named like the seasonal backgrounds (`spring_day.png`,

@@ -137,6 +137,7 @@ const room = cfg.room && !fanView && params.get('bg') !== 'transparent'
 async function setScene(value) {
   const on = room ? await room.want(value === '3d') : false;
   document.body.classList.toggle('room3d', on);     // the page's background steps aside (index.html, ambient.js)
+  if (!on && room && !params.get('debug')) { orbit.yaw = orbit.pitch = 0; orbit.zoom = 1; roomLook.easing = false; }   // the room's look around ends with it
   const want = on ? 'full' : framingSet;             // the room is made to be seen whole
   if (want !== framing) { framing = want; frame(); }
 }
@@ -309,6 +310,74 @@ if (params.get('debug')) {
   el.addEventListener('pointercancel', stop);
   el.addEventListener('wheel', e => { e.preventDefault(); orbit.zoom = Math.max(0.25, Math.min(4, orbit.zoom * Math.exp(e.deltaY * 0.001))); }, { passive: false });
   el.addEventListener('dblclick', () => { orbit.yaw = 0; orbit.pitch = 0; orbit.zoom = 1; view.target = null; view.back = 0; });
+}
+
+// Looking around the 3D room (portrait.scene 3d, not the debug page, which has its own):
+// drag to turn a little either way and up or down, the wheel or a pinch to come closer,
+// a double-click or double-tap for the usual view. Mouse and finger alike (pointer
+// events), so the Android app's portrait does it too. A quick click or tap on her is
+// still a touch (that's under 6 px of movement, see the touch handler); a drag never is.
+// Left alone for a minute, the view eases back to the front on its own.
+const ROOM_LOOK = { yaw: 0.55, up: 0.35, down: -0.1, near: 0.35, idle: 60 };   // radians, zoom, seconds
+const roomLook = { pts: new Map(), drag: false, pinch: 0, zoom0: 1, last: 0, tap: 0, easing: false };
+const inRoom = () => document.body.classList.contains('room3d') && !params.get('debug');
+if (!params.get('debug')) {
+  const el = renderer.domElement;
+  const touched = () => { roomLook.last = performance.now(); roomLook.easing = false; view.target = null; view.back = 0; };
+  const spread = () => { const [a, b] = [...roomLook.pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  el.addEventListener('pointerdown', e => {
+    if (!inRoom() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    roomLook.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+    if (roomLook.pts.size === 2) { roomLook.pinch = spread(); roomLook.zoom0 = orbit.zoom; roomLook.drag = false; }
+  });
+  el.addEventListener('pointermove', e => {
+    const p = roomLook.pts.get(e.pointerId);
+    if (!p || !inRoom()) return;
+    if (roomLook.pts.size === 2) {           // pinch: closer or back out, never further than the usual view
+      p.x = e.clientX; p.y = e.clientY;
+      orbit.zoom = Math.max(ROOM_LOOK.near, Math.min(1, roomLook.zoom0 * roomLook.pinch / spread()));
+      touched();
+      return;
+    }
+    if (!roomLook.drag && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) <= 6) return;   // still a tap
+    if (!roomLook.drag) { roomLook.drag = true; try { el.setPointerCapture(e.pointerId); } catch (_) {} }
+    orbit.yaw = Math.max(-ROOM_LOOK.yaw, Math.min(ROOM_LOOK.yaw, orbit.yaw - (e.clientX - p.x) * 0.005));
+    orbit.pitch = Math.max(ROOM_LOOK.down, Math.min(ROOM_LOOK.up, orbit.pitch + (e.clientY - p.y) * 0.004));
+    p.x = e.clientX; p.y = e.clientY;
+    touched();
+  });
+  const up = e => {
+    const p = roomLook.pts.get(e.pointerId);
+    roomLook.pts.delete(e.pointerId);
+    if (!roomLook.pts.size) roomLook.drag = false;
+    // a finger's double tap (a mouse gets dblclick below): the usual view
+    if (p && e.type === 'pointerup' && e.pointerType !== 'mouse' && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) <= 6) {
+      if (performance.now() - roomLook.tap < 320) { roomLook.tap = 0; roomFront(); } else roomLook.tap = performance.now();
+    }
+  };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', e => {
+    if (!inRoom()) return;
+    e.preventDefault();
+    orbit.zoom = Math.max(ROOM_LOOK.near, Math.min(1, orbit.zoom * Math.exp(e.deltaY * 0.001)));
+    touched();
+  }, { passive: false });
+  el.addEventListener('dblclick', () => { if (inRoom()) roomFront(); });
+}
+// back to the usual view: eased, from wherever you'd looked
+function roomFront() { roomLook.easing = true; view.target = 0; view.back = 0; }
+// each frame in the room: ease back after a minute alone, and pitch and zoom with the turn
+function roomLookUpdate(dt) {
+  if (!inRoom()) return;
+  if (!roomLook.easing && !roomLook.pts.size && roomLook.last && performance.now() - roomLook.last > ROOM_LOOK.idle * 1000
+      && (orbit.yaw || orbit.pitch || orbit.zoom !== 1)) { roomLook.last = 0; roomFront(); }
+  if (!roomLook.easing) return;
+  orbit.pitch = damp(orbit.pitch, 0, 3.5, dt);
+  orbit.zoom = damp(orbit.zoom, 1, 3.5, dt);
+  if (Math.abs(orbit.pitch) < 0.002 && Math.abs(orbit.zoom - 1) < 0.002 && view.target == null) {
+    orbit.pitch = 0; orbit.zoom = 1; roomLook.easing = false;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1546,11 +1615,15 @@ function animate() {
     props.update(Math.min(raw, 0.2));
     const hy = moves.hipsY() * base.follow;
     if (view.back && now > view.back) turnTo(0);                       // drift back to the front
+    roomLookUpdate(Math.min(raw, 0.2));                                 // the 3D room's own look around
     if (view.target != null) {
       orbit.yaw = damp(orbit.yaw, view.target, 3.5, Math.min(raw, 0.2));
       if (Math.abs(orbit.yaw - view.target) < 0.002) { orbit.yaw = view.target; view.target = null; }
     }
-    const d = base.dist * orbit.zoom, ty = base.lookY + hy;
+    let ty = base.lookY + hy;
+    if (inRoom() && orbit.zoom < 1)    // coming closer in the room: towards her face, not her middle
+      ty += (base.headY - 0.05 - base.lookY) * Math.min(1, (1 - orbit.zoom) / (1 - ROOM_LOOK.near));
+    const d = base.dist * orbit.zoom;
     camera.position.set(Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * d, ty + 0.01 + Math.sin(orbit.pitch) * d,
                         base.headZ + Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * d);
     camera.lookAt(0, ty, base.headZ);

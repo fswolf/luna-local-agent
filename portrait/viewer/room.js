@@ -16,7 +16,7 @@
 // Never in a hologram, on a fan or see-through (OBS): those get her alone.
 //
 // The camera can end up outside the room (full body from far back, or turned to
-// look at her from behind): a wall or the ceiling between it and her is left out
+// look at her from behind): a wall (with its door) or the ceiling between it and her is left out
 // while it's there, so the room opens up like a cutaway instead of blocking the view.
 
 import { seasonalPick } from './seasonal.js';
@@ -61,7 +61,7 @@ export function createRoom({ THREE, GLTFLoader, scene, info }) {
     root.updateMatrixWorld(true);
     const box = new THREE.Box3(), mid = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
     root.traverse(o => {
-      if (!o.isMesh || !/^(wall_|skirting_|ceiling)/.test(o.name)) return;
+      if (!o.isMesh || !/^(wall_|skirting_|ceiling|door)/.test(o.name)) return;   // the door goes with its wall
       box.setFromObject(o);
       const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
       const axis = size.x <= size.y && size.x <= size.z ? 'x' : size.y <= size.z ? 'y' : 'z';   // its thin side
