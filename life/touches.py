@@ -37,11 +37,12 @@ PLACES = {
     "spank": "with a spank on the butt",     # the portrait's spank (warm and up): mood.note_spank
 }
 WINDOW = 1.5          # seconds of pokes gathered into one touch
-MAX_TOKENS = 40       # her line, not a paragraph
+MAX_TOKENS = 100      # a ceiling for her line, not a target: 40 cut *actions* and emoji off mid-word
+# MAX_TOKENS = 40
 
 _lock = threading.Lock()
 _pending = {}         # zone -> times, since the last touch she answered
-_state = {"model": None, "timer": None, "last": 0.0, "cooling": False}
+_state = {"model": None, "timer": None, "last": 0.0, "cooling": False, "cut": False}
 
 
 def start(model):
@@ -156,7 +157,27 @@ def _request(messages, model):
                           max_tokens=MAX_TOKENS, think=0)
     r = requests.post(config.LM_URL, headers=config.LLM_HEADERS, json=body, timeout=60)
     r.raise_for_status()
-    return r.json()["choices"][0]["message"].get("content") or ""
+    choice = r.json()["choices"][0]
+    text = choice["message"].get("content") or ""
+    # it ran into the cap: back to where it last made sense, never half a word
+    _state["cut"] = choice.get("finish_reason") == "length"
+    return trim(text) if _state["cut"] else text
+
+
+def trim(text):
+    """A line cut off at the token cap, back to its last finished sentence,
+    or its last whole word when that would leave too little. An *action*
+    left open is dropped, or closed when it's the whole line."""
+    text = str(text or "").rstrip()
+    ends = [m.end() for m in re.finditer(r"[.!?…~]+[\"”*)]*(?=\s|$)", text)]
+    if ends and ends[-1] >= len(text) / 3:
+        text = text[:ends[-1]]
+    elif " " in text:
+        text = text[:text.rfind(" ")].rstrip(" ,;:-")
+    if text.count("*") % 2:                          # an *action* that never closed:
+        before = text[:text.rfind("*")].rstrip()     # dropped, or closed when it's all there is
+        text = before or text + "*"
+    return text
 
 
 def clean(reply):
@@ -207,6 +228,7 @@ def _answer(touches, cooling=False):
             except Exception:
                 pass
             said = clean(reply)
+            logbook.info("touches", "%s -> %r%s", where, said, " (trimmed at the token cap)" if _state["cut"] else "")
             if not said:
                 return
 

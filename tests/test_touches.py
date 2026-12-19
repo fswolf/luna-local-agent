@@ -111,6 +111,42 @@ class Gathering(unittest.TestCase):
         self.assertEqual(touches.clean("<think>never closed"), "")
 
 
+class CutAtTheCap(unittest.TestCase):
+    """A line that runs into MAX_TOKENS is trimmed back to where it last made
+    sense (40 cut *actions* and emoji off mid-word)."""
+
+    def test_trim(self):
+        cases = {
+            "*squeaks and swats your hand* Hey! Hands to yourself, mister~ 😤 and then I was go":
+                "*squeaks and swats your hand* Hey! Hands to yourself, mister~",
+            "*giggles and leans into your touch, purring soft": "*giggles and leans into your touch, purring*",
+            "Mmm, that tickles! Do it ag": "Mmm, that tickles!",
+            "Hey you sneaky little": "Hey you sneaky",
+            "Hey! *grins and boops you ba": "Hey!",
+        }
+        for cut, want in cases.items():
+            self.assertEqual(touches.trim(cut), want, cut)
+
+    def test_only_when_the_server_says_it_was_cut(self):
+        from unittest import mock
+
+        def answer(finish):
+            r = mock.MagicMock()
+            r.json.return_value = {"choices": [{"message": {"content": "Hey you sneaky little"},
+                                                "finish_reason": finish}]}
+            return r
+
+        with mock.patch("requests.post", return_value=answer("stop")):
+            self.assertEqual(touches._request([], "m"), "Hey you sneaky little")
+        self.assertFalse(touches._state["cut"])
+        with mock.patch("requests.post", return_value=answer("length")):
+            self.assertEqual(touches._request([], "m"), "Hey you sneaky")
+        self.assertTrue(touches._state["cut"])
+
+    def test_the_cap(self):
+        self.assertGreaterEqual(touches.MAX_TOKENS, 100)
+
+
 class Tired(unittest.TestCase):
     def test_the_note_says_when_shes_tired(self):
         from mind.mood import core
