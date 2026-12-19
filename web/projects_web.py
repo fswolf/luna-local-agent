@@ -6,6 +6,10 @@ goal and next step, add to its log, mark a note wrong, pause, finish,
 drop and restore. For background work (mind/worker.py): the folder, the
 check command, steps to give it, Stop, and how it's going (working now,
 steps left, the last check and its output, the git branch).
+
+Its Recipes tab: the steps of jobs that went right (mind/skills.py), to see,
+add, edit, forget, restore and delete. They were on the memory page until
+2026-12-19; a recipe is about the work, so it's here now.
 """
 import json
 import os
@@ -54,7 +58,14 @@ def listing():
         "box": {"ok": ok, "why": why},
         "git": bool(shutil.which("git")),
         "steps": worker.default_steps(),
+        "recipes": _recipes(),
     }
+
+
+def _recipes():
+    from mind import skills
+
+    return skills.page_list()
 
 
 MAX_DIRS = 400
@@ -101,6 +112,13 @@ def _act(data):
 
     if action == "dirs":
         return True, folders(data.get("path"))
+
+    if str(action or "").startswith("rc_"):          # the Recipes tab
+        from mind import skills
+        try:
+            return True, skills.page_apply(action, data)
+        except ValueError as e:
+            return False, str(e)
 
     if action == "new":
         title = text("title")

@@ -420,6 +420,31 @@ class Page(_Temp):
         out = self.post(key=key, action="dirs", path=config.BASE_DIR)[1]
         self.assertFalse(out["usable"])           # her own folder, or (outside ~) refused and back at ~
 
+    def test_recipes_tab(self):
+        """Recipes moved here from the memory page (2026-12-19): the same add,
+        edit, forget, restore and delete, through this page's own API."""
+        from mind import skills
+        from web import projects_web
+
+        with mock.patch.object(skills, "DB_FILE", os.path.join(self.db, "skills.db")), \
+                mock.patch.object(skills, "find_same", lambda name, when: None):
+            key = projects_web.KEY
+            self.assertEqual(self.post(action="rc_add", name="x", when="y", steps="a\nb")[0], 403)   # no key
+            out = self.post(key=key, action="rc_add", name="check the voice server", when="is kokoro running",
+                            steps="curl the health page\ntail the log")[1]
+            self.assertTrue(out["ok"], out)
+            r = projects_web.listing()["recipes"]["list"][0]
+            self.assertEqual((r["name"], r["steps"], r["retired"]), ("check the voice server",
+                                                                      ["curl the health page", "tail the log"], False))
+            out = self.post(key=key, action="rc_edit", id=r["id"], name="check the voice server", when="is kokoro running", steps="only one")[1]
+            self.assertFalse(out["ok"])
+            self.assertIn("two steps", out["message"])
+            self.assertFalse(self.post(key=key, action="rc_delete", id=r["id"])[1]["ok"])     # forget it first
+            self.assertTrue(self.post(key=key, action="rc_forget", id=r["id"])[1]["ok"])
+            self.assertTrue(projects_web.listing()["recipes"]["list"][0]["retired"])
+            self.assertTrue(self.post(key=key, action="rc_delete", id=r["id"])[1]["ok"])
+            self.assertEqual(projects_web.listing()["recipes"]["list"], [])
+
     def test_the_page_and_its_menu_entry(self):
         from web import chat_web, projects_web
         from ui import launcher

@@ -295,3 +295,55 @@ def prompt_block(query):
             "the rest, and say so if one doesn't apply:\n" + "\n".join(render(s) for s in found))
 
     return text, [s["id"] for s in found]
+
+
+# ---------------------------------------------------------------------------
+# The pages: the Projects page's Recipes tab (web/projects_web.py), and the
+# memory page's API (memory-manager), which shares these
+# ---------------------------------------------------------------------------
+def page_list():
+    """Every recipe for a page, forgotten ones marked. None if skills.db can't be read."""
+    try:
+        def row(r, gone):
+            return {"id": r["id"], "name": r["name"], "when": r["when"], "steps": r["steps"],
+                    "tools": r["tools"], "uses": r["uses"], "created": str(r["created"])[:10],
+                    "last_used": str(r["last_used"] or "")[:10], "retired": gone}
+        return {"on": enabled(), "list": [row(r, False) for r in skills()] + [row(r, True) for r in skills(retired=True)]}
+    except Exception:
+        return None
+
+
+def page_apply(action, body):
+    """One change from a page: rc_add, rc_edit, rc_forget, rc_restore, rc_delete.
+    Returns what to say; a ValueError says what's wrong."""
+    try:
+        rid = int(body.get("id", -1))
+    except (TypeError, ValueError):
+        rid = -1
+    name, when, steps = (str(body.get(k, "")) for k in ("name", "when", "steps"))
+    if action == "rc_add":
+        problem = check(name, when, steps)
+        if problem:
+            raise ValueError(problem)
+        # add() quietly replaces a recipe for the same job: from a page, say so instead
+        same = find_same(" ".join(name.split()), " ".join(when.split()))
+        if same:
+            raise ValueError(f'recipe #{same["id"]} "{same["name"]}" is already this job - edit that one')
+        add(name, when, steps)
+        return "recipe added"
+    if action == "rc_edit":
+        problem = update(rid, name, when, steps)
+        if problem:
+            raise ValueError(problem)
+        return "saved"
+    if action == "rc_forget":
+        retire(rid)
+        return "forgotten (restore brings it back)"
+    if action == "rc_restore":
+        restore(rid)
+        return "restored"
+    if action == "rc_delete":
+        if not delete(rid):
+            raise ValueError("only a forgotten recipe can be deleted")
+        return "deleted for good"
+    raise ValueError(f"unknown action {action!r}")

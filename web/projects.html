@@ -55,6 +55,8 @@ input.mono{font-family:ui-monospace,"Cascadia Code",monospace;font-size:12.5px}
 #newbox{background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:18px 18px 16px;margin-top:16px;
   box-shadow:0 10px 30px #0006}
 #newbox[hidden]{display:none}
+#rc-new{background:var(--panel);border:1px solid var(--accent);border-radius:14px;padding:18px 18px 16px;margin-top:16px;box-shadow:0 10px 30px #0006}
+#rc-new h3{margin:0 0 14px;font-size:16px;color:var(--pink)}
 #newbox h3{margin:0 0 14px;font-size:16px;color:var(--pink)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
 
@@ -119,6 +121,19 @@ pre.out{background:color-mix(in srgb,var(--t-deep) 21%,var(--t-bg));border:1px s
 .log li.wrong .text{text-decoration:line-through;color:var(--faint)}
 .log .x{opacity:0;transition:opacity .12s}.log li:hover .x,.log .x:focus{opacity:1}
 .add{display:grid;grid-template-columns:130px 1fr auto;gap:6px;margin-top:12px}
+/* the page's own tabs: Projects | Recipes */
+.pagetabs{display:flex;gap:4px;margin:16px 0 0;border-bottom:1px solid var(--line)}
+.pagetab{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);padding:8px 16px 9px;font-size:14px;margin-bottom:-1px}
+.pagetab:hover{color:var(--text)}
+.pagetab.on{color:var(--pink);border-bottom-color:var(--pink)}
+.pagetab .n{color:var(--faint);font-size:12px;margin-left:5px}
+/* recipes */
+.recipe .steps{margin:4px 0 8px;padding-left:22px;color:var(--text);font-size:13.5px}
+.recipe .steps li{margin:3px 0}
+.recipe .line{color:var(--dim);font-size:13px;margin:4px 0}
+.recipe .line b{color:var(--text);font-weight:500}
+.recipe .acts{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+#rc-new[hidden]{display:none}
 .empty{color:var(--dim);font-size:13.5px;padding:18px;text-align:center;border:1px dashed var(--line);border-radius:14px}
 
 /* the folder picker */
@@ -153,6 +168,12 @@ dialog::backdrop{background:color-mix(in srgb,color-mix(in srgb,var(--t-deep) 59
 </style></head>
 <body>
 <main>
+<nav class="pagetabs">
+  <button class="pagetab" data-page="projects">Projects<span class="n" id="n-projects"></span></button>
+  <button class="pagetab" data-page="recipes">Recipes<span class="n" id="n-recipes"></span></button>
+</nav>
+
+<div id="pg-projects">
 <div class="head">
   <div>
     <h1>Projects</h1>
@@ -205,6 +226,41 @@ dialog::backdrop{background:color-mix(in srgb,color-mix(in srgb,var(--t-deep) 59
 
 <div id="list"><div class="empty">loading...</div></div>
 <div id="dropwrap" hidden><h2>Dropped</h2><div id="dropped"></div></div>
+</div>
+
+<div id="pg-recipes" hidden>
+<div class="head">
+  <div>
+    <h1>Recipes</h1>
+    <p class="intro">The steps of jobs that went right, saved so they're followed next time. One goes along with a message only when
+    what you said clearly fits its <b>when</b>. The agent offers to save one after a job of several steps (or ask it to: "remember how
+    you did that"); fix one here, add your own, or forget it.</p>
+  </div>
+  <button class="b go big" id="rc-newbtn">+ New recipe</button>
+</div>
+<div id="rc-notes"></div>
+<section id="rc-new" hidden>
+  <h3>New recipe</h3>
+  <div class="field">
+    <label for="rc-name">Name</label>
+    <input type="text" id="rc-name" placeholder="check the voice server" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="rc-when">When <small>what you'd say when you want it: this is what's matched</small></label>
+    <input type="text" id="rc-when" placeholder="is kokoro running" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="rc-steps">Steps <small>one per line, two at least</small></label>
+    <textarea id="rc-steps" rows="5" placeholder="run_command: curl -s http://127.0.0.1:8899/health&#10;if nothing answers, run_command: tail -20 ~/.cache/ai-voice/kokoro.log&#10;say which it is, and the last error line if there is one"></textarea>
+  </div>
+  <div class="actions">
+    <button class="b big" id="rc-cancel">Cancel</button>
+    <button class="b go big" id="rc-go">Add recipe</button>
+  </div>
+</section>
+<div id="rc-list"></div>
+<div id="rc-gonewrap" hidden><h2>Forgotten</h2><div id="rc-gone"></div></div>
+</div>
 </main>
 
 <dialog id="picker">
@@ -329,6 +385,86 @@ $("n-go").onclick = async () => {
                          folder: $("n-folder").value, check: $("n-check").value});
   if (out.ok) { for (const id of ["n-title", "n-goal", "n-role", "n-folder", "n-check"]) $(id).value = ""; newPanel(false); }
 };
+
+// --- the page's tabs: Projects | Recipes (#recipes opens that one) -----------
+function page(name) {
+  name = name === "recipes" ? "recipes" : "projects";
+  for (const b of document.querySelectorAll(".pagetab")) b.classList.toggle("on", b.dataset.page === name);
+  $("pg-projects").hidden = name !== "projects";
+  $("pg-recipes").hidden = name !== "recipes";
+  if (location.hash.slice(1) !== (name === "recipes" ? "recipes" : "")) history.replaceState(null, "", name === "recipes" ? "#recipes" : location.pathname);
+}
+for (const b of document.querySelectorAll(".pagetab")) b.onclick = () => page(b.dataset.page);
+window.addEventListener("hashchange", () => page(location.hash.slice(1)));
+page(location.hash.slice(1));
+
+// --- recipes --------------------------------------------------------------------
+function rcNew(on) {
+  $("rc-new").hidden = !on;
+  $("rc-newbtn").hidden = on;
+  if (on) $("rc-name").focus();
+}
+$("rc-newbtn").onclick = () => rcNew(true);
+$("rc-cancel").onclick = () => rcNew(false);
+$("rc-go").onclick = async () => {
+  const out = await act({action: "rc_add", name: $("rc-name").value, when: $("rc-when").value, steps: $("rc-steps").value});
+  if (out.ok) { for (const id of ["rc-name", "rc-when", "rc-steps"]) $(id).value = ""; rcNew(false); }
+};
+const openRecipes = new Set(), editing = new Set();
+function recipeCard(r) {
+  const open = openRecipes.has(r.id);
+  const box = el("div", "card recipe" + (open ? " open" : "") + (r.retired ? " done" : ""));
+  const head = el("button", "head");
+  head.type = "button";
+  const name = el("div", "name");
+  name.append(el("span", "title", r.name));
+  if (r.uses) name.append(pill("", `used ${r.uses}×` + (r.last_used ? `, last ${r.last_used}` : ""), "times it went into the prompt"));
+  head.append(el("span", "chev", "›"), name, el("span", "id", "#" + r.id));
+  head.append(el("div", "gist", "when: " + r.when));
+  head.onclick = () => { open ? openRecipes.delete(r.id) : openRecipes.add(r.id); editing.delete(r.id); box.replaceWith(recipeCard(r)); };
+  box.append(head);
+  if (!open) return box;
+  const body = el("div", "body");
+  if (editing.has(r.id)) {
+    const n = field(r.name, "", "name"), w = field(r.when, "", "when: what you'd say");
+    const s = el("textarea"); s.rows = Math.max(4, r.steps.length + 1); s.value = r.steps.join("\n");
+    const f = el("div");
+    for (const [label, input] of [["Name", n], ["When", w], ["Steps, one per line", s]]) {
+      const d = el("div", "field"); d.append(el("label", "", label), input); f.append(d);
+    }
+    const a = el("div", "acts");
+    a.append(btn("Cancel", "", () => { editing.delete(r.id); dirty = false; box.replaceWith(recipeCard(r)); }),
+             btn("Save", "go", async () => { const out = await act({action: "rc_edit", id: r.id, name: n.value, when: w.value, steps: s.value});
+                                             if (out.ok) editing.delete(r.id); }));
+    body.append(f, a);
+  } else {
+    const ol = el("ol", "steps");
+    for (const step of r.steps) ol.append(el("li", "", step));
+    body.append(ol);
+    if (r.tools.length) { const t = el("div", "line"); t.append(el("b", "", "tools: "), r.tools.join(", ")); body.append(t); }
+    const t = el("div", "line"); t.append(el("b", "", "saved: "), r.created); body.append(t);
+    const a = el("div", "acts");
+    if (r.retired) a.append(btn("Restore", "", () => act({action: "rc_restore", id: r.id})),
+                            btn("Delete", "danger", () => confirm(`Delete the recipe "${r.name}" for good?`) && act({action: "rc_delete", id: r.id})));
+    else a.append(btn("Edit", "", () => { editing.add(r.id); box.replaceWith(recipeCard(r)); }),
+                  btn("Forget", "danger", () => act({action: "rc_forget", id: r.id}), "take it out of use; Forgotten, at the bottom, brings it back"));
+    body.append(a);
+  }
+  box.append(body);
+  return box;
+}
+function renderRecipes(R) {
+  const notes = [];
+  if (!R) notes.push("Recipes (agent/skills.db) can't be read right now.");
+  else if (!R.on) notes.push("Recipes are switched off (self.skills on the settings page): they aren't saved or used.");
+  $("rc-notes").replaceChildren(...notes.map(n => el("div", "note", n)));
+  const live = R ? R.list.filter(r => !r.retired) : [], gone = R ? R.list.filter(r => r.retired) : [];
+  $("n-recipes").textContent = live.length || "";
+  $("rc-list").replaceChildren(...(live.length ? live.map(recipeCard)
+    : [el("div", "empty", "No recipes yet. One is offered after a job of several steps goes right, or add your own with New recipe.")]));
+  $("rc-gonewrap").hidden = !gone.length;
+  $("rc-gone").replaceChildren(...gone.map(recipeCard));
+}
 
 // --- the cards ----------------------------------------------------------------
 function state(p) {
@@ -513,7 +649,7 @@ function droppedRow(p) {
 
 let DEFAULT_STEPS = 20, seen = "", dirty = false;
 // typing in a box marks the page dirty: the 3-second refresh leaves it alone until you act
-document.addEventListener("input", e => { if (e.target.closest("#list")) dirty = true; });
+document.addEventListener("input", e => { if (e.target.closest("#list, #pg-recipes")) dirty = true; });
 
 async function load(force) {
   if ((dirty || $("picker").open) && !force) return;
@@ -545,6 +681,8 @@ async function load(force) {
   if (!data.projects.length) list.append(el("div", "empty", "No projects yet. Start one with New project, or ask in chat: \"start a project: ...\""));
   $("dropwrap").hidden = !data.dropped.length;
   $("dropped").replaceChildren(...data.dropped.map(droppedRow));
+  $("n-projects").textContent = data.projects.length || "";
+  renderRecipes(data.recipes);
 }
 
 load(true);

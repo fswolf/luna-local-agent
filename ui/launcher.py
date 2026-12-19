@@ -23,10 +23,10 @@ _FIXED = (
     ("Pose studio", "the debug viewer: make and try gestures, touches and moods", "/pose", "portrait/?debug=1"),
     ("Live monitor", "watch Luna think: stages, tokens, tools, mood", "/monitor", ""),
     # her work and mind (a plugin's page, examples or the chess board, joins these)
-    ("Projects", "projects, their logs, and work on them while you're away", "open:", "projects/"),
+    ("Projects", "projects and their work, and recipes: the steps of jobs done before", "open:", "projects/"),
     ("Network", "the network map: every device seen, by subnet (while the map is on)", "open:", "network/"),
     ("Thoughts", "the reasoning, turn by turn", "/thoughts", "thoughts/"),
-    ("Memory", "the facts Luna keeps, to add, edit or delete", "/memory", "memory/"),
+    ("Memory", "facts, conclusions, notebook, journal and lessons, to add, edit or delete", "/memory", "memory/"),
     # setting her up, and help
     ("Settings", "every setting, with switches, sliders, search and presets", "/settings", "settings/"),
     ("Connections", "her plugins and MCP servers, each switched on or off", "/connections", "connections/"),

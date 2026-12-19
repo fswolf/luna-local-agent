@@ -146,17 +146,10 @@ def projects_state():
 
 
 def recipes_state():
-    """Her recipes (mind/skills.py), or None if agent/skills.db can't be read."""
-    try:
-        from mind import skills
-
-        row = lambda r, gone: {"id": r["id"], "name": r["name"], "when": r["when"], "steps": r["steps"],
-                               "tools": r["tools"], "uses": r["uses"], "created": str(r["created"])[:10],
-                               "last_used": str(r["last_used"] or "")[:10], "retired": gone}
-        return {"on": skills.enabled(), "list": [row(r, False) for r in skills.skills()]
-                + [row(r, True) for r in skills.skills(retired=True)]}
-    except Exception:
-        return None
+    """Her recipes (mind/skills.py), or None if agent/skills.db can't be read.
+    They're on the Projects page now (its Recipes tab); kept for the API."""
+    from mind import skills
+    return skills.page_list()
 
 
 def _projects_apply(action, body):
@@ -207,31 +200,7 @@ def _projects_apply(action, body):
 
 def _recipes_apply(action, body):
     from mind import skills
-
-    rid = int(body.get("id", -1))
-    name, when, steps = (str(body.get(k, "")) for k in ("name", "when", "steps"))
-    if action == "rc_add":
-        problem = skills.check(name, when, steps)
-        if problem:
-            raise ValueError(problem)
-        # add() quietly replaces a recipe for the same job: from here, say so instead
-        same = skills.find_same(" ".join(name.split()), " ".join(when.split()))
-        if same:
-            raise ValueError(f'recipe #{same["id"]} "{same["name"]}" is already this job - edit that one')
-        skills.add(name, when, steps)
-    elif action == "rc_edit":
-        problem = skills.update(rid, name, when, steps)
-        if problem:
-            raise ValueError(problem)
-    elif action == "rc_forget":
-        skills.retire(rid)
-    elif action == "rc_restore":
-        skills.restore(rid)
-    elif action == "rc_delete":
-        if not skills.delete(rid):
-            raise ValueError("only a forgotten recipe can be deleted")
-    else:
-        raise ValueError(f"unknown action {action!r}")
+    skills.page_apply(action, body)
 
 
 def _journal():
@@ -703,6 +672,9 @@ PAGE = r"""<!DOCTYPE html>
 </section>
 
 <section data-tab="recipes" hidden>
+<div class="meta-note">Recipes have moved to the <a href="../projects/#recipes">Projects page</a>, in its Recipes tab: the steps of a job belong with the work.</div>
+<!-- the old recipes tab (2026-12-19: moved to web/projects.html), kept for reference:
+
 <div class="meta-note">The steps of jobs that went right, saved to be followed next time. One goes into the prompt only when what you said clearly fits its <b>when</b>. Fix one, add your own, or forget it; a forgotten one can be restored or deleted.</div>
 <div class="empty rc-missing" style="display:none">Recipes (agent/skills.db) can't be read right now.</div>
 <div class="empty rc-off" style="display:none">Recipes are switched off (<code>self.skills</code> on the settings page): they aren't in the prompt.</div>
@@ -720,6 +692,8 @@ PAGE = r"""<!DOCTYPE html>
 <h2>Forgotten</h2>
 <div id="rrecipes"></div>
 </div>
+
+-->
 </section>
 
 <section data-tab="history" hidden>
@@ -1035,7 +1009,10 @@ async function addRecipe() {
 }
 
 function renderRecipes() {
+  // moved to the Projects page (2026-12-19): only the tab's count is left here
   const R = S.recipes;
+  count("n-recipes", R ? R.list.filter(r => !r.retired).length : 0);
+  return;
   document.getElementById("rc").style.display = R ? "" : "none";
   document.querySelector(".rc-missing").style.display = R ? "none" : "";
   document.querySelector(".rc-off").style.display = R && !R.on ? "" : "none";
