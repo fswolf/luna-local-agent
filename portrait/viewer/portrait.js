@@ -318,7 +318,7 @@ if (params.get('debug')) {
 // events), so the Android app's portrait does it too. A quick click or tap on her is
 // still a touch (that's under 6 px of movement, see the touch handler); a drag never is.
 // Left alone for a minute, the view eases back to the front on its own.
-const ROOM_LOOK = { yaw: 0.55, up: 0.35, down: -0.1, near: 0.35, idle: 60 };   // radians, zoom, seconds
+const ROOM_LOOK = { yaw: 0.85, up: 0.35, down: -0.1, near: 0.35, idle: 60 };   // radians, zoom, seconds
 const roomLook = { pts: new Map(), drag: false, pinch: 0, zoom0: 1, last: 0, tap: 0, easing: false };
 const inRoom = () => document.body.classList.contains('room3d') && !params.get('debug');
 if (!params.get('debug')) {
