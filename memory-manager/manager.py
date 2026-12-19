@@ -490,16 +490,19 @@ PAGE = r"""<!DOCTYPE html>
   }
   #search:focus, #addrow input:focus { border-color: var(--accent-dim); }
   .fact {
-    display: flex; gap: 10px; align-items: flex-start;
+    display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap;
     background: var(--panel); border: 1px solid var(--line);
     border-radius: 8px; padding: 9px 12px; margin: 6px 0;
   }
-  .fact .text { flex: 1; word-break: break-word; }
+  /* the text keeps room to read; a long chip (History's "was: ...") wraps to
+     its own line instead of squeezing the text to a letter a line */
+  .fact .text { flex: 1 1 18em; min-width: 0; word-break: break-word; }
   .fact .subject {
     color: var(--accent-dim); font-size: 12px;
-    border: 1px solid var(--line); border-radius: 20px;
-    padding: 1px 9px; white-space: nowrap; margin-top: 2px;
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 1px 9px; white-space: nowrap; margin-top: 2px; max-width: 100%;
   }
+  .fact .subject.long { white-space: normal; overflow-wrap: anywhere; }
   .fact .date { color: var(--dim); font-size: 12px;
                 white-space: nowrap; margin-top: 3px; }
   .fact.retired { opacity: .6; }
@@ -790,7 +793,7 @@ function nbRow(text, chips, buttons, dim) {
   for (const [cls, label] of chips) {
     if (!label) continue;
     const c = document.createElement("div");
-    c.className = cls; c.textContent = label;
+    c.className = cls + (String(label).length > 40 ? " long" : ""); c.textContent = label;
     row.appendChild(c);
   }
   const box = document.createElement("div");
