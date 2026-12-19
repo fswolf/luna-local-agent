@@ -8,10 +8,10 @@
     ["sad",    "annoyed", "mad"],
     ["tired",  "calm",    "focused"],
     ["sleepy", "happy",   "excited"],
-    ["cuddly", "loving",  "flirty"]
+    ["snug",   "affectionate", "playful"]
   ],
 
-  "arousal": { "_about": "Its own track beside the grid, -1 very put off .. 0 neither .. +1 very aroused. edges: where each band starts, the same both ways. Flirting builds it, faster the warmer she is; it holds while the scene stays intimate and fades once it moves on (mood.arousal_minutes). Something off-putting or hostile drops it below zero, which wears off fast (mood.put_off_minutes). word and lines go into her prompt as \"You're <word>: <line>.\" The word is also the tag gesture files and touch.json use (it matches that band and stronger). face is laid over her mood's face, the stronger of the two for each part (a negative number takes that much off hers); voice and emote replace her mood's while the band lasts (emote \"none\": none); idle adds moves. lewd: from this band, gestures and touches marked lewd play and clothes can come off (never while a stream with lewd off is live).",
+  "arousal": { "_about": "Its own track beside the grid, -1 very put off .. 0 neither .. +1 very aroused. edges: where each band starts, the same both ways. Flirting with a sexual edge builds it (affection alone doesn't), faster the warmer she is; it holds while the scene stays sexual and fades once it moves on (mood.arousal_minutes); a finish takes most of it at once. Something off-putting or hostile drops it below zero, which wears off fast (mood.put_off_minutes). word and lines go into her prompt as \"You're <word>: <line>.\" The word is also the tag gesture files and touch.json use (it matches that band and stronger). face is laid over her mood's face, the stronger of the two for each part (a negative number takes that much off hers); voice and emote replace her mood's while the band lasts (emote \"none\": none); idle adds moves. lewd: from this band, gestures and touches marked lewd play and clothes can come off (never while a stream with lewd off is live).",
               "edges": [0.10, 0.35, 0.65],
               "aroused": [
                 { "word": "slightly aroused", "lines": ["a little turned on"],
@@ -54,12 +54,12 @@
     "excited": { "lines": ["excited and enjoying this", "wide awake, happy and talking a little fast"],
                  "face": { "happy": 0.45 }, "voice": { "speed": 1.05, "pitch": 0.35 } },
 
-    "cuddly":  { "lines": ["sleepy, cozy and affectionate", "half asleep, warm and snug"],
-                 "face": { "relaxed": 0.4, "happy": 0.3, "blush": 0.2 }, "voice": { "speed": 0.96, "pitch": -0.25 } },
-    "loving":  { "lines": ["warm and affectionate", "content, soft and tender"],
-                 "face": { "happy": 0.4, "relaxed": 0.2, "blush": 0.25 }, "emote": "hearts" },
-    "flirty":  { "lines": ["playful and flirty", "in a teasing, playful mood"],
-                 "face": { "happy": 0.3, "blush": 0.4, "lids": 0.45 }, "voice": { "speed": 1.03, "pitch": 0.25 }, "emote": "hearts" },
+    "snug":    { "lines": ["sleepy, cozy and snug", "half asleep, warm and content"],
+                 "face": { "relaxed": 0.4, "happy": 0.3 }, "voice": { "speed": 0.96, "pitch": -0.25 } },
+    "affectionate": { "lines": ["warm and affectionate", "content, soft and tender"],
+                 "face": { "happy": 0.4, "relaxed": 0.2, "blush": 0.1 } },
+    "playful": { "lines": ["playful and full of mischief", "bright, bubbly and in a teasing mood"],
+                 "face": { "happy": 0.45 }, "voice": { "speed": 1.03, "pitch": 0.25 } },
 
     "sulky":   { "lines": ["sulking and short with him, not over it", "quietly hurt and in no mood to be nice"],
                  "face": { "sad": 0.5, "angry": 0.25 }, "voice": { "speed": 0.95, "pitch": -0.35 } },

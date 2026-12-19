@@ -57,7 +57,7 @@ class Structured(unittest.TestCase):
         self.assertEqual(body["response_format"]["type"], "json_schema")
         schema = body["response_format"]["json_schema"]["schema"]
         self.assertEqual(schema["properties"]["feeling"]["enum"], ["none"] + FEELINGS)
-        self.assertEqual(schema["properties"]["flirt"]["enum"], [-1, 0, 1, 2])
+        self.assertEqual(schema["properties"]["flirt"]["enum"], [-1, 0, 1, 2, "done"])
         self.assertIn("Answer in JSON", body["messages"][0]["content"])
         self.assertNotIn("one line of six fields", body["messages"][0]["content"])
 
@@ -70,6 +70,10 @@ class Structured(unittest.TestCase):
     def test_put_off_still_reads_as_put_off(self):
         line = self.ask(Reply(answer(affection=0, energy="=", feeling="none", flirt=-1)))
         self.assertEqual(appraise._parse_appraisal(line, FEELINGS)[4], -1)
+
+    def test_a_finish_comes_through_as_done(self):
+        line = self.ask(Reply(answer(affection=1, energy="=", feeling="none", flirt="done")))
+        self.assertEqual(appraise._parse_appraisal(line, FEELINGS)[4], 3)
 
     def test_the_heaviness_still_comes_through(self):
         line = self.ask(Reply(answer(heavy="rough")))

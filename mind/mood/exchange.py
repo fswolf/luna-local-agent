@@ -40,6 +40,12 @@ INTIMATE_HOLD = 5 * 60              # seconds after a flirty message that arousa
 SCENE_MOVED = 3                     # ordinary messages in a row that end the scene
 RECENT_FLIRT = 30 * 60              # seconds after a flirty message the "not aroused" line still shows
 HOSTILE_HIT = 0.27                  # warmth, on top of the exchange's own -0.08
+# A finish (field 5 "done", 2026-12-18): before it only time and three ordinary
+# messages wound arousal down, so she stayed worked up after it was over.
+# Most of it goes at once, the scene ends, and she's a little spent: an
+# afterglow that lands warm and sleepy on the grid.
+RELEASE = 0.25                      # arousal kept after a finish
+RELEASE_ENERGY = -0.15              # and a little tired
 
 
 def _build():
@@ -117,7 +123,7 @@ def _apply(said, answer, model):
 
 def _layers(rating, warmth, flirt):
     """Arousal and the grudge, from one appraised exchange. flirt is field 5:
-    -1 off-putting, 0, 1 suggestive, 2 intimate."""
+    -1 off-putting, 0, 1 suggestive, 2 sexual, 3 a finish ("done")."""
     now = time.monotonic()
 
     if warmth < 0:
@@ -147,7 +153,14 @@ def _layers(rating, warmth, flirt):
     with _lock:
         before = S.arousal
 
-        if flirt < 0:
+        if flirt == 3:
+            # A finish: most of it goes, the scene's over
+            if S.arousal > 0:
+                S.arousal *= RELEASE
+            S.intimate_until, S.scene_quiet = 0.0, 0
+            S.flirted_at = now
+            why = "afterglow" if before > 0 else ""
+        elif flirt < 0:
             # Off-putting: from wherever it was, below zero
             S.arousal = max(-1.0, min(S.arousal, 0.0) - OFF_PUTTING)
             S.intimate_until, S.scene_quiet = 0.0, 0
@@ -166,7 +179,7 @@ def _layers(rating, warmth, flirt):
             why = "that turned her on" if S.arousal > before else ""
 
         # The scene: held while it's intimate, over after a few ordinary messages
-        if flirt > 0:
+        if flirt in (1, 2):
             S.intimate_until, S.scene_quiet = now + INTIMATE_HOLD, 0
             S.flirted_at = now
         elif flirt == 0 and S.intimate_until:
@@ -181,6 +194,8 @@ def _layers(rating, warmth, flirt):
             S.recent.append((why, time.time()))
             del S.recent[:-6]
 
+    if flirt == 3:
+        drift._nudge(energy=RELEASE_ENERGY)
     if made_up:
         # Making up: an apology or clear warmth ends it here and now.
         _make_up("you made up")

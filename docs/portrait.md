@@ -155,7 +155,7 @@ and offered moves. After changing touches or gestures, refresh it with
   the put off ones ([Moods](moods.md#arousal)). Each also answers for
   the stronger bands on its side, so an `aroused` reaction covers very
   aroused too. While arousal is in those bands they come first.
-- A zone can also name one of the moods (`"flirty": {...}`, `"mad"`),
+- A zone can also name one of the moods (`"playful": {...}`, `"mad"`),
   and that wins over its band.
 - The order a touch looks in is the mood's tags, most specific first:
   arousal (very aroused, aroused, slightly aroused), the mood by name,

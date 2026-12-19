@@ -10,7 +10,7 @@ export default {
   keywords: ["traces her lip", "runs a finger along her lip", "finger to her lip", "touches her lips", "pulls her lip"],
   about: "flirty, teasing, a little heated: a fingertip drags her bottom lip down, then she bites it",
   offer: ['slightly aroused', 'aroused'],
-  idle: ['flirty'],
+  idle: ['slightly aroused'],
   touch: ['mouth'], moods: ['slightly aroused', 'aroused'],
   dur: 3.6, fade: [0.5, 0.7],
   keys: [

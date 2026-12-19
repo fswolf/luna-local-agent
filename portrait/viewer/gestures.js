@@ -48,7 +48,7 @@
 //              neutral warm loving) or grudge makes it an everyday idle there; a
 //              mood by name or an arousal word makes it that one's own (as
 //              agent/moods.json's "idle"), played half the time she drifts into
-//              something. 'loving' is both a band and a mood; here it's the band
+//              something. 'loving' is the very warm band (snug, affectionate, playful)
 //   offer      the tags she's offered it as a [tag] in (tags mode): ['warm',
 //              'loving'], ['sad'], ['aroused']; none: only when a mood has too
 //              few. life/gestures.py offered()

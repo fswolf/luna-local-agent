@@ -164,7 +164,7 @@ Energy and warmth each run from −1 to +1. Where they sit picks a cell:
 
 |                | tired | even | wired |
 |----------------|-------|------|-------|
-| **very warm** (≥ 0.66) | cuddly | loving | flirty |
+| **very warm** (≥ 0.66) | snug | affectionate | playful |
 | **warm** (0.35 – 0.66) | sleepy | happy | excited |
 | **neutral** (−0.20 – 0.35) | tired | calm | focused |
 | **cool** (< −0.20) | sad | annoyed | mad |
@@ -280,7 +280,7 @@ this one over your last n exchanges.
 | 2 | Energy | `-` draining, `=` no change, `+` lively |
 | 3 | Warmth | `-` only for real hostility aimed at the agent, `=`, `+` |
 | 4 | A feeling | one of the [quick feelings](#quick-feelings), or none |
-| 5 | How flirty or intimate your message was | 0 not, 1 flirting or suggestive, 2 openly intimate or sexual, -1 off-putting (gross, creepy or jarring) |
+| 5 | How sexual your message was | 0 not, affection included (hugs, cuddles, a kiss), 1 flirting with a sexual edge, 2 openly sexual, `done` a sexual moment just finished, -1 off-putting (gross, creepy or jarring) |
 | 6 | How heavy your message was | normal, rough or heavy (see heavy moments) |
 
 What each does:
@@ -312,11 +312,12 @@ off below.
 | What | Arousal |
 |---|---|
 | A flirty message (field 5 = 1) | **+0.10** × the warmth rate × `mood.arousal_build` (**1**) |
-| An openly intimate one (field 5 = 2) | **+0.18** × the warmth rate × `mood.arousal_build` |
+| An openly sexual one (field 5 = 2) | **+0.18** × the warmth rate × `mood.arousal_build` |
 | A clearly affectionate one (rating 2+) during a scene | **+0.04** × the warmth rate |
 | The warmth rate | 0.75 + 0.5 × warmth, between 0.25 and 1.25 |
 | After each flirty message | held for **5 minutes**; 3 ordinary messages in a row end the hold |
 | Time, once the hold has ended | halves every `mood.arousal_minutes` (**15**) |
+| A finish (field 5 = `done`) | a quarter kept, the hold ends, energy **−0.15** |
 | Something off-putting (field 5 = −1) | **0.45 below zero** at once, from wherever it was |
 | A hostile message | **0.5 below zero** at once |
 | Walking away | at least **0.65 below zero** |
@@ -441,13 +442,13 @@ more lines - a fresh one is picked each time the state is entered.
 
 | Row | Mood | Energy | Prompt line (one of) | Face | Voice | Idle moves | Emote |
 |---|---|---|---|---|---|---|---|
-| very warm | **cuddly** | tired | sleepy and cuddly, not wanting to be anywhere else | relaxed 0.4, happy 0.3, blush 0.2 | ×0.96, -0.25 st | finger_poke, music_sway, shy, stretch | - |
-| very warm | **loving** | even | openly fond of him, and not hiding it | happy 0.4, relaxed 0.2, blush 0.25 | - | arch_stretch, bounce, shy, stretch, tuck_hair | hearts |
-| very warm | **flirty** | wired | flirty and playful with him | happy 0.3, blush 0.4, lids 0.45 | ×1.03, +0.25 st | beckon_kiss, finger_lips, wink | hearts |
-| warm | **sleepy** | tired | sleepy and glad of the company | relaxed 0.35, happy 0.15 | ×0.95, -0.3 st | stretch | - |
-| warm | **happy** | even | happy, easy company | happy 0.3, relaxed 0.1 | - | bounce, music_sway, tuck_hair | - |
+| very warm | **snug** | tired | sleepy, cozy and snug | relaxed 0.4, happy 0.3 | ×0.96, -0.25 st | finger_poke, music_sway, shy, stretch | - |
+| very warm | **affectionate** | even | warm and affectionate | happy 0.4, relaxed 0.2, blush 0.1 | - | arch_stretch, bounce, shy, stretch, tuck_hair | - |
+| very warm | **playful** | wired | playful and full of mischief | happy 0.45 | ×1.03, +0.25 st | wink | - |
+| warm | **sleepy** | tired | sleepy and comfortable | relaxed 0.35, happy 0.15 | ×0.95, -0.3 st | stretch | - |
+| warm | **happy** | even | happy and at ease | happy 0.3, relaxed 0.1 | - | bounce, music_sway, tuck_hair | - |
 | warm | **excited** | wired | excited and enjoying this | happy 0.45 | ×1.05, +0.35 st | bounce, dance | - |
-| neutral | **tired** | tired | tired, but here | sad 0.3, relaxed 0.15 | ×0.95, -0.3 st | stretch | - |
+| neutral | **tired** | tired | tired | sad 0.3, relaxed 0.15 | ×0.95, -0.3 st | stretch | - |
 | neutral | **calm** | even | calm, nothing much either way | happy 0.06 | - | finger_fidget, look_around, music_sway, standing_split | - |
 | neutral | **focused** | wired | focused and interested | happy 0.12 | ×1.03, +0.2 st | finger_fidget, look_around, look_hand | - |
 | cool | **sad** | tired | sad and worn out | sad 0.7, angry 0.1 | ×0.95, -0.35 st | hands_on_chest | - |
@@ -521,7 +522,7 @@ per key, checked in this order:
 
 1. **arousal**: `very aroused`, then `aroused`, then `slightly aroused`
    (or the put off ones), if the zone has one;
-2. the **mood name** (`flirty`, `furious`...);
+2. the **mood name** (`playful`, `furious`...);
 3. `grudge`, while a grudge is running;
 4. the **warmth band**: `cool`, `neutral`, `warm`, `loving` (very warm).
    With no `aroused` entry it falls back to the mood and band, with no
@@ -569,8 +570,8 @@ itself in; the emote in brackets):
 
 ### Spanks
 
-From **warm** up - **warm** (sleepy, happy, excited), **very warm** (cuddly,
-loving, flirty), or **lewd** whatever the warmth - a click on the avatar's bum is a **spank** instead of a
+From **warm** up - **warm** (sleepy, happy, excited), **very warm** (snug,
+affectionate, playful), or **lewd** whatever the warmth - a click on the avatar's bum is a **spank** instead of a
 normal touch reaction:
 
 - The avatar flinches (`spank_flinch`): hips jolt, back arches, shoulders snap

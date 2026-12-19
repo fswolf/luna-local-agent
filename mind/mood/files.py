@@ -20,7 +20,7 @@ _FALLBACK = {
     "energy": {"edges": [-0.20, 0.35], "words": ["tired", "even", "wired"]},
     "warmth": {"edges": [-0.20, 0.35, 0.66], "words": ["cool", "neutral", "warm", "very warm"]},
     "grid": [["sad", "annoyed", "mad"], ["tired", "calm", "focused"],
-             ["sleepy", "happy", "excited"], ["cuddly", "loving", "flirty"]],
+             ["sleepy", "happy", "excited"], ["snug", "affectionate", "playful"]],
     "arousal": {
         "edges": [0.10, 0.35, 0.65],
         "aroused": [

@@ -92,8 +92,10 @@ class TheFiles(unittest.TestCase):
         before = {"sad": ["hands_on_chest"], "annoyed": ["look_hand"], "mad": ["look_hand"], "tired": ["stretch"],
                   "calm": ["standing_split", "finger_fidget", "look_around", "music_sway"], "focused": ["look_hand", "finger_fidget", "look_around"],
                   "sleepy": ["stretch"], "happy": ["tuck_hair", "bounce", "music_sway"],
-                  "excited": ["bounce", "dance"], "cuddly": ["shy", "stretch", "music_sway", "finger_poke"],   # finger_poke added 2026-12-15 "loving": [],
-                  "flirty": ["wink", "beckon_kiss", "finger_lips"],   # 2026-12-09: finger_fidget, look_around, music_sway, finger_lips added
+                  "excited": ["bounce", "dance"], "snug": ["shy", "stretch", "music_sway", "finger_poke"],   # finger_poke added 2026-12-15 "loving": [],
+                  # 2026-12-18: cuddly, loving, flirty renamed snug, affectionate, playful, and
+                  # flirty's suggestive two moved to the slightly aroused band
+                  "playful": ["wink"], "slightly aroused": ["beckon_kiss", "finger_lips"],
                   "sulky": ["hands_on_chest"], "hurt": ["shrug"], "furious": ["hands_on_chest"],
                   # the lewd row's moods are arousal's bands now: teasing, frisky and
                   # heated are one pool, aroused (Ryan 2026-12-09: all of it at random)

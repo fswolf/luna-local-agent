@@ -205,6 +205,31 @@ class Layers(unittest.TestCase):
         self.exchange(rating=0)                     # the third ordinary message: the scene is over
         self.assertEqual(mood.layers()["held"], 0)
 
+    def test_a_finish_takes_most_of_it_and_ends_the_scene(self):
+        # 2026-12-18: only time and three ordinary messages wound it down,
+        # so she stayed worked up after it was over
+        mood.set_mood(warmth=0.8, energy=0.2)
+        for _ in range(4):
+            self.exchange(flirt=2)
+        before, energy = mood.layers(), mood.state()[1]
+        self.assertIn(before["arousal_band"], ("aroused", "very aroused"))
+        self.exchange(flirt=3)
+        after = mood.layers()
+        self.assertAlmostEqual(after["arousal"], before["arousal"] * 0.25, places=1)
+        self.assertEqual(after["held"], 0)
+        self.assertLess(mood.state()[1], energy)
+
+    def test_a_finish_with_nothing_built_changes_nothing_much(self):
+        mood.set_mood(warmth=0.5, arousal=-0.3)
+        self.exchange(flirt=3)
+        self.assertAlmostEqual(mood.layers()["arousal"], -0.3, places=2)
+
+    def test_affection_is_not_arousal(self):
+        mood.set_mood(warmth=0.9)
+        for _ in range(5):
+            self.exchange(rating=3, flirt=0)         # hugs and cuddles: field 5 reads 0 now
+        self.assertEqual(mood.layers()["arousal"], 0.0)
+
     def test_lines(self):
         mood.set_mood(warmth=0.45, energy=0.0)
         self.assertNotIn("aroused", mood.line())             # neither, no flirting: nothing about it
@@ -309,6 +334,13 @@ class Layers(unittest.TestCase):
                             ("0 = = none 0 normal", 0), ("0 = = 1 0 normal", 0)):
             self.assertEqual(mood._parse_appraisal(line, feelings)[4], flirt, line)
 
+    def test_done_read_as_a_finish(self):
+        feelings = ["playful"]
+        self.assertEqual(mood._parse_appraisal("1 = + touched done normal", feelings)[4], 3)
+        self.assertEqual(mood._parse_appraisal("1 = + playful done", feelings)[4], 3)
+        # a stray 3 in field 5's place is still nothing: only the word is a finish
+        self.assertEqual(mood._parse_appraisal("0 = = none 3 normal", feelings)[4], 0)
+
     def test_put_off_read_as_minus_one(self):
         feelings = ["playful"]
         self.assertEqual(mood._parse_appraisal("0 = = none -1 normal", feelings), (0, 0, 0, None, -1))
@@ -323,6 +355,9 @@ class Layers(unittest.TestCase):
                                                their="his", answer="y", feelings="playful")
         self.assertIn("Ryan's own words are, his *actions* included", text)
         self.assertIn("-1 if something in them would put her off", text)
+        self.assertIn("how sexual Ryan's own words are", text)
+        self.assertIn("affection too (hugs, cuddles", text)
+        self.assertIn("done if a sexual moment just finished", text)
 
     def test_survives_a_restart(self):
         mood.set_mood(warmth=-0.5, grudge_minutes=20)

@@ -15,7 +15,7 @@ has three bands and warmth four, giving twelve states:
 
 |                | tired | even | wired |
 |----------------|-------|------|-------|
-| **very warm**  | cuddly | loving | flirty |
+| **very warm**  | snug | affectionate | playful |
 | **warm**       | sleepy | happy | excited |
 | **neutral**    | tired | calm | focused |
 | **cool**       | sad | annoyed | mad |
@@ -155,17 +155,23 @@ dry, steady assistant sets `intensity` low and turns `face` and
 
 ## Arousal
 
-Arousal is a separate value, not a row of the grid. After each turn the
-exchange reading scores the user's message for field 5: `0` ordinary,
-`1` flirting or suggestive, `2` openly intimate or sexual, `-1` something
-off-putting (gross, creepy or jarring).
+Arousal is a separate value, not a row of the grid, and the only place
+anything sexual comes from: the grid's moods, the very warm row included,
+are about warmth and energy alone. After each turn the exchange reading
+scores how sexual the user's message is, field 5: `0` for anything that
+isn't, affection included (hugs, cuddles, a kiss, compliments, cozy
+roleplay), `1` flirting with a sexual edge, `2` openly sexual, `done` a
+sexual moment just finished, `-1` something off-putting (gross, creepy or
+jarring). Until 2026-12-18 field 5 asked how "flirtatious or intimate" a
+message was, and hugs and cuddles scored as high as sex: a quarter of all
+exchanges came back `2`.
 
 **Going up.** A `1` adds 0.10 and a `2` adds 0.18, multiplied by
 `arousal_build` (1) and by a warmth rate: 1.25 at full warmth, about 1 at the resting warmth, 0.25
 at the bottom. There is no warmth gate, so it can start from the first
 suggestive line. A clearly affectionate message adds 0.04 more, but only
 during a scene; compliments alone don't raise it. From zero at resting
-warmth, two openly intimate messages reach *aroused*.
+warmth, two openly sexual messages reach *aroused*.
 
 **Holding.** Each flirty message holds the value for 5 minutes. Three
 ordinary messages in a row end the hold. While it holds, nothing takes
@@ -173,6 +179,10 @@ the value down.
 
 **Going down.** Once the hold has ended, the value halves every
 `mood.arousal_minutes` (15). There is no per-turn fade.
+
+**A finish.** A `done` (someone came, or it's clearly over) keeps a
+quarter of the value, ends the hold at once, and takes 0.15 off energy:
+an afterglow that usually lands on snug or sleepy.
 
 **Put off.** A `-1` message sets the value to 0.45 below zero (or 0.45
 further below, if it was already negative), from wherever it was:
@@ -345,7 +355,7 @@ and the next turn picks it up; a typo keeps the last good version and
   rules need.
 - **face** is what the portrait shows: `happy`, `relaxed`, `sad`,
   `angry`, `surprised`, `blush`, each 0-1, and `lids`: the half-lidded
-  look (0.45 for flirty), capped at 0.7 so the eyes never just shut. In
+  look (0.5 from aroused up), capped at 0.7 so the eyes never just shut. In
   a mood it comes in moments: the eyes stay mostly open and every 8-20
   seconds there's a glance with them lowered for a few seconds, since
   held all the time it reads as sleepy. In a feeling (playful) it holds
@@ -360,7 +370,7 @@ and the next turn picks it up; a typo keeps the last good version and
   Details tab), so everything about a gesture is sorted in one place; a
   list here is added to theirs. See `idle` in [Gestures](gestures.md).
 - **emote** pops up beside the avatar's head now and then in that mood (every
-  3-6 minutes): `"hearts"` for loving and flirty, `"anger"` for annoyed
+  3-6 minutes): `"hearts"` from aroused up, `"anger"` for annoyed
   and mad. See Emotes.
 - **private** keeps a mood out of stream chat and Discord turns: there
   the prompt gets the nearest mood in the same row that isn't private.
@@ -492,7 +502,7 @@ Little pictures that pop up beside the avatar's head, the anime way, all kept
 rare on purpose so they still mean something:
 
 - **hearts** when a compliment really lands, on a touched feeling, and now
-  and then in the loving or flirty moods
+  and then while she's aroused
 - **sweat** (the big sweat drop) on an embarrassed feeling
 - **anger** (the popping vein mark) on an annoyed feeling, now and then
   in the annoyed or mad moods, and while the agent has walked away
@@ -502,7 +512,7 @@ rare on purpose so they still mean something:
 ```json
 "compliment": { "rating": 3, "emote": "hearts" },
 "feelings": { "touched": { ..., "emote": "hearts" } },
-"states":   { "loving":  { ..., "emote": "hearts" } }
+"states":   { "mad":  { ..., "emote": "anger" } }
 ```
 
 - **compliment**: an exchange that reads as warm at `rating` or more

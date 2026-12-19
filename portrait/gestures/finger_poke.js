@@ -13,7 +13,7 @@ export default {
              "fingertips together", "twiddles her fingers", "fidgets shyly"],
   about: "shy and sheepish: index fingertips poking together in front of her chest, eyes glancing up",
   offer: ['neutral', 'warm', 'loving'],
-  idle: ['warm', 'cuddly'],
+  idle: ['warm', 'snug'],
   dur: 3.6, fade: [0.5, 0.6],
   keys: [
     [0.0, { ...ARMS, '+head': [0.14, 0.05, 0.06], '+spine': [0.04, 0, 0] }],

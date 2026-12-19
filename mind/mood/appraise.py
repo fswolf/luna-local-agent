@@ -46,7 +46,9 @@ _RATING = {1: 0.08, 2: 0.18, 3: 0.30}
 #   energy  - = +                    did the exchange liven her up or wear her down
 #   warmth  - = +                    "-" only for real hostility: bluntness is not it
 #   a feeling from moods.json        shown on her face for a few seconds
-#   flirt -1..2                      arousal: -1 put her off, 1-2 builds it
+#   flirt -1..2, done                arousal: -1 put her off, 1-2 builds it, done (3) a finish
+#                                    2026-12-18: "openly intimate" read hugs and cuddles as sex
+#                                    (a quarter of Ryan's exchanges scored 2): now sexual only
 #   heaviness normal/rough/heavy     heavy moments (mind/mood/heavy.py)
 #
 # Still one call, still off the turn's path, still off with
@@ -78,9 +80,11 @@ _APPRAISE_PROMPT = (
     "she answered and even if it might be a joke or a test; + only if it was clearly kind to her "
     "or an apology; = otherwise, which is most messages\n"
     "4. the one feeling her answer shows, from: none {feelings}\n"
-    "5. how flirtatious or intimate {user}'s own words are, {their} *actions* included: "
-    "0 unless they flirt, 1 flirting or suggestive, 2 openly intimate or sexual, -1 if something "
-    "in them would put her off or kill the mood (gross, creepy or jarring)\n"
+    "5. how sexual {user}'s own words are, {their} *actions* included: 0 for anything that isn't, "
+    "affection too (hugs, cuddles, holding hands, a kiss, compliments, cozy roleplay); 1 flirting "
+    "with a sexual edge (innuendo, teasing about sex); 2 openly sexual; done if a sexual moment just "
+    "finished (someone came, or it's clearly over); -1 if something in them would put her off or "
+    "kill the mood (gross, creepy or jarring)\n"
     "6. how heavy {user}'s message is: normal (everyday, even annoyed or joking), rough (a bad "
     "day, stress, feeling down), heavy (really not okay: despair, can't cope, wanting to hurt "
     "themselves). The heaviest thing in the message counts, even said in passing\n"
@@ -138,7 +142,7 @@ def _schema(feelings):
             "energy": {"type": "string", "enum": ["-", "=", "+"]},
             "warmth": {"type": "string", "enum": ["-", "=", "+"]},
             "feeling": {"type": "string", "enum": ["none"] + [str(f) for f in feelings]},
-            "flirt": {"type": "integer", "enum": [-1, 0, 1, 2]},
+            "flirt": {"enum": [-1, 0, 1, 2, "done"]},
             "heavy": {"type": "string", "enum": list(_HEAVINESS)},
         },
         "required": ["affection", "energy", "warmth", "feeling", "flirt", "heavy"],
@@ -158,12 +162,14 @@ def _as_line(reply):
         return None
     try:
         d = json.loads(m.group(0))
-        parts = [int(d["affection"]), d["energy"], d["warmth"], d["feeling"] or "none", int(d["flirt"]), d["heavy"]]
+        flirt = 3 if str(d["flirt"]).strip().lower() == "done" else int(d["flirt"])
+        parts = [int(d["affection"]), d["energy"], d["warmth"], d["feeling"] or "none", flirt, d["heavy"]]
     except (ValueError, KeyError, TypeError):
         return None
     if parts[1] not in _SIGNS or parts[2] not in _SIGNS or parts[5] not in _HEAVINESS \
-            or not 0 <= parts[0] <= 3 or not -1 <= parts[4] <= 2:
+            or not 0 <= parts[0] <= 3 or not -1 <= parts[4] <= 3:
         return None
+    parts[4] = "done" if parts[4] == 3 else parts[4]
     return " ".join(str(x) for x in parts)
 
 
@@ -275,11 +281,12 @@ def _parse_heaviness(reply):
     return said[-1] if said else None
 
 
-_FLIRT = re.compile(r"-1|[0-2]")
+_FLIRT = re.compile(r"-1|[0-2]|done")
 
 
 def _parse_appraisal(reply, feelings):
-    """(rating 0-3, energy -1/0/1, warmth -1/0/1, feeling or None, flirt -1..2)."""
+    """(rating 0-3, energy -1/0/1, warmth -1/0/1, feeling or None, flirt -1..2,
+    or 3 for "done": a sexual moment just finished)."""
     words = _answer_line(reply)
 
     if not words:
@@ -311,7 +318,7 @@ def _parse_appraisal(reply, feelings):
     if not _FLIRT.fullmatch(flirt):
         at, flirt = -1, ""
     signs = [_SIGNS[w] for i, w in enumerate(words[1:], 1) if w in _SIGNS and i != at]
-    flirt = int(flirt) if flirt else 0
+    flirt = 3 if flirt == "done" else int(flirt) if flirt else 0
 
     # Two signs: energy then warmth. A third one makes warmth a guess; it
     # only counts when the extra signs agree, since warmth is what decides
@@ -374,7 +381,7 @@ def check(model, n=20, say=print):
                 row[key] = _short(reply, feelings)
                 totals[key][0] += r[0] > 0
                 totals[key][1] += r[2] > 0
-                totals[key][2] += r[4] > 0
+                totals[key][2] += r[4] in (1, 2)
             except Exception as e:
                 row[key] = f"failed: {e}"[:40]
         words = " ".join(said.split())
