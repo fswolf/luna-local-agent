@@ -152,6 +152,29 @@ section>h2 .live{font-size:12px;font-weight:400;margin-left:10px;color:var(--dim
 .empty{color:var(--dim);text-align:center;padding:40px}
 #toast{position:fixed;left:50%;bottom:58px;z-index:10;transform:translateX(-50%);background:color-mix(in srgb,var(--t-accent2) 20%,var(--t-bg));border:1px solid var(--line);padding:9px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.show{opacity:1} #toast.bad{border-color:var(--bad);color:var(--bad)}
+/* 2026-12-19, as on the Projects page: more room and more contrast. Cards and
+   buttons sat tight against each other, the size buttons wrapped onto two
+   lines, and the dim text was hard to read on a darker monitor. */
+:root{--dim:color-mix(in srgb,var(--t-c-9a8dbb) 72%,var(--t-hi));--line:color-mix(in srgb,var(--t-c-2c2140) 75%,var(--t-accent))}
+main{padding-top:26px}
+.presets{gap:14px;margin-bottom:32px}
+.preset{padding:16px 18px;gap:10px;border-radius:12px}
+.preset b{font-size:15px}
+.preset p{font-size:13.5px;line-height:1.55}
+.preset .pfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.preset .pfoot button{align-self:auto}
+.preset button{padding:6px 14px;white-space:nowrap}
+.preset .pcount{color:var(--dim);font-size:12.5px}
+.ptitle{margin:0 0 14px;font-size:15px}
+.ptitle span{font-size:13.5px}
+.ctxbox{padding:14px 18px;margin:0 0 32px;border-radius:12px;font-size:13.5px}
+section{margin-bottom:18px;border-radius:12px}
+section>h2{padding:14px 18px;font-size:15px}
+#agentbox .rows{padding:16px 18px;gap:12px}
+#agentbox p{font-size:13px;line-height:1.55}
+.row{padding:14px 18px;gap:8px 18px}
+.row .help{font-size:13px;line-height:1.5;margin-top:-2px}
+.count{margin:0 0 14px 2px}
 @media (max-width:640px){
   header{padding:10px 12px}.top{gap:8px}h1 small{display:none}.search{order:3;flex-basis:100%}
   .seg button{padding:6px 10px}.jump{max-width:120px}
@@ -245,7 +268,8 @@ async function send(body) {
 function presets() {
   const card = p =>
     `<div class="preset${p.active ? " on" : ""}"><b>${esc(p.label)}${p.active ? "<em>in use</em>" : ""}</b><p>${esc(p.about)}</p>
-     <button data-preset="${esc(p.name)}" title="${esc(Object.entries(p.values).map(([k, v]) => k + " = " + v).join("\n"))}">Use ${esc(p.label)} · ${p.count} settings</button></div>`;
+     <div class="pfoot"><button data-preset="${esc(p.name)}" title="${esc(Object.entries(p.values).map(([k, v]) => k + " = " + v).join("\n"))}">Use ${esc(p.label)}</button>
+     <span class="pcount">${p.count} settings</span></div></div>`;
   // how she behaves, then model size: separate rows, one of each can be in use
   // none of a row's presets matches what's set: say which one it's closest
   // to and what differs. (It said "the Changed tab shows what you've set",
