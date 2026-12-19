@@ -46,6 +46,12 @@ PORTRAIT_FRAME = str(_portrait_cfg.get("frame", "bust")).lower()
 # picture from portrait/backgrounds/seasonal/ by the date and time of day - the
 # one thing that changes on its own). OBS (?bg=transparent) and the fans ignore it.
 PORTRAIT_BACKGROUND = str(_portrait_cfg.get("background", "") or "").strip()
+# Where a 3D (VRM) avatar stands: "2d" in front of the background above, or "3d"
+# in the furnished room in portrait/room/ (room.glb), where the background isn't
+# used. Live2D and line faces are always 2d.
+PORTRAIT_SCENE = str(_portrait_cfg.get("scene", "2d") or "2d").strip().lower()
+if PORTRAIT_SCENE not in ("2d", "3d"):
+    PORTRAIT_SCENE = "2d"
 # Her lights take on the colours of a background picture or colour
 # (portrait/viewer/ambient.js): 0 her own white and pink light, 1 the room's.
 try:

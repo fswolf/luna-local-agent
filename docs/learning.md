@@ -58,6 +58,11 @@ the same thing as an existing one is not added; the old one gets
 the credit instead. Past `self.max_lessons`, the least-used old lesson
 is retired.
 
+Each new lesson also puts the turns it came from on the
+[examples page](patches.md) as waiting examples, with the lesson as their
+note, so they can be fixed and approved for the habits patch
+(`self.lessons_to_examples`, on by default).
+
 ```
 /reflect                 run the whole pass now: notes, lessons, fact cleanup
 /lessons                 the stored lessons, with the turns each came from

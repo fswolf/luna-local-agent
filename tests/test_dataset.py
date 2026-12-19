@@ -240,6 +240,52 @@ class Store(unittest.TestCase):
         self.assertEqual(post(key=dataset_web.KEY, action="kind", example=ex["id"], kind="x"), 400)
 
 
+class FromLessons(unittest.TestCase):
+    """A new lesson's turns go into the examples (self.lessons_to_examples),
+    waiting for review with the lesson as their note."""
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.patches = [mock.patch.object(dataset, "FOLDER", self.tmp),
+                        mock.patch.object(dataset, "FILE", os.path.join(self.tmp, "examples.jsonl"))]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    MSGS = [{"role": "system", "content": "You are Luna."}, {"role": "user", "content": "*squeezes your hand*"}]
+
+    def test_added_waiting_with_the_lesson_as_note_once(self):
+        lesson = "check a repeated action fits the moment before reusing it"
+        with mock.patch("mind.thoughtlog.requests_for", return_value=[{"model": "qwen", "messages": self.MSGS}]):
+            ex = dataset.from_lesson(lesson, 41, "*squeezes your hand back*")
+            self.assertIsNone(dataset.from_lesson(lesson, 41, "*squeezes your hand back*"))   # once per turn
+        self.assertEqual((ex["source"], ex["approved"], ex["note"], ex["reply"], ex["kind"]),
+                         ("lesson", None, lesson, "*squeezes your hand back*", "habit"))
+        rows = dataset.examples()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(dataset.state(rows[0]), "waiting")
+        self.assertEqual(rows[0]["messages"], self.MSGS)
+
+    def test_skipped_when_the_prompt_is_gone(self):
+        with mock.patch("mind.thoughtlog.requests_for", return_value=[]):
+            self.assertIsNone(dataset.from_lesson("x" * 20, 7, "an answer"))
+        self.assertEqual(dataset.examples(), [])
+
+    def test_the_night_pass_adds_them_and_the_setting_stops_it(self):
+        from mind import reflect
+        picked = [({"id": 41, "answer": "*squeezes your hand back*", "model": "qwen"}, None)]
+        with mock.patch("mind.thoughtlog.requests_for", return_value=[{"model": "qwen", "messages": self.MSGS}]):
+            with mock.patch.object(reflect.config, "SELF_LESSONS_TO_EXAMPLES", False, create=True):
+                reflect._to_examples("a lesson long enough", [41], picked)
+            self.assertEqual(dataset.examples(), [])
+            with mock.patch.object(reflect.config, "SELF_LESSONS_TO_EXAMPLES", True, create=True):
+                reflect._to_examples("a lesson long enough", [41], picked)
+        self.assertEqual(dataset.examples()[0]["lesson_turn"], 41)
+
+
 if __name__ == "__main__":
     unittest.main()
 

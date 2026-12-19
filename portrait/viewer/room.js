@@ -1,0 +1,133 @@
+// Luna's portrait: the 3D room (portrait.scene "3d"). portrait/room/room.glb is
+// made in Blender (portrait/room/room.blend); she stands on its spot_stand node,
+// which is moved to the origin, so her framing and the camera work as they do
+// without it. The background setting isn't used while the room shows.
+//
+// Two things in it change on their own:
+//   the window   a picture from portrait/room/textures/window/ by the date and
+//                time of day (spring_day.png, winter_night.png ... the same
+//                naming as seasonal backgrounds, seasonal.js); none fitting
+//                keeps the night view baked into room.glb
+//   the picture  on the wall: the pictures in portrait/room/img/, stretched to
+//                the frame, a new one every PICTURE_MINUTES when there's more
+// Both lists are read again every few minutes, so a picture dropped into either
+// folder turns up without reloading the page.
+//
+// Never in a hologram, on a fan or see-through (OBS): those get her alone.
+//
+// The camera can end up outside the room (full body from far back, or turned to
+// look at her from behind): a wall or the ceiling between it and her is left out
+// while it's there, so the room opens up like a cutaway instead of blocking the view.
+
+import { seasonalPick } from './seasonal.js';
+
+const PICTURE_MINUTES = 15;
+const RELIST_MINUTES = 5;   // how often the folders are looked at again
+
+export function createRoom({ THREE, GLTFLoader, scene, info }) {
+  const group = new THREE.Group();
+  group.name = 'room';
+  group.visible = false;
+  scene.add(group);
+  const texLoader = new THREE.TextureLoader();
+  let loading = null, glass = null, poster = null, picIndex = -1, picFile = '', windowFile = '', listed = Date.now();
+  let wanted = false, ready = false;
+  const shells = [];          // walls, skirting and ceiling: {obj, centre, inward}
+
+  // a picture for a glTF material: glTF's UVs are upside down from three's default
+  const texture = url => new Promise(ok => texLoader.load(url, t => {
+    t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t);
+  }, undefined, () => ok(null)));
+
+  function swap(mesh, tex) {
+    if (!mesh || !tex) return;
+    const m = mesh.material, old = m.map;
+    m.map = tex;
+    m.color.setRGB(1, 1, 1);                    // the picture as it is, not tinted by the colour room.glb left there
+    if (m.emissiveMap) m.emissiveMap = tex;      // the window glows with its own picture
+    m.needsUpdate = true;
+    if (old && old !== tex && old.userData.ours) old.dispose();
+    tex.userData.ours = true;
+  }
+
+  async function load() {
+    const gltf = await new GLTFLoader().loadAsync(`room/room.glb?v=${info.v || 0}`);
+    const root = gltf.scene;
+    root.updateMatrixWorld(true);
+    const spot = new THREE.Vector3();
+    (root.getObjectByName('spot_stand') || root).getWorldPosition(spot);
+    root.position.sub(spot.setY(0));              // her feet on the spot, the floor at her feet
+    // each wall (and its skirting) and the ceiling: where it is and which way the room is
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3(), mid = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
+    root.traverse(o => {
+      if (!o.isMesh || !/^(wall_|skirting_|ceiling)/.test(o.name)) return;
+      box.setFromObject(o);
+      const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
+      const axis = size.x <= size.y && size.x <= size.z ? 'x' : size.y <= size.z ? 'y' : 'z';   // its thin side
+      const inward = new THREE.Vector3();
+      inward[axis] = Math.sign(mid[axis] - centre[axis]) || 1;
+      shells.push({ obj: o, centre, inward });
+    });
+    glass = root.getObjectByName('window_glass');
+    poster = root.getObjectByName('poster');
+    // the lamp: a warm light where its bulb is
+    const bulb = root.getObjectByName('lamp_bulb');
+    if (bulb) {
+      root.updateMatrixWorld(true);
+      const at = new THREE.Vector3(); bulb.getWorldPosition(at);
+      const lamp = new THREE.PointLight(0xffb870, 2.2, 7, 1.6);
+      lamp.position.copy(at);                    // the room's already moved: this is where the bulb is
+      group.add(lamp);
+    }
+    group.add(root);
+    setInterval(tick, 60 * 1000);
+  }
+
+  // the window by the date and time, the picture on the wall in turn; nothing while
+  // the room isn't wanted (it picks up the right ones when it's switched back on)
+  async function tick() {
+    if (!wanted || !ready) return;
+    if (Date.now() - listed > RELIST_MINUTES * 60 * 1000) {
+      listed = Date.now();
+      const cfg = await fetch('config.json' + location.search).then(r => r.json()).catch(() => null);
+      if (cfg?.room) Object.assign(info, { windows: cfg.room.windows || [], pictures: cfg.room.pictures || [] });
+    }
+    const at = new URLSearchParams(location.search).get('bgdate');
+    const f = seasonalPick(info.windows || [], at ? new Date(at) : new Date());
+    if (f && f !== windowFile && glass) {
+      windowFile = f;
+      const t = await texture(`room/textures/window/${encodeURIComponent(f)}`);
+      if (t) swap(glass, t); else windowFile = '';            // try again next minute
+    }
+    const pics = info.pictures || [];
+    if (poster && pics.length) {
+      const step = Math.floor(Date.now() / (PICTURE_MINUTES * 60 * 1000)) % pics.length;
+      if (step !== picIndex || pics[step] !== picFile) {
+        picIndex = step; picFile = pics[step];
+        const t = await texture(`room/img/${encodeURIComponent(pics[step])}`);
+        if (t) swap(poster, t); else picFile = '';
+      }
+    }
+  }
+
+  return {
+    // on or off; the first time on loads the room (a second or two). Whether it's
+    // drawn is up to the page each frame (shown()): never in a hologram or on a fan.
+    async want(on) {
+      wanted = !!on;
+      if (wanted && !loading) loading = load().then(() => { ready = true; }).catch(e => { console.error('room:', e); loading = null; });
+      if (wanted) { await loading; tick(); }
+      return wanted && ready;
+    },
+    get wanted() { return wanted && ready; },
+    shown(v) { group.visible = !!v && wanted && ready; },
+    // each frame while it shows: leave out what's between the camera and the room
+    update(camera) {
+      if (!group.visible) return;
+      const at = camera.getWorldPosition(new THREE.Vector3());
+      for (const s of shells) s.obj.visible = at.clone().sub(s.centre).dot(s.inward) > 0;
+    },
+    group,
+  };
+}

@@ -219,6 +219,8 @@ SCHEMA = {
     "portrait.size": ("text", "Portrait window size in pixels, like 420x560"),
     "portrait.frame": ("choice", "How much of the avatar you see: bust (head and shoulders), full, or face",
                        ("bust", "full", "face")),
+    "portrait.scene": ("choice", "Where a 3D avatar stands: 2d (in front of the background below) or 3d (in a furnished room, portrait/room/; the background isn't used then). Live2D and line faces are always 2d",
+                       ("2d", "3d")),
     "portrait.background": ("text", "Behind the avatar: default (dark gradient), none (see-through), seasonal (changes with the date and time), a colour like #1a1025, or a picture from portrait/backgrounds/"),
     "portrait.jiggle": ("float", "How much the avatar's bust moves with it (0 = the model's own stiff springs, 0.3 = soft, 1 = very loose)"),
     "portrait.match_light": ("float", "How much the avatar's lighting matches the background (0 = its own white and pink, 1 = the room's colours)"),
@@ -464,6 +466,7 @@ SCHEMA = {
 
     # --- Learning -----------------------------------------------------------
     "self.lessons": ("bool", "Let Luna learn lessons from its own mistakes"),
+    "self.lessons_to_examples": ("bool", "Add the turns each new lesson came from to the patch examples, waiting for review with the lesson as their note"),
     "self.lessons_in_prompt": ("int", "Most lessons in one message"),
     "self.max_lessons": ("int", "Most lessons kept. Past this, the least used one goes"),
     "self.reflect_every_hours": ("float", "How often the night chores run when quiet hours are \"any\" (hours)"),
@@ -735,7 +738,7 @@ BASIC = (
     "tts.enabled", "voice", "tts.speed", "tts.volume",
     "stt.mode", "stt.sensitivity", "stt.silence_seconds", "stt.language", "wake_word.enabled",
     "mood.enabled", "mood.intensity", "mood.walk_away",
-    "portrait.model", "portrait.frame", "portrait.background", "portrait.gestures", "portrait.clothes",
+    "portrait.model", "portrait.frame", "portrait.scene", "portrait.background", "portrait.gestures", "portrait.clothes",
     "portrait.hologram.enabled", "portrait.lights.enabled", "portrait.chat_gestures", "portrait.touch_talk", "portrait.jiggle",
     "camera.presence.enabled", "people.voice", "station.enabled",
     "vision.enabled", "knowledge.enabled", "reminders.enabled", "alarms.volume",

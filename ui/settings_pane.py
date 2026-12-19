@@ -480,6 +480,10 @@ def _after(path, value):
             from web import livefeed
 
             livefeed.emit("background", value=value)
+        elif path == "portrait.scene":
+            from web import livefeed
+
+            livefeed.emit("scene", value=value)
         elif path == "portrait.match_light":
             from web import livefeed
 

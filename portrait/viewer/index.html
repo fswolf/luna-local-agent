@@ -15,6 +15,9 @@
   body.custom-bg.solid { background: var(--user-bg); }
   body.custom-bg.clear { background: transparent; }
   body.transparent { background: transparent !important; }
+  /* portrait.scene 3d: the room is drawn behind her (room.js), the background rests */
+  body.room3d:not(.transparent) { background: #0b0711 !important; }
+  body.room3d .bgfade { display: none; }
   body.transparent .bgfade { display: none; }
   body.fan { background: #000 !important; cursor: none; }
   body.fan #note { display: none; }

@@ -531,6 +531,22 @@ def _worth_a_look(rows):
     return picked[-20:]
 
 
+def _to_examples(lesson, ids, picked):
+    """The turns a new lesson came from, into the patch examples
+    (self.lessons_to_examples), waiting there for review."""
+    if not getattr(config, "SELF_LESSONS_TO_EXAMPLES", True):
+        return
+    rows = {r["id"]: r for r, _n in picked}
+    try:
+        from training import dataset
+        for i in ids:
+            r = rows.get(i)
+            if r and dataset.from_lesson(lesson, i, r.get("answer"), r.get("model") or ""):
+                logbook.info("reflect", "turn #%d added to the patch examples for lesson: %s", i, lesson[:80])
+    except Exception:
+        logbook.exception("reflect", "couldn't add a lesson's turns to the examples")
+
+
 def dream(model, report=None):
     """Lessons from her own mistakes. Returns the new lesson texts."""
     if not getattr(config, "SELF_LESSONS", True):
@@ -618,6 +634,7 @@ def dream(model, report=None):
 
         if notebook.add_lesson(text, ids):
             new.append(text)
+            _to_examples(text, ids, picked)
 
     logbook.info("reflect", "dream pass: %d turns read, %d new lessons", len(picked), len(new))
 

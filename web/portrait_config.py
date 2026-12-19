@@ -208,6 +208,8 @@ def portrait_config(preview=None):
             "moods": _mood_list(),
             "mood_axes": _mood_axes(),
             "background": str(getattr(config, "PORTRAIT_BACKGROUND", "") or ""),
+            "scene": str(getattr(config, "PORTRAIT_SCENE", "2d") or "2d"),
+            "room": config.room(),
             "match_light": float(getattr(config, "PORTRAIT_MATCH_LIGHT", 0.6)),
             "jiggle": float(getattr(config, "PORTRAIT_JIGGLE", 0.3)),
             "seasonal": config.seasonal_backgrounds(),

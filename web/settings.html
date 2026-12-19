@@ -148,6 +148,7 @@ section>h2 em{font-style:normal;color:var(--dim);font-weight:400;font-size:12px;
 section>h2 .live{font-size:12px;font-weight:400;margin-left:10px;color:var(--dim)}section>h2 .live.on{color:var(--ok)}section>h2 .live.bad{color:var(--bad)}
 .reset{background:none;border:0;color:var(--dim);cursor:pointer;font-size:15px;padding:2px 6px;visibility:hidden}
 .row.isset .reset{visibility:visible}
+.row.rests .ctl{opacity:.45}.row .rest{color:var(--warn);font-size:12px}
 .reset:hover{color:var(--pink)}
 .empty{color:var(--dim);text-align:center;padding:40px}
 #toast{position:fixed;left:50%;bottom:58px;z-index:10;transform:translateX(-50%);background:color-mix(in srgb,var(--t-accent2) 20%,var(--t-bg));border:1px solid var(--line);padding:9px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
@@ -595,6 +596,7 @@ function render() {
   const jump = $("#jump");
   jump.hidden = view !== "all" || !!query;      // the long list is the one worth jumping around
   jump.innerHTML = `<option value="">Jump to…</option>` + sections.map(g => `<option value="${esc(g.key)}">${esc(g.title)}</option>`).join("");
+  sceneRests();
 }
 
 // Who she is: agent.json as text. Kept out of #list, so a re-render of
@@ -714,6 +716,22 @@ function update(entry) {
   const old = document.querySelector(`[data-row="${CSS.escape(entry.path)}"]`);
   if (old) old.outerHTML = row(entry);
   if (view === "differ") render();      // its count follows
+  sceneRests();
+}
+
+// portrait.scene 3d: the room is behind her, so what's behind her in 2d rests
+const SCENE_2D = ["portrait.background", "portrait.match_light"];
+function sceneRests() {
+  const sc = data?.groups.flatMap(g => g.settings).find(s => s.path === "portrait.scene");
+  const off = String(sc?.value || "").toLowerCase() === "3d";
+  for (const path of SCENE_2D) {
+    const el = document.querySelector(`[data-row="${CSS.escape(path)}"]`);
+    if (!el) continue;
+    el.classList.toggle("rests", off);
+    el.querySelectorAll(".ctl select, .ctl input").forEach(c => { c.disabled = off; });
+    el.querySelector(".rest")?.remove();
+    if (off) el.querySelector(".ctl").insertAdjacentHTML("beforeend", ' <span class="rest">not used while portrait.scene is 3d</span>');
+  }
 }
 
 function flash(path, good) {

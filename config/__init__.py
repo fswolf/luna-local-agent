@@ -313,6 +313,7 @@ SETTINGS = {
     "adaptive.follow_through":    ("FOLLOW_THROUGH",               True),
 
     "self.lessons":               ("SELF_LESSONS",                 True),
+    "self.lessons_to_examples":   ("SELF_LESSONS_TO_EXAMPLES",     True),
     "self.lessons_in_prompt":     ("SELF_LESSONS_IN_PROMPT",       True),
     "self.max_lessons":           ("SELF_MAX_LESSONS",             True),
     "self.reflect_every_hours":   ("SELF_REFLECT_HOURS",           True),
@@ -361,6 +362,7 @@ SETTINGS = {
     "portrait.size":              ("PORTRAIT_SIZE",                True),
     "portrait.frame":             ("PORTRAIT_FRAME",               True),
     "portrait.background":        ("PORTRAIT_BACKGROUND",          True),
+    "portrait.scene":             ("PORTRAIT_SCENE",               True),
     "portrait.match_light":       ("PORTRAIT_MATCH_LIGHT",         True),
     "portrait.jiggle":            ("PORTRAIT_JIGGLE",              True),
     "portrait.touch_talk":        ("PORTRAIT_TOUCH_TALK",          True),
@@ -511,6 +513,11 @@ def _typed(path, raw):
     if path == "portrait.background":
         return background_value(text)
 
+    if path == "portrait.scene":
+        if text.lower() not in ("2d", "3d"):
+            raise ValueError(f"portrait.scene is 2d or 3d, not {raw!r}")
+        return text.lower()
+
     if path == "portrait.lights.color":
         word = text.strip().lower()
         if word in ("", "mood", "default"):
@@ -556,24 +563,37 @@ def _typed(path, raw):
 BACKGROUND_TYPES = (".png", ".jpg", ".jpeg", ".webp")
 
 
-def backgrounds():
-    """The pictures in portrait/backgrounds/, by file name."""
-    folder = os.path.join(BASE_DIR, "portrait", "backgrounds")
+def _pictures(folder):
+    """The pictures in a folder, by file name (none if it isn't there)."""
     try:
         return sorted(f for f in os.listdir(folder)
                       if f.lower().endswith(BACKGROUND_TYPES) and not f.startswith("."))
     except OSError:
         return []
+
+
+def backgrounds():
+    """The pictures in portrait/backgrounds/, by file name."""
+    return _pictures(os.path.join(BASE_DIR, "portrait", "backgrounds"))
 
 
 def seasonal_backgrounds():
     """The pictures in portrait/backgrounds/seasonal/ (winter-day.png, halloween-night.png ...)."""
-    folder = os.path.join(BASE_DIR, "portrait", "backgrounds", "seasonal")
+    return _pictures(os.path.join(BASE_DIR, "portrait", "backgrounds", "seasonal"))
+
+
+def room():
+    """The 3D room (portrait.scene 3d): None without portrait/room/room.glb, else
+    its version (the file's time, so a re-export isn't cached), the window views
+    in textures/window/ (picked by date and time like seasonal backgrounds) and
+    the pictures in img/ for the frame on the wall."""
+    folder = os.path.join(BASE_DIR, "portrait", "room")
     try:
-        return sorted(f for f in os.listdir(folder)
-                      if f.lower().endswith(BACKGROUND_TYPES) and not f.startswith("."))
+        version = int(os.path.getmtime(os.path.join(folder, "room.glb")))
     except OSError:
-        return []
+        return None
+    return {"v": version, "windows": _pictures(os.path.join(folder, "textures", "window")),
+            "pictures": _pictures(os.path.join(folder, "img"))}
 
 
 def background_value(text):

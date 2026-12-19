@@ -103,6 +103,8 @@ ADAPTIVE_PREFIX = str(_adaptive_cfg.get("correction_prefix",
 #             "calibration": true, "greet": true, ... }
 _self_cfg = setting("self", {})
 SELF_LESSONS = flag(_self_cfg.get("lessons", True))
+# a new lesson's turns go into the patch examples (training/dataset.py from_lesson)
+SELF_LESSONS_TO_EXAMPLES = flag(_self_cfg.get("lessons_to_examples", True))
 SELF_LESSONS_IN_PROMPT = int(_self_cfg.get("lessons_in_prompt", 4))
 SELF_MAX_LESSONS = int(_self_cfg.get("max_lessons", 40))
 SELF_REFLECT_HOURS = float(_self_cfg.get("reflect_every_hours", 20))

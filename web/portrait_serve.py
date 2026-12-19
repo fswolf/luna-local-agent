@@ -144,7 +144,7 @@ def split_path(path):
 PORTRAIT_KINDS = frozenset((
     "background", "chat", "done", "doze", "emote", "feeling", "flags", "frame", "gaze", "gesture",
     "gesture_mode", "holo", "jiggle", "lights", "match_light", "mood", "music", "note", "outfit", "prop", "reload",
-    "sounds", "stage", "tok", "tool", "turn", "voice",
+    "scene", "sounds", "stage", "tok", "tool", "turn", "voice",
 ))
 
 

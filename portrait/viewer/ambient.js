@@ -7,7 +7,7 @@
 // extra memory, nothing extra per frame.
 //
 // A colour background lights her in that colour; her own gradient, see-through
-// (OBS) and the fans keep her own light.
+// (OBS), the fans and the 3D room (room.js, which has lights of its own) keep her own light.
 
 const SIZE = 48;
 
@@ -80,7 +80,7 @@ export function createAmbient({ THREE, hemi, key, rim, amount = 0.6 }) {
   async function look() {
     const b = document.body, bg = b.style.getPropertyValue('--user-bg').trim();
     const off = !b.classList.contains('custom-bg') || b.classList.contains('clear') ||
-                b.classList.contains('transparent') || b.classList.contains('fan');
+                b.classList.contains('transparent') || b.classList.contains('fan') || b.classList.contains('room3d');
     const now = off ? '' : bg;
     if (now === seen) return;
     seen = now;

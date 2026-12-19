@@ -15,6 +15,7 @@
 //   ?fan=1            for an HDMI hologram fan: black, all of her, centred, nothing else
 //   ?nocast           never cast to a WiFi hologram fan from this page (fan.js)
 //   ?lights=1 / ?lights=0  her light strips on or off (overrides config.json)
+//   ?scene=3d / ?scene=2d  in the 3D room or not (room.js; overrides config.json portrait.scene)
 
 import { THREE, GLTFLoader, VRMLoaderPlugin, VRMUtils,
          VRMAnimationLoaderPlugin, createVRMAnimationClip } from './vendor/luna-three.js';
@@ -27,6 +28,7 @@ import { createProps } from './props.js';
 import { createOutfits } from './outfits.js';
 import { createLights } from './lights.js';
 import { createAmbient } from './ambient.js';
+import { createRoom } from './room.js';
 import { turnAsked } from './turns.js';
 import { clothesAsked, clothesActed } from './clothes_talk.js';
 import { createGestures, GESTURES, IDLE, NAMES as GESTURE_NAMES, FAILED as GESTURE_FAILED, KEYWORDS as GESTURE_KEYWORDS, LEGACY_TAGS } from './gestures.js';
@@ -127,6 +129,15 @@ scene.add(rim);
 const ambient = createAmbient({ THREE, hemi, key, rim,
   amount: params.has('matchlight') ? +params.get('matchlight') : (cfg.match_light ?? 0.6) });
 const emotes = createEmotes(THREE, scene);   // hearts, sweat drop... beside her head
+// The 3D room (room.js, portrait.scene "3d"): she stands in portrait/room/room.glb and the
+// background setting rests. See-through (OBS) and the fan page get her alone.
+const room = cfg.room && !fanView && params.get('bg') !== 'transparent'
+  ? createRoom({ THREE, GLTFLoader, scene, info: cfg.room }) : null;
+async function setScene(value) {
+  const on = room ? await room.want(value === '3d') : false;
+  document.body.classList.toggle('room3d', on);     // the page's background steps aside (index.html, ambient.js)
+}
+setScene(params.get('scene') || cfg.scene);
 
 // The hologram look: config.json "hologram": {"enabled": true}, or ?holo=1.
 // The URL sets how it starts; /holo and the tools pane switch it live.
@@ -332,6 +343,9 @@ function handle(ev) {
   switch (ev.t) {
     case 'background':  // /settings: what's behind her, picked by you
       window.lunaBackground?.(ev.value);
+      break;
+    case 'scene':       // /settings: in the 3D room or in front of the background (a ?scene= page keeps its own)
+      if (!params.get('scene')) setScene(ev.value);
       break;
     case 'sounds':      // /portrait sounds, /settings: gesture sounds on/off and their volume
       cfg.sounds = ev.on !== false;
@@ -1566,12 +1580,14 @@ function animate() {
                          tame: mind.tame, talking, glow: Math.max(moves?.glow?.() || 0, throbTest(now)) });
   }
 
+  room?.shown(!(holo && holo.isOn()));   // the hologram is her alone
+  room?.update(camera);
   if (holo && holo.isOn()) {
     holo.set('rim', Math.min(1.3, Math.max(0.4, base.rim / Math.sqrt(orbit.zoom))));   // the viewer's zoom too
     holo.render(scene, camera);
   }
   else renderer.render(scene, camera);
-  if (fan && vrm) fan.update(performance.now());
+  if (fan && vrm) { room?.shown(false); fan.update(performance.now()); }   // the fan shows her alone
 }
 
 // ---------------------------------------------------------------------------

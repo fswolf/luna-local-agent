@@ -509,6 +509,41 @@ def keep(source="good", reply=None, kind="habit", turn=None):
     return example
 
 
+def from_lesson(lesson, row_id, answer, model=""):
+    """A turn a new lesson came from (mind/reflect.py dream), into the examples:
+    the prompt the model saw (from the thought log), what it answered, and the
+    lesson as the note. It waits for you on the examples page (approved None)
+    like any example to look at: keep it, fix the reply, or mark it bad. Turns
+    whose prompt the thought log no longer has, or that are already in from a
+    lesson, are skipped. Returns the example, or None."""
+    from mind import thoughtlog
+
+    runs = [r for r in thoughtlog.requests_for(row_id) if r and r.get("messages")]
+    messages = runs[0]["messages"] if runs else []       # the first run: what it saw before any tools
+    if not messages or messages[-1].get("role") != "user" or not str(answer or "").strip():
+        return None
+    with _lock:
+        if any(isinstance(r, dict) and r.get("lesson_turn") == int(row_id) for r in _read()):
+            return None
+        example = {
+            "id": uuid.uuid4().hex[:12],
+            "when": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "model": model or runs[0].get("model") or "",
+            "kind": "habit",
+            "source": "lesson",
+            "messages": messages,
+            "reply": str(answer).strip(),
+            "original": None,
+            "note": str(lesson),
+            "approved": None,
+            "lesson_turn": int(row_id),
+        }
+        os.makedirs(FOLDER, exist_ok=True)
+        with open(FILE, "a", encoding="utf-8") as f:
+            f.write(json.dumps(example, ensure_ascii=False) + "\n")
+    return example
+
+
 def _followed(turn, reply, bad):
     """A sent-back turn's example fields. Kept as good (or with your version):
     the calls of every pass and her answer after them (or yours), with what she
