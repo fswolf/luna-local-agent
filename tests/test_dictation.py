@@ -50,6 +50,18 @@ class Dictation(unittest.TestCase):
         self.assertEqual(seen, [True])
         self.assertFalse(interrupts.recording())
 
+    def test_the_page_hears_the_mic_close_before_the_draft_pass_ends(self):
+        # 2026-12-19: the button stayed lit until the draft pass in flight
+        # finished (seconds), so the second click looked ignored
+        order = []
+        self.ui.set_status.side_effect = lambda s: order.append((s, interrupts.recording()))
+        drafts = mock.MagicMock()
+        drafts.start.return_value = drafts
+        drafts.close.side_effect = lambda: order.append(("close", None))
+        with mock.patch("voice.drafts.Drafts", return_value=drafts), mock.patch("voice.drafts.on", return_value=True):
+            assistant.dictation("manual", on_draft=lambda w: None)
+        self.assertLess(order.index(("Transcribing...", False)), order.index(("close", None)))
+
     def test_a_failure_is_said_and_none(self):
         self.transcribe.side_effect = RuntimeError("whisper fell over")
         self.assertIsNone(assistant.dictation("auto"))

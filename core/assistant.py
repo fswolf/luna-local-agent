@@ -523,6 +523,11 @@ def dictation(mode=None, on_draft=None):
                                         max_seconds=DICTATION_MAX_SECONDS)
             finally:
                 stop.recording = False
+                # Tell the page now: the mic button goes off the moment the
+                # recording does. It used to wait for the draft pass below
+                # (seconds on a CPU), so the second click looked ignored.
+                if not stop.generating.is_set():
+                    ui.set_status("Transcribing...")
                 if drafts:
                     drafts.close()      # before the full transcription: one Whisper at a time
 
@@ -531,7 +536,6 @@ def dictation(mode=None, on_draft=None):
             if filename is None:                  # the detector never heard a sentence
                 return ""
 
-            ui.set_status("Transcribing...")
             text = transcribe(filename)
             return None if stop.generating.is_set() else (text or "").strip()
         except Exception as e:
