@@ -261,6 +261,8 @@ def look_once():
                      "kind": p["kind"], "local": _local(base)})
         with S.lock:
             first = p["ok"] and S.found is None
+            if not p["ok"] and S.found and S.found.get("base") == base:
+                S.found = None               # the one in use stopped answering: Start waits again
         if first:
             use(p)                           # a key found with it is already where it came from
     local_speech = probe_speech(SPEECH_LOCAL, timeout=1.0)["ok"]

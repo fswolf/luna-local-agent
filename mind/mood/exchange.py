@@ -194,8 +194,8 @@ def _layers(rating, warmth, flirt):
             S.recent.append((why, time.time()))
             del S.recent[:-6]
 
-    if flirt == 3:
-        drift._nudge(energy=RELEASE_ENERGY)
+    if flirt == 3 and before > 0:
+        drift._nudge(energy=RELEASE_ENERGY)          # spent: only when there was something to spend
     if made_up:
         # Making up: an apology or clear warmth ends it here and now.
         _make_up("you made up")

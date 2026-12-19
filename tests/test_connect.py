@@ -308,6 +308,21 @@ class Speech(unittest.TestCase):
         self.assertEqual(self.cfg()["tts"]["url"], connect.SPEECH_LOCAL)
 
 
+class LookingAgain(unittest.TestCase):
+    def test_the_one_in_use_stopping_takes_start_away(self):
+        connect.S.__init__()
+        up = {"ok": True, "kind": "llama.cpp", "base": "http://127.0.0.1:8080", "model": "q", "why": "", "needs_key": False}
+        down = dict(up, ok=False, model="", why="no response")
+        with mock.patch.object(connect, "places", return_value=[("llama.cpp", "http://127.0.0.1:8080", "")]), \
+                mock.patch.object(connect, "probe_speech", return_value={"ok": False, "base": "", "why": ""}), \
+                mock.patch.object(connect, "save"):
+            with mock.patch.object(connect, "probe", return_value=up):
+                self.assertTrue(connect.look_once())
+            with mock.patch.object(connect, "probe", return_value=down):
+                self.assertFalse(connect.look_once())
+            self.assertIsNone(connect.S.found)
+
+
 class Waiting(unittest.TestCase):
     def test_one_already_there_goes_straight_on(self):
         connect.S.__init__()

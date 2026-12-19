@@ -170,7 +170,8 @@ class DraftNotEmail(unittest.TestCase):
                      "Dear Mr. Weiss,\n\nPer our call, three items need your sign-off by Friday.\n\nSincerely,\nLuna",
                      "Hi Sam,\n\nI drafted the plan we talked about; the subject of Thursday's meeting is the budget.",
                      "Hi,\n\nSee below.\n\n> Subject: Test email\n> Draft: the old one",
-                     "Here is an update on the server: it's back up."):
+                     "Here is an update on the server: it's back up.",
+                     "Hi Sam,\n\nHere's the draft of the report you asked for, attached. Thoughts welcome."):
             self.assertEqual(mail._draft_tells(body), [], body)
 
     def test_send_sends_it_back_before_anything_else(self):

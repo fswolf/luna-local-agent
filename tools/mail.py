@@ -718,7 +718,10 @@ def _addresses(text):
 # a second Subject: line and an "Example Draft:" with the real email under it.
 _DRAFT_TELLS = (
     (re.compile(r"(?im)^[ \t]*subject[ \t]*:"), "a Subject: line inside the body"),
-    (re.compile(r"(?im)^[ \t]*(?:example|sample|final|email)?[ \t]*draft[ \t]*:|\bhere(?:'s| is) (?:a|the|your|my) (?:\w+ )?draft\b"),
+    # "Here's a draft:" as a line of its own is her talking to you; "here's the draft
+    # of the report" in a sentence is an email about a draft, and goes
+    (re.compile(r"(?im)^[ \t]*(?:example|sample|final|email)?[ \t]*draft[ \t]*:"
+                r"|^[ \t]*here(?:'s| is) (?:a|the|your|my) (?:\w+ )?draft\b[^\n]*:[ \t]*$"),
      "a draft label"),
     (re.compile(r"(?i)\b(?:this is|here is|here's) an? (?:\w+ )?(?:demonstration|template|sample email|example email)\b"
                 r"|\bthe following (?:represents|is an? (?:\w+ )?(?:example|template|draft))\b"),

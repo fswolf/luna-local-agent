@@ -780,7 +780,9 @@ const undressPlaying = () => (moves?.playing() || []).some(n => Array.isArray(GE
 function stopUndressing() { undressing.token++; if (undressPlaying()) moves.stop(); }
 function undressGesture(piece) {
   for (const [n, g] of Object.entries(GESTURES))
-    if (!n.endsWith('_left') && Array.isArray(g.clothes) && g.clothes.some(e => [].concat(e.off || []).includes(piece))) return n;
+    // not the set-change copies (change_panties_off...): those turn her back, and sort first
+    if (!n.endsWith('_left') && !n.startsWith('change_') && Array.isArray(g.clothes)
+        && g.clothes.some(e => [].concat(e.off || []).includes(piece))) return n;
   return '';
 }
 function undress(pieces) {
@@ -818,12 +820,14 @@ function undress(pieces) {
 // Only socks showing, or a stream with lewd off: the short change_set instead.
 // Where you wouldn't see it (dressed over it, asleep, already wearing it) it
 // just swaps.
-const changing = { set: '' };
+const changing = { set: '', token: 0 };
 function changeSet(name, on) {
+  if (changing.set === name) return;                  // already changing into it
   const put = () => { changing.set = ''; outfits?.wearSet?.(name); if (on.length) clothes({ on }, 'command'); };
   const seen = on.length || outfits?.wearing !== name;
   if (!outfits?.has || !seen || !outfits.setShows?.() || doze.on || !(GESTURES.change_set || GESTURES.change_bra_off)) return put();
   changing.set = name;
+  const mine = ++changing.token, dressing = undressing.token;
   // the pieces she takes off and puts back on: underwear that shows, and what her pick puts on
   const shown = new Set(outfits.pieces().filter(p => p.shown && p.under).map(p => kind(p.label)));
   const offs = ['bra', 'panties'].filter(p => shown.has(p) && GESTURES[`change_${p}_off`]);
@@ -836,7 +840,15 @@ function changeSet(name, on) {
     propEvent({ name: held, on: false });
     wait = (down ? lengthOf(down) : 0) + 0.3;
   }
-  const still = () => changing.set === name;          // nothing else picked since
+  // Still this change: nothing else picked since, and no "get dressed" or
+  // undressing that cut in (undressing.token). Cut in, the new set still goes
+  // on, just without the rest of the show.
+  const still = () => {
+    if (changing.token !== mine) return false;
+    if (undressing.token === dressing) return true;
+    changing.set = ''; outfits?.wearSet?.(name);
+    return false;
+  };
   const next = () => {
     if (!still()) return;
     const step = steps.shift();

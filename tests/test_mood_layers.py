@@ -220,9 +220,11 @@ class Layers(unittest.TestCase):
         self.assertLess(mood.state()[1], energy)
 
     def test_a_finish_with_nothing_built_changes_nothing_much(self):
-        mood.set_mood(warmth=0.5, arousal=-0.3)
+        mood.set_mood(warmth=0.5, energy=0.2, arousal=-0.3)
+        energy = mood.state()[1]
         self.exchange(flirt=3)
         self.assertAlmostEqual(mood.layers()["arousal"], -0.3, places=2)
+        self.assertAlmostEqual(mood.state()[1], energy, places=1)     # nothing spent
 
     def test_affection_is_not_arousal(self):
         mood.set_mood(warmth=0.9)
