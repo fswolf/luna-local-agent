@@ -165,6 +165,32 @@ dialog::backdrop{background:color-mix(in srgb,color-mix(in srgb,var(--t-deep) 59
   .add{grid-template-columns:1fr}.log li{grid-template-columns:1fr auto}.log .kind{grid-column:1/-1}
   .log .x{opacity:1}
 }
+/* 2026-12-19: more room and more contrast. Things touched each other (the
+   button sat on the tab line), and the dim and faint text was hard to read on
+   a darker monitor. The tab names the page, so no title repeats it below. */
+:root{--dim:color-mix(in srgb,var(--t-c-b3a8d1) 75%,var(--t-hi));--faint:color-mix(in srgb,var(--t-c-7d71a0) 65%,var(--t-hi));
+  --line:color-mix(in srgb,var(--t-c-2c2140) 75%,var(--t-accent))}
+main{padding-top:28px}
+.pagetabs{margin:0 0 26px;gap:6px}
+.pagetab{padding:10px 18px 12px;font-size:15px;font-weight:500}
+.pagetab .n{color:var(--dim);font-size:12.5px;margin-left:6px}
+.head{align-items:center;gap:24px;margin:0 0 8px}
+.intro{font-size:14px;line-height:1.65;max-width:620px;color:var(--dim)}
+.intro b{color:var(--text);font-weight:600}
+h2{margin:36px 0 14px;font-size:12.5px;color:var(--dim)}
+.card{margin:12px 0;border-radius:14px}
+.card .head{padding:16px 20px;gap:5px 12px;grid-template-columns:20px 1fr auto}
+.card .title{font-size:16px}
+.card .gist{color:var(--dim);font-size:14px;line-height:1.5}
+.card .gist .k{color:var(--faint);margin-right:6px}
+.card .body{padding:4px 20px 18px 52px}
+.card.done{opacity:.92}
+.pill{padding:2px 11px;font-size:12px;color:var(--dim)}
+.recipe .steps{font-size:14px;line-height:1.55;margin:6px 0 12px}
+.recipe .steps li{margin:5px 0}
+.recipe .acts{margin-top:12px}
+.note{margin:0 0 14px}
+#rc-list{margin-top:20px}
 </style></head>
 <body>
 <main>
@@ -176,7 +202,6 @@ dialog::backdrop{background:color-mix(in srgb,color-mix(in srgb,var(--t-deep) 59
 <div id="pg-projects">
 <div class="head">
   <div>
-    <h1>Projects</h1>
     <p class="intro">Work that spans sessions: what it's for, what was tried and found, and the next step. Active ones go along with
     every message. Give one a folder and it can be worked on while you're away, one small step at a time, each checked and committed to git.</p>
   </div>
@@ -231,7 +256,6 @@ dialog::backdrop{background:color-mix(in srgb,color-mix(in srgb,var(--t-deep) 59
 <div id="pg-recipes" hidden>
 <div class="head">
   <div>
-    <h1>Recipes</h1>
     <p class="intro">The steps of jobs that went right, saved so they're followed next time. One goes along with a message only when
     what you said clearly fits its <b>when</b>. The agent offers to save one after a job of several steps (or ask it to: "remember how
     you did that"); fix one here, add your own, or forget it.</p>
@@ -420,7 +444,8 @@ function recipeCard(r) {
   name.append(el("span", "title", r.name));
   if (r.uses) name.append(pill("", `used ${r.uses}×` + (r.last_used ? `, last ${r.last_used}` : ""), "times it went into the prompt"));
   head.append(el("span", "chev", "›"), name, el("span", "id", "#" + r.id));
-  head.append(el("div", "gist", "when: " + r.when));
+  const gist = el("div", "gist"); gist.append(el("span", "k", "when"), r.when);
+  head.append(gist);
   head.onclick = () => { open ? openRecipes.delete(r.id) : openRecipes.add(r.id); editing.delete(r.id); box.replaceWith(recipeCard(r)); };
   box.append(head);
   if (!open) return box;
