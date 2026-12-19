@@ -102,6 +102,7 @@ const cfg = await fetch('config.json' + location.search).then(r => r.json()).cat
 const fanView = params.get('fan') === '1';
 if (fanView) document.body.classList.add('fan');
 let framing = params.get('frame') || (fanView ? cfg.fan?.framing || 'full' : cfg.frame) || 'bust';   // bust, face or full
+let framingSet = framing;   // the frame setting, kept while the 3D room has her at full body
 
 // ---------------------------------------------------------------------------
 // Scene
@@ -136,6 +137,8 @@ const room = cfg.room && !fanView && params.get('bg') !== 'transparent'
 async function setScene(value) {
   const on = room ? await room.want(value === '3d') : false;
   document.body.classList.toggle('room3d', on);     // the page's background steps aside (index.html, ambient.js)
+  const want = on ? 'full' : framingSet;             // the room is made to be seen whole
+  if (want !== framing) { framing = want; frame(); }
 }
 setScene(params.get('scene') || cfg.scene);
 
@@ -377,7 +380,10 @@ function handle(ev) {
       setLights(ev.lights || {});
       break;
     case 'frame':       // the tools pane: bust or full, while the page is open (a ?frame= page keeps its own)
-      if (!params.get('frame') && !fanView && ['bust', 'face', 'full'].includes(ev.frame)) { framing = ev.frame; frame(); }
+      if (!params.get('frame') && !fanView && ['bust', 'face', 'full'].includes(ev.frame)) {
+        framingSet = ev.frame;
+        if (!document.body.classList.contains('room3d')) { framing = ev.frame; frame(); }   // the room stays full body
+      }
       break;
     case 'holo': {      // /holo or the tools pane, while the page is open
       setHolo(!!ev.on && !fanView);   // a fan is the hologram already

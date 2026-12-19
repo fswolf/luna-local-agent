@@ -111,8 +111,8 @@ gradient, see-through and the fans keep the default light.
 ### The 3D room
 
 `/settings`, Portrait, **scene**: `2d` (the default) puts a 3D (VRM) avatar in front
-of the background above; `3d` stands it in a furnished bedroom instead, and the
-background and room-light settings rest. It switches an open portrait straight
+of the background above; `3d` stands it in a furnished bedroom instead, always at full
+body, and the frame, background and room-light settings rest until it's back on 2d. It switches an open portrait straight
 away (the room takes a second or two to load the first time). Live2D models and
 line faces are always 2d, and the OBS page, the hologram and the fans show the
 avatar alone.

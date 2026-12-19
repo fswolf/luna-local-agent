@@ -720,17 +720,22 @@ function update(entry) {
 }
 
 // portrait.scene 3d: the room is behind her, so what's behind her in 2d rests
-const SCENE_2D = ["portrait.background", "portrait.match_light"];
+const SCENE_2D = {"portrait.frame": "always full body in the 3d room", "portrait.background": "not used while portrait.scene is 3d",
+                  "portrait.match_light": "not used while portrait.scene is 3d"};
 function sceneRests() {
   const sc = data?.groups.flatMap(g => g.settings).find(s => s.path === "portrait.scene");
   const off = String(sc?.value || "").toLowerCase() === "3d";
-  for (const path of SCENE_2D) {
+  for (const [path, why] of Object.entries(SCENE_2D)) {
     const el = document.querySelector(`[data-row="${CSS.escape(path)}"]`);
     if (!el) continue;
     el.classList.toggle("rests", off);
     el.querySelectorAll(".ctl select, .ctl input").forEach(c => { c.disabled = off; });
+    if (path === "portrait.frame") {            // shows full while the room has her at full, the setting again after
+      const sel = el.querySelector(".ctl select"), set = data.groups.flatMap(g => g.settings).find(s => s.path === path);
+      if (sel) sel.value = off ? "full" : String(set?.value ?? "bust");
+    }
     el.querySelector(".rest")?.remove();
-    if (off) el.querySelector(".ctl").insertAdjacentHTML("beforeend", ' <span class="rest">not used while portrait.scene is 3d</span>');
+    if (off) el.querySelector(".ctl").insertAdjacentHTML("beforeend", ` <span class="rest">${esc(why)}</span>`);
   }
 }
 
