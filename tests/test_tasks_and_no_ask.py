@@ -73,6 +73,23 @@ class Tasks(unittest.TestCase):
         self.assertEqual(asked["source"], "task")
         self.assertEqual(asked["kw"], {})                       # no context=: her history and memory, stored
         self.assertIn("Lumen", away.call_args[0][1])
+        self.assertNotIn("hard time", asked["trigger"])
+
+    def test_a_hard_time_doesnt_cancel_the_task(self):
+        from mind.mood import heavy
+        asked = {}
+        def ask(trigger, model, source=None, **kw):
+            asked["trigger"] = trigger
+            return "Done."
+        heavy.reset(); heavy.note("heavy")
+        try:
+            with mock.patch("llm.ask", side_effect=ask), mock.patch("ui.add_message"), mock.patch("ui.set_status"), \
+                    mock.patch("voice.speech.speak"), mock.patch.object(reminders, "_note_away"):
+                reminders._deliver_task("m", "check email from " + LUMEN)
+        finally:
+            heavy.reset()
+        self.assertIn("do it now", asked["trigger"])
+        self.assertIn("do the task first", asked["trigger"])
 
     def test_set_task_is_with_the_reminders(self):
         import tools

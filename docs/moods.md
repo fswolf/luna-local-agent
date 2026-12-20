@@ -429,11 +429,12 @@ The same line ends with one more word: how heavy your message was.
 It's read by meaning, not a word list, and the heaviest thing in the
 message counts, even when it's said in passing at the end. `heavy`
 counts at once; `rough` needs two in a row; two normal messages step it
-down a level, and six quiet hours clear it.
+down a level, and two quiet hours clear it.
 
 While it lasts, the prompt gets one more line next to the mood
 line, about being present: listen more than fix, no advice or lectures
-unless asked, follow your lead, it's fine to just keep you company. No
+unless asked, don't push advice or cheer, follow your lead in the conversation, it's fine
+to just keep you company, and reminders and tasks go ahead as usual. No
 helplines, no canned safety text, no checklist of questions.
 
 **Nothing else changes.** The dials, arousal, the grudge and
@@ -442,6 +443,10 @@ going on, and the model takes it from there. Only your own messages count, not a
 guest's, it never shows while a guest is talking, and stream chat never
 sees it. A touch on the portrait doesn't count as a message. `/mood`
 shows it and `/mood reset` clears it.
+
+Tasks the agent set itself still get done. While it lasts, a task's turn
+says to do the job first and keep what's said about it short and gentle, so
+"don't push anything" isn't read as "leave the job".
 
 Both lines and the switch can be changed in `agent/moods.json`
 (`{user}`, `{them}` and `{their}` are filled in):

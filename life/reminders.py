@@ -725,9 +725,10 @@ def _deliver_task(model, text, missed=False):
     from voice.speech import speak
 
     when = "It came due while the app was closed, so" if missed else "It's time:"
+    from mind.mood import heavy
     trigger = (f'(A task you set yourself: "{text}". {when} do it now - call the tools it needs '
                "and actually do each step, don't just say you will. Then say briefly, in your own "
-               "voice, what you did and what you found.)")
+               f"voice, what you did and what you found.{heavy.task_note()})")
 
     with _her_turn() as stop:
         ui.set_status("Task due...")

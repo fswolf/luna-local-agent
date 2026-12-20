@@ -80,7 +80,16 @@ class Heavy(unittest.TestCase):
         heavy.note("normal")
         self.assertEqual(heavy.level(), 0)
         heavy.note("heavy", now=1000.0)
-        self.assertEqual(heavy.level(now=1000.0 + heavy.FORGET + 1), 0)       # a new day starts fresh
+        self.assertEqual(heavy.level(now=1000.0 + heavy.FORGET + 1), 0)       # two quiet hours and it's gone
+        self.assertEqual(heavy.FORGET, 2 * 3600)
+
+    def test_a_task_still_gets_done(self):
+        # "don't push anything" once read as "skip the email task": a task's turn says do it first
+        self.assertEqual(heavy.task_note(), "")
+        heavy.note("heavy")
+        self.assertIn("do the task first", heavy.task_note())
+        with mock.patch.object(heavy, "moods", lambda: {"heavy": {"enabled": False}}):
+            self.assertEqual(heavy.task_note(), "")
 
     def test_the_line(self):
         self.assertEqual(heavy.line(), "")
@@ -91,6 +100,8 @@ class Heavy(unittest.TestCase):
             self.assertEqual(heavy.line(), "")
         with mock.patch.object(heavy, "moods", lambda: {"heavy": {"enabled": False}}):
             self.assertEqual(heavy.line(), "")                                  # off: exactly as before
+        self.assertNotIn("push anything", heavy.line())                         # read as "skip your jobs"
+        self.assertIn("tasks still go ahead", heavy.line())
         for word in ("helpline", "hotline", "crisis", "therapist"):
             self.assertNotIn(word, heavy.line().lower())
 

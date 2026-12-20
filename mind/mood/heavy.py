@@ -18,12 +18,17 @@ counts, even said in passing at the end of a list of small complaints.
     heavy           counts at once
     rough           two in a row (ROUGH_TURNS) before it counts
     normal          two in a row (FADE_TURNS) step it down a level
-    six quiet hours and it's gone (a new day starts fresh)
+    two quiet hours and it's gone
 
 No helplines, no canned safety text, no checklist of questions: one line
 about being present, in the same state-of-affairs style as her mood
 line. The wording and the switch are in moods.json ("heavy"); off means
 she's exactly as she was.
+
+A task she set herself still gets done in a heavy moment: the task's turn
+says so (task_note). The heavy line keeps "don't push" to advice and cheer, and says
+reminders and tasks go ahead: a small model once read a bare "don't push anything"
+as "skip the email task".
 """
 import threading
 import time
@@ -35,7 +40,7 @@ from mind.mood.files import moods
 LEVELS = {"normal": 0, "rough": 1, "heavy": 2}
 ROUGH_TURNS = 2
 FADE_TURNS = 2
-FORGET = 6 * 3600
+FORGET = 2 * 3600
 
 DEFAULTS = {
     "enabled": True,
@@ -43,7 +48,8 @@ DEFAULTS = {
               "attentive, and let {them} talk it out. You don't need to fix it."),
     "heavy": ("{user} is having a really hard time right now. Be with {them}: gentle, present, "
               "short warm replies. Listen more than you fix, no advice or lectures unless asked, "
-              "and don't push anything; follow {their} lead. It's okay to just keep {them} company."),
+              "and don't push advice or cheer on {them}; in the conversation, follow {their} lead. It's okay "
+              "to just keep {them} company. Reminders and your own tasks still go ahead as usual."),
 }
 
 _lock = threading.Lock()
@@ -109,6 +115,18 @@ def note(word, now=None):
         after = _st["level"]
     if after != before:
         logbook.info("mood", "heavy: %s -> %s", _name(before), _name(after))
+
+
+def task_note():
+    """For a task she set herself, while a hard time lasts: do the job anyway, and keep
+    what she says about it gentle. "" when it's normal, switched off, or moods are off."""
+    if not (config.MOOD_ENABLED and getattr(config, "MOOD_PROMPT", True)) or not settings().get("enabled", True):
+        return ""
+    if not level():
+        return ""
+    user = getattr(config, "USER", "the user")
+    return (f" {user} is having a hard time, so keep what you say after short and gentle, "
+            "but do the task first: being there for someone doesn't mean leaving your own jobs undone.")
 
 
 def describe():

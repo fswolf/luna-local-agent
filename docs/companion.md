@@ -406,10 +406,11 @@ an hour without another hostile one wipes it.
 When the exchange reading rates your message as a really hard time, the
 prompt changes. The reading's sixth word (`normal`, `rough`, `heavy`) is read by
 meaning; `heavy` counts at once, `rough` after two in a row, and two
-normal messages step it back down. While it lasts the prompt gets one line
+normal messages step it back down, and two quiet hours clear it. While it lasts the prompt gets one line
 about being present: listen more than fix, no advice or lectures unless
 asked, follow your lead. Nothing else changes: the dials, arousal,
 the grudge and walking away carry on as they are, and the model takes it from there.
+Tasks the agent set itself still get done, with a gentle word after.
 Only your own messages count, never in front of a guest,
 never in stream chat. `/mood` shows it, `/mood reset` clears it, and the
 wording and switch are the `"heavy"` block in `agent/moods.json`
