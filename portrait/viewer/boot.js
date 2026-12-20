@@ -13,6 +13,14 @@ const model = cfg.model || '';
 // portrait/backgrounds/. ?bg=transparent (OBS) and the fans keep their own.
 // "seasonal": a picture from portrait/backgrounds/seasonal/ by the date and
 // time of day (seasonal.js), changing on its own with a slow fade.
+// The 3D room (portrait.scene 3d) loads a moment after the page; until then the
+// background would flash up. A VRM page that will show the room starts dark instead
+// (index.html body.room3d), and portrait.js takes it away again if the room doesn't come.
+{
+  const q = new URLSearchParams(location.search), sc = q.get('scene') || cfg.scene;
+  if (sc === '3d' && cfg.room && /\.(vrm|glb)$/i.test(cfg.model || '') && q.get('bg') !== 'transparent' && q.get('fan') !== '1')
+    document.body.classList.add('room3d');
+}
 let seasonTimer = null, bgWant = '';
 let bgSet = cfg.background;              // the setting, as last sent (the debug menu's previews don't change it)
 window.lunaBackground = (value, preview = false) => {

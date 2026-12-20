@@ -22,6 +22,7 @@
 import { seasonalPick } from './seasonal.js';
 
 const PICTURE_MINUTES = 15;
+const SHELL_GAP = 0.15;        // metres: a wall the camera is this close to (or in) is left out
 const RELIST_MINUTES = 5;   // how often the folders are looked at again
 
 export function createRoom({ THREE, GLTFLoader, scene, info }) {
@@ -67,7 +68,7 @@ export function createRoom({ THREE, GLTFLoader, scene, info }) {
       const axis = size.x <= size.y && size.x <= size.z ? 'x' : size.y <= size.z ? 'y' : 'z';   // its thin side
       const inward = new THREE.Vector3();
       inward[axis] = Math.sign(mid[axis] - centre[axis]) || 1;
-      shells.push({ obj: o, centre, inward });
+      shells.push({ obj: o, centre, inward, half: size[axis] / 2 });
     });
     glass = root.getObjectByName('window_glass');
     poster = root.getObjectByName('poster');
@@ -126,7 +127,9 @@ export function createRoom({ THREE, GLTFLoader, scene, info }) {
     update(camera) {
       if (!group.visible) return;
       const at = camera.getWorldPosition(new THREE.Vector3());
-      for (const s of shells) s.obj.visible = at.clone().sub(s.centre).dot(s.inward) > 0;
+      // shown only while the camera is well inside the room: never from inside the wall's own
+      // thickness (where it fills the whole view) or just behind it
+      for (const s of shells) s.obj.visible = at.clone().sub(s.centre).dot(s.inward) > s.half + SHELL_GAP;
     },
     group,
   };
