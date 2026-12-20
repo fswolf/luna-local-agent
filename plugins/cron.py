@@ -374,7 +374,12 @@ def _fire(job):
               + extra
               + (f"Do it now: {job['task']}\n" if ran else "")
               + "Nobody may be at the keyboard. If a write is denied, don't "
-              "retry - say what you would have written. End with a short report.)")
+              "retry - say what you would have written. "
+              # a script job's work is in its output: the report is on that, or a small
+              # model goes looking for something else to do (a NAS backup once came back
+              # as a web search on unwinding after work)
+              + ("End with a short report back on what the script's output above says.)"
+                 if job.get("script") and ran else "End with a short report.)"))
 
     try:
         answer = assistant.respond_to_job(prompt, _model, job["name"], _tools(),

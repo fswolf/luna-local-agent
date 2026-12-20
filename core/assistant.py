@@ -269,6 +269,7 @@ def respond_to_chat(prompt, model, source, who, said,
                 # ask() - the same one the reminder scanner uses.
                 on_sentence=on_sentence if speak else None,
                 context=context, tools_allowed=tools_allowed, remember=False,
+                source=f"chat:{source}",          # how it's labelled in the thought log
             )
 
             ui.replace_message(answer)

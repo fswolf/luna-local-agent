@@ -3,8 +3,8 @@
 Reasoning models think before they answer, and on a local model that
 scratchpad is the most honest thing it produces: it is where "I'll
 just make something up" gets written down, a sentence before it gets
-said. Every turn from you keeps it, in `agent/thoughts.db`, for reading
-back later.
+said. Every turn that thinks keeps it, in `agent/thoughts.db`, for reading
+back later: yours, and also scheduled jobs, game moves and stream chat.
 
 <img width="1380" alt="The thought viewer: every turn down the left, the selected one laid out in full on the right, with the flags the review raised" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/thought-viewer.png" />
 
@@ -61,10 +61,15 @@ is already the right shape the day there are two, or the day a prompt
 change moves the flag rate and you want to know which change. What
 does not: tool *results* (they are looked at once, for errors, and
 dropped; that is where the contents of a read file would land, and the files
-deny-list exists for a reason), and anything from stream chat or IRC. Those turns are
-forgotten on purpose, the same way they stay out of history. A
-reminder firing is recorded, labelled `reminder`, since the model's reasoning
-when it went off is sometimes worth knowing.
+deny-list exists for a reason).
+
+Turns that stay out of history are still logged, each under its own source, so
+whatever the model reasoned can be read back: a scheduled job (`job:<name>`), a
+game's move (`job:chess`...), stream chat and IRC (`chat:<where>`), a greeting.
+They are there to be read only: the dream pass never makes a lesson from them,
+since a stranger's words must never end up in the prompt, and `introspect`
+looks back over your turns alone. A reminder or a task firing is labelled
+`reminder` or `task`, like a turn of yours.
 
 ## Reading it
 

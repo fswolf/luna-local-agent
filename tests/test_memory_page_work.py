@@ -169,9 +169,13 @@ class PageScript(unittest.TestCase):
         self.addCleanup(os.remove, f.name)
         res = subprocess.run(["node", "--check", f.name], capture_output=True, text=True, timeout=30)
         self.assertEqual(res.returncode, 0, res.stderr)
-        for tab in ("projects", "recipes"):
+        tabs = re.search(r"function showTab.*?\]", m.PAGE, re.S).group(0)
+        for tab in ("projects", "retired"):
             self.assertIn(f'data-tab="{tab}"', m.PAGE)
-            self.assertIn(f'"{tab}"', re.search(r"function showTab.*?\]", m.PAGE, re.S).group(0))
+            self.assertIn(f'"{tab}"', tabs)
+        self.assertNotIn('data-tab="recipes"', m.PAGE)          # on the Projects page now
+        nav = re.search(r'<nav id="tabs">(.*?)</nav>', m.PAGE, re.S).group(1)
+        self.assertLess(nav.index('"#retired"'), nav.index('"#concluded"'))    # retired facts sit by the facts
 
 
 if __name__ == "__main__":

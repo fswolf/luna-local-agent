@@ -522,7 +522,7 @@ PAGE = r"""<!DOCTYPE html>
   section[hidden] { display: none; }
   .fact .game { color: var(--ok); font-size: 12px; border: 1px solid var(--line);
                 border-radius: 20px; padding: 1px 9px; white-space: nowrap; margin-top: 2px; }
-  /* her projects and recipes: a card each, the log or the steps under it */
+  /* her projects: a card each, the log under it */
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
           padding: 10px 12px; margin: 6px 0; }
   .card.retired { opacity: .6; }
@@ -544,27 +544,25 @@ PAGE = r"""<!DOCTYPE html>
   .note .date { color: var(--dim); font-size: 12px; white-space: nowrap; margin-top: 2px; }
   .note.wrong .text { text-decoration: line-through; opacity: .6; }
   .formrow { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
-  .formrow input, .formrow select, .formrow textarea, #pjsearch, #pjshow, #rcsearch {
+  .formrow input, .formrow select, .formrow textarea, #pjsearch, #pjshow {
     padding: 8px 11px; border-radius: 8px; border: 1px solid var(--line);
     background: var(--panel); color: var(--text); font-size: 14px; outline: none; }
   .formrow input { flex: 1; min-width: 160px; }
   .formrow textarea { width: 100%; min-height: 90px; font-family: inherit; }
   .card .formrow input, .card .formrow select, .card .formrow textarea { background: var(--bg); }
   #pjfilter { display: flex; gap: 8px; margin: 12px 0 4px; }
-  #pjsearch, #rcsearch { flex: 1; width: 100%; }
-  #rcsearch { margin: 12px 0 4px; }
+  #pjsearch { flex: 1; width: 100%; }
 </style></head><body>
 
 <h1>Luna's memory</h1>
 <nav id="tabs">
   <a href="#facts" data-tab="facts">Long-term facts <span id="n-facts"></span></a>
-  <a href="#concluded" data-tab="concluded">Conclusions <span id="n-concluded"></span></a>
   <a href="#retired" data-tab="retired">Retired <span id="n-retired"></span></a>
+  <a href="#concluded" data-tab="concluded">Conclusions <span id="n-concluded"></span></a>
   <a href="#notebook" data-tab="notebook">Notebook <span id="n-notebook"></span></a>
   <a href="#journal" data-tab="journal">Journal <span id="n-journal"></span></a>
   <a href="#lessons" data-tab="lessons">Lessons <span id="n-lessons"></span></a>
   <a href="#projects" data-tab="projects">Projects <span id="n-projects"></span></a>
-  <a href="#recipes" data-tab="recipes">Recipes <span id="n-recipes"></span></a>
   <a href="#history" data-tab="history">History</a>
 </nav>
 
@@ -671,30 +669,6 @@ PAGE = r"""<!DOCTYPE html>
 </div>
 </section>
 
-<section data-tab="recipes" hidden>
-<div class="meta-note">Recipes have moved to the <a href="../projects/#recipes">Projects page</a>, in its Recipes tab: the steps of a job belong with the work.</div>
-<!-- the old recipes tab (2026-12-19: moved to web/projects.html), kept for reference:
-
-<div class="meta-note">The steps of jobs that went right, saved to be followed next time. One goes into the prompt only when what you said clearly fits its <b>when</b>. Fix one, add your own, or forget it; a forgotten one can be restored or deleted.</div>
-<div class="empty rc-missing" style="display:none">Recipes (agent/skills.db) can't be read right now.</div>
-<div class="empty rc-off" style="display:none">Recipes are switched off (<code>self.skills</code> on the settings page): they aren't in the prompt.</div>
-<div id="rc">
-<h2>Add a recipe</h2>
-<div class="formrow">
-  <input id="rcname" placeholder="name, e.g. check the voice server">
-  <input id="rcwhen" placeholder="when: what you'd say, e.g. is kokoro running">
-  <textarea id="rcsteps" placeholder="the steps, one per line (two at least)"></textarea>
-  <button onclick="addRecipe()">add</button>
-</div>
-<h2>Recipes</h2>
-<input id="rcsearch" placeholder="filter..." oninput="renderRecipes()">
-<div id="recipes"></div>
-<h2>Forgotten</h2>
-<div id="rrecipes"></div>
-</div>
-
--->
-</section>
 
 <section data-tab="history" hidden>
 <div class="meta-note">Every change to the stored facts about you, newest first: what changed, when, and who did it (the model's tools, the background extractor, the tidy pass, this page). A forgotten fact's words are gone from here too; only the date it was forgotten stays.</div>
@@ -741,7 +715,6 @@ async function refresh(keepPrefs) {
   render();
   renderNotebook();
   renderProjects();
-  renderRecipes();
   renderHistory();
 }
 
@@ -812,7 +785,7 @@ function editFeeling(row, f) {
 // the address (#notebook), so a reload or a link lands on the same one.
 function showTab() {
   const want = (location.hash || "#facts").slice(1);
-  const tab = ["facts", "concluded", "retired", "notebook", "journal", "lessons", "projects", "recipes", "history"].includes(want) ? want : "facts";
+  const tab = ["facts", "concluded", "retired", "notebook", "journal", "lessons", "projects", "history"].includes(want) ? want : "facts";
   document.querySelectorAll("section[data-tab]").forEach(s => s.hidden = s.dataset.tab !== tab);
   document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === tab));
 }
@@ -898,7 +871,7 @@ function renderNotebook() {
   ], true)), "none set aside");
 }
 
-// -- Her projects and recipes: text she wrote, so textContent only ----------
+// -- Her projects: text she wrote, so textContent only ----------
 function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -1000,60 +973,6 @@ function editProject(card, p) {
     ["save", "", async () => { await api("pj_edit", {id: p.id, title: t.value, goal: g.value, next: n.value}); flash("saved"); refresh(true); }],
     ["cancel", "", () => refresh(true)]]));
   t.focus();
-}
-
-async function addRecipe() {
-  const n = document.getElementById("rcname"), w = document.getElementById("rcwhen"), s = document.getElementById("rcsteps");
-  await api("rc_add", {name: n.value, when: w.value, steps: s.value});
-  n.value = ""; w.value = ""; s.value = ""; flash("added"); refresh(true);
-}
-
-function renderRecipes() {
-  // moved to the Projects page (2026-12-19): only the tab's count is left here
-  const R = S.recipes;
-  count("n-recipes", R ? R.list.filter(r => !r.retired).length : 0);
-  return;
-  document.getElementById("rc").style.display = R ? "" : "none";
-  document.querySelector(".rc-missing").style.display = R ? "none" : "";
-  document.querySelector(".rc-off").style.display = R && !R.on ? "" : "none";
-  count("n-recipes", R ? R.list.filter(r => !r.retired).length : 0);
-  if (!R) return;
-  const q = document.getElementById("rcsearch").value.toLowerCase();
-  const match = r => !q || [r.name, r.when, ...r.steps].join(" ").toLowerCase().includes(q);
-  fill("recipes", R.list.filter(r => !r.retired && match(r)).map(recipeCard),
-       "none yet - one is saved when a multi-step job goes right, or add one above");
-  fill("rrecipes", R.list.filter(r => r.retired && match(r)).map(recipeCard), "none forgotten");
-}
-
-function recipeCard(r) {
-  const card = el("div", "card" + (r.retired ? " retired" : ""));
-  const head = el("div", "head");
-  head.append(el("div", "text", r.name));
-  if (r.uses) head.append(el("div", "chip", `used ${r.uses}×` + (r.last_used ? `, last ${r.last_used}` : "")));
-  head.append(el("div", "date", `#${r.id} · ${r.created}`));
-  card.appendChild(head);
-  const w = el("div", "line"); w.append(el("b", "", "when: "), r.when); card.appendChild(w);
-  const ol = el("ol");
-  for (const s of r.steps) ol.appendChild(el("li", "", s));
-  card.appendChild(ol);
-  if (r.tools.length) { const t = el("div", "line"); t.append(el("b", "", "tools: "), r.tools.join(", ")); card.appendChild(t); }
-  card.appendChild(btns(r.retired
-    ? [["restore", "", () => go("rc_restore", {id: r.id})],
-       ["delete", "danger", () => { if (confirm(`Delete the recipe "${r.name}" for good?`)) go("rc_delete", {id: r.id}); }]]
-    : [["edit", "", () => editRecipe(card, r)], ["forget", "", () => go("rc_forget", {id: r.id})]]));
-  return card;
-}
-
-function editRecipe(card, r) {
-  card.replaceChildren();
-  const f = el("div", "formrow"), n = el("input"), w = el("input"), s = el("textarea");
-  n.value = r.name; n.placeholder = "name"; w.value = r.when; w.placeholder = "when";
-  s.value = r.steps.join("\n"); s.placeholder = "the steps, one per line";
-  f.append(n, w, s);
-  card.append(f, btns([
-    ["save", "", async () => { await api("rc_edit", {id: r.id, name: n.value, when: w.value, steps: s.value}); flash("saved"); refresh(true); }],
-    ["cancel", "", () => refresh(true)]]));
-  n.focus();
 }
 
 function factRow(f, retired) {

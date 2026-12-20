@@ -502,8 +502,9 @@ def _safe_flag(flag):
 
 def _worth_a_look(rows):
     """Turns worth learning from, oldest first, each with why."""
+    from mind import thoughtlog
     hedge = float(getattr(config, "SELF_HEDGE_BELOW", 0.6))
-    rows = [r for r in rows if r.get("source") != "rethink"]
+    rows = [r for r in rows if r.get("source") != "rethink" and thoughtlog.his_turn(r)]
     rows.sort(key=lambda r: r["id"])
     picked = []
 
@@ -1328,7 +1329,7 @@ def today(rows=None):
 
     rows = rows if rows is not None else thoughtlog.rows(
         limit=1000, day=datetime.now().strftime("%Y-%m-%d"))
-    mine = [r for r in rows if r.get("source") != "rethink"]
+    mine = [r for r in rows if r.get("source") != "rethink" and thoughtlog.his_turn(r)]
     scored = [r for r in mine if r.get("conf") is not None]
     hedge = float(getattr(config, "SELF_HEDGE_BELOW", 0.6))
     low = [r for r in scored if r["conf"] < hedge]

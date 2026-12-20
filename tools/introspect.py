@@ -74,12 +74,13 @@ def _introspect(turns_back=1):
     except (TypeError, ValueError, OverflowError):
         back = 1
 
-    rows = thoughtlog.rows(limit=1, offset=back - 1)
+    # her own replies to him: jobs, games and stream chat are in the log too
+    rows = [r for r in thoughtlog.rows(limit=back + 200) if thoughtlog.his_turn(r)]
 
-    if not rows:
+    if len(rows) < back:
         return "There's no recorded reply that far back."
 
-    row = rows[0]
+    row = rows[back - 1]
     lines = []
 
     try:

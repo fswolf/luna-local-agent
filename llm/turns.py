@@ -75,9 +75,12 @@ def _record_thoughts(user_text, answer, started, source=None, model="",
                      prompt_hash="", extra_flags=()):
     """This turn's scratchpad, to the thought log.
 
-    Only called for turns that will be remembered, so stream chat and
-    IRC never contribute. Never raises: the log is for reading later,
-    and a failed write must not cost the reply in front of him now.
+    Every turn that thinks lands here, remembered or not: a scheduled
+    job, a game move and stream chat too, each under its own source
+    (job:<name>, chat:<where>...), so whatever a model reasoned can be read
+    back. Turns from outside never feed her lessons (reflect.py keeps them
+    out). Never raises: the log is for reading later, and a failed write
+    must not cost the reply in front of him now.
     """
     try:
         from mind import thoughtlog
@@ -725,14 +728,20 @@ def _ask(text, model, on_text=None, on_sentence=None,
         except Exception:
             logbook.exception("llm", "couldn't note the turn for /good")
 
-    if remember:
-        # The hash is of the system prompt as sent, so a changed persona,
-        # rule or memory selection is a different hash - and a flag rate
-        # that moves can be lined up against the prompt that moved it.
-        prompt_hash = hashlib.sha1(
-            (messages[0]["content"] + live).encode("utf-8", "replace")
-        ).hexdigest()[:12]
+    # The hash is of the system prompt as sent, so a changed persona,
+    # rule or memory selection is a different hash - and a flag rate
+    # that moves can be lined up against the prompt that moved it.
+    prompt_hash = hashlib.sha1(
+        (messages[0]["content"] + live).encode("utf-8", "replace")
+    ).hexdigest()[:12]
 
+    if not remember:
+        # Kept out of history, but what the model reasoned is still logged:
+        # a job that wandered off (a NAS backup answered with a web search
+        # about unwinding) has to be readable afterwards.
+        _record_thoughts(text, first_answer, started, source or turn.source,
+                         model=payload.get("model", ""), prompt_hash=prompt_hash)
+    else:
         if second:
             _last_raw.update(second["first"])
 

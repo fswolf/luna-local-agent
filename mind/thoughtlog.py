@@ -1,10 +1,11 @@
 """Her reasoning, kept.
 
-Every turn that came from Ryan - typed or spoken - leaves one row here
-if the model thought before it answered: the <think> scratchpad, the
-reasoning_content field some servers stream instead, or both. Stream
-chat and IRC never land here; those turns pass remember=False through
-llm.ask() and are forgotten on purpose.
+Every turn leaves one row here if the model thought before it answered:
+the <think> scratchpad, the reasoning_content field some servers stream
+instead, or both. That's his typed and spoken turns, and also the ones
+kept out of history: a scheduled job (source job:<name>), a game's move,
+stream chat and IRC (chat:<where>), a greeting. Those are here to be read;
+the dream pass never learns from them (his_turn).
 
 What is stored is the thinking as it happened, round by round. A turn
 that calls a tool thinks at least twice - once deciding to call it,
@@ -171,6 +172,15 @@ def set_enabled(on):
 # ---------------------------------------------------------------------------
 # Writing
 # ---------------------------------------------------------------------------
+def his_turn(row):
+    """A turn of his (and her answer) to learn from or look back on: not stream
+    chat or IRC (a stranger's words could be turned into a lesson in her
+    prompt), a scheduled job or game move, or a greeting. Those are logged to be
+    read, not learned from."""
+    src = str(row.get("source") or "")
+    return not (src.startswith(("chat:", "job:")) or src == "greeting")
+
+
 def record(user_text, rounds, answer, source="typed", tools=(),
            seconds=0.0, mood=("", ""), results=(), known_tools=(),
            agent="", model="", prompt_hash="", checks=None, tokens=(),
