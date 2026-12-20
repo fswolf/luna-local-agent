@@ -76,7 +76,7 @@ export function createRoom({ THREE, GLTFLoader, scene, info }) {
     if (bulb) {
       root.updateMatrixWorld(true);
       const at = new THREE.Vector3(); bulb.getWorldPosition(at);
-      const lamp = new THREE.PointLight(0xffb870, 2.2, 7, 1.6);
+      const lamp = new THREE.PointLight(0xffa860, 1.1, 6, 1.8);   // soft: a bedside lamp, not a floodlight
       lamp.position.copy(at);                    // the room's already moved: this is where the bulb is
       group.add(lamp);
     }
