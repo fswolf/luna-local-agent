@@ -59,7 +59,16 @@ def listing():
         "git": bool(shutil.which("git")),
         "steps": worker.default_steps(),
         "recipes": _recipes(),
+        "jobs": _jobs(),
     }
+
+
+def _jobs():
+    try:
+        from plugins import cron
+        return cron.page_list()
+    except Exception as e:
+        return {"on": False, "jobs": [], "skipped": [], "broken": str(e), "dirs": []}
 
 
 def _recipes():
@@ -112,6 +121,13 @@ def _act(data):
 
     if action == "dirs":
         return True, folders(data.get("path"))
+
+    if action == "job_cancel":                         # the Jobs tab
+        from plugins import cron
+        try:
+            return True, cron.page_cancel(data.get("name"))
+        except ValueError as e:
+            return False, str(e)
 
     if str(action or "").startswith("rc_"):          # the Recipes tab
         from mind import skills

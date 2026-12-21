@@ -249,6 +249,13 @@ changed since you approved it. Say *"approve the script for the
 nas-backups job"*, read the new text in the popup, approve. To change
 the time or the task, cancel the job and ask again.
 
+## Seeing them
+
+The Projects page has a **Jobs** tab: every job with its schedule in words ("Sundays at 04:00"),
+the task, whether its script is approved, and when it last ran and how it went. Open one for
+the details, or **Cancel job** to take it out of `agent/cron.json`. New jobs are still set up in
+chat, where the popup shows what you're agreeing to. `/cron` shows the same in the terminal.
+
 ## Good to know
 
 - **Luna has to be open.** Runs missed while it was closed are

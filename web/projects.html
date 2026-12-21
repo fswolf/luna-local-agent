@@ -121,12 +121,18 @@ pre.out{background:color-mix(in srgb,var(--t-deep) 21%,var(--t-bg));border:1px s
 .log li.wrong .text{text-decoration:line-through;color:var(--faint)}
 .log .x{opacity:0;transition:opacity .12s}.log li:hover .x,.log .x:focus{opacity:1}
 .add{display:grid;grid-template-columns:130px 1fr auto;gap:6px;margin-top:12px}
-/* the page's own tabs: Projects | Recipes */
-.pagetabs{display:flex;gap:4px;margin:16px 0 0;border-bottom:1px solid var(--line)}
-.pagetab{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);padding:8px 16px 9px;font-size:14px;margin-bottom:-1px}
+/* the page's own tabs: Projects | Recipes | Jobs, looking like the memory page's */
+.pagetabs{display:flex;gap:4px;margin:16px 0 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.pagetab{background:none;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;color:var(--dim);
+  padding:7px 14px;font-size:15px;margin-bottom:-1px}
 .pagetab:hover{color:var(--text)}
-.pagetab.on{color:var(--pink);border-bottom-color:var(--pink)}
-.pagetab .n{color:var(--faint);font-size:12px;margin-left:5px}
+.pagetab.on{color:var(--accent);background:var(--panel);border-color:var(--line)}
+.pagetab .n{color:var(--dim);font-size:12px;margin-left:5px}
+/* jobs */
+.job .line{color:var(--dim);font-size:13px;margin:4px 0}
+.job .line b{color:var(--text);font-weight:500}
+.job .acts{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.job .mono{font-family:ui-monospace,"Cascadia Mono",monospace;font-size:12.5px}
 /* recipes */
 .recipe .steps{margin:4px 0 8px;padding-left:22px;color:var(--text);font-size:13.5px}
 .recipe .steps li{margin:3px 0}
@@ -171,9 +177,7 @@ dialog::backdrop{background:color-mix(in srgb,color-mix(in srgb,var(--t-deep) 59
 :root{--dim:color-mix(in srgb,var(--t-c-b3a8d1) 75%,var(--t-hi));--faint:color-mix(in srgb,var(--t-c-7d71a0) 65%,var(--t-hi));
   --line:color-mix(in srgb,var(--t-c-2c2140) 75%,var(--t-accent))}
 main{padding-top:28px}
-.pagetabs{margin:0 0 26px;gap:6px}
-.pagetab{padding:10px 18px 12px;font-size:15px;font-weight:500}
-.pagetab .n{color:var(--dim);font-size:12.5px;margin-left:6px}
+.pagetabs{margin:0 0 26px}
 .head{align-items:center;gap:24px;margin:0 0 8px}
 .intro{font-size:14px;line-height:1.65;max-width:620px;color:var(--dim)}
 .intro b{color:var(--text);font-weight:600}
@@ -197,6 +201,7 @@ h2{margin:36px 0 14px;font-size:12.5px;color:var(--dim)}
 <nav class="pagetabs">
   <button class="pagetab" data-page="projects">Projects<span class="n" id="n-projects"></span></button>
   <button class="pagetab" data-page="recipes">Recipes<span class="n" id="n-recipes"></span></button>
+  <button class="pagetab" data-page="jobs">Jobs<span class="n" id="n-jobs"></span></button>
 </nav>
 
 <div id="pg-projects">
@@ -250,7 +255,7 @@ h2{margin:36px 0 14px;font-size:12.5px;color:var(--dim)}
 </section>
 
 <div id="list"><div class="empty">loading...</div></div>
-<div id="dropwrap" hidden><h2>Dropped</h2><div id="dropped"></div></div>
+<div id="dropwrap" hidden><div id="dropped"></div></div>
 </div>
 
 <div id="pg-recipes" hidden>
@@ -283,7 +288,19 @@ h2{margin:36px 0 14px;font-size:12.5px;color:var(--dim)}
   </div>
 </section>
 <div id="rc-list"></div>
-<div id="rc-gonewrap" hidden><h2>Forgotten</h2><div id="rc-gone"></div></div>
+<div id="rc-gonewrap" hidden><div id="rc-gone"></div></div>
+</div>
+
+<div id="pg-jobs" hidden>
+<div class="head">
+  <div>
+    <p class="intro">Scheduled jobs: things the agent wakes up and does on its own, at a set time, like copying backups to the NAS.
+    To add one, ask in chat with the cron plugin on ("every Sunday at 4am, run backups-to-nas.sh as a job called nas-backups");
+    the popup shows the schedule, the task and any script before it's set. Runs missed while Luna was closed are skipped.</p>
+  </div>
+</div>
+<div id="jb-notes"></div>
+<div id="jb-list"></div>
 </div>
 </main>
 
@@ -410,13 +427,14 @@ $("n-go").onclick = async () => {
   if (out.ok) { for (const id of ["n-title", "n-goal", "n-role", "n-folder", "n-check"]) $(id).value = ""; newPanel(false); }
 };
 
-// --- the page's tabs: Projects | Recipes (#recipes opens that one) -----------
+// --- the page's tabs: Projects | Recipes | Jobs (#recipes, #jobs open those) ---
+const PAGES = ["projects", "recipes", "jobs"];
 function page(name) {
-  name = name === "recipes" ? "recipes" : "projects";
+  name = PAGES.includes(name) ? name : "projects";
   for (const b of document.querySelectorAll(".pagetab")) b.classList.toggle("on", b.dataset.page === name);
-  $("pg-projects").hidden = name !== "projects";
-  $("pg-recipes").hidden = name !== "recipes";
-  if (location.hash.slice(1) !== (name === "recipes" ? "recipes" : "")) history.replaceState(null, "", name === "recipes" ? "#recipes" : location.pathname);
+  for (const p of PAGES) $("pg-" + p).hidden = name !== p;
+  const hash = name === "projects" ? "" : name;
+  if (location.hash.slice(1) !== hash) history.replaceState(null, "", hash ? "#" + hash : location.pathname);
 }
 for (const b of document.querySelectorAll(".pagetab")) b.onclick = () => page(b.dataset.page);
 window.addEventListener("hashchange", () => page(location.hash.slice(1)));
@@ -484,11 +502,59 @@ function renderRecipes(R) {
   else if (!R.on) notes.push("Recipes are switched off (self.skills on the settings page): they aren't saved or used.");
   $("rc-notes").replaceChildren(...notes.map(n => el("div", "note", n)));
   const live = R ? R.list.filter(r => !r.retired) : [], gone = R ? R.list.filter(r => r.retired) : [];
-  $("n-recipes").textContent = live.length || "";
-  $("rc-list").replaceChildren(...(live.length ? live.map(recipeCard)
+  $("n-recipes").textContent = live.length ? `(${live.length})` : "";
+  $("rc-list").replaceChildren(...(live.length ? [heading("In use", live.length), ...live.map(recipeCard)]
     : [el("div", "empty", "No recipes yet. One is offered after a job of several steps goes right, or add your own with New recipe.")]));
   $("rc-gonewrap").hidden = !gone.length;
-  $("rc-gone").replaceChildren(...gone.map(recipeCard));
+  $("rc-gone").replaceChildren(heading("Forgotten", gone.length), ...gone.map(recipeCard));
+}
+
+// a list's heading with its count and the rule after it, the same on every tab
+function heading(title, n) { const h = el("h2"); h.append(title, el("span", "count", n)); return h; }
+
+// --- jobs -----------------------------------------------------------------------
+const openJobs = new Set();
+function jobCard(j) {
+  const open = openJobs.has(j.name);
+  const box = el("div", "card job" + (open ? " open" : ""));
+  const head = el("button", "head");
+  head.type = "button";
+  const name = el("div", "name");
+  name.append(el("span", "title", j.name), pill("", j.when, j.schedule));
+  if (j.script) name.append(pill(j.script_ok ? "on" : "bad", j.script_ok ? "script approved" : "script not approved", j.script_why || j.script));
+  head.append(el("span", "chev", "›"), name, el("span", "id", j.last ? "last " + j.last : "not run yet"));
+  const gist = el("div", "gist"); gist.append(j.task);
+  head.append(gist);
+  head.onclick = () => { open ? openJobs.delete(j.name) : openJobs.add(j.name); box.replaceWith(jobCard(j)); };
+  box.append(head);
+  if (!open) return box;
+  const body = el("div", "body");
+  const line = (k, v, cls) => { const d = el("div", "line"); d.append(el("b", "", k + ": ")); d.append(cls ? el("span", cls, v) : v); body.append(d); };
+  line("schedule", j.schedule, "mono");
+  line("task", j.task);
+  if (j.script) line("script", `agent/jobs/${j.script}` + (j.script_ok ? "" : ` (won't run: ${j.script_why})`), "mono");
+  line("out loud", j.speak ? "yes, if someone's in the room" : "no, on screen only");
+  if (j.last) line("last run", `${j.last}: ${j.outcome}`);
+  if (j.script && !j.script_ok) line("to fix", `say "approve the script for the ${j.name} job" in chat`);
+  const a = el("div", "acts");
+  a.append(btn("Cancel job", "danger", () => confirm(`Cancel the job "${j.name}"? It's taken out of agent/cron.json.`) && act({action: "job_cancel", name: j.name})));
+  body.append(a);
+  box.append(body);
+  return box;
+}
+function renderJobs(J) {
+  const notes = [];
+  if (!J) notes.push("The jobs can't be read right now.");
+  else {
+    if (J.broken) notes.push(`agent/cron.json can't be read: ${J.broken}`);
+    if (!J.on) notes.push("The cron plugin is off, so none of these run. /cron on, or turn it on in the tools pane.");
+    for (const s of J.skipped || []) notes.push(`Skipped "${s.name}": ${s.why}`);
+  }
+  $("jb-notes").replaceChildren(...notes.map(n => el("div", "note", n)));
+  const jobs = J ? J.jobs : [];
+  $("n-jobs").textContent = jobs.length ? `(${jobs.length})` : "";
+  $("jb-list").replaceChildren(...(jobs.length ? [heading("Scheduled", jobs.length), ...jobs.map(jobCard)]
+    : [el("div", "empty", "No scheduled jobs. Ask in chat to set one up, with the cron plugin on.")]));
 }
 
 // --- the cards ----------------------------------------------------------------
@@ -700,14 +766,14 @@ async function load(force) {
   list.replaceChildren();
   for (const [title, rows] of groups) {
     if (!rows.length) continue;
-    const h = el("h2"); h.append(title, el("span", "count", rows.length));
-    list.append(h, ...rows.map(card));
+    list.append(heading(title, rows.length), ...rows.map(card));
   }
   if (!data.projects.length) list.append(el("div", "empty", "No projects yet. Start one with New project, or ask in chat: \"start a project: ...\""));
   $("dropwrap").hidden = !data.dropped.length;
-  $("dropped").replaceChildren(...data.dropped.map(droppedRow));
-  $("n-projects").textContent = data.projects.length || "";
+  $("dropped").replaceChildren(heading("Dropped", data.dropped.length), ...data.dropped.map(droppedRow));
+  $("n-projects").textContent = data.projects.length ? `(${data.projects.length})` : "";
   renderRecipes(data.recipes);
+  renderJobs(data.jobs);
 }
 
 load(true);

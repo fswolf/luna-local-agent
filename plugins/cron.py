@@ -491,6 +491,86 @@ def status():
 
 
 # ---------------------------------------------------------------------------
+# The Projects page's Jobs tab (web/projects_web.py): the jobs as they stand,
+# whether cron is on or not, and cancelling one. Adding stays in chat, where
+# the popup shows the schedule, the task and any script to approve.
+# ---------------------------------------------------------------------------
+_DAYS = ("Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays")
+
+
+def describe(schedule):
+    """A cron line in words where it's a simple one ("Sundays at 04:00"), else as written."""
+    s = " ".join(str(schedule or "").split())
+    if s.lower().startswith("every "):
+        unit = {"m": "minutes", "h": "hours", "d": "days"}.get(s[-1:].lower(), "")
+        return f"every {s[6:-1]} {unit}" if unit else s
+    parts = s.split()
+    if len(parts) != 5 or not (parts[0].isdigit() and parts[1].isdigit()) or parts[3] != "*":
+        return s
+    at = f"{int(parts[1]):02d}:{int(parts[0]):02d}"
+    dom, dow = parts[2], parts[4]
+    if dom == "*" and dow == "*":
+        return f"every day at {at}"
+    if dom == "*" and dow.isdigit() and int(dow) <= 7:
+        return f"{_DAYS[int(dow) % 7]} at {at}"
+    if dow == "*" and dom.isdigit():
+        n = int(dom)
+        suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+        return f"the {n}{suffix} of each month at {at}"
+    return s
+
+
+def page_list():
+    """{"on", "jobs": [...], "skipped": [...], "dirs"}: what the Jobs tab shows."""
+    if running():
+        with _lock:
+            jobs, skipped = list(_jobs), list(_skipped)
+    else:
+        try:
+            jobs, skipped = _load()
+        except Exception as e:
+            return {"on": False, "jobs": [], "skipped": [], "broken": str(e), "dirs": []}
+    out = []
+    for j in jobs:
+        when, what = _last.get(j["name"], (None, ""))
+        script = j.get("script") or ""
+        try:
+            why = _script_state(j)[1] if script else ""
+        except Exception as e:
+            why = str(e)
+        out.append({"name": j["name"], "schedule": j["schedule"], "when": describe(j["schedule"]),
+                    "task": j["task"], "speak": bool(j.get("speak", True)), "script": script,
+                    "script_ok": bool(script) and not why, "script_why": why,
+                    "last": when.strftime("%Y-%m-%d %H:%M") if when else "", "outcome": what})
+    return {"on": running(), "jobs": out, "broken": "",
+            "skipped": [{"name": n, "why": w} for n, w, _raw in skipped],
+            "dirs": [_tilde(d) for d in config.FILES_JOB_WRITE_DIRS]}
+
+
+def page_cancel(name):
+    """Cancel a job from the page: out of the running list and out of cron.json."""
+    name = str(name or "").strip()
+    with _lock:
+        try:
+            with open(JOBS_FILE, encoding="utf-8") as f:
+                data = json.load(f)
+        except FileNotFoundError:
+            data = []
+        if not isinstance(data, list):
+            raise ValueError("agent/cron.json should be a list of jobs")
+        keep = [e for e in data if not (isinstance(e, dict) and str(e.get("name", "")).strip() == name)]
+        if len(keep) == len(data):
+            raise ValueError(f"no job called {name}")
+        _jobs[:] = [j for j in _jobs if j["name"] != name]
+        os.makedirs(os.path.dirname(JOBS_FILE), exist_ok=True)
+        tmp = JOBS_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(keep, f, indent=2)
+        os.replace(tmp, JOBS_FILE)
+    return f"Cancelled {name}."
+
+
+# ---------------------------------------------------------------------------
 # Her side: proposing, listing, cancelling. Only offered while cron is on,
 # never to a job turn (OWN_TOOLS), and never to stream chat (not in the
 # chat ceiling).
