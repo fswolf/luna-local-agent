@@ -290,5 +290,26 @@ class HandsFree(unittest.TestCase):
             interrupts.close(stop)
 
 
+class NotStoppedInTheSameTurn(unittest.TestCase):
+    """A small model started a book and stopped it straight away, then talked as if
+    it had read it: reader_stop does nothing in the turn that started the reading."""
+
+    def test_blocked_right_after_starting_allowed_on_the_next_message(self):
+        from core import turnctx
+        with mock.patch.object(reader, "stop_reading", return_value="Stopped.") as stop:
+            with turnctx.begin(source="typed"):
+                turnctx.current().exchanges.append({"name": "reader_read", "arguments": {}, "result": "ok"})
+                self.assertIn("only just started", reader._stop_tool())
+            stop.assert_not_called()
+            with turnctx.begin(source="typed"):
+                self.assertEqual(reader._stop_tool(), "Stopped.")
+
+    def test_the_start_message_is_short(self):
+        with mock.patch.object(reader, "read", return_value=(True, "Reading Dune.")):
+            said = reader._read_tool("dune")
+        self.assertIn("Leave it running", said)
+        self.assertLess(len(said.split()), 20)
+
+
 if __name__ == "__main__":
     unittest.main()

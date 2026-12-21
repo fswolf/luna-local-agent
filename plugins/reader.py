@@ -679,11 +679,15 @@ def _read_tool(book="", chapter="", from_start=False, back_paragraphs=0, whole_b
     ok, message = read(str(book or ""), str(chapter or ""), bool(from_start), back, bool(whole_book))
     if not ok:
         return f"Couldn't start reading: {message}"
-    return (message + " It reads by itself from here; you don't get the text. Just say it's starting, "
-                      "in a few words.")
+    return message + " It's reading now. Leave it running; just say it's starting."
 
 
 def _stop_tool():
+    # Started in this same turn: a small model once started a book and stopped it straight
+    # away, before a word was read. Stopping is for the user's next message.
+    from core import turnctx
+    if any(x.get("name") == "reader_read" for x in turnctx.current().exchanges):
+        return "It's only just started. Leave it reading."
     return stop_reading()
 
 
