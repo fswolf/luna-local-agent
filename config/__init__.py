@@ -586,14 +586,23 @@ def room():
     """The 3D room (portrait.scene 3d): None without portrait/room/room.glb, else
     its version (the file's time, so a re-export isn't cached), the window views
     in textures/window/ (picked by date and time like seasonal backgrounds) and
-    the pictures in img/ for the frame on the wall."""
+    the pictures in img/ for the frame on the wall, and the decorations in
+    seasonal/ (christmas.glb, halloween.glb ...: picked by date the same way)."""
     folder = os.path.join(BASE_DIR, "portrait", "room")
     try:
         version = int(os.path.getmtime(os.path.join(folder, "room.glb")))
     except OSError:
         return None
     return {"v": version, "windows": _pictures(os.path.join(folder, "textures", "window")),
-            "pictures": _pictures(os.path.join(folder, "img"))}
+            "pictures": _pictures(os.path.join(folder, "img")), "decor": _decor(os.path.join(folder, "seasonal"))}
+
+
+def _decor(folder):
+    """The decoration sets in portrait/room/seasonal/, by file name."""
+    try:
+        return sorted(f for f in os.listdir(folder) if f.lower().endswith(".glb") and not f.startswith("."))
+    except OSError:
+        return []
 
 
 def background_value(text):

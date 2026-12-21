@@ -10,7 +10,10 @@
 //                keeps the night view baked into room.glb
 //   the picture  on the wall: the pictures in portrait/room/img/, stretched to
 //                the frame, a new one every PICTURE_MINUTES when there's more
-// Both lists are read again every few minutes, so a picture dropped into either
+//   decorations  a set from portrait/room/seasonal/ (christmas.glb, halloween.glb ...)
+//                by the date, picked like the window; none on other days. Each is
+//                made in room.blend (its Decor collection) in the room's own place.
+// The lists are read again every few minutes, so a picture dropped into either
 // folder turns up without reloading the page.
 //
 // Never in a hologram, on a fan or see-through (OBS): those get her alone.
@@ -26,13 +29,14 @@ const SHELL_GAP = 0.15;        // metres: a wall the camera is this close to (or
 const RELIST_MINUTES = 5;   // how often the folders are looked at again
 
 export function createRoom({ THREE, GLTFLoader, scene, info }) {
+  const loader = new GLTFLoader();
   const group = new THREE.Group();
   group.name = 'room';
   group.visible = false;
   scene.add(group);
   const texLoader = new THREE.TextureLoader();
   let loading = null, glass = null, poster = null, picIndex = -1, picFile = '', windowFile = '', listed = Date.now();
-  let wanted = false, ready = false;
+  let wanted = false, ready = false, roomRoot = null, decor = null, decorFile = '', decorLoading = false;
   const shells = [];          // walls, skirting and ceiling: {obj, centre, inward}
 
   // a picture for a glTF material: glTF's UVs are upside down from three's default
@@ -52,7 +56,7 @@ export function createRoom({ THREE, GLTFLoader, scene, info }) {
   }
 
   async function load() {
-    const gltf = await new GLTFLoader().loadAsync(`room/room.glb?v=${info.v || 0}`);
+    const gltf = await loader.loadAsync(`room/room.glb?v=${info.v || 0}`);
     const root = gltf.scene;
     root.updateMatrixWorld(true);
     const spot = new THREE.Vector3();
@@ -82,6 +86,7 @@ export function createRoom({ THREE, GLTFLoader, scene, info }) {
       group.add(lamp);
     }
     group.add(root);
+    roomRoot = root;
     setInterval(tick, 60 * 1000);
   }
 
@@ -92,7 +97,7 @@ export function createRoom({ THREE, GLTFLoader, scene, info }) {
     if (Date.now() - listed > RELIST_MINUTES * 60 * 1000) {
       listed = Date.now();
       const cfg = await fetch('config.json' + location.search).then(r => r.json()).catch(() => null);
-      if (cfg?.room) Object.assign(info, { windows: cfg.room.windows || [], pictures: cfg.room.pictures || [] });
+      if (cfg?.room) Object.assign(info, { windows: cfg.room.windows || [], pictures: cfg.room.pictures || [], decor: cfg.room.decor || [] });
     }
     const at = new URLSearchParams(location.search).get('bgdate');
     const f = seasonalPick(info.windows || [], at ? new Date(at) : new Date());
@@ -101,6 +106,7 @@ export function createRoom({ THREE, GLTFLoader, scene, info }) {
       const t = await texture(`room/textures/window/${encodeURIComponent(f)}`);
       if (t) swap(glass, t); else windowFile = '';            // try again next minute
     }
+    decorate(seasonalPick(info.decor || [], at ? new Date(at) : new Date()));
     const pics = info.pictures || [];
     if (poster && pics.length) {
       const step = Math.floor(Date.now() / (PICTURE_MINUTES * 60 * 1000)) % pics.length;
@@ -110,6 +116,23 @@ export function createRoom({ THREE, GLTFLoader, scene, info }) {
         if (t) swap(poster, t); else picFile = '';
       }
     }
+  }
+
+  // the decorations for today ('' for none), in place of the last ones
+  async function decorate(f) {
+    if (f === decorFile || decorLoading || !roomRoot) return;
+    decorLoading = true;
+    try {
+      const next = f ? (await loader.loadAsync(`room/seasonal/${encodeURIComponent(f)}?v=${info.v || 0}`)).scene : null;
+      if (next) { next.position.copy(roomRoot.position); group.add(next); }
+      if (decor) {
+        group.remove(decor);
+        decor.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { m.map?.dispose(); m.dispose(); }); });
+      }
+      decor = next; decorFile = f;
+    } catch (e) {
+      console.error('room decorations:', f, e);   // tried again next minute
+    } finally { decorLoading = false; }
   }
 
   return {

@@ -52,6 +52,13 @@ class Room(unittest.TestCase):
         self.assertEqual(info["windows"], ["winter_night.png"])
         self.assertEqual(info["pictures"], ["a.png", "b.jpg"])
         self.assertIsInstance(info["v"], int)
+        self.assertEqual(info["decor"], [])
+
+    def test_decorations(self):
+        self.touch("room.glb")
+        self.touch("seasonal", "halloween.glb"); self.touch("seasonal", "christmas.glb")
+        self.touch("seasonal", "christmas.blend"); self.touch("seasonal", ".x.glb")
+        self.assertEqual(config.room()["decor"], ["christmas.glb", "halloween.glb"])
 
     def test_the_page_is_told(self):
         from web.portrait_config import portrait_config

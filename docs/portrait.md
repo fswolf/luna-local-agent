@@ -136,10 +136,15 @@ Two things in the room change on their own:
   night view baked into the room. `&bgdate=2026-07-01T14:00` previews a date.
 - **the picture on the wall** is one from `portrait/room/img/`, stretched to the
   frame. With more than one it moves to the next every 15 minutes.
+- **decorations** for the holidays, from `portrait/room/seasonal/`: `christmas.glb`
+  (Dec 15-26), `halloween.glb` (Oct 24-31), `valentines.glb` (Feb 13-14) and
+  `newyear.glb` (Dec 31-Jan 1), on the same days as the seasonal backgrounds. A
+  `winter.glb`, `fall.glb` and so on would show for the whole season. On other days
+  the room is plain. `&bgdate=2026-10-31` previews them.
 
 To change the room itself, open `room.blend`. Its `apply_textures` script (in
 Blender's Text Editor) links the textures in `portrait/room/textures/` and exports
-`room.glb` again; `TEXTURES.md` there lists what each texture is for. `?scene=3d` or
+`room.glb` again, along with each set in its `Decor` collection to `seasonal/<name>.glb`; `TEXTURES.md` there lists what each texture is for. `?scene=3d` or
 `?scene=2d` on the portrait's address overrides the setting for that page.
 
 ## Touch
