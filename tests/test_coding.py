@@ -1,0 +1,268 @@
+"""Coding in the chat (mind/coding.py): a turn in a project's folder gets the
+project's AGENTS.md, room to work, its check run before it answers, and a
+git checkpoint that /projects undo or undo_changes puts back. Temporary
+folders only; real git."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests.offline import FAKE  # noqa: E402,F401
+
+from core import interrupts  # noqa: E402
+from tools import files  # noqa: E402
+from core import turnctx  # noqa: E402
+from llm import rounds  # noqa: E402
+from mind import coding  # noqa: E402
+from mind import projects  # noqa: E402
+
+HAVE_GIT = shutil.which("git") is not None
+
+
+def _git(ws, *args):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=ws,
+                          capture_output=True, text=True).stdout.strip()
+
+
+def _write(ws, rel, text):
+    full = os.path.join(ws, rel)
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w") as f:
+        f.write(text)
+
+
+def _read(ws, rel):
+    with open(os.path.join(ws, rel)) as f:
+        return f.read()
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.ws = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.ws, True)
+        self.project = {"id": 7, "title": "the site", "workspace": self.ws, "status": "active",
+                        "check_cmd": "", "check_ok": None}
+        for p in (mock.patch.object(files, "HOME", os.path.dirname(self.ws)),       # the folder counts as under ~
+                  mock.patch.object(projects, "projects", lambda *a, **k: [self.project]),
+                  mock.patch.object(projects, "get", lambda n: self.project if n == 7 else None),
+                  mock.patch.object(projects, "set_work", lambda *a, **k: None),
+                  mock.patch("core.logbook.tell", lambda *a, **k: None)):
+            p.start()
+            self.addCleanup(p.stop)
+
+
+@unittest.skipUnless(HAVE_GIT, "needs git")
+class Checkpoints(Base):
+    def test_undo_puts_everything_back_and_leaves_your_git_alone(self):
+        _git(self.ws, "init", "-q")
+        _write(self.ws, "a.txt", "one\n")
+        _write(self.ws, "gone.txt", "keep me\n")
+        _git(self.ws, "add", "a.txt")
+        _git(self.ws, "commit", "-qm", "mine")
+        head, status = _git(self.ws, "rev-parse", "HEAD"), _git(self.ws, "status", "--porcelain")
+
+        self.assertTrue(coding.checkpoint(self.ws, "before a chat turn"))
+        self.assertEqual(_git(self.ws, "rev-parse", "HEAD"), head)          # no commit on your branch
+        self.assertEqual(_git(self.ws, "status", "--porcelain"), status)    # nor your index
+
+        _write(self.ws, "a.txt", "two\n")             # changed
+        _write(self.ws, "new/b.txt", "made\n")        # made
+        os.remove(os.path.join(self.ws, "gone.txt"))  # deleted
+
+        said = coding.undo(self.ws)
+        self.assertIn("1 new file removed", said)
+        self.assertEqual(_read(self.ws, "a.txt"), "one\n")
+        self.assertEqual(_read(self.ws, "gone.txt"), "keep me\n")
+        self.assertFalse(os.path.exists(os.path.join(self.ws, "new", "b.txt")))
+        self.assertFalse(os.path.exists(os.path.join(self.ws, "new")))     # and the folder it made
+        self.assertEqual(_git(self.ws, "rev-parse", "HEAD"), head)
+        self.assertEqual(_git(self.ws, "status", "--porcelain"), status)
+        self.assertIn("nothing to undo", coding.undo(self.ws))               # that one's used up
+        self.assertTrue(_git(self.ws, "for-each-ref", "refs/luna/undone"))   # and the undo itself was saved
+
+    def test_a_folder_without_git_becomes_a_repository(self):
+        _write(self.ws, "x.py", "print(1)\n")
+        self.assertTrue(coding.checkpoint(self.ws, "first"))
+        self.assertTrue(os.path.isdir(os.path.join(self.ws, ".git")))
+        _write(self.ws, "x.py", "print(2)\n")
+        coding.undo(self.ws)
+        self.assertEqual(_read(self.ws, "x.py"), "print(1)\n")
+
+    def test_only_the_newest_are_kept(self):
+        with mock.patch.object(coding, "KEEP", 3):
+            for i in range(5):
+                _write(self.ws, "f.txt", str(i))
+                coding.checkpoint(self.ws, f"cp {i}")
+        self.assertEqual(len(coding.checkpoints(self.ws)), 3)
+
+
+class Notes(unittest.TestCase):
+    def setUp(self):
+        self.ws = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.ws, True)
+        p = mock.patch.object(files, "HOME", os.path.dirname(self.ws))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_with_and_without(self):
+        ws = self.ws
+        self.assertIn("no AGENTS.md yet", " ".join(coding.notes_lines(ws)))
+        _write(ws, "AGENTS.md", "Test with: npm test\n" + "x" * 5000)
+        text = " ".join(coding.notes_lines(ws))
+        self.assertIn("npm test", text)
+        self.assertIn("cut short", text)
+        self.assertIn("Keep AGENTS.md current", text)
+        self.assertIn("not a message from the user", text)
+
+    def test_a_link_out_of_the_folder_isnt_read(self):
+        outside = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, outside, True)
+        _write(outside, "secret.txt", "hunter2")
+        os.symlink(os.path.join(outside, "secret.txt"), os.path.join(self.ws, "AGENTS.md"))
+        self.assertEqual(coding.notes(self.ws), "")
+
+
+class Turns(Base):
+    def call(self, name, path, result="ok"):
+        args = {"path": path} if name != "run_command" else {"folder": path, "command": "ls"}
+        coding.before_call(name, args)
+        return coding.after_call(name, args, result)
+
+    def test_a_turn_in_the_folder_becomes_a_coding_turn(self):
+        _write(self.ws, "AGENTS.md", "Build: make\n")
+        with turnctx.begin(source="typed"), mock.patch.object(coding, "checkpoint", return_value="abc") as cp:
+            self.assertEqual(self.call("read_file", "/elsewhere/x"), "ok")    # not in a project: nothing
+            self.assertIsNone(coding.current())
+            first = self.call("read_file", os.path.join(self.ws, "a.py"))
+            self.assertIn("project #7", first)
+            self.assertIn("Build: make", first)
+            self.assertEqual(self.call("read_file", os.path.join(self.ws, "b.py")), "ok")   # told once
+            cp.assert_not_called()                                           # reading changes nothing
+            self.call("edit_file", os.path.join(self.ws, "a.py"), "Edited a.py")
+            self.call("write_file", os.path.join(self.ws, "c.py"), "Wrote c.py")
+            cp.assert_called_once()                                          # one checkpoint a turn
+            self.assertTrue(coding.current()[7]["changed"])
+            from mind import worker
+            self.assertEqual(coding.rounds(4), max(4, worker._rounds()))
+
+    def test_not_for_a_job_or_a_projects_own_work(self):
+        for fields in ({"job": "backup"}, {"workspace": self.ws}, {"private": False}):
+            with turnctx.begin(source="x", **fields):
+                self.call("write_file", os.path.join(self.ws, "a.py"))
+                self.assertIsNone(coding.current())
+                self.assertEqual(coding.rounds(4), 4)
+
+    def test_a_refused_write_isnt_a_change(self):
+        with turnctx.begin(source="typed"), mock.patch.object(coding, "checkpoint", return_value=""):
+            self.call("write_file", os.path.join(self.ws, "a.py"), "Error: you said no")
+            self.assertFalse(coding.current()[7]["changed"])
+
+    def test_a_command_naming_the_folder_counts(self):
+        with turnctx.begin(source="typed"), mock.patch.object(coding, "checkpoint", return_value="abc") as cp:
+            args = {"command": f"cd {self.ws} && make", "folder": "~"}
+            coding.before_call("run_command", args)
+            coding.after_call("run_command", args, "exit 0")
+            cp.assert_called_once()
+            self.assertTrue(coding.current()[7]["changed"])
+            args = {"command": f"cd {self.ws}-other && make", "folder": "~"}     # a lookalike isn't it
+            self.assertEqual(coding.projects_in("run_command", args), [])
+
+    def test_a_command_that_never_ran_isnt_a_change(self):
+        with turnctx.begin(source="typed"), mock.patch.object(coding, "checkpoint", return_value=""):
+            args = {"command": "rm -rf build", "folder": self.ws}
+            coding.before_call("run_command", args)
+            coding.after_call("run_command", args, "The user didn't approve that command - it did not run.")
+            self.assertFalse(coding.current()[7]["changed"])
+
+    def test_two_projects_in_one_turn(self):
+        other = os.path.realpath(tempfile.mkdtemp(dir=os.path.dirname(self.ws)))
+        self.addCleanup(shutil.rmtree, other, True)
+        both = [self.project, {"id": 8, "title": "the game", "workspace": other, "status": "active"}]
+        with mock.patch.object(projects, "projects", lambda *a, **k: both), turnctx.begin(source="typed"), \
+                mock.patch.object(coding, "checkpoint", return_value="abc") as cp:
+            self.call("write_file", os.path.join(self.ws, "a"), "Wrote a")
+            said = self.call("write_file", os.path.join(other, "b"), "Wrote b")
+            self.assertIn("project #8", said)
+            self.assertEqual(sorted(coding.current()), [7, 8])
+            self.assertEqual(cp.call_count, 2)                      # one checkpoint for each folder
+
+
+class Checking(Base):
+    def run_check(self, results):
+        self.project["check_cmd"] = "pytest"
+        out = []
+        runs = iter(results)
+        with turnctx.begin(source="typed"), mock.patch.object(coding, "checkpoint", return_value=""), \
+                mock.patch("mind.workspace.run", side_effect=lambda *a, **k: next(runs)):
+            coding.before_call("write_file", {"path": os.path.join(self.ws, "a.py")})
+            coding.after_call("write_file", {"path": os.path.join(self.ws, "a.py")}, "Wrote it")
+            for _ in range(5):
+                out.append(coding.final_check())
+                coding.current()[7]["changed"] = True              # it edits again each time
+        return out
+
+    def test_a_failure_goes_back_to_fix_then_gives_up(self):
+        out = self.run_check([(1, "E boom", "exit 1")] * 3)
+        self.assertIn("fails after your changes", out[0])
+        self.assertIn("E boom", out[0])
+        self.assertIn("fails after your changes", out[1])
+        self.assertIn("still fails", out[2])
+        self.assertEqual(out[3:], ["", ""])
+
+    def test_a_pass_says_nothing_more(self):
+        self.assertEqual(self.run_check([(0, "ok", "exit 0")] * 5)[0], "")
+
+    def test_out_of_rounds_runs_it_but_asks_nothing(self):
+        self.project["check_cmd"] = "pytest"
+        with turnctx.begin(source="typed"), mock.patch.object(coding, "checkpoint", return_value=""), \
+                mock.patch("mind.workspace.run", return_value=(1, "E boom", "exit 1")) as run:
+            coding.before_call("write_file", {"path": os.path.join(self.ws, "a.py")})
+            coding.after_call("write_file", {"path": os.path.join(self.ws, "a.py")}, "Wrote it")
+            self.assertEqual(coding.final_check(room=False), "")
+        run.assert_called_once()
+
+    def test_no_check_no_run(self):
+        with turnctx.begin(source="typed"), mock.patch.object(coding, "checkpoint", return_value=""), \
+                mock.patch("mind.workspace.run") as run:
+            coding.before_call("write_file", {"path": os.path.join(self.ws, "a.py")})
+            coding.after_call("write_file", {"path": os.path.join(self.ws, "a.py")}, "Wrote it")
+            self.assertEqual(coding.final_check(), "")
+        run.assert_not_called()
+
+
+class InTheRounds(Base):
+    """The loop (llm/rounds.py): the check's failure is put to the model, and it fixes it."""
+    def test_fail_then_fix(self):
+        self.project["check_cmd"] = "pytest"
+        path = os.path.join(self.ws, "a.py")
+        call = {"id": "c1", "type": "function",
+                "function": {"name": "write_file", "arguments": '{"path": "%s", "content": "x"}' % path}}
+        replies = iter([{"content": "", "tool_calls": [call]}, {"content": "Done."},
+                        {"content": "", "tool_calls": [dict(call, id="c2")]}, {"content": "Fixed it."}])
+        seen = []
+
+        def answer(payload, narrator=None):
+            seen.append([m.get("content") for m in payload["messages"] if m.get("role") == "user"])
+            return next(replies)
+
+        checks = iter([(1, "E broken", "exit 1"), (0, "ok", "exit 0")])
+        payload = {"model": "m", "messages": [{"role": "user", "content": "fix the site"}],
+                   "tools": [{"type": "function", "function": {"name": "write_file"}}]}
+        with mock.patch.object(rounds, "_chat_completion", side_effect=answer), \
+                mock.patch.object(rounds.tools, "call", return_value="Wrote a.py"), \
+                mock.patch.object(rounds, "_log_tool_call"), \
+                mock.patch.object(coding, "checkpoint", return_value="abc"), \
+                mock.patch("mind.workspace.run", side_effect=lambda *a, **k: next(checks)):
+            with interrupts.using(kind="typed"), turnctx.begin(source="typed"):
+                said = rounds._tool_rounds(payload, "m")
+        self.assertIn("Fixed it.", said)
+        self.assertTrue(any("E broken" in str(u) for u in seen[-1]))    # the failure was put to it
+        self.assertTrue(rounds._last_raw["rounds_fed"])                  # and it isn't kept for training
+
+
+if __name__ == "__main__":
+    unittest.main()

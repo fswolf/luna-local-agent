@@ -291,7 +291,7 @@ def handle(text):
             return True
 
         # background work on a project's folder (mind/worker.py)
-        if len(words) >= 2 and words[1] in ("work", "stop", "folder", "check", "role"):
+        if len(words) >= 2 and words[1] in ("work", "stop", "folder", "check", "role", "undo"):
             _project_work(text, words)
             return True
 
@@ -534,7 +534,8 @@ _WORK_HELP = ("/projects folder <n> <path> gives a project a folder to work in; 
               "/projects check <n> <command> the command that says it still works (tests, a build); "
               "/projects role <n> <who> who to be while working on it ('a careful game designer'); "
               "/projects work <n> [steps] has it worked on while you're away; "
-              "/projects stop <n> (or just /projects stop) ends that.")
+              "/projects stop <n> (or just /projects stop) ends that; "
+              "/projects undo <n> puts its files back as they were before the last chat turn changed them.")
 
 
 def _project_work(text, words):
@@ -562,6 +563,11 @@ def _project_work(text, words):
 
     if words[1] == "work":
         ui.add_message("system", worker.begin(n, rest or None))
+    elif words[1] == "undo":
+        from mind import coding
+
+        ui.add_message("system", f"Project {n}: " + (coding.undo(p["workspace"]) if p["workspace"]
+                                                    else "it has no folder, so there's nothing to undo."))
     elif words[1] == "stop":
         projects.set_work(n, steps_left=0)
         ui.add_message("system", f"Project {n}: background work stopped.")

@@ -53,6 +53,7 @@ class Turn:
     retry: bool = False                # the same message again (llm/retry.py): no second extraction
     workspace: Optional[str] = None    # a project's own work turn (mind/worker.py): changes and commands
                                        # inside this folder don't ask (mind/workspace.py)
+    coding: Optional[dict] = None      # a chat turn working in a project's folder (mind/coding.py)
 
 
 _current = contextvars.ContextVar("luna_turn", default=None)

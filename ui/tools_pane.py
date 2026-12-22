@@ -602,7 +602,7 @@ _GATES = {
     "note_lesson": "self.lessons", "reflect_now": "self.lessons",
     "recall_episodes": "self.episodes",
     "save_skill": "self.skills",
-    "start_project": "self.projects", "update_project": "self.projects", "project_notes": "self.projects",
+    "start_project": "self.projects", "update_project": "self.projects", "project_notes": "self.projects", "undo_changes": "self.projects",
 }
 
 

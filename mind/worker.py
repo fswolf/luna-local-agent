@@ -349,6 +349,9 @@ def prompt(p, ws, changes=""):
     ]
     if p["check_ok"] == 0 and p["last_check"]:
         lines += ["", "Last check output (the end of it):", p["last_check"][-1200:]]
+    from . import coding
+
+    lines += [""] + coding.notes_lines(ws)
     lines += ["", "Notes so far, oldest first:"]
     lines += [f"  {e['kind']}: {e['text']}" for e in log] or ["  (none yet: this is the first step)"]
     if p["next"]:

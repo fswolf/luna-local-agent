@@ -233,7 +233,7 @@ _GROUPS = (
     ("Knowledge", ("search_docs",)),
     ("Textures", ("make_texture",)),
     ("Self", ("introspect", "self_status", "recall_episodes", "reflect_now")),
-    ("Projects", ("start_project", "update_project", "project_notes", "work_on_project")),
+    ("Projects", ("start_project", "update_project", "project_notes", "work_on_project", "undo_changes")),
     ("Games", ("game_note",)),
     ("Help", ("read_manual",)),
 )

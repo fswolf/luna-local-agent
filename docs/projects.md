@@ -72,6 +72,7 @@ files.
 /projects role <n> <who>        who to be while working on it; "off" removes it
 /projects work <n> [steps]      worked on in the background while you're away
 /projects stop <n>              ends that; /projects stop ends it for every project
+/projects undo <n>              its files back as they were before the last chat turn changed them
 ```
 
 **The Projects page** (the menu's *Projects*, under the live monitor, or
@@ -93,6 +94,44 @@ start over.
 There's no popup: a project is a work log built from your own
 conversation, not an instruction, so it doesn't ask first. You
 can see and change all of it. Stored in `agent/projects.db` (gitignored).
+
+## Working on it in the chat
+
+A project with a folder is worked on in the chat too: ask for a change,
+and from the turn's first file tool or command in that folder it's a
+**coding turn**:
+
+- **The project's notes.** `AGENTS.md` at the top of the folder (the name
+  other coding agents read too) holds what the project has taught: how
+  to build and test it, its conventions, mistakes not to repeat. It comes
+  with the turn's first look in the folder, marked as the file's words
+  rather than yours (a cloned repository's `AGENTS.md` was written by
+  someone else), and the turn is asked to keep it current. Background work
+  steps get it too. Edit it yourself any time.
+- **Room to work.** The turn gets the background work's round budget
+  (`self.work_rounds`) instead of chat's `tools.max_rounds`.
+- **Checked before it answers.** After it changes files, the project's
+  check runs. A failing check goes back to it to fix, twice at most; after
+  that it says it still fails. Passing or failing, the Projects page shows
+  the result.
+- **Undo.** Before the turn's first change in the folder, the files are
+  saved as a git checkpoint (`refs/luna/checkpoints/`), without a commit on
+  your branch or anything added to your index; a folder that isn't a git
+  repository becomes one. *"Undo that"* (the `undo_changes` tool) or
+  `/projects undo <n>` puts the files back as they were before that turn,
+  and removes files it made. Each undo goes one turn further back (30 are
+  kept), and what was there just before an undo is saved under
+  `refs/luna/undone/`, so nothing is lost. Files your `.gitignore` leaves
+  out aren't saved or touched. Git runs the way background work's does:
+  boxed in to the folder where bubblewrap is installed, hooks off.
+
+A turn can work in more than one project's folder; each gets its own
+notes, checkpoint and check. A check that fails when the turn has no
+rounds left is still run and shown on the Projects page; it just isn't
+sent back to be fixed.
+
+Changes in the chat still ask before each write, as anywhere else; only
+background work writes in the folder without asking.
 
 ## Background work
 

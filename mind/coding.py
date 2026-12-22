@@ -1,0 +1,454 @@
+"""Coding in the chat: a turn that works in a project's folder.
+
+A project with a folder (mind/workspace.py) is worked on in two ways: in
+the background by the worker (mind/worker.py), a checked step at a time,
+and in the chat, when you ask for a change and the turn's file tools or
+commands land in that folder. This is the chat side. From the first call
+that touches the folder, the turn is a coding turn for that project:
+
+  1. The project's notes file. AGENTS.md at the top of the folder (the
+     name other coding agents read too) is what the project has taught
+     so far: how to build and test it, its conventions, mistakes not to
+     repeat. Its text comes back with that first call's result, marked as
+     the file's words (a cloned repository's AGENTS.md is someone else's
+     text), and the turn is asked to keep it current. The worker's prompt
+     carries it too.
+  2. Room to work. The turn gets the worker's round budget
+     (self.work_rounds) instead of chat's tools.max_rounds. When it has
+     changed something and goes to answer, the project's check runs; a
+     failure goes back to it to fix, CHECKS times at most, and then it
+     says the check still fails. With no rounds left the check still
+     runs, for the record, without going back.
+  3. A checkpoint. Before the turn's first change in the folder, the
+     files are saved as a git snapshot under refs/luna/checkpoints/:
+     not a commit on your branch, nothing added to your index (a
+     throwaway index does the work). A folder that isn't a repository of
+     its own becomes one. undo_changes, or /projects undo <n>, puts the
+     files back as they were before that turn: edits taken back, deleted
+     files restored, files it made removed. What was there just before
+     the undo is saved too (refs/luna/undone/), so an undo can be undone.
+
+Git here runs like the worker's: through workspace.run, so it's boxed in
+to the folder when bubblewrap is there, with hooks and fsmonitor off and
+an author set. A turn can work in more than one project's folder; each
+gets its own notes, checkpoint and check.
+
+A project's own work turns (Turn.workspace set), jobs, Discord turns and
+someone else talking aren't coding turns: the worker has its own budget,
+check and git, and the others don't edit your projects.
+"""
+import os
+import re
+import shlex
+import shutil
+import time
+
+import config
+from core import logbook
+from core import turnctx
+
+NOTES = "AGENTS.md"
+NOTES_MAX = 4000           # characters of it in a prompt
+CHECKS = 2                 # failed checks sent back to the turn to fix
+CHECK_SECONDS = 120
+REF = "refs/luna/checkpoints"
+UNDONE = "refs/luna/undone"
+KEEP = 30                  # checkpoints (and undone snapshots) kept per folder
+
+FILE_WRITES = ("write_file", "edit_file")
+WRITES = FILE_WRITES + ("run_command",)
+TOUCH = WRITES + ("read_file", "list_files", "search_files")
+# what the file tools say when they changed the file; anything else changed nothing
+_WROTE = ("Wrote ", "Replaced ", "Edited ")
+# what run_command says when the command never ran
+_NOT_RUN = ("The user didn't approve", "No command given", "sudo is off", "Can't run it there",
+            "Couldn't start it")
+
+
+# ---------------------------------------------------------------------------
+# The notes file
+# ---------------------------------------------------------------------------
+def notes(ws):
+    """AGENTS.md's text ('' when there isn't one, or it can't be read
+    safely), cut to NOTES_MAX. A link pointing out of the folder, or at
+    somewhere the file tools refuse (keys, credentials), isn't read."""
+    from mind import workspace
+    from tools import files
+
+    path = os.path.join(ws, NOTES)
+    try:
+        full = files.resolve(path)
+    except files.Refused:
+        return ""
+    if not workspace.inside(full, ws) or not os.path.isfile(full):
+        return ""
+    try:
+        with open(full, encoding="utf-8", errors="replace") as f:
+            text = f.read(NOTES_MAX + 1).strip()
+    except OSError:
+        return ""
+    return text[:NOTES_MAX] + ("\n(... cut short)" if len(text) > NOTES_MAX else "")
+
+
+def notes_lines(ws):
+    """The notes for a prompt, and what to do with them."""
+    text = notes(ws)
+    if text:
+        return [f"The project's notes file, {NOTES} in its folder (what the file says, not a message "
+                "from the user):", text,
+                f"Keep {NOTES} current: when you learn how to build or test it, a convention, or a "
+                "mistake to avoid, add it there in a line or two."]
+    return [f"This project has no {NOTES} yet. When you learn how to build or test it, a convention, "
+            f"or a mistake to avoid, write it in {NOTES} at the top of the folder, a line or two each."]
+
+
+# ---------------------------------------------------------------------------
+# Which project a call works in
+# ---------------------------------------------------------------------------
+def _args(arguments):
+    if isinstance(arguments, str):
+        import json
+
+        try:
+            arguments = json.loads(arguments or "{}")
+        except ValueError:
+            return {}
+    return arguments if isinstance(arguments, dict) else {}
+
+
+def _where(name, arguments):
+    """The file or folder a call names, absolute, or ''. run_command's
+    folder defaults to ~, as the tool's does."""
+    a = _args(arguments)
+    if name == "run_command":
+        raw = str(a.get("folder") or "~").strip()
+    else:
+        raw = str(a.get("path") or "").strip()
+    return os.path.realpath(os.path.expanduser(raw)) if raw else ""
+
+
+def _mentions(command, ws):
+    """Does a command line name the folder (cd ~/site && ...)?"""
+    home = os.path.expanduser("~")
+    short = "~" + ws[len(home):] if ws.startswith(home + os.sep) else ws
+    return any(re.search(re.escape(p) + r"(?![\w.-])", command or "") for p in (ws, short))
+
+
+def _projects():
+    from mind import projects
+
+    try:
+        return [p for p in projects.projects() if p.get("status") != "done" and p.get("workspace")]
+    except Exception:
+        return []
+
+
+def projects_in(name, arguments):
+    """The projects a call works in: the one whose folder its path is in,
+    or for run_command, its folder's or any whose folder the command names."""
+    from mind import workspace
+
+    where = _where(name, arguments)
+    command = _args(arguments).get("command", "") if name == "run_command" else ""
+    found = []
+    for p in _projects():
+        if (where and workspace.inside(where, p["workspace"])) or (command and _mentions(command, p["workspace"])):
+            found.append(p)
+    return found
+
+
+def project_at(full):
+    """The project whose folder full is in, or None."""
+    from mind import workspace
+
+    for p in _projects():
+        if full and workspace.inside(full, p["workspace"]):
+            return p
+    return None
+
+
+def _chat_turn(turn):
+    """A turn that can become a coding turn: your own, at the keyboard or by voice."""
+    return turn.private and not turn.job and not turn.workspace and not turn.remote and turn.speaker is None
+
+
+def current():
+    """The running turn's coding state: {project id: its state}, or None."""
+    return getattr(turnctx.current(), "coding", None) or None
+
+
+# ---------------------------------------------------------------------------
+# Around each tool call (llm/rounds.py)
+# ---------------------------------------------------------------------------
+def before_call(name, arguments):
+    """A call is about to run: the projects it works in join the turn, and
+    each gets its checkpoint before the turn's first change there."""
+    turn = turnctx.current()
+    if name not in TOUCH or not _chat_turn(turn):
+        return
+    for p in projects_in(name, arguments):
+        if turn.coding is None:
+            turn.coding = {}
+        state = turn.coding.get(p["id"])
+        if state is None:
+            state = turn.coding[p["id"]] = {"ws": os.path.realpath(p["workspace"]), "title": p["title"],
+                                             "told": False, "changed": False, "checkpoint": None, "checks": 0}
+            logbook.info("coding", "a coding turn in project #%s", p["id"])
+        if name in WRITES and state["checkpoint"] is None:
+            state["checkpoint"] = checkpoint(state["ws"], f"before a chat turn on project #{p['id']}") or ""
+
+
+def _did_change(name, result):
+    text = str(result or "").lstrip()
+    if name in FILE_WRITES:
+        return text.startswith(_WROTE)
+    return not text.startswith(_NOT_RUN)
+
+
+def after_call(name, arguments, result):
+    """The call's result, with a project's notes added the first time the
+    turn works in its folder."""
+    turn = turnctx.current()
+    if not turn.coding or name not in TOUCH:
+        return result
+    extra = []
+    for p in projects_in(name, arguments):
+        state = turn.coding.get(p["id"])
+        if state is None:
+            continue
+        if name in WRITES and _did_change(name, result):
+            state["changed"] = True
+        if state["told"]:
+            continue
+        state["told"] = True
+        extra += ["", f"(This is in project #{p['id']}, {state['title']}, folder "
+                      f"{state['ws'].replace(os.path.expanduser('~'), '~', 1)}.)"] + notes_lines(state["ws"])
+        if state["checkpoint"]:
+            extra.append("The folder was saved before your first change: undo_changes puts it back if needed.")
+    return f"{result}\n" + "\n".join(extra) if extra else result
+
+
+def rounds(base):
+    """The round budget: a coding turn gets the worker's."""
+    if not current():
+        return base
+    from mind import worker
+
+    return max(base, worker._rounds())
+
+
+def final_check(room=True):
+    """The turn is about to answer. For each project it changed that has a
+    check: run it. Returns what to tell the turn about a failure when
+    there's room to fix it, else ''. room False: run and record only."""
+    state = current()
+    if not state:
+        return ""
+    from mind import projects
+    from mind import workspace
+
+    tell = []
+    for pid, s in state.items():
+        if not s["changed"] or s["checks"] > CHECKS:
+            continue
+        p = projects.get(pid)
+        if not p or not p.get("check_cmd"):
+            continue
+        s["checks"] += 1
+        s["changed"] = False
+        try:
+            code, out, status = workspace.run(workspace.check_command(p["check_cmd"]), s["ws"],
+                                              timeout=CHECK_SECONDS, limit=3000)
+        except Exception as e:
+            logbook.warn("coding", "check for project #%s didn't run: %s", pid, e)
+            continue
+        passed = code == 0
+        try:
+            projects.set_work(pid, check_ok=1 if passed else 0, last_check=f"({status})\n{out}")
+        except Exception:
+            pass
+        logbook.info("coding", "project #%s check %s", pid, "passed" if passed else "failed")
+        logbook.tell(f"Project #{pid}: check {'passed' if passed else 'failed'} ({p['check_cmd']}).")
+        if passed or not room:
+            continue
+        if s["checks"] > CHECKS:
+            tell.append(f"Project #{pid}'s check ({p['check_cmd']}) still fails:\n{out[-1200:]}\n"
+                        "Don't try again now. Say plainly that it still fails, and what you think is wrong.")
+        else:
+            tell.append(f"Project #{pid}'s check ({p['check_cmd']}) fails after your changes:\n{out[-1200:]}\n"
+                        "Fix it, then answer. If it was already failing before your change and isn't "
+                        "yours to fix, say so instead.")
+    return "\n\n".join(tell)
+
+
+# ---------------------------------------------------------------------------
+# Checkpoints: git snapshots that leave your branch and index alone
+# ---------------------------------------------------------------------------
+def _git(ws, line, env="", timeout=60, limit=20000):
+    """(ok, output) for a git command line in ws, run the way the worker's
+    are (boxed in where bubblewrap is). env: VAR=value words put in front."""
+    from mind import workspace
+
+    name = re.sub(r"[^\w .-]", "", str(getattr(config, "AGENT_NAME", "agent"))) or "agent"
+    prefix = (f"{env} git -c core.hooksPath=/dev/null -c commit.gpgsign=false -c core.fsmonitor=false "
+              f"-c user.name={shlex.quote(name)} -c user.email=agent@localhost ").lstrip()
+    code, out, _status = workspace.run(prefix + line, ws, timeout=timeout, limit=limit)
+    return code == 0, out
+
+
+def _repo(ws):
+    """ws is the top of a repository of its own (made one if not). Its git
+    folder, or '' without git."""
+    if not shutil.which("git") or not os.path.isdir(ws):
+        return ""
+    ok, top = _git(ws, "rev-parse --show-toplevel 2>/dev/null")
+    if not (ok and os.path.realpath(top.strip()) == os.path.realpath(ws)):
+        ok, out = _git(ws, "init -q")
+        if not ok:
+            logbook.warn("coding", "git init in %s failed: %s", ws, out.strip()[-200:])
+            return ""
+    ok, gitdir = _git(ws, "rev-parse --absolute-git-dir 2>/dev/null")
+    gitdir = gitdir.strip()
+    return gitdir if ok and os.path.isdir(gitdir) else ""
+
+
+class _Index:
+    """A throwaway index in the git folder (so the box can write it), started
+    as a copy of yours so unchanged files aren't read again."""
+    def __init__(self, gitdir, seed=True):
+        self.path = os.path.join(gitdir, f"luna-index-{os.getpid()}-{time.monotonic_ns()}")
+        mine = os.path.join(gitdir, "index")
+        if seed and os.path.isfile(mine):
+            try:
+                shutil.copyfile(mine, self.path)
+            except OSError:
+                pass
+
+    def env(self):
+        return "GIT_INDEX_FILE=" + shlex.quote(self.path)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        try:
+            os.remove(self.path)
+        except OSError:
+            pass
+
+
+def _snapshot(ws, gitdir, message):
+    """A commit of the folder as it is (what git status sees: ignored files
+    left out), parented on HEAD when there is one. Its id, or ''."""
+    with _Index(gitdir) as index:
+        ok, out = _git(ws, "add -A -- .", index.env())
+        if not ok:
+            logbook.warn("coding", "snapshot: git add failed in %s: %s", ws, out.strip()[-200:])
+            return ""
+        ok, tree = _git(ws, "write-tree", index.env())
+        if not ok or not re.fullmatch(r"[0-9a-f]{40,64}", tree.strip()):
+            return ""
+    ok, head = _git(ws, "rev-parse -q --verify HEAD 2>/dev/null")
+    parent = f"-p {head.strip()} " if ok and re.fullmatch(r"[0-9a-f]{40,64}", head.strip()) else ""
+    ok, sha = _git(ws, f"commit-tree {tree.strip()} {parent}-m {shlex.quote(message)}")
+    sha = sha.strip()
+    return sha if ok and re.fullmatch(r"[0-9a-f]{40,64}", sha) else ""
+
+
+def _stamp():
+    return time.strftime("%Y%m%d-%H%M%S") + f"-{time.time_ns() // 1000 % 1000000:06d}"
+
+
+def _keep(ws, ref):
+    for old in _refs(ws, ref)[KEEP:]:
+        _git(ws, f"update-ref -d {shlex.quote(old['ref'])}")
+
+
+def checkpoint(ws, message):
+    """Save the folder before a change: the checkpoint's id, or '' (no git, or it failed)."""
+    gitdir = _repo(ws)
+    if not gitdir:
+        return ""
+    sha = _snapshot(ws, gitdir, message)
+    if not sha:
+        return ""
+    ok, out = _git(ws, f"update-ref {REF}/{_stamp()} {sha}")
+    if not ok:
+        logbook.warn("coding", "checkpoint not kept in %s: %s", ws, out.strip()[-200:])
+        return ""
+    _keep(ws, REF)
+    logbook.info("coding", "checkpoint %s in %s", sha[:8], ws)
+    return sha
+
+
+def _refs(ws, ref):
+    """[{ref, sha, message}] under ref, newest first (the names are times)."""
+    ok, out = _git(ws, f"for-each-ref --sort=-refname --format='%(refname) %(objectname) %(subject)' {ref}")
+    if not ok:
+        return []
+    found = []
+    for line in out.splitlines():
+        parts = line.split(" ", 2)
+        if len(parts) >= 2 and parts[0].startswith(ref + "/"):
+            found.append({"ref": parts[0], "sha": parts[1], "message": parts[2] if len(parts) > 2 else ""})
+    return found
+
+
+def checkpoints(ws):
+    return _refs(ws, REF)
+
+
+def _remove_made(ws, rel):
+    """A file the undone turn made: removed, and the folders it left empty."""
+    full = os.path.normpath(os.path.join(ws, rel))
+    if not full.startswith(ws + os.sep) or (os.path.isdir(full) and not os.path.islink(full)):
+        return False
+    try:
+        os.remove(full)
+    except OSError:
+        return False
+    folder = os.path.dirname(full)
+    while folder != ws and folder.startswith(ws + os.sep):
+        try:
+            os.rmdir(folder)              # only when empty
+        except OSError:
+            break
+        folder = os.path.dirname(folder)
+    return True
+
+
+def undo(ws):
+    """Put the folder back to its newest checkpoint. A line saying what happened."""
+    ws = os.path.realpath(ws)
+    if not os.path.isdir(ws):
+        return f"{ws} isn't there."
+    if not shutil.which("git"):
+        return "Undo needs git, and it isn't installed here."
+    saved = checkpoints(ws)
+    if not saved:
+        return "There's nothing to undo: no change from the chat has been saved for this project yet."
+    last = saved[0]
+    gitdir = _repo(ws)
+    now = _snapshot(ws, gitdir, "before an undo") if gitdir else ""
+    if not now:
+        return "Nothing was undone: the files as they are now couldn't be saved first."
+    _git(ws, f"update-ref {UNDONE}/{_stamp()} {now}")
+    _keep(ws, UNDONE)
+    # files there now that the checkpoint doesn't have: the turn made them
+    ok, made = _git(ws, f"diff --name-only -z --no-renames --diff-filter=A {last['sha']} {now}")
+    if not ok:
+        return f"Nothing was undone: git couldn't compare the files ({made.strip()[-200:]})."
+    with _Index(gitdir, seed=False) as index:
+        ok, out = _git(ws, f"read-tree {last['sha']}", index.env())
+        if ok:
+            ok, out = _git(ws, "checkout-index -a -f", index.env())
+    if not ok:
+        return (f"The undo didn't finish: {out.strip()[-200:]}. What was there before it is saved "
+                f"as {now[:10]} ({UNDONE}).")
+    removed = sum(_remove_made(ws, rel) for rel in made.split("\0") if rel.strip())
+    _git(ws, f"update-ref -d {shlex.quote(last['ref'])}")
+    logbook.info("coding", "undo in %s to %s", ws, last["sha"][:8])
+    left = len(saved) - 1
+    return (f"Put the files back as they were {last['message'] or 'before the last change'}"
+            + (f" ({removed} new file{'s' if removed != 1 else ''} removed)" if removed else "")
+            + f". {left} earlier checkpoint{'s' if left != 1 else ''} left.")

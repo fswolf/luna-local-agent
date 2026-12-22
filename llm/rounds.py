@@ -10,6 +10,7 @@ from web import livefeed
 from core import logbook
 import tools
 from core import turnctx
+from mind import coding
 from senses import vision
 
 from .streaming import _Narrator, _THINK_BLOCK, _calls_from_text, _chat_completion, _content, _last_raw, _visible
@@ -86,8 +87,15 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
     # A game turn can ask for more rounds than chat gets (Vibe City's
     # checklist is a dozen calls); assistant.respond_to_job sets it.
     rounds = int(turnctx.current().max_rounds or config.MAX_TOOL_ROUNDS)
+    _round = -1
 
-    for _round in range(rounds):
+    while True:
+        # A chat turn working in a project's folder gets the worker's budget
+        # from its first call there on (mind/coding.py).
+        rounds = coding.rounds(rounds)
+        _round += 1
+        if _round >= rounds:
+            break
         # Stopped (HOME, !stop) - while a tool ran, or before the turn
         # even got the model: no new round.
         if interrupts.current().generating.is_set():
@@ -145,6 +153,14 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
 
         if not calls:
             if text or not said:
+                # A coding turn that changed files: the project's check runs
+                # first, and a failure goes back to it to fix (mind/coding.py).
+                failed = coding.final_check(room=_round + 1 < rounds) if said else ""
+                if failed:
+                    payload["messages"].append({"role": "assistant", "content": message.get("content") or text})
+                    payload["messages"].append({"role": "user", "content": failed})
+                    _last_raw["rounds_fed"] = True     # told something mid-turn: not a training example
+                    continue
                 if said:
                     _last_raw["rounds_final"] = text
                     return " ".join(said).strip()
@@ -162,6 +178,7 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
             # being passed on. Ask once more, tools removed, for the answer.
             logbook.warn("llm", "the round after %s said nothing - asking once more for the answer",
                          ", ".join(sorted(_last_raw["called"])) or "a tool")
+            coding.final_check(room=False)      # a coding turn's check still runs, for the record
             more = _force_prose(payload, on_text, on_sentence, nudge=_ANSWER_WITH_IT)
             if more:
                 said.append(more)
@@ -222,7 +239,8 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
                 result = f"Error: {name} isn't available right now."
                 logbook.warn("tools", "refused %s - not offered this turn", name)
             else:
-                result = tools.call(name, arguments)
+                coding.before_call(name, arguments)
+                result = coding.after_call(name, arguments, tools.call(name, arguments))
             livefeed.emit("tool_result", name=name,
                           result=result if len(result) <= 200 else result[:197] + "...")
             logbook.info("tools", "%s -> %s", name, str(result)[:300])
@@ -274,6 +292,8 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
     # instead of inventing a reason she stopped ("the file didn't load").
     # The limit is the limit: nothing sends her back for more this turn
     # (llm/turns.py), she says so and he can say carry on.
+    # A coding turn's check still runs, for the record (mind/coding.py).
+    coding.final_check(room=False)
     # A game's or job's own budget (turnctx max_rounds) running out is its
     # turn ending as planned: that keeps the old quiet ending.
     if turnctx.current().max_rounds:

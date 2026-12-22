@@ -196,7 +196,7 @@ def _tool_steps(answer):
     right by a second look or a follow-through, stopped partway, or a
     screenshot handed in, which an example can't hold."""
     rounds, final = _last_raw.get("rounds") or [], _last_raw.get("rounds_final")
-    if not rounds or not final or _last_raw.get("rounds_image"):
+    if not rounds or not final or _last_raw.get("rounds_image") or _last_raw.get("rounds_fed"):
         return None
     said = [m["content"] for m in rounds if m.get("role") == "assistant" and m.get("content")]
     if _strip_leading_timestamps(" ".join(said + [final]).strip()) != answer.strip():
@@ -218,7 +218,8 @@ def _followed_steps():
         return None
     parts = [chain["first"]] + chain["passes"]
     last = chain["passes"][-1]
-    if not last.get("final") or any(p.get("image") for p in parts) or _last_raw.get("out_of_rounds"):
+    if not last.get("final") or any(p.get("image") for p in parts) or _last_raw.get("out_of_rounds") \
+            or _last_raw.get("rounds_fed"):
         return None
     out, looked, carry = [], set(), ""
     for part in parts:
@@ -313,6 +314,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
     _last_raw["exchanges"] = []
     _last_raw["called"] = set()
     _last_raw["out_of_rounds"] = False   # the same: only the tool rounds set it
+    _last_raw["rounds_fed"] = False      # a coding turn's failed check put to it (mind/coding.py): the whole turn
     _last_raw["chain"] = None            # a sent-back turn's passes (second_look._follow_through)
     _last_raw["steps"] = []           # follow-throughs, in order (second_look._note_step)
     _last_raw["steps_said"] = ""

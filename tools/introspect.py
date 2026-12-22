@@ -736,6 +736,35 @@ def _project_notes(project):
 
 
 @tool(
+    "undo_changes",
+    "Put a project's files back the way they were before the last chat turn changed them "
+    "(each turn's first change in a project's folder saves them first). Use it when the user "
+    "asks to undo or revert what you just did. Each call goes one turn further back.",
+    {"project": {"type": "string", "description": "Its number or name."}},
+    required=("project",),
+    available=_projects_on,
+    why=lambda: "projects are off (self.projects)",
+)
+def _undo_changes(project):
+    if not _private():
+        return _NOT_HERE
+
+    from mind import coding
+
+    p = _find_project(project)
+
+    if not p:
+        return f"No project matches '{project}'."
+
+    if not p.get("workspace"):
+        return f"Project #{p['id']} has no folder, so there's nothing to undo."
+
+    said = coding.undo(p["workspace"])
+    _show(f"Project #{p['id']}: {said}")
+    return said
+
+
+@tool(
     "work_on_project",
     "Have a project worked on in the background while the user is away: a set number "
     "of small steps, each one checked and saved with git, until its goal is met, it gets "
