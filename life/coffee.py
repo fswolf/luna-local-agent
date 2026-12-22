@@ -225,6 +225,16 @@ def describe():
             + (f", {sips} sip{'s' if sips != 1 else ''} in" if sips else ", just poured"))
 
 
+def _asleep():
+    """Dozed off (life/dozing.py): nothing gets picked up on its own while she's asleep."""
+    try:
+        from life import dozing
+
+        return dozing.asleep()
+    except Exception:
+        return False
+
+
 def tick(now=None):
     """One look at the clock; the loop calls this every few seconds."""
     now = time.monotonic() if now is None else now
@@ -239,7 +249,7 @@ def tick(now=None):
         return
 
     if (enabled() and morning() and _watching() and not had_today() and _someone_here() and not _busy() and not _lewd()
-            and not _reading() and not _walked_away() and not _plushie()):
+            and not _reading() and not _walked_away() and not _plushie() and not _asleep()):
         begin(now, by_hand=False)
 
 

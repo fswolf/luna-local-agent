@@ -104,6 +104,14 @@ class Coffee(unittest.TestCase):
         self.assertFalse(coffee.holding())
         self.assertEqual(self.events[-1], ("prop", {"name": "mug", "on": False}))
 
+    def test_not_while_asleep(self):
+        with mock.patch.object(coffee, "_asleep", lambda: True):
+            coffee.tick(now=100)
+            self.assertFalse(coffee.holding())           # asleep: no cup
+            self.assertFalse(coffee.had_today())         # still owed one
+        coffee.tick(now=200)                             # awake: the morning cup
+        self.assertTrue(coffee.holding())
+
     def test_not_while_lewd(self):
         with mock.patch.object(coffee, "_lewd", lambda: True):
             coffee.tick(now=100)

@@ -60,6 +60,16 @@ class Reading(unittest.TestCase):
         self.assertTrue(reading.holding())
         self.assertEqual(self.props(), [True])
 
+    def test_not_picked_up_while_asleep(self):
+        # dozed off (life/dozing.py): the book stays down however long the quiet
+        self.idle = 30 * 60
+        with mock.patch.object(reading, "_asleep", lambda: True):
+            reading.tick(now=1000)
+            self.assertFalse(reading.holding())
+            self.assertEqual(self.props(), [])
+        reading.tick(now=1010)                       # awake again, still quiet: now it comes up
+        self.assertTrue(reading.holding())
+
     def test_pages_then_back(self):
         self.idle = 600
         reading.tick(now=1000)

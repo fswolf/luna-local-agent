@@ -124,6 +124,16 @@ def _plushie():
         return False
 
 
+def _asleep():
+    """Dozed off (life/dozing.py): nothing gets picked up on its own while she's asleep."""
+    try:
+        from life import dozing
+
+        return dozing.asleep()
+    except Exception:
+        return False
+
+
 def _emit(kind, /, **data):
     try:
         from web import livefeed
@@ -227,7 +237,7 @@ def tick(now=None):
     quiet_from = now - idle
     fresh = _state["spent"] is None or quiet_from > _state["spent"] + 1   # not the stretch she already read through
     if (enabled() and idle >= after and fresh and _watching() and not _busy() and not _not_now()
-            and not _coffee() and not _plushie()):
+            and not _coffee() and not _plushie() and not _asleep()):
         begin(now, by_hand=False)
 
 
