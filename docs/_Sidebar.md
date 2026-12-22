@@ -30,6 +30,7 @@
 - [Learning from past turns](learning.md)
 - [Skills (recipes)](skills.md)
 - [Projects](projects.md)
+- [Coding with Luna](coding.md)
 - [Scheduled jobs](jobs.md)
 - [Patches (experimental)](patches.md)
 - [The companion](companion.md)

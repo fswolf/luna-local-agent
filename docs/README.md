@@ -40,6 +40,7 @@ Everything the README only touches on, one subject per page.
 - [Learning from past turns](learning.md): lessons, episodes, fact cleanup, calibration
 - [Skills (recipes)](skills.md): saved steps of jobs that worked, and a walkthrough turning a script of yours into "check vm health"
 - [Projects](projects.md): work that spans sessions, and background work on a folder while you're away, checked and committed step by step
+- [Coding with Luna](coding.md): one coding job from start to finish: AGENTS.md, code navigation, plans, undo, the second look before done, and recipes from finished work
 - [Scheduled jobs](jobs.md): unattended work on a timer, and a walkthrough copying a web server's backups to a NAS every week
 - [Patches](patches.md) (experimental): collecting examples, training a patch (LoRA) for the chat model, on the model server too, loading it, changing models
 - [The companion](companion.md): the whole companion side in one place - persona, every mood and the exact numbers, arousal and the grudge row, touches, gestures, sounds, settings, recipes
