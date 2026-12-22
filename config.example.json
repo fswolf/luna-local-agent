@@ -560,7 +560,9 @@
         "work_idle_seconds": 120,
         "work_stuck": 3,
         "work_check_timeout": 300,
-        "work_step_minutes": 15
+        "work_step_minutes": 15,
+        "work_review": true,
+        "work_learning": true
     },
     "portrait": {
         "model": "models/luna/robot_default.vrm",

@@ -50,7 +50,9 @@ class Base(unittest.TestCase):
                   mock.patch.object(projects, "projects", lambda *a, **k: [self.project]),
                   mock.patch.object(projects, "get", lambda n: self.project if n == 7 else None),
                   mock.patch.object(projects, "set_work", lambda *a, **k: None),
-                  mock.patch("core.logbook.tell", lambda *a, **k: None)):
+                  mock.patch("core.logbook.tell", lambda *a, **k: None),
+                  # no real language server in these tests (tests/test_code_tools.py has its own)
+                  mock.patch("core.lsp.find_server", lambda *a, **k: None)):
             p.start()
             self.addCleanup(p.stop)
 
@@ -191,7 +193,16 @@ class Turns(Base):
             self.assertEqual(cp.call_count, 2)                      # one checkpoint for each folder
 
 
-class Checking(Base):
+class Boxed(Base):
+    """bubblewrap there: the check runs boxed in, without asking."""
+    def setUp(self):
+        super().setUp()
+        p = mock.patch("mind.workspace.sandbox_ok", return_value=(True, ""))
+        p.start()
+        self.addCleanup(p.stop)
+
+
+class Checking(Boxed):
     def run_check(self, results):
         self.project["check_cmd"] = "pytest"
         out = []
@@ -234,7 +245,41 @@ class Checking(Base):
         run.assert_not_called()
 
 
-class InTheRounds(Base):
+class WithoutTheBox(Base):
+    """No bubblewrap: the check asks first, once a turn, like a command in the folder."""
+    def changed(self):
+        coding.before_call("write_file", {"path": os.path.join(self.ws, "a.py")})
+        coding.after_call("write_file", {"path": os.path.join(self.ws, "a.py")}, "Wrote it")
+
+    def test_asks_once_and_runs(self):
+        self.project["check_cmd"] = "pytest"
+        with turnctx.begin(source="typed"), mock.patch.object(coding, "checkpoint", return_value=""), \
+                mock.patch("mind.workspace.sandbox_ok", return_value=(False, "no bwrap")), \
+                mock.patch("ui.ask_approval", return_value=True) as ask, \
+                mock.patch("mind.workspace.run", return_value=(1, "E boom", "exit 1")) as run:
+            self.changed()
+            self.assertIn("fails after your changes", coding.final_check())
+            self.changed()
+            coding.final_check()
+        self.assertEqual(ask.call_count, 1)
+        self.assertEqual(run.call_count, 2)
+        self.assertIn("pytest", " ".join(ask.call_args.kwargs["body"]))
+
+    def test_a_no_means_it_doesnt_run(self):
+        self.project["check_cmd"] = "pytest"
+        with turnctx.begin(source="typed"), mock.patch.object(coding, "checkpoint", return_value=""), \
+                mock.patch("mind.workspace.sandbox_ok", return_value=(False, "no bwrap")), \
+                mock.patch("ui.ask_approval", return_value=False) as ask, \
+                mock.patch("mind.workspace.run") as run:
+            self.changed()
+            self.assertEqual(coding.final_check(), "")
+            self.changed()
+            self.assertEqual(coding.final_check(), "")
+        self.assertEqual(ask.call_count, 1)                    # not asked again this turn
+        run.assert_not_called()
+
+
+class InTheRounds(Boxed):
     """The loop (llm/rounds.py): the check's failure is put to the model, and it fixes it."""
     def test_fail_then_fix(self):
         self.project["check_cmd"] = "pytest"
@@ -256,6 +301,7 @@ class InTheRounds(Base):
                 mock.patch.object(rounds.tools, "call", return_value="Wrote a.py"), \
                 mock.patch.object(rounds, "_log_tool_call"), \
                 mock.patch.object(coding, "checkpoint", return_value="abc"), \
+                mock.patch.object(coding, "change_since", return_value=""), \
                 mock.patch("mind.workspace.run", side_effect=lambda *a, **k: next(checks)):
             with interrupts.using(kind="typed"), turnctx.begin(source="typed"):
                 said = rounds._tool_rounds(payload, "m")

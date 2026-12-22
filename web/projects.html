@@ -96,6 +96,20 @@ h2 .count{color:var(--faint);font-weight:400;letter-spacing:0;margin-left:-2px}
 .nextstep{margin:2px 0 0;font-size:13.5px;color:var(--text);overflow-wrap:anywhere;padding:8px 10px;background:color-mix(in srgb,var(--t-accent2) 4%,var(--t-bg));border-left:3px solid var(--accent);
   border-radius:0 8px 8px 0;display:flex;gap:10px;align-items:flex-start}
 .nextstep>div{flex:1}
+label.check{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:4px 0 14px;cursor:pointer}
+label.check input{width:16px;height:16px;accent-color:var(--accent)}
+.plan{margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--t-accent2) 4%,var(--t-bg));border-radius:0 8px 8px 0}
+.planhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.planhead .k{color:var(--faint);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em}
+.plan .steps{margin:0;padding:0;list-style:none;counter-reset:step}
+.plan .steps li{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;padding:3px 0;overflow-wrap:anywhere;counter-increment:step}
+.plan .steps li span::before{content:counter(step) ". ";color:var(--faint)}
+.plan .steps li.done span{color:var(--faint);text-decoration:line-through}
+.plan .tick{flex:none;width:18px;height:18px;padding:0;border-radius:5px;font-size:12px;line-height:16px;text-align:center;
+color:var(--ok);background:var(--t-bg);border:1px solid var(--line);cursor:pointer}
+.plan .tick:hover{border-color:var(--accent)}
+.drafted .acts{display:flex;gap:6px}
+.drafted .steps{margin-top:6px}
 .strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .strip .pill{font-family:ui-monospace,monospace;font-size:11.5px}
 .tabs{display:flex;gap:4px;margin-top:14px;border-bottom:1px solid var(--line)}
@@ -587,6 +601,10 @@ function card(p) {
   const name = el("div", "name");
   name.append(el("span", "title", p.title), pill(...state(p)));
   if (p.folder) name.append(pill(...checkPill(p)));
+  if (p.plan && p.plan.length) {
+    const done = p.plan.filter(s => s.done).length;
+    name.append(pill(done === p.plan.length ? "on" : "", `plan ${done}/${p.plan.length}`, "its checklist"));
+  }
   head.append(el("span", "chev", "›"), name, el("span", "id", "#" + p.id));
   if (p.goal) head.append(el("div", "gist", p.goal));
   head.onclick = () => {
@@ -607,6 +625,37 @@ function card(p) {
     n.append(t, btn("Clear", "", () => act({action: "unplan", id: p.id}), "clear the next step, so a new one gets made"));
     body.append(n);
   }
+  if (p.recipe) {
+    // a recipe drafted from it when it was done: yours to keep or not (mind/learn.py)
+    const r = el("div", "plan drafted"), h = el("div", "planhead");
+    h.append(el("span", "k", "Recipe drafted from it"));
+    const acts = el("div", "acts");
+    acts.append(btn("Dismiss", "", () => act({action: "recipe_dismiss", id: p.id})),
+                btn("Save as recipe", "go", () => act({action: "recipe_save", id: p.id}),
+                    "it comes back in the prompt when a similar job does; /skills forget <n> undoes it"));
+    h.append(acts);
+    const list = el("ol", "steps");
+    p.recipe.steps.forEach((s, i) => list.append(el("li", "", `${i + 1}. ${s}`)));
+    r.append(h, el("div", "", p.recipe.name), el("div", "hint", "use when: " + p.recipe.when), list);
+    body.append(r);
+  }
+  if (p.plan && p.plan.length) {
+    // the checklist: ticked off as the steps get done; a click ticks or unticks one
+    const box2 = el("div", "plan"), head2 = el("div", "planhead");
+    head2.append(el("span", "k", "Plan"),
+                 btn("Clear", "", () => act({action: "plan_clear", id: p.id}), "throw the plan away, so a new one gets written"));
+    const list = el("ol", "steps");
+    p.plan.forEach((s, i) => {
+      const li = el("li", s.done ? "done" : "");
+      const b = el("button", "tick");
+      b.type = "button"; b.textContent = s.done ? "✓" : ""; b.title = s.done ? "not done after all" : "mark it done";
+      b.onclick = () => act({action: "plan_tick", id: p.id, n: i + 1});
+      li.append(b, el("span", "", s.text));
+      list.append(li);
+    });
+    box2.append(head2, list);
+    body.append(box2);
+  }
   if (p.folder) {
     const st = el("div", "strip");
     st.append(pill("", p.folder_shown, "its folder"));
@@ -615,11 +664,12 @@ function card(p) {
   }
   // tabs: work, log, edit; one open at a time, none at first
   const tabs = el("div", "tabs"), panel = el("div", "panel");
-  const defs = [...(p.game ? [] : [["work", "Background work"]]), ["log", "Log", p.log.length], ["edit", "Edit"]];
+  const defs = [...(p.game ? [] : [["work", "Background work"]]), ...(p.folder && !p.game ? [["allowed", "Allowed"]] : []),
+                ["log", "Log", p.log.length], ["edit", "Edit"]];
   const show = name => {
     tabOpen[p.id] = tabOpen[p.id] === name ? null : name;
     for (const b of tabs.children) b.dataset.tab && b.classList.toggle("on", b.dataset.tab === tabOpen[p.id]);
-    panel.replaceChildren(...(tabOpen[p.id] ? [({work, log, edit})[tabOpen[p.id]](p)] : []));
+    panel.replaceChildren(...(tabOpen[p.id] ? [({work, allowed, log, edit})[tabOpen[p.id]](p)] : []));
     panel.hidden = !tabOpen[p.id];
   };
   for (const [name, label, n] of defs) {
@@ -723,6 +773,26 @@ function edit(p) {
   const a = el("div", "actions");
   a.append(btn("Save", "go big", () => act({action: "edit", id: p.id, title: t.value, goal: g.value, ...(p.game ? {} : {role: r.value}), next: nx.value})));
   w.append(a);
+  return w;
+}
+
+// what the chat may do in its folder without asking (mind/allow.py): set here or with /projects allow, never by her
+function allowed(p) {
+  const w = el("div"), a = p.allow || {writes: false, commands: []};
+  w.append(el("p", "hint", "Things the chat may do in this project's folder without a popup, on your own turns. " +
+               "Once a turn has read a web page or another outside source, everything asks again."));
+  const wf = el("label", "check"), wb = el("input");
+  wb.type = "checkbox"; wb.checked = !!a.writes;
+  wf.append(wb, " File changes in its folder (its .git folder still asks)");
+  const f = el("div", "field"), cmds = el("textarea");
+  cmds.value = (a.commands || []).join("\n"); cmds.rows = 4; cmds.className = "mono";
+  cmds.placeholder = "pytest *\nnpm test\ngit diff *";
+  f.append(el("label", "", "Commands, one per line"), cmds,
+           el("span", "hint", "pytest is exactly that command; pytest * is pytest with any arguments. A command with ; | > $ " +
+              "and the like never matches. They run boxed in to the folder when bubblewrap is installed."));
+  const actions = el("div", "actions");
+  actions.append(btn("Save", "go big", () => act({action: "allow_save", id: p.id, writes: wb.checked, commands: cmds.value})));
+  w.append(wf, f, actions);
   return w;
 }
 

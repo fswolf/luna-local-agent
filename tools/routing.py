@@ -40,7 +40,10 @@ _state = {"turn": 0, "used": {}}           # group -> turn it was last used
 # half her turns on a website (54 of 113) she had run_command and no read_file
 # or edit_file: she read with cat and edited with sed, then kept doing it on
 # the turns that did have them, since a small model copies its own history.
-TOGETHER = {"Shell": ("Files",)}
+# Code goes with Files (so with Shell too: Shell is checked first): the code tools
+# are how files of code get read without reading them whole. Projects goes with
+# Code: a coding turn keeps its plan (update_plan) and its project's log.
+TOGETHER = {"Shell": ("Files",), "Files": ("Code",), "Code": ("Projects",)}
 
 # What happened on your last turn, for the tools pane: whether it was
 # routed (or why not) and which groups went, stayed back or were pulled
@@ -117,6 +120,10 @@ ROUTE_INSTRUCT = ("Instruct: Given what the user just said, retrieve the tools n
 ABOUT = {
     "Web": ("Looking things up: how to do something, what something is, software, file formats, "
             "commands and error messages, anything not known for sure."),
+    "Code": ("Working on code: programs, scripts, a website or game, where something is defined or used, "
+             "errors in code, fixing a bug, changing a function."),
+    "Projects": ("Ongoing work over several sessions, and planning any task with several steps: "
+                 "a checklist of steps, ticked off as they're done."),
     "Jobs": ("Running a script or a check on a schedule, every day, week or month: updates, backups, "
              "health checks, scripts in agent/jobs."),
 }

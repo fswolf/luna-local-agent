@@ -151,6 +151,16 @@ def build_self_prompt(query=""):
             logbook.exception("llm", "projects prompt failed")
 
         try:
+            from mind import plan
+
+            steps = plan.prompt_block()        # the chat's own plan (a project's is in its block above)
+
+            if steps:
+                blocks.append(steps)
+        except Exception:
+            logbook.exception("llm", "plan prompt failed")
+
+        try:
             from mind import skills
 
             recipes, ids = skills.prompt_block(query)

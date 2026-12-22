@@ -280,7 +280,8 @@ _ONLY_WHAT_CHANGED = ("Your reply is already out, so don't repeat it. "
 
 # Tools that only look (read a file, list a folder): doing one twice, with
 # nothing changed in between, gets nothing new.
-_LOOK_ONLY = {"read_file", "list_files", "search_files", "project_notes", "read_manual"}
+_LOOK_ONLY = {"read_file", "list_files", "search_files", "project_notes", "read_manual",
+              "code_outline", "find_definition", "find_references", "check_code"}
 
 
 def _look_key(call):

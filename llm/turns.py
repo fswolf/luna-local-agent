@@ -33,7 +33,6 @@ from .second_look import (_LOOK_ONLY, _look_key, _paired,
                           _vote, turn_steps)
 from .streaming import _last_raw
 
-_window_cache = {"at": 0.0, "n": 0}
 
 # How a server says the model itself can't take tools, as opposed to one
 # tool call going wrong. Only these switch tools off for the session.
@@ -64,11 +63,11 @@ def _no_tool_template(error):
 
 def _window():
     """The context length, asked for at most once a minute - it's an
-    HTTP round trip, and it only changes when a model is reloaded."""
-    if time.monotonic() - _window_cache["at"] > 60:
-        _window_cache.update(at=time.monotonic(), n=lmstudio.context_length())
+    HTTP round trip, and it only changes when a model is reloaded. One
+    cache for the turn and its rounds (llm/compact.py)."""
+    from . import compact
 
-    return _window_cache["n"]
+    return compact.window()
 
 
 def _record_thoughts(user_text, answer, started, source=None, model="",

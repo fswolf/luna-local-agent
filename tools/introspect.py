@@ -324,7 +324,7 @@ def _recall_episodes(query=""):
 # rides in every prompt after it, so one noted on a turn that read a web
 # page or a file could be that page talking, not him.
 _OUTSIDE = {"web_search", "read_page", "read_file", "look_at_screen", "clipboard",
-            "list_files"}
+            "list_files", "search_files", "code_outline", "find_definition", "find_references", "check_code"}
 _noted = {"n": 0}
 MAX_NOTED_PER_SESSION = 3
 
@@ -698,6 +698,18 @@ def _update_project(project, tried="", found="", decided="", next="", status="")
 
         if status == "done":
             _show(f"Project #{p['id']} done: {p['title']}")
+            try:
+                from core import lmstudio
+                from mind import learn, worker
+
+                # a recipe from it, if its check passes. A background step saying done is
+                # reviewed first: the worker drafts it once the review passes (mind/worker.py)
+                if worker.running() != p["id"]:
+                    learn.draft_soon(p["id"], lmstudio.model)
+            except Exception as e:
+                from core import logbook
+
+                logbook.warn("projects", "no recipe draft for #%s: %s", p["id"], e)
 
     if not wrote:
         return "Nothing recorded - give at least one of tried, found, decided, next or status."
@@ -733,6 +745,62 @@ def _project_notes(project):
         lines.append(f"next: {p['next']}")
 
     return "\n".join(lines) if log or p["next"] else lines[0] + "\n(nothing recorded yet)"
+
+
+@tool(
+    "update_plan",
+    "Your checklist for a task with more than two steps. First write the steps (steps), short, in "
+    "order; then do them one at a time and tick each off (done, its number) as soon as it's "
+    "finished, before starting the next. Rewrite the steps if the plan turns out wrong. The user "
+    "sees the plan. In a project's folder it's that project's plan.",
+    {
+        "steps": {"type": "array", "items": {"type": "string"},
+                  "description": "The whole plan, one short step each. Replaces the plan there was."},
+        "done": {"type": "array", "items": {"type": "integer"}, "description": "Numbers of steps now finished."},
+        "undone": {"type": "array", "items": {"type": "integer"}, "description": "Numbers of steps that aren't, after all."},
+        "project": {"type": "string", "description": "A project's number or name, when it isn't the one being worked in. Optional."},
+    },
+)
+def _update_plan(steps=None, done=None, undone=None, project=""):
+    from core import turnctx
+    from mind import plan as plans
+
+    turn = turnctx.current()
+    p = None
+
+    if str(project or "").strip():
+        if not _projects_on():
+            return "Projects are off (self.projects), so a plan can't go on one. Leave project out."
+        p = _find_project(project)
+        if not p:
+            return f"No project matches '{project}'."
+        if not _private() and not _own_work(p):
+            return _NOT_HERE
+    elif turn.workspace and turn.project_id is not None:
+        from mind import projects
+
+        p = projects.get(turn.project_id)              # a project's own work step
+    elif not _private():
+        return _NOT_HERE
+    else:
+        from mind import coding
+
+        working = coding.current() or {}
+        if len(working) == 1:
+            from mind import projects
+
+            p = projects.get(next(iter(working)))
+
+    try:
+        plan = plans.update(p["id"] if p else None, steps=steps, done=done, undone=undone)
+    except plans.Bad as e:
+        return f"Not changed: {e}."
+
+    title = f"Plan for project #{p['id']}, {p['title']}" if p else "Plan"
+    _show(plans.for_chat(plan, title))
+    n, text = plans.next_step(plan)
+    return (f"{title}: {plans.progress(plan)[0]}/{len(plan)} done. "
+            + (f"Next: step {n}, {text}." if n else "Every step is done."))
 
 
 @tool(

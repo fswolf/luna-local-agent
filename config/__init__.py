@@ -337,6 +337,8 @@ SETTINGS = {
     "self.work_stuck":            ("SELF_WORK_STUCK",              True),
     "self.work_check_timeout":    ("SELF_WORK_CHECK_TIMEOUT",      True),
     "self.work_step_minutes":     ("SELF_WORK_STEP_MINUTES",       True),
+    "self.work_review":           ("SELF_WORK_REVIEW",             True),
+    "self.work_learning":         ("SELF_WORK_LEARNING",           True),
     "self.pages":                 ("SELF_PAGES",                   True),
     "self.pages_in_prompt":       ("SELF_PAGES_IN_PROMPT",         True),
     "self.profiles":              ("SELF_PROFILES",                True),

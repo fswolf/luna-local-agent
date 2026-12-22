@@ -161,14 +161,20 @@ class _Output:
     """The start and the end of a command's output, read as it arrives, so
     memory stays at a few times the cap however much it prints."""
 
-    def __init__(self, keep):
+    def __init__(self, keep, spool=None):
         self.keep = keep
         self.head = bytearray()
         self.tail = bytearray()
         self.total = 0
+        self.spool = spool          # an open file the whole of it goes into too (core/spill.py), or None
 
     def add(self, chunk):
         self.total += len(chunk)
+        if self.spool is not None:
+            try:
+                self.spool.write(chunk)
+            except OSError:
+                self.spool = None
         room = self.keep - len(self.head)
 
         if room > 0:
@@ -186,6 +192,37 @@ class _Output:
         middle = f"\n[... {skipped} bytes left out ...]\n".encode() if skipped > 0 else b""
 
         return (bytes(self.head) + middle + bytes(self.tail)).decode("utf-8", "replace")
+
+
+def _kept(spool, name, cut):
+    """The whole output kept when the text was cut: the note saying where
+    ('' when nothing was cut, and the spool is thrown away)."""
+    try:
+        spool.close()
+    except OSError:
+        pass
+    if not cut:
+        try:
+            os.remove(spool.name)
+        except OSError:
+            pass
+        return ""
+    from core import spill
+
+    try:
+        with open(spool.name, "rb") as f:
+            data = f.read()
+    except OSError:
+        data = b""
+    path = spill.keep_file(name, spool.name)
+    if not path:
+        try:
+            os.remove(spool.name)
+        except OSError:
+            pass
+        return ""
+    text = data.decode("utf-8", "replace")
+    return "\n" + spill.where_note(path, len(text), text.count("\n") + 1)
 
 
 def _pump(stream, out, flood):
@@ -250,10 +287,13 @@ def _start_detached(command, cwd):
             f"{err or '(no output)'}\n--- end ---\nIt did not start. Report this; don't guess why.")
 
 
-def execute(argv, cwd, timeout, limit, env=None):
+def execute(argv, cwd, timeout, limit, env=None, whole=""):
     """Run argv in cwd and wait: (exit code or None, output capped at
     limit characters, a status line). None when it was stopped (timeout,
-    a flood of output) or didn't start."""
+    a flood of output) or didn't start.
+
+    whole: a name to keep the whole output under (core/spill.py) when it's
+    more than limit: the text then ends with where it is."""
     started = time.monotonic()
 
     try:
@@ -267,7 +307,16 @@ def execute(argv, cwd, timeout, limit, env=None):
     except (OSError, ValueError, TypeError) as e:
         return None, "", f"Couldn't start it: {e}"
 
-    out = _Output(limit * 4)        # bytes, with room for multi-byte characters
+    spool = None
+    if whole:
+        from core import spill
+
+        if spill.allowed():
+            try:
+                spool = tempfile.NamedTemporaryFile(prefix="luna-output-", suffix=".txt", delete=False)
+            except OSError:
+                spool = None
+    out = _Output(limit * 4, spool)  # bytes, with room for multi-byte characters
     flood = threading.Event()
     reader = threading.Thread(target=_pump, args=(proc.stdout, out, flood), daemon=True,
                               name="shell-output")
@@ -306,7 +355,10 @@ def execute(argv, cwd, timeout, limit, env=None):
             pass
 
     seconds = time.monotonic() - started
-    text = _cap(out.text().rstrip(), limit)
+    full_text = out.text().rstrip()
+    text = _cap(full_text, limit)
+    if spool is not None:
+        text += _kept(spool, whole, cut=out.total > len(out.head) + len(out.tail) or text != full_text)
 
     if flooded:
         return None, text, (f"stopped after {seconds:.1f}s - it printed more than "
@@ -411,7 +463,25 @@ def _run_command(command, folder="~", why="", background=False):
             and workspace.sandbox_ok()[0]:
         boxed = ws
 
-    if boxed:
+    # A rule of the project you're working on lets this one go (mind/allow.py): your
+    # own turn, nothing outside read, a plain command. Boxed in to its folder when it can be.
+    ruled, rule = (None, "")
+    if not boxed and not background and not _wants_sudo(command):
+        from mind import allow
+
+        ruled, rule = allow.command_allowed(command, cwd)
+        if ruled and workspace.sandbox_ok()[0]:
+            boxed = os.path.realpath(ruled["workspace"])
+
+    if ruled:
+        allowed = True
+        logbook.info("shell", "project #%s allows %r: not asked", ruled["id"], rule)
+
+        try:
+            ui.add_message("system", f"ran without asking (project #{ruled['id']} allows {rule}): {command[:200]}")
+        except Exception:
+            pass
+    elif boxed:
         allowed = True
         logbook.info("shell", "%s: in its workspace, boxed in, not asked", turn.job)
 
@@ -467,7 +537,8 @@ def _run_command(command, folder="~", why="", background=False):
 
     limit = safe.whole(getattr(config, "SHELL_MAX_OUTPUT", 6000), 6000, lo=500, hi=1_000_000)
     argv = workspace.sandbox_argv(_argv(command), boxed, cwd) if boxed else _argv(command)
-    code, text, status = execute(argv, cwd, timeout, limit, workspace.box_env() if boxed else _env(command))
+    code, text, status = execute(argv, cwd, timeout, limit, workspace.box_env() if boxed else _env(command),
+                                 whole="run_command")
 
     if code is None and status.startswith("Couldn't"):
         return status

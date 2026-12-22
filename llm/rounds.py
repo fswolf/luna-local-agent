@@ -11,6 +11,7 @@ from core import logbook
 import tools
 from core import turnctx
 from mind import coding
+from . import compact
 from senses import vision
 
 from .streaming import _Narrator, _THINK_BLOCK, _calls_from_text, _chat_completion, _content, _last_raw, _visible
@@ -53,6 +54,29 @@ def _force_prose(payload, on_text=None, on_sentence=None, nudge=_SAY_WHAT_YOU_DI
     return _content(_chat_completion(payload))
 
 
+def _asked(payload):
+    """The last thing the user said in payload, as text ('' when none)."""
+    for m in reversed(payload.get("messages") or []):
+        if m.get("role") == "user":
+            content = m.get("content")
+            if isinstance(content, list):
+                content = " ".join(str(c.get("text") or "") for c in content if isinstance(c, dict))
+            return str(content or "")
+    return ""
+
+
+def _made_room(cut):
+    """Say on screen that older results were cut from this turn's prompt."""
+    try:
+        import ui
+        from core import spill
+
+        ui.add_message("system", f"This turn is long: {cut} older tool result{'s' if cut != 1 else ''} "
+                       f"cut down to make room (the whole text is kept in {spill.shown(spill.folder())}).")
+    except Exception:
+        pass
+
+
 def _tool_rounds(payload, model, on_text=None, on_sentence=None):
     """Run the model, execute any tools it asks for, repeat.
 
@@ -87,7 +111,9 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
     # A game turn can ask for more rounds than chat gets (Vibe City's
     # checklist is a dozen calls); assistant.respond_to_job sets it.
     rounds = int(turnctx.current().max_rounds or config.MAX_TOOL_ROUNDS)
+    request = _asked(payload)        # what this turn was asked, for the review of a coding turn's change
     _round = -1
+    made_room = 0                    # results cut to fit so far this turn (said once, llm/compact.py)
 
     while True:
         # A chat turn working in a project's folder gets the worker's budget
@@ -103,6 +129,11 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
 
         _last_raw["tool_rounds"] = _round + 1
         livefeed.emit("round", n=_round)
+        # a long turn outgrowing the window: its oldest results cut down first (llm/compact.py)
+        cut = compact.fit(payload)
+        if cut and not made_room:
+            _made_room(cut)
+        made_room += cut
         narrator = _Narrator(on_text, on_sentence)
         try:
             message = _chat_completion(payload, narrator)
@@ -155,7 +186,11 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
             if text or not said:
                 # A coding turn that changed files: the project's check runs
                 # first, and a failure goes back to it to fix (mind/coding.py).
-                failed = coding.final_check(room=_round + 1 < rounds) if said else ""
+                room = _round + 1 < rounds
+                failed = coding.final_check(room=room) if said else ""
+                if said and not failed:
+                    # checks pass: a second look at the change against what was asked (mind/review.py)
+                    failed = coding.final_review(request, model, room=room)
                 if failed:
                     payload["messages"].append({"role": "assistant", "content": message.get("content") or text})
                     payload["messages"].append({"role": "user", "content": failed})
@@ -240,7 +275,9 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
                 logbook.warn("tools", "refused %s - not offered this turn", name)
             else:
                 coding.before_call(name, arguments)
-                result = coding.after_call(name, arguments, tools.call(name, arguments))
+                # too big for the prompt: the whole of it kept in a file, a preview here (llm/compact.py)
+                result = compact.fit_result(name, tools.call(name, arguments))
+                result = coding.after_call(name, arguments, result)
             livefeed.emit("tool_result", name=name,
                           result=result if len(result) <= 200 else result[:197] + "...")
             logbook.info("tools", "%s -> %s", name, str(result)[:300])

@@ -40,6 +40,8 @@ import config
 from core import logbook
 from core import safe
 
+from . import learn
+from . import plan
 from . import projects
 from . import workspace
 
@@ -48,7 +50,8 @@ TREE_MAX = 60              # entries of the file list in the prompt
 LOG_RECENT = 8             # log entries in the prompt
 
 WORK_TOOLS = ["list_files", "search_files", "read_file", "write_file", "edit_file", "run_command",
-              "update_project", "project_notes", "web_search", "read_page", "get_datetime", "calculate"]
+              "update_project", "project_notes", "update_plan", "code_outline", "find_definition",
+              "find_references", "check_code", "web_search", "read_page", "get_datetime", "calculate"]
 
 _state = {"model": None, "thread": None, "stop": threading.Event(), "step_end": None,
           "running": None, "lock": threading.Lock()}
@@ -161,7 +164,7 @@ def _report(p, text):
 # Git, inside the workspace (boxed in like the commands: a hook or a config
 # line written there runs in the box too)
 # ---------------------------------------------------------------------------
-def _git(ws, *commands, timeout=60):
+def _git(ws, *commands, timeout=60, limit=4000):
     """(ok, output) for `git <command>` in the workspace, each command in
     turn, stopping at the first that fails. Hooks are off and the author
     is set on every one: the box has no ~/.gitconfig."""
@@ -169,7 +172,7 @@ def _git(ws, *commands, timeout=60):
     prefix = ("git -c core.hooksPath=/dev/null -c commit.gpgsign=false -c core.fsmonitor=false "
               f"-c user.name='{name}' -c user.email=agent@localhost ")
     line = " && ".join(prefix + c for c in commands)
-    code, out, _status = workspace.run(line, ws, timeout=timeout, limit=4000)
+    code, out, _status = workspace.run(line, ws, timeout=timeout, limit=limit)
     return code == 0, out
 
 
@@ -356,6 +359,14 @@ def prompt(p, ws, changes=""):
     lines += [f"  {e['kind']}: {e['text']}" for e in log] or ["  (none yet: this is the first step)"]
     if p["next"]:
         lines += ["", f"Planned next step: {p['next']}"]
+    steps = plan.get(p["id"])
+    if steps:
+        lines += ["", "The project's " + plan.for_prompt(steps),
+                  "Work on the next unfinished step. Tick it off with update_plan (done) when it's finished; "
+                  "rewrite the steps with update_plan if they turn out wrong."]
+    else:
+        lines += ["", "There's no plan yet. If the goal needs more than a couple of steps, write them first "
+                      "with update_plan (steps), short and in order, then start on step 1."]
     lines += ["", "Files in the folder:", _tree(ws)]
     if changes:
         lines += ["", "Changed since the work started:", changes]
@@ -474,6 +485,8 @@ def step(project_id, respond=None, quiet_end=False):
         _git(ws, "reset -q --hard HEAD", "clean -q -fd")
         projects.log(p["id"], "tried", "step undone: the check passed before it and failed after it: "
                      + _last_line(out))
+        # what it tried, into AGENTS.md, so no later step or chat turn tries it again (mind/learn.py)
+        learn.note_mistake(ws, _last_line(said) if said else "a step", _last_line(out))
         ok, result = True, "undone"
         out = p["last_check"]
         stuck += 0 if cut else 1
@@ -503,9 +516,18 @@ def step(project_id, respond=None, quiet_end=False):
             projects.set_status(p["id"], "active")
             projects.log(p["id"], "found", "marked done, but the check fails: " + _last_line(p["last_check"]))
         else:
-            projects.set_work(p["id"], steps_left=0)
-            _report(p, "done" + (f" - the work is on git branch {branch}" if branch else "") + ".")
-            return result
+            issues = _review_done(p, ws, branch)
+            if issues:
+                # a second look found problems (mind/review.py): not done until they're dealt with
+                projects.set_status(p["id"], "active")
+                projects.log(p["id"], "found", "marked done, but a second look at the whole change found: "
+                             + "; ".join(issues)[:280])
+                projects.set_next(p["id"], "deal with what the review found: " + issues[0][:200])
+            else:
+                projects.set_work(p["id"], steps_left=0)
+                _report(p, "done" + (f" - the work is on git branch {branch}" if branch else "") + ".")
+                learn.draft_soon(p["id"], _state["model"])
+                return result
 
     if stuck >= _stuck_limit():
         projects.set_work(p["id"], steps_left=0)
@@ -518,6 +540,36 @@ def step(project_id, respond=None, quiet_end=False):
         _report(p, f"its work steps ran out ({state}). /projects work {p['id']} gives it more.")
 
     return result
+
+
+def _review_done(p, ws, branch):
+    """The problems a second look finds in the whole of the work, from
+    where it started, against the goal ([] when none, no git, or reviews off)."""
+    from . import review
+
+    if not branch or not review.enabled():
+        return []
+    ok, diff = _git(ws, f"diff --no-color --no-ext-diff --no-textconv {_work_base(ws, branch)} HEAD",
+                    limit=review.DIFF_MAX + 2000)
+    if not ok:
+        return []
+    goal = p["goal"] or p["title"]
+    passed, issues = review.review(f"{p['title']}: {goal}", diff, _state["model"] or "")
+    return [] if passed else issues
+
+
+def _work_base(ws, branch):
+    """Where the project's work started: the commit before the first one only
+    its branch has. A folder the work made a repository of has only that
+    branch; then it's the first commit ("before project #n"), which holds
+    what was there before."""
+    ok, out = _git(ws, f"rev-list --reverse HEAD --not --exclude={branch} --branches", limit=200000)
+    mine = [c for c in out.split() if re.fullmatch(r"[0-9a-f]{7,64}", c)] if ok else []
+    if not mine:
+        return "HEAD"
+    ok, parent = _git(ws, f"rev-parse -q --verify {mine[0]}^")
+    parent = parent.strip()
+    return parent if ok and re.fullmatch(r"[0-9a-f]{7,64}", parent) else mine[0]
 
 
 def one_step(project_id):

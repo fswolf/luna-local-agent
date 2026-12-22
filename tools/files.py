@@ -95,6 +95,7 @@ _DENY_NAMES = re.compile(r"^\.env($|\.)|credential|(^|[._-])(tokens?|secrets?)([
 
 MAX_READ_BYTES = 200 * 1024
 MAX_PROMPT_CHARS = 12000  # what read_file hands back; the rest is a note
+MAX_RANGED_BYTES = 32 * 1024 * 1024   # a file read a range of lines at a time (a kept command output, a log)
 MAX_WRITE_BYTES = 512 * 1024
 # The biggest existing file write_file/edit_file will open to show a diff.
 # A multi-GB log was read whole, then difflib ran on it and the turn hung.
@@ -311,6 +312,16 @@ def _ask(action, full, body_lines, note=""):
     if _in_workspace(full):
         logbook.info("files", "%s: %s %s - its workspace, not asked",
                      turnctx.current().job, action, full)
+
+        return True
+
+    from mind import allow
+
+    ruled = allow.write_allowed(full)        # your own turn, nothing outside read (mind/allow.py)
+
+    if ruled:
+        logbook.info("files", "%s %s - project #%s allows file changes there, not asked", action, full, ruled["id"])
+        ui.add_message("system", f"{action} {_display(full)} without asking (project #{ruled['id']} allows it)")
 
         return True
 
@@ -754,8 +765,8 @@ def _search_files(text, path, files="", regex=False):
         },
         "part": {
             "type": "string",
-            "description": "Optional. A spreadsheet: a sheet name, a range (A1:F40) or both "
-                           "(Sheet2!A1:F40). A PDF or slides: pages like 3-5.",
+            "description": "Optional. A text file: lines like 200-400. A spreadsheet: a sheet name, "
+                           "a range (A1:F40) or both (Sheet2!A1:F40). A PDF or slides: pages like 3-5.",
         },
     },
     required=("path",),
@@ -792,14 +803,16 @@ def _read_file(path, part=""):
         return text.strip() or "(no text in it)"
 
     size = os.path.getsize(full)
+    ranged = bool(str(part or "").strip())
+    cap = MAX_RANGED_BYTES if ranged else MAX_READ_BYTES     # a range of lines can come from a big file
 
-    if size > MAX_READ_BYTES:
+    if size > cap:
         return f"{_display(full)} is {size // 1024} KB - too big to read " \
-               f"(limit {MAX_READ_BYTES // 1024} KB)"
+               f"(limit {cap // 1024} KB" + ("" if ranged else "; read a part of it: part, lines like 1-200") + ")"
 
     try:
         with open(full, "rb") as handle:
-            data = handle.read(MAX_READ_BYTES + 1)
+            data = handle.read(cap + 1)
     except OSError as e:
         return f"Couldn't read {_display(full)}: {e.strerror}"
 
@@ -811,12 +824,42 @@ def _read_file(path, part=""):
 
     text = data.decode("utf-8", errors="replace")
 
+    if str(part or "").strip():
+        return _lines(text, str(part).strip(), full)
+
     if len(text) > MAX_PROMPT_CHARS:
-        return (text[:MAX_PROMPT_CHARS]
-                + f"\n... [{len(text) - MAX_PROMPT_CHARS} more characters "
-                  "not shown]")
+        cut = text[:MAX_PROMPT_CHARS]
+        cut = cut[:cut.rfind("\n") + 1] or cut           # whole lines
+        shown = cut.count("\n")
+        total = text.count("\n") + (0 if text.endswith("\n") else 1)
+        return (cut + f"... [lines 1-{shown} of {total} shown: read the rest with part, "
+                      f"like {shown + 1}-{min(total, shown * 2)}]")
 
     return text if text else "(empty file)"
+
+
+def _lines(text, part, full):
+    """Lines start-end of a text file (1-based, both kept), each with its
+    number, up to MAX_PROMPT_CHARS of them."""
+    m = re.fullmatch(r"(\d+)\s*(?:[-:]|to)\s*(\d*)|(\d+)", part)
+    if not m:
+        return f"part for a text file is lines, like 200-400 - not {part!r}"
+    start = int(m.group(1) or m.group(3))
+    end = int(m.group(2)) if m.group(2) else (start if m.group(3) else None)
+    rows = text.splitlines()
+    if start < 1 or start > len(rows):
+        return f"{_display(full)} has {len(rows)} lines - there's no line {start}"
+    end = len(rows) if end is None else max(start, min(end, len(rows)))
+    out, size, last = [], 0, start - 1
+    for n in range(start, end + 1):
+        line = f"{n:>6}  {rows[n - 1]}"
+        if size + len(line) > MAX_PROMPT_CHARS and out:
+            out.append(f"... [stopped at line {last} to fit: read on from {n}]")
+            break
+        out.append(line[:MAX_PROMPT_CHARS])
+        size += len(line) + 1
+        last = n
+    return f"{_display(full)}, lines {start}-{last} of {len(rows)}:\n" + "\n".join(out)
 
 
 @tool(

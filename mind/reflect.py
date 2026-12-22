@@ -481,7 +481,8 @@ _LESSON = re.compile(r"^[\s>*_\-•\d.)]*LESSON[*_\s]*:[*_\s]*(.+)$", re.IGNOREC
 _CITES = re.compile(r"\s*\([^)]*#\d+[^)]*\)\s*\.?\s*$")
 # Their results are someone else's words - a web page, a file, the
 # screen. A flag quoting one is shown to the dream pass by name only.
-_OUTSIDE = ("web_search", "read_page", "read_file", "look_at_screen", "clipboard", "list_files")
+_OUTSIDE = ("web_search", "read_page", "read_file", "look_at_screen", "clipboard", "list_files",
+            "search_files", "code_outline", "find_definition", "find_references", "check_code")
 
 
 def _clean_lesson(line):

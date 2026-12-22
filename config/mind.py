@@ -135,6 +135,10 @@ SELF_WORK_IDLE_SECONDS = float(_self_cfg.get("work_idle_seconds", 120))
 SELF_WORK_STUCK = int(_self_cfg.get("work_stuck", 3))
 SELF_WORK_CHECK_TIMEOUT = float(_self_cfg.get("work_check_timeout", 300))
 SELF_WORK_STEP_MINUTES = float(_self_cfg.get("work_step_minutes", 15))
+# A second look at a change before it's called done (mind/review.py), and learning
+# from work: recipes from finished projects, mistakes into AGENTS.md (mind/learn.py).
+SELF_WORK_REVIEW = flag(_self_cfg.get("work_review", True))
+SELF_WORK_LEARNING = flag(_self_cfg.get("work_learning", True))
 # Pages (mind/pages.py): a short joined-up note per subject she knows a lot about.
 SELF_PAGES = flag(_self_cfg.get("pages", True))
 SELF_PAGES_IN_PROMPT = int(_self_cfg.get("pages_in_prompt", 2))

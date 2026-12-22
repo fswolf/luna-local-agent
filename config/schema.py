@@ -499,6 +499,8 @@ SCHEMA = {
     "self.work_stuck": ("int", "Background work stops after this many steps in a row that get nowhere"),
     "self.work_check_timeout": ("float", "Seconds a project's check command may run"),
     "self.work_step_minutes": ("float", "Longest one background work step may run (minutes)"),
+    "self.work_review": ("bool", "Before a coding turn answers, and before background work is marked done, a second look reads the change against what was asked: cheating, missed parts, debug leftovers"),
+    "self.work_learning": ("bool", "Learn from project work: a recipe drafted from each finished project whose check passes (saved from its card), and each step undone for breaking the check written into the project's AGENTS.md"),
 
     # --- Logging ------------------------------------------------------------
     "logging.enabled": ("bool", "Write a log file (~/.cache/ai-voice/ai-voice.log)"),

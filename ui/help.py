@@ -102,7 +102,7 @@ _HELP_SECTIONS = [
         ("/lessons", "what Luna has learned (/lessons forget|restore <n>)"),
         ("/episodes", "notes on past conversations and games (/episodes forget <n>)"),
         ("/skills", "saved how-tos for bigger jobs (/skills show|forget|restore <n>)"),
-        ("/projects", "ongoing work (/projects show|done|pause|resume|drop <n>)"),
+        ("/projects", "ongoing work (/projects show|done|pause|resume|drop <n>; /projects undo <n> takes back the last chat turn's changes in its folder)"),
         ("/pages", "summary pages per subject (/pages <subject>, rebuild, forget <subject>)"),
         ("/profile", "the short profile of you and each person Luna knows (/profile <name|me>, rebuild, forget <name>)"),
         ("/conclusions", "what Luna has concluded about each person from talking to them (<name|me>, why <n>, wrong <n>, restore <n>)"),
@@ -145,6 +145,12 @@ _HELP_SECTIONS = [
     ("Files", [
         "Luna can list and read anything in your home folder (except keys, passwords and shell startup files), and write or edit with your OK: every change pops up a window showing it first. Y or Enter allows, N or Esc says no, PgUp/PgDn scrolls.",
         "A allows all file changes until you restart (Luna's own folder, ~/.config and ~/.local still ask). /allow off ends it early. To set it for good, use Permissions at the top of the tools pane: allow, ask or off for reading, writing and running. No answer within files.approval_timeout seconds counts as no.",
+    ]),
+    ("Code", [
+        "Code tools find their way around code: an outline of a file or folder, where a name is defined, every use of it, and the errors the language sees. In a project's folder with a language server installed (pyright, typescript-language-server, intelephense, rust-analyzer, gopls, clangd...) the answers are the language's own; otherwise they're read from the files.",
+        "In a project's folder, a chat turn reads the project's AGENTS.md notes, gets more room to work, runs the project's check before answering, and saves the files first so /projects undo <n> can take it back. A task of several steps gets a plan, shown in the chat and on the project's card.",
+        ("/projects allow <n>", "what the chat may do there without asking: writes, or a command (pytest *, npm test); /projects disallow <n> takes one back"),
+        "Big tool output is kept whole in agent/tool-output and a preview sent; a long turn cuts its oldest results down to fit the model's window.",
     ]),
     ("Commands", [
         "Luna can run shell commands, like \"check if the kokoro service is running\" or \"what's using port 8080?\". Every one asks first, showing the command and the folder, and there's no allow-all. Output is limited, commands time out (shell.timeout), and sudo can't ask for a password here. /set shell.enabled false turns it off.",

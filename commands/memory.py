@@ -291,7 +291,7 @@ def handle(text):
             return True
 
         # background work on a project's folder (mind/worker.py)
-        if len(words) >= 2 and words[1] in ("work", "stop", "folder", "check", "role", "undo"):
+        if len(words) >= 2 and words[1] in ("work", "stop", "folder", "check", "role", "undo", "allow", "disallow"):
             _project_work(text, words)
             return True
 
@@ -535,7 +535,9 @@ _WORK_HELP = ("/projects folder <n> <path> gives a project a folder to work in; 
               "/projects role <n> <who> who to be while working on it ('a careful game designer'); "
               "/projects work <n> [steps] has it worked on while you're away; "
               "/projects stop <n> (or just /projects stop) ends that; "
-              "/projects undo <n> puts its files back as they were before the last chat turn changed them.")
+              "/projects undo <n> puts its files back as they were before the last chat turn changed them; "
+              "/projects allow <n> [writes | <command> | <command> *] lets the chat do that there without asking, "
+              "/projects disallow <n> [writes | <command> | all] takes it back.")
 
 
 def _project_work(text, words):
@@ -563,6 +565,33 @@ def _project_work(text, words):
 
     if words[1] == "work":
         ui.add_message("system", worker.begin(n, rest or None))
+    elif words[1] in ("allow", "disallow"):
+        from mind import allow
+
+        if not p["workspace"]:
+            ui.add_message("system", f"Project {n} has no folder: /projects folder {n} <path> first.")
+            return
+        now = allow.rules(p)
+        try:
+            if not rest:
+                pass
+            elif rest.lower() == "writes":
+                now = allow.save(n, writes=words[1] == "allow")
+            elif words[1] == "disallow" and rest.lower() == "all":
+                now = allow.save(n, writes=False, commands=[])
+            elif words[1] == "allow":
+                now = allow.save(n, commands=now["commands"] + [rest])
+            else:
+                rule = " ".join(rest.split())
+                if rule not in now["commands"]:
+                    ui.add_message("system", f"Project {n} has no rule {rule!r}. It allows: {allow.describe(p)}.")
+                    return
+                now = allow.save(n, commands=[c for c in now["commands"] if c != rule])
+        except ValueError as e:
+            ui.add_message("system", f"Not changed: {e}.")
+            return
+        ui.add_message("system", f"Project {n} lets the chat do this without asking: "
+                       f"{allow.describe(projects.get(n))}.")
     elif words[1] == "undo":
         from mind import coding
 

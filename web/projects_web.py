@@ -26,6 +26,8 @@ def _entry(e):
 
 
 def _project(p, running):
+    from mind import allow
+    from mind import plan
     from mind import projects
 
     home = os.path.expanduser("~")
@@ -40,7 +42,19 @@ def _project(p, running):
         "working": p["status"] == "active" and bool(folder) and p["steps_left"] > 0,
         "running": running == p["id"],
         "log": [_entry(e) for e in projects.entries(p["id"])[-LOG_SHOWN:]],
+        "plan": plan._parse(p.get("plan")),
+        "allow": allow.rules(p),
+        "recipe": _draft(p),
     }
+
+
+def _draft(p):
+    """A recipe drafted from it when it was done (mind/learn.py), or None."""
+    try:
+        draft = json.loads(p.get("recipe") or "null")
+    except ValueError:
+        return None
+    return draft if isinstance(draft, dict) and draft.get("steps") else None
 
 
 def listing():
@@ -187,12 +201,49 @@ def _act(data):
     if action == "unplan":
         projects.set_next(pid, "")
         return True, "next step cleared"
+    if action == "allow_save":                         # what the chat may do there without asking
+        from mind import allow
+
+        p = projects.get(pid)
+        if not p or not p["workspace"]:
+            return False, "it has no folder"
+        lines = [line for line in str(data.get("commands") or "").splitlines() if line.strip()]
+        try:
+            now = allow.save(pid, writes=bool(data.get("writes")), commands=lines)
+        except ValueError as e:
+            return False, str(e)
+        return True, "allowed: " + allow.describe({"allow": json.dumps(now)})
+    if action in ("plan_tick", "plan_clear"):         # its checklist (mind/plan.py)
+        from mind import plan
+
+        if action == "plan_clear":
+            projects.set_work(pid, plan="")
+            return True, "plan cleared: a new one gets written"
+        try:
+            n = int(data.get("n"))
+            steps = plan.get(pid)
+            done = not steps[n - 1]["done"] if 1 <= n <= len(steps) else None
+        except (TypeError, ValueError, IndexError):
+            done = None
+        if done is None:
+            return False, "no such step"
+        plan.update(pid, done=[n] if done else None, undone=None if done else [n])
+        return True, f"step {n} {'ticked off' if done else 'not done after all'}"
+    if action in ("recipe_save", "recipe_dismiss"):        # the recipe drafted from it (mind/learn.py)
+        from mind import learn
+
+        return learn.save_draft(pid) if action == "recipe_save" else learn.dismiss_draft(pid)
     if action == "status":
         status = data.get("status")
         if not projects.set_status(pid, status):
             return False, "unknown status"
         if status != "active":
             projects.set_work(pid, steps_left=0)
+        if status == "done":
+            from core import lmstudio
+            from mind import learn
+
+            learn.draft_soon(pid, lmstudio.model)          # a recipe from it, if its check passes
         return True, {"active": "active again", "paused": "paused", "done": "marked done"}[status]
     if action == "drop":
         projects.set_work(pid, steps_left=0)

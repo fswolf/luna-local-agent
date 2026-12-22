@@ -1,0 +1,329 @@
+"""A second look before done (mind/review.py) and learning from project
+work (mind/learn.py): the review's verdict, the chat turn and the
+background step it guards, recipe drafts waiting on the card, and undone
+steps written into AGENTS.md. No model: its answers are stand-ins."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from tests.offline import FAKE  # noqa: E402,F401
+
+import config  # noqa: E402
+from core import turnctx  # noqa: E402
+from mind import coding, learn, projects, review, skills, workspace  # noqa: E402
+
+HOME = workspace.HOME
+GIT = shutil.which("git") is not None
+
+
+class Verdict(unittest.TestCase):
+    def test_parse(self):
+        self.assertEqual(review.parse("OK"), (True, []))
+        self.assertEqual(review.parse("<think>hmm - no</think>\nOK."), (True, []))
+        passed, issues = review.parse("- tests/test_a.py: the failing test was deleted\n- app.py: print left in")
+        self.assertFalse(passed)
+        self.assertEqual(issues, ["tests/test_a.py: the failing test was deleted", "app.py: print left in"])
+        self.assertEqual(review.parse("I think it is fine overall."), (True, []))   # unreadable: not held back
+
+    def test_skipped_when_off_or_empty(self):
+        with mock.patch.object(review, "_ask") as ask:
+            self.assertEqual(review.review("fix it", "", "m"), (True, []))
+            with mock.patch.object(config, "SELF_WORK_REVIEW", False):
+                self.assertEqual(review.review("fix it", "diff", "m"), (True, []))
+        ask.assert_not_called()
+
+    def test_a_failing_request_doesnt_hold_work_back(self):
+        with mock.patch.object(review, "_ask", side_effect=RuntimeError("server down")):
+            self.assertEqual(review.review("fix it", "diff --git a b", "m"), (True, []))
+
+    def test_a_long_diff_is_cut(self):
+        sent = []
+        with mock.patch.object(review, "_ask", side_effect=lambda m, p: sent.append(p) or "OK"):
+            review.review("fix it", "x" * (review.DIFF_MAX * 2), "m")
+        self.assertIn("cut to its first", sent[0])
+        self.assertLess(len(sent[0]), review.DIFF_MAX + 3000)
+
+
+@unittest.skipUnless(GIT, "needs git")
+class InTheChat(unittest.TestCase):
+    def setUp(self):
+        self.ws = os.path.realpath(tempfile.mkdtemp(prefix="luna-review-test-", dir=HOME))
+        self.addCleanup(shutil.rmtree, self.ws, True)
+        with open(os.path.join(self.ws, "test_app.py"), "w") as f:
+            f.write("def test_it():\n    assert False\n")
+        self.project = {"id": 4, "title": "app", "workspace": self.ws, "status": "active", "check_cmd": ""}
+        for p in (mock.patch.object(projects, "projects", lambda *a, **k: [self.project]),
+                  mock.patch.object(projects, "get", lambda n: self.project),
+                  mock.patch("core.logbook.tell"),
+                  mock.patch("core.lsp.find_server", lambda *a, **k: None)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def edit(self):
+        args = {"path": os.path.join(self.ws, "test_app.py")}
+        coding.before_call("edit_file", args)                    # the checkpoint, before the change
+        with open(args["path"], "w") as f:
+            f.write("def test_it():\n    pass  # skip for now\n")
+        coding.after_call("edit_file", args, "Edited ~/test_app.py (1 lines changed)")
+
+    def test_the_diff_goes_to_the_review_and_what_it_finds_comes_back_once(self):
+        seen = []
+        with turnctx.begin(source="typed"), \
+                mock.patch.object(review, "_ask", side_effect=lambda m, p: seen.append(p) or "- test_app.py: the assert was taken out"):
+            self.edit()
+            said = coding.final_review("make the test pass", "m")
+            self.assertIn("the assert was taken out", said)
+            self.assertIn("Fix the ones that are real", said)
+            self.assertEqual(coding.final_review("make the test pass", "m"), "")   # once a turn
+        self.assertIn("-    assert False", seen[0])
+        self.assertIn("make the test pass", seen[0])
+
+    def test_no_room_no_feedback(self):
+        with turnctx.begin(source="typed"), mock.patch.object(review, "_ask", return_value="- x"):
+            self.edit()
+            self.assertEqual(coding.final_review("fix", "m", room=False), "")
+
+    def test_nothing_changed_nothing_reviewed(self):
+        with turnctx.begin(source="typed"), mock.patch.object(review, "_ask") as ask:
+            args = {"path": os.path.join(self.ws, "test_app.py")}
+            coding.before_call("read_file", args)
+            coding.after_call("read_file", args, "contents")
+            self.assertEqual(coding.final_review("fix", "m"), "")
+        ask.assert_not_called()
+
+    def test_in_the_rounds_after_the_checks(self):
+        from core import interrupts
+        from llm import rounds
+
+        path = os.path.join(self.ws, "test_app.py")
+        call = {"id": "c1", "type": "function",
+                "function": {"name": "write_file", "arguments": json.dumps({"path": path, "content": "x"})}}
+        replies = iter([{"content": "", "tool_calls": [call]}, {"content": "Done."}, {"content": "Fixed: put the assert back."}])
+        seen = []
+
+        def answer(payload, narrator=None):
+            seen.append([m["content"] for m in payload["messages"] if m.get("role") == "user"])
+            return next(replies)
+
+        def write(name, arguments):
+            with open(path, "w") as f:
+                f.write("pass\n")
+            return "Wrote ~/test_app.py"
+
+        payload = {"model": "m", "messages": [{"role": "user", "content": "make the test pass"}],
+                   "tools": [{"type": "function", "function": {"name": "write_file"}}]}
+        with mock.patch.object(rounds, "_chat_completion", side_effect=answer), \
+                mock.patch.object(rounds.tools, "call", side_effect=write), \
+                mock.patch.object(rounds, "_log_tool_call"), \
+                mock.patch.object(review, "_ask", return_value="- test_app.py: the test was emptied"):
+            with interrupts.using(kind="typed"), turnctx.begin(source="typed"):
+                said = rounds._tool_rounds(payload, "m")
+        self.assertIn("put the assert back", said)
+        self.assertIn("the test was emptied", seen[-1][-1])
+        self.assertEqual(seen[-1][0], "make the test pass")
+
+
+class Mistakes(unittest.TestCase):
+    def setUp(self):
+        self.ws = os.path.realpath(tempfile.mkdtemp(prefix="luna-learn-test-", dir=HOME))
+        self.addCleanup(shutil.rmtree, self.ws, True)
+        self.notes = os.path.join(self.ws, "AGENTS.md")
+
+    def read(self):
+        with open(self.notes) as f:
+            return f.read()
+
+    def test_made_then_added_to(self):
+        self.assertTrue(learn.note_mistake(self.ws, "renamed the jump function", "NameError: jump"))
+        self.assertIn("## Mistakes not to repeat", self.read())
+        self.assertIn("- renamed the jump function: broke the check (NameError: jump)", self.read())
+        with open(self.notes, "w") as f:
+            f.write("# Notes\nTest with: npm test\n\n## Mistakes not to repeat\n\n- old one\n\n## Style\nTabs.\n")
+        learn.note_mistake(self.ws, "removed the import", "ImportError")
+        text = self.read()
+        self.assertLess(text.index("- old one"), text.index("removed the import"))
+        self.assertLess(text.index("removed the import"), text.index("## Style"))   # the next section kept
+        self.assertIn("Test with: npm test", text)
+
+    def test_the_newest_kept(self):
+        with mock.patch.object(learn, "MAX_MISTAKES", 3):
+            for i in range(6):
+                learn.note_mistake(self.ws, f"try {i}", "err")
+        text = self.read()
+        self.assertNotIn("try 2:", text)
+        self.assertIn("try 5:", text)
+
+    def test_never_through_a_link_or_when_off(self):
+        outside = os.path.join(self.ws + "-outside.md")
+        self.addCleanup(lambda: os.path.exists(outside) and os.remove(outside))
+        os.symlink(outside, self.notes)
+        self.assertFalse(learn.note_mistake(self.ws, "x", "y"))
+        self.assertFalse(os.path.exists(outside))
+        os.remove(self.notes)
+        with mock.patch.object(config, "SELF_WORK_LEARNING", False):
+            self.assertFalse(learn.note_mistake(self.ws, "x", "y"))
+        self.assertFalse(os.path.exists(self.notes))
+
+
+class Recipes(unittest.TestCase):
+    def setUp(self):
+        self.db = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.db, True)
+        self.shown = []
+        for p in (mock.patch.object(projects, "DB_FILE", os.path.join(self.db, "projects.db")),
+                  mock.patch.object(skills, "DB_FILE", os.path.join(self.db, "skills.db")),
+                  mock.patch("ui.add_message", lambda who, text: self.shown.append(text))):
+            p.start()
+            self.addCleanup(p.stop)
+        self.pid, _ = projects.start("the shop page", "a page that lists the items")
+        projects.log(self.pid, "tried", "wrote shop.html from the item list; npm test passes")
+
+    GOOD = json.dumps({"name": "build a static page from a list", "when": "asked for a page that lists things",
+                       "steps": ["read the list file", "write the page with write_file", "run the check"]})
+
+    def finish(self, check_ok=1, check="npm test"):
+        projects.set_work(self.pid, check_cmd=check, check_ok=check_ok)
+        projects.set_status(self.pid, "done")
+
+    def test_drafted_then_saved_from_the_card(self):
+        from web import projects_web
+
+        self.finish()
+        with mock.patch.object(learn, "_ask", return_value="Sure:\n" + self.GOOD):
+            self.assertTrue(learn.draft_recipe(self.pid, "m"))
+        self.assertIn("a recipe was drafted", self.shown[-1])
+        card = projects_web._project(projects.get(self.pid), None)
+        self.assertEqual(card["recipe"]["name"], "build a static page from a list")
+        self.assertEqual(skills.skills(), [])                     # nothing saved on its own
+        ok, said = projects_web._act({"action": "recipe_save", "id": self.pid})
+        self.assertTrue(ok, said)
+        self.assertEqual(skills.skills()[0]["name"], "build a static page from a list")
+        self.assertIsNone(projects_web._project(projects.get(self.pid), None)["recipe"])
+
+    def test_dismissed(self):
+        from web import projects_web
+
+        self.finish()
+        with mock.patch.object(learn, "_ask", return_value=self.GOOD):
+            learn.draft_recipe(self.pid, "m")
+        projects_web._act({"action": "recipe_dismiss", "id": self.pid})
+        self.assertIsNone(projects_web._project(projects.get(self.pid), None)["recipe"])
+        self.assertEqual(skills.skills(), [])
+
+    def test_only_from_checked_finished_work(self):
+        with mock.patch.object(learn, "_ask", return_value=self.GOOD) as ask:
+            self.assertFalse(learn.draft_recipe(self.pid, "m"))          # not done
+            self.finish(check_ok=0)
+            self.assertFalse(learn.draft_recipe(self.pid, "m"))          # check failing
+            self.finish(check="")
+            self.assertFalse(learn.draft_recipe(self.pid, "m"))          # no check at all
+        ask.assert_not_called()
+
+    def test_done_from_a_tool_drafts_unless_the_worker_is_reviewing_it(self):
+        from mind import worker
+        from tools import introspect
+
+        with mock.patch.object(learn, "draft_soon") as draft, mock.patch.object(introspect, "_show"), \
+                turnctx.begin():
+            with mock.patch.object(worker, "running", return_value=self.pid):
+                introspect._update_project(str(self.pid), status="done")
+            draft.assert_not_called()                         # the worker's review comes first
+            projects.set_status(self.pid, "active")
+            introspect._update_project(str(self.pid), status="done")
+            draft.assert_called_once()
+
+    def test_a_bad_draft_is_dropped(self):
+        self.finish()
+        for answer in ("no idea", '{"name": "x", "when": "y", "steps": ["one"]}', "{broken"):
+            with mock.patch.object(learn, "_ask", return_value=answer):
+                self.assertFalse(learn.draft_recipe(self.pid, "m"))
+        self.assertEqual(projects.get(self.pid)["recipe"], "")
+
+
+@unittest.skipUnless(GIT, "needs git")
+class InBackgroundWork(unittest.TestCase):
+    """mind/worker.py: an undone step noted, and done held back by the review."""
+    def setUp(self):
+        from mind import worker
+
+        self.worker = worker
+        self.ws = tempfile.mkdtemp(prefix="luna-work-review-", dir=HOME)
+        self.addCleanup(shutil.rmtree, self.ws, True)
+        self.db = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.db, True)
+        for p in (mock.patch.object(projects, "DB_FILE", os.path.join(self.db, "projects.db")),
+                  mock.patch("ui.add_message"), mock.patch("ui.ask_approval", return_value=False),
+                  mock.patch.object(learn, "draft_soon")):
+            p.start()
+            self.addCleanup(p.stop)
+        with open(os.path.join(self.ws, "ok.txt"), "w") as f:
+            f.write("fine\n")
+        self.pid, _ = projects.start("keep ok.txt fine", "ok.txt says fine")
+        projects.set_work(self.pid, workspace=self.ws, check_cmd="grep -q fine ok.txt", steps_left=3)
+
+    def step(self, change):
+        def respond(text, p, ws):
+            change(ws, p)
+            return "changed it", {"ran": True}
+        return self.worker.step(self.pid, respond=respond)
+
+    def test_an_undone_step_goes_into_agents_md(self):
+        self.step(lambda ws, p: None)                                 # first: the check passes
+        def breaks(ws, p):
+            with open(os.path.join(ws, "ok.txt"), "w") as f:
+                f.write("broken\n")
+            projects.log(p["id"], "tried", "rewrote ok.txt")
+        self.assertEqual(self.step(breaks), "undone")
+        with open(os.path.join(self.ws, "AGENTS.md")) as f:
+            notes = f.read()
+        self.assertIn("Mistakes not to repeat", notes)
+        self.assertIn("broke the check", notes)
+
+    def test_done_held_back_by_the_review(self):
+        def done(ws, p):
+            with open(os.path.join(ws, "ok.txt"), "a") as f:
+                f.write("debug: here\n")
+            projects.set_status(p["id"], "done")
+        with mock.patch.object(review, "_ask", return_value="- ok.txt: a debug line was left in"):
+            self.step(done)
+        p = projects.get(self.pid)
+        self.assertEqual(p["status"], "active")
+        self.assertIn("debug line", p["next"])
+        learn.draft_soon.assert_not_called()
+
+    def test_done_when_the_review_passes(self):
+        def done(ws, p):
+            with open(os.path.join(ws, "ok.txt"), "a") as f:
+                f.write("more fine\n")
+            projects.set_status(p["id"], "done")
+        with mock.patch.object(review, "_ask", return_value="OK") as ask:
+            self.step(done)
+        self.assertEqual(projects.get(self.pid)["status"], "done")
+        self.assertIn("+more fine", ask.call_args[0][1])                    # the work's diff was read
+        learn.draft_soon.assert_called_once()
+
+    def test_the_base_of_work_in_an_existing_repo(self):
+        def git(*args):
+            return subprocess.run(["git", "-C", self.ws, "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                                  capture_output=True, text=True, check=True).stdout.strip()
+        git("init", "-q", "-b", "main")
+        git("add", "-A")
+        git("commit", "-q", "-m", "mine")
+        tip = git("rev-parse", "HEAD")
+        git("checkout", "-q", "-b", "work/project-9")
+        for n in (1, 2):
+            with open(os.path.join(self.ws, "ok.txt"), "a") as f:
+                f.write(f"step {n}\n")
+            git("commit", "-q", "-am", f"step {n}")
+        self.assertEqual(self.worker._work_base(self.ws, "work/project-9"), tip)
+        self.assertEqual(self.worker._work_base(self.ws, "main"), "HEAD")      # nothing of its own
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -133,6 +133,159 @@ sent back to be fixed.
 Changes in the chat still ask before each write, as anywhere else; only
 background work writes in the folder without asking.
 
+## Finding the way around code
+
+Four tools, for any folder of code under `~`:
+
+- `code_outline`: the classes, functions and methods of a file, with
+  their line numbers, or the top level of every code file in a folder.
+- `find_definition`: where a name is defined.
+- `find_references`: every place a name is used.
+- `check_code`: the errors in a file as the language sees them, before
+  anything is run.
+
+**In a project's folder with a language server installed**, the answers
+come from the language itself: the real definition of a name, the uses of
+that one thing and not of something else spelled the same, type errors
+and misspelled names. And in a coding turn, every file it writes comes
+back with the errors the server now sees in it, so a mistake is caught
+in the same step. Servers it knows:
+
+| Language | Server (the first one installed is used) |
+|----------|------------------------------------------|
+| Python | `pyright` (`npm install -g pyright`), `basedpyright`, `pylsp` (`pip install python-lsp-server`), `jedi-language-server` |
+| JavaScript, TypeScript | `typescript-language-server` (`npm install -g typescript typescript-language-server`), or TypeScript 7's own (`tsc --lsp`) |
+| PHP | `intelephense` (`npm install -g intelephense`), `phpactor` |
+| Rust | `rust-analyzer` (`rustup component add rust-analyzer`) |
+| Go | `gopls` |
+| C, C++ | `clangd` |
+| Shell scripts | `bash-language-server` (`npm install -g bash-language-server`) |
+
+A server starts the first time it's needed for a project (a second or
+two, longer for a big Rust project) and stops after ten minutes unused.
+It's only started for a project's folder: a language server reads the
+whole folder, and some run the project's own build scripts
+(rust-analyzer) or plugins named in its settings (TypeScript), so it
+only runs where you've said work happens.
+
+**Anywhere else, or with no server installed**, the tools work from the
+files: Python's own parser for Python, `ctags` for the rest when
+universal-ctags is installed, and plain patterns when it isn't (classes
+and functions in JavaScript, PHP, Rust, Go, GDScript, C and more). Uses
+are then the lines where the word appears, and `check_code` uses what's
+there: `pyflakes`, `node --check`, `php -l`, `bash -n`, or a syntax check.
+Every answer says which it was.
+
+## Plans
+
+For a task of more than a couple of steps, the model writes its steps
+down first (`update_plan`), then does them in order and ticks each off as
+it finishes. Every change shows in the chat as the whole checklist. The
+plan is in its prompt on every turn until it's finished, so a long task
+doesn't lose its way, and you can see where it's got to and redirect it.
+
+In a project's folder, or for a project named, the plan is that
+project's: on its card on the Projects page (*plan 2/5* on the row, the
+checklist inside, where a click ticks or unticks a step and **Clear**
+throws it away so a new one gets written) and in background work's step
+prompt, so the steps carry on from one work step to the next. Otherwise
+it's the chat's plan (`agent/plan.json`), in the prompt until it's
+finished or 12 hours go by without a change.
+
+## What the chat may do without asking
+
+From the chat, every file change and every command asks first. Working on
+a project that's a popup for every edit and every test run, so a project
+with a folder can have rules: on its card's **Allowed** tab, or
+
+```
+/projects allow <n> writes          file changes in its folder don't ask
+/projects allow <n> pytest *        this command, with any arguments, doesn't ask
+/projects allow <n> npm test        exactly this command doesn't ask
+/projects allow <n>                 what it allows now
+/projects disallow <n> writes       asks again (or a command, or all)
+```
+
+`pytest` is exactly that command; `pytest *` is `pytest` with any
+arguments. A `*` rule trusts every argument (`git diff *` lets through
+`git diff --output=somewhere`), so for anything that can write a file,
+an exact command is the safer rule. A command with anything that chains, redirects, substitutes or
+expands (`;` `&` `|` `>` `<` `$` `` ` `` `*` `~` and the like) never matches a
+rule, so `pytest; rm -rf ~` asks like any other. File changes in its
+`.git` folder, and in the places a file is code that runs later
+(`~/.config`, `~/.local`...), still ask.
+
+The rules count only on your own turns (not Discord, a scheduled job,
+stream chat or someone else talking), only in that project's folder, and
+never once the turn has read a web page, a search result or an MCP tool's
+output: someone else's text can write a command as easily as you can. A
+command a rule lets through runs boxed in to the folder when bubblewrap is
+installed, like background work, and each one still shows in the
+conversation (*ran without asking...*). Only you set rules: no tool
+changes them.
+
+## Long turns
+
+A coding turn can run for fifteen rounds, and every file it read and every
+command's output goes back to the model with each new request. Two things
+keep that inside the model's window:
+
+- **Big output is kept, not sent.** A tool result bigger than about a
+  seventh of the window is saved whole in `agent/tool-output/` (the newest
+  60 files, a week at most), and the prompt gets its start, its end and
+  where the rest is. `read_file` reads it a part at a time (`part`: lines
+  like `200-400`), as it does any big text file, and `search_files`
+  searches it. A command that prints more than `shell.max_output_chars`
+  is kept the same way.
+- **Older results make room.** When a turn's next request wouldn't fit the
+  window (less the room for the reply), its oldest tool results are cut
+  to a few lines, each with where its whole text was saved, and big
+  arguments it wrote in its own calls (a whole file into `write_file`)
+  are swapped for a note of their size. The newest two rounds are never
+  cut. The conversation says when this happens.
+
+Between turns the conversation itself is kept to size as always: older
+turns are summarised and folded away (`/context` shows the numbers).
+
+## A second look before done
+
+The model that made a change is the worst judge of it: it remembers what it
+meant to do, not what the diff does. So before it's called done, a separate
+request reads only what was asked and the diff, and looks for what a good
+reviewer catches: a test deleted, skipped or weakened, a check switched
+off or an answer hard-coded to pass; part of what was asked not done;
+debug prints, commented-out code and TODOs left behind; something the
+change clearly breaks.
+
+- **In the chat**, once a coding turn's checks pass, its change since the
+  turn's checkpoint is reviewed against what you asked, once a turn. What
+  the review finds goes back to the turn to fix, or to explain in its
+  answer why it isn't a problem, and the conversation says a review found
+  something.
+- **In background work**, when a step marks the project done and the
+  check passes, the whole of the work since it started is reviewed against
+  the goal. Problems found keep it active, go in its log, and become its
+  next step.
+
+A turn with no checkpoint (no git) isn't reviewed: there's no diff to read.
+`self.work_review` false turns it off.
+
+## Learning from the work
+
+- **What worked.** When a project is finished with its check passing (by
+  background work, in the chat, or with **Done** on its card), a recipe is
+  drafted from its goal and log: how that kind of job is done, as steps. A
+  recipe rides in the prompt whenever a similar job comes up, so it isn't
+  saved on its own: the draft waits on the project's card, with **Save as
+  recipe** and **Dismiss**, and the chat says one is there. A project with
+  no check isn't drafted from: nothing says the work was right.
+- **What didn't.** When a background step is undone because it broke a
+  check that passed before, what it tried and the error go into the
+  project's `AGENTS.md`, under *Mistakes not to repeat* (the newest 15),
+  so every later step and chat turn in that folder reads it.
+
+`self.work_learning` false turns both off.
+
 ## Background work
 
 A project with a folder can be worked on while you're away, a small step
@@ -341,6 +494,8 @@ at a time, or [background work](#background-work) is.
 | `self.work_stuck` | `3` | Steps in a row that get nowhere before the work stops |
 | `self.work_check_timeout` | `300` | Seconds the check command may run |
 | `self.work_step_minutes` | `15` | Longest one step may run |
+| `self.work_review` | `true` | [A second look](#a-second-look-before-done) at a change before a coding turn answers and before background work is marked done |
+| `self.work_learning` | `true` | [Learning from the work](#learning-from-the-work): recipe drafts from finished projects, undone steps into `AGENTS.md` |
 
 The overview of every part that learns from past turns is in
 [Learning from past turns](learning.md).

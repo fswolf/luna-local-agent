@@ -18,7 +18,9 @@ that touches the folder, the turn is a coding turn for that project:
      changed something and goes to answer, the project's check runs; a
      failure goes back to it to fix, CHECKS times at most, and then it
      says the check still fails. With no rounds left the check still
-     runs, for the record, without going back.
+     runs, for the record, without going back. The check is boxed in to
+     the folder like a project's own work; without bubblewrap it asks
+     first, once a turn, like any command in the folder.
   3. A checkpoint. Before the turn's first change in the folder, the
      files are saved as a git snapshot under refs/luna/checkpoints/:
      not a commit on your branch, nothing added to your index (a
@@ -57,7 +59,9 @@ KEEP = 30                  # checkpoints (and undone snapshots) kept per folder
 
 FILE_WRITES = ("write_file", "edit_file")
 WRITES = FILE_WRITES + ("run_command",)
-TOUCH = WRITES + ("read_file", "list_files", "search_files")
+TOUCH = WRITES + ("read_file", "list_files", "search_files",
+                  "code_outline", "find_definition", "find_references", "check_code")
+ERRORS_SHOWN = 8           # the language server's errors added to a write's result
 # what the file tools say when they changed the file; anything else changed nothing
 _WROTE = ("Wrote ", "Replaced ", "Edited ")
 # what run_command says when the command never ran
@@ -192,7 +196,8 @@ def before_call(name, arguments):
         state = turn.coding.get(p["id"])
         if state is None:
             state = turn.coding[p["id"]] = {"ws": os.path.realpath(p["workspace"]), "title": p["title"],
-                                             "told": False, "changed": False, "checkpoint": None, "checks": 0}
+                                             "told": False, "changed": False, "checkpoint": None, "checks": 0,
+                                             "edited": False, "reviewed": False}
             logbook.info("coding", "a coding turn in project #%s", p["id"])
         if name in WRITES and state["checkpoint"] is None:
             state["checkpoint"] = checkpoint(state["ws"], f"before a chat turn on project #{p['id']}") or ""
@@ -217,7 +222,9 @@ def after_call(name, arguments, result):
         if state is None:
             continue
         if name in WRITES and _did_change(name, result):
-            state["changed"] = True
+            state["changed"] = state["edited"] = True
+            if name in FILE_WRITES:
+                extra += _errors_now(_where(name, arguments), state["ws"])
         if state["told"]:
             continue
         state["told"] = True
@@ -225,7 +232,40 @@ def after_call(name, arguments, result):
                       f"{state['ws'].replace(os.path.expanduser('~'), '~', 1)}.)"] + notes_lines(state["ws"])
         if state["checkpoint"]:
             extra.append("The folder was saved before your first change: undo_changes puts it back if needed.")
+        extra += _rules_line(p, state["ws"])
     return f"{result}\n" + "\n".join(extra) if extra else result
+
+
+def _rules_line(project, ws):
+    """What the user lets go without asking in this folder (mind/allow.py),
+    so the turn uses those forms: [] when nothing."""
+    from mind import allow
+
+    r = allow.rules(project)
+    if not r["writes"] and not r["commands"]:
+        return []
+    shown = ws.replace(os.path.expanduser("~"), "~", 1)
+    parts = []
+    if r["writes"]:
+        parts.append("file changes in the folder")
+    if r["commands"]:
+        parts.append("these commands, run with folder " + shown + ": " + "; ".join(r["commands"])
+                     + " (a * stands for any arguments)")
+    return ["The user lets these go without asking here: " + ", and ".join(parts) + ". Anything else asks."]
+
+
+def _errors_now(full, ws):
+    """The errors the language server sees in a file just written, as lines
+    for the write's result ([] with no server, or none found)."""
+    from tools import code
+
+    found, _how = code.diagnostics(full, ws, errors_only=True)
+    if not found:
+        return []
+    shown = found[:ERRORS_SHOWN]
+    more = f" (and {len(found) - len(shown)} more: check_code lists them all)" if len(found) > len(shown) else ""
+    return ["", f"The language server sees {len(found)} error{'s' if len(found) != 1 else ''} in it now{more}:"] \
+        + [f"  {line}" for line in shown]
 
 
 def rounds(base):
@@ -256,6 +296,9 @@ def final_check(room=True):
             continue
         s["checks"] += 1
         s["changed"] = False
+        if not _may_run_check(s, pid, p["check_cmd"]):
+            s["checks"] = CHECKS + 1                  # said no: not asked again this turn
+            continue
         try:
             code, out, status = workspace.run(workspace.check_command(p["check_cmd"]), s["ws"],
                                               timeout=CHECK_SECONDS, limit=3000)
@@ -279,6 +322,73 @@ def final_check(room=True):
                         "Fix it, then answer. If it was already failing before your change and isn't "
                         "yours to fix, say so instead.")
     return "\n\n".join(tell)
+
+
+def _may_run_check(s, pid, check):
+    """The check runs boxed in to the folder where bubblewrap is, the same
+    as a project's own work. Without the box a command in the folder asks
+    first (tools/shell.py), and so does this: once a turn."""
+    from mind import workspace
+
+    if workspace.sandbox_ok()[0] or s.get("check_allowed"):
+        return True
+    try:
+        import ui
+
+        allowed = bool(ui.ask_approval(
+            title=f"run project #{pid}'s check",
+            note="it changed files there; this tests them. Runs as you (no bubblewrap to box it in)",
+            body=[f"command: {check}", f"folder:  {s['ws'].replace(os.path.expanduser('~'), '~', 1)}"],
+            timeout=config.FILES_APPROVAL_TIMEOUT))
+    except Exception as e:
+        logbook.warn("coding", "couldn't ask about project #%s's check: %s", pid, e)
+        allowed = False
+    s["check_allowed"] = allowed
+    if not allowed:
+        logbook.info("coding", "project #%s's check not run: not approved", pid)
+    return allowed
+
+
+def final_review(request, model, room=True):
+    """The turn is about to answer, its checks passed. For each project it
+    changed since its checkpoint: a second look at the diff against what
+    was asked (mind/review.py), once a turn. What to tell the turn about
+    the problems found, when there's room to act on them, else ''."""
+    from mind import review
+
+    state = current()
+    if not state or not review.enabled():
+        return ""
+    tell = []
+    for pid, s in state.items():
+        if not s.get("edited") or s.get("reviewed") or not s.get("checkpoint"):
+            continue
+        s["reviewed"] = True
+        diff = change_since(s["ws"], s["checkpoint"])
+        if not diff:
+            continue
+        passed, issues = review.review(request, diff, model)
+        if passed:
+            continue
+        logbook.tell(f"Project #{pid}: a second look at the change found {len(issues)} "
+                     f"thing{'s' if len(issues) != 1 else ''} to check.")
+        if room:
+            tell.append(f"A second look at your changes in project #{pid} against what was asked found:\n"
+                        + "\n".join(f"- {i}" for i in issues)
+                        + "\nFix the ones that are real. If one isn't a problem, say why in your answer.")
+    return "\n\n".join(tell)
+
+
+def change_since(ws, sha):
+    """The diff from a checkpoint to the folder as it is now ('' when it can't be had)."""
+    from mind import review
+
+    gitdir = _repo(ws)
+    now = _snapshot(ws, gitdir, "for a review") if gitdir else ""
+    if not now:
+        return ""
+    ok, diff = _git(ws, f"diff --no-color --no-ext-diff --no-textconv {shlex.quote(sha)} {now}", limit=review.DIFF_MAX + 2000)
+    return diff if ok else ""
 
 
 # ---------------------------------------------------------------------------

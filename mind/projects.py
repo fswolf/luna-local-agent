@@ -60,7 +60,10 @@ CREATE TABLE IF NOT EXISTS projects (
     branch     TEXT NOT NULL DEFAULT '',     -- the git branch its work goes on
     check_ok   INTEGER,                      -- the last check: 1 passed, 0 failed, NULL not run
     last_check TEXT NOT NULL DEFAULT '',     -- the last check's output, the end of it
-    role       TEXT NOT NULL DEFAULT ''      -- who to be while working on it (mind/worker.py)
+    role       TEXT NOT NULL DEFAULT '',     -- who to be while working on it (mind/worker.py)
+    plan       TEXT NOT NULL DEFAULT '',     -- its checklist, JSON (mind/plan.py)
+    allow      TEXT NOT NULL DEFAULT '',     -- what the chat may do there without asking, JSON (mind/allow.py)
+    recipe     TEXT NOT NULL DEFAULT ''      -- a recipe drafted from it when done, waiting for you, JSON (mind/learn.py)
 );
 CREATE TABLE IF NOT EXISTS entries (
     id         INTEGER PRIMARY KEY,
@@ -79,7 +82,9 @@ _migrated = set()          # the database files already checked, this run
 _WORK_COLS = (("workspace", "TEXT NOT NULL DEFAULT ''"), ("check_cmd", "TEXT NOT NULL DEFAULT ''"),
               ("steps_left", "INTEGER NOT NULL DEFAULT 0"), ("stuck", "INTEGER NOT NULL DEFAULT 0"),
               ("branch", "TEXT NOT NULL DEFAULT ''"), ("check_ok", "INTEGER"),
-              ("last_check", "TEXT NOT NULL DEFAULT ''"), ("role", "TEXT NOT NULL DEFAULT ''"))
+              ("last_check", "TEXT NOT NULL DEFAULT ''"), ("role", "TEXT NOT NULL DEFAULT ''"),
+              ("plan", "TEXT NOT NULL DEFAULT ''"), ("allow", "TEXT NOT NULL DEFAULT ''"),
+              ("recipe", "TEXT NOT NULL DEFAULT ''"))
 
 
 def _migrate(conn):
@@ -130,7 +135,7 @@ def enabled():
 
 # ---------------------------------------------------------------------------
 _NAMES = ("id", "created", "updated", "title", "goal", "status", "next", "retired",
-          "workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role")
+          "workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role", "plan", "allow", "recipe")
 _COLS = ", ".join(_NAMES)
 
 
@@ -295,7 +300,8 @@ def restore(project_id):
                                     (int(project_id),)).rowcount, 0) > 0
 
 
-_WORK_FIELDS = {"workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role"}
+_WORK_FIELDS = {"workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role", "plan",
+                "allow", "recipe"}
 MAX_ROLE = 600          # characters: a few lines, not a second persona
 
 
@@ -369,6 +375,13 @@ def render(project, recent=3):
 
     if project["next"]:
         lines.append(f"   next: {project['next']}")
+
+    if project.get("plan"):
+        from . import plan
+
+        steps = plan._parse(project["plan"])
+        if steps and plan.next_step(steps)[0]:
+            lines.append("   " + plan.for_prompt(steps))
 
     return "\n".join(lines)
 

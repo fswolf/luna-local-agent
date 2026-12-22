@@ -16,8 +16,8 @@ or switch it off.
 | Profiles | a few sentences on you, and on each known person, written from their facts and the stored conclusions, and always in the prompt on their turns ([memory.md](memory.md#profiles)) | `/profile` |
 | Calibration | adds a hedge to the reply when token probabilities were low on a specific | the thought log's **overconfident** flag |
 | Startup greeting | after a break, opens by picking up where you left off | the first reply of the session |
-| Recipes (skill library) | saves the steps of a multi-step job that went right, and brings them back for similar jobs | `/skills` |
-| Ongoing projects | work that spans sessions: the goal, what was tried and found, the next step | `/projects` |
+| Recipes (skill library) | saves the steps of a multi-step job that went right, and brings them back for similar jobs; a finished project whose check passes gets one drafted, for you to save ([projects.md](projects.md#learning-from-the-work)) | `/skills` |
+| Ongoing projects | work that spans sessions: the goal, what was tried and found, the next step; a background step undone for breaking the check goes into the project's `AGENTS.md` as a mistake not to repeat | `/projects` |
 | Situation block | a few live lines each turn: your focused window, music, machine load, running plugins, next reminder, what the avatar is holding (the coffee, the book) | `/situation` |
 
 Each one switches on and off in the tools pane's **Learning** group, or

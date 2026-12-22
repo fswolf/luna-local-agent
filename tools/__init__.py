@@ -221,6 +221,7 @@ _GROUPS = (
                 "update_fact", "confirm_fact", "pin_fact", "ask_memory", "search_history", "meet_guest", "stop_offering",
                 "note_lesson", "save_skill")),
     ("Files", ("list_files", "search_files", "read_file", "write_file", "edit_file", "write_document")),
+    ("Code", ("code_outline", "find_definition", "find_references", "check_code")),
     ("Desktop", ("look_at_screen", "control_audio", "clipboard",
                  "focus_window")),
     ("Music", ("music_player",)),
@@ -233,7 +234,8 @@ _GROUPS = (
     ("Knowledge", ("search_docs",)),
     ("Textures", ("make_texture",)),
     ("Self", ("introspect", "self_status", "recall_episodes", "reflect_now")),
-    ("Projects", ("start_project", "update_project", "project_notes", "work_on_project", "undo_changes")),
+    ("Projects", ("start_project", "update_project", "project_notes", "work_on_project", "undo_changes",
+                  "update_plan")),
     ("Games", ("game_note",)),
     ("Help", ("read_manual",)),
 )
@@ -511,3 +513,4 @@ from . import manual     # noqa: E402,F401
 from . import routing    # noqa: E402,F401
 from . import offers     # noqa: E402,F401
 from . import calendars  # noqa: E402,F401
+from . import code       # noqa: E402,F401

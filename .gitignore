@@ -74,6 +74,10 @@ agent/reader.json
 agent/reader.json.tmp
 # Examples for her patches (training/dataset.py): her whole prompt, your facts included.
 agent/dataset/
+# The chat's plan for the task in hand (mind/plan.py): yours, regenerated as you work.
+agent/plan.json
+# Tool output too big for the prompt, kept whole (core/spill.py): your files' and commands' contents.
+agent/tool-output/
 games/zork/saves/
 # Your Game Boy ROMs and her saves of them (plugins/gameboy.py): yours, never pushed
 games/gameboy/roms/
