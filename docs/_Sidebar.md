@@ -1,5 +1,7 @@
 **[Luna](README.md)**
 
+**Getting started**
+
 - [Install](install.md)
 - [Platforms: Linux, macOS, Windows](platforms.md)
 - [Models](models.md)
@@ -7,50 +9,74 @@
 - [What it runs on](parts.md)
 - [Configuration](configuration.md)
 - [Controls and voice](controls.md)
+
+**The harness**
+
+- [Memory](memory.md)
+- [Knowledge](knowledge.md)
+- [Reasoning](reasoning.md)
+- [Confidence and second looks](thinking.md)
+- [Alternative replies](branching.md)
+- [Learning from past turns](learning.md)
+- [Skills (recipes)](skills.md)
+- [Patches (experimental)](patches.md)
+
+**Projects, coding and jobs**
+
+- [Projects](projects.md)
+- [Coding with Luna](coding.md)
+- [Scheduled jobs](jobs.md)
+- [Sysadmin](sysadmin.md)
+
+**Tools and research**
+
 - [Tool calling](tools.md)
 - [Files and commands](files.md)
 - [Web](web.md)
 - [Asking a bigger model](ask.md)
 - [Email](email.md)
 - [Vision](vision.md)
-- [People in the house](people.md)
-- [Relay stations](stations.md)
-- [Stack-chan](stack-chan.md)
+- [Offline library](library.md)
+
+**Your day**
+
 - [Scheduling: what to use when](scheduling.md)
 - [Reminders, alarms and timers](reminders.md)
 - [Calendar](calendar.md)
 - [Weather](weather.md)
 - [Lists](lists.md)
 - [Offers](offers.md)
-- [Knowledge](knowledge.md)
-- [Memory](memory.md)
-- [Reasoning](reasoning.md)
-- [Confidence and second looks](thinking.md)
-- [Alternative replies](branching.md)
-- [Learning from past turns](learning.md)
-- [Skills (recipes)](skills.md)
-- [Projects](projects.md)
-- [Coding with Luna](coding.md)
-- [Scheduled jobs](jobs.md)
-- [Patches (experimental)](patches.md)
+
+**Your house and devices**
+
+- [People in the house](people.md)
+- [Home automation](home.md)
+- [Home and devices](devices.md)
+- [Jellyfin (TV remote)](jellyfin.md)
+- [Meshtastic (mesh radio)](mesh.md)
+- [Book reader](reader.md)
+
+**From elsewhere**
+
+- [Relay stations](stations.md)
+- [Stack-chan](stack-chan.md)
+- [Stream chat](chat.md)
+
+**Companion and portrait**
+
 - [The companion](companion.md)
 - [Moods](moods.md)
 - [Portrait](portrait.md)
+- [Gestures](gestures.md)
 - [Cards](cards.md)
+- [Textures](textures.md)
 - [Hologram fans](fans.md)
 - [Music](music.md)
-- [Gestures](gestures.md)
-- [Textures](textures.md)
-- [Home automation](home.md)
-- [Jellyfin (TV remote)](jellyfin.md)
-- [Meshtastic (mesh radio)](mesh.md)
-- [Offline library](library.md)
-- [Book reader](reader.md)
-- [Sysadmin](sysadmin.md)
-- [Plugins](plugins.md)
-- [Stream chat](chat.md)
 - [Games](games.md)
-- [Home and devices](devices.md)
+
+**Extending it**
+
+- [Plugins](plugins.md)
 - [Development](development.md)
 - [Terminology](terminology.md)
 
