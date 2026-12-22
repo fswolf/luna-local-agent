@@ -101,6 +101,8 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
     _last_raw["rounds_final"] = None
     _last_raw["rounds_image"] = False
     _last_raw["out_of_rounds"] = False
+    _last_raw["ran_out"] = False         # the loop hit its round limit (any turn: _why_empty)
+    _last_raw["round_limit"] = 0
 
     # A round can produce prose *and* a tool call ("let me check that
     # for you" followed by get_datetime). That preamble is spoken and
@@ -119,8 +121,10 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
         # A chat turn working in a project's folder gets the worker's budget
         # from its first call there on (mind/coding.py).
         rounds = coding.rounds(rounds)
+        _last_raw["round_limit"] = rounds
         _round += 1
         if _round >= rounds:
+            _last_raw["ran_out"] = True
             break
         # Stopped (HOME, !stop) - while a tool ran, or before the turn
         # even got the model: no new round.
@@ -379,11 +383,17 @@ def _why_empty():
             "generation.reasoning in agent.json, or raise max_tokens"
         )
 
-    if _last_raw.get("tool_rounds", 0) >= config.MAX_TOOL_ROUNDS:
-        return (
-            f"it called tools {config.MAX_TOOL_ROUNDS} times without answering - "
-            "raise tools.max_rounds, or the model is stuck in a loop"
-        )
+    if _last_raw.get("ran_out"):
+        limit = _last_raw.get("round_limit") or _last_raw.get("tool_rounds", 0)
+        where = ("its own round limit" if turnctx.current().max_rounds
+                 else "raise tools.max_rounds")
+        return f"it used all {limit} tool rounds without answering - {where}, or the model is stuck in a loop"
+
+    if _last_raw.get("exchanges"):
+        # finished calling tools, then said nothing, even asked once more with tools taken away
+        n = len(_last_raw["exchanges"])
+        return (f"it made {n} tool call{'s' if n != 1 else ''}, then stopped without a word, "
+                "even when asked again")
 
     if not _last_raw.get("deltas"):
         return f"{config.llm_backend_label()} streamed nothing at all - is the model still loaded?"

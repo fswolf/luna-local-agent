@@ -468,8 +468,13 @@ function buttons() {
   send.title = stopping ? 'stop' : 'send (Enter)';
 }
 
-async function go() {
-  if (send.classList.contains('stop')) { post('stop'); return; }
+// fromKey: Enter. It only ever sends: with the box empty it does nothing, even
+// while the button is a stop. A second Enter (a double tap, a key held a
+// moment) used to land on the stop the button had just become, and her reply
+// was cut off in the same second it started. Stopping is the button, or HOME.
+async function go(fromKey = false) {
+  if (send.disabled) return;                       // the last one is still being sent
+  if (send.classList.contains('stop')) { if (!fromKey) post('stop'); return; }
   // still listening: what's in the box is a draft, and the real words are coming
   if (draftFor !== null) { toast('still listening - your words land when you stop'); return; }
   const words = text.value.trim();
@@ -485,7 +490,7 @@ async function go() {
   if (ok) { text.value = ''; unattach(); grow(); log.scrollTop = log.scrollHeight; }
   buttons(); text.focus();
 }
-send.onclick = go;
+send.onclick = () => go();
 // The mic's words land here, once each (DICTATED in web/chat_web.py), after
 // anything already typed, for you to fix and send; only in the page whose
 // mic was clicked. The first state a page gets only notes the id: an old
@@ -520,7 +525,7 @@ function dictated(d) {
   text.setSelectionRange(text.value.length, text.value.length);
 }
 text.addEventListener('keydown', ev => {
-  if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); go(); }
+  if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); go(true); }
 });
 // The box is measured by shrinking it to one line for a moment. That moment
 // makes the conversation taller, and the browser moves its scroll position to

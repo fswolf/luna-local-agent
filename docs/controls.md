@@ -54,7 +54,9 @@ starts with the conversation as it stands.
   stops it, as HOME does. In hands-free mode (`open`) it still switches
   hands-free on and off. HOME, the tray's Talk and the terminal send what you
   say straight to the agent.
-- While a reply is being generated, the send button turns into Stop.
+- While a reply is being generated, the send button turns into Stop. Only a click
+  stops it: Enter in an empty box does nothing, so a double tap of Enter never cuts
+  off the reply you just sent.
 - Under each reply: copy, **say it again** (the speaker plays that
   reply through your speakers in the configured voice; click it again, or Stop, to
   end it, and a new turn cuts it off; it works with speech off too), and the thumbs. In replies,

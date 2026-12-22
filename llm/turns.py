@@ -33,6 +33,9 @@ from .second_look import (_LOOK_ONLY, _look_key, _paired,
                           _vote, turn_steps)
 from .streaming import _last_raw
 
+# what a turn of yours gets when the model said nothing at all (mind/thoughtlog.py knows it too)
+FALLBACK = "...sorry, I got tangled up there. Say that again?"
+
 
 # How a server says the model itself can't take tools, as opposed to one
 # tool call going wrong. Only these switch tools off for the session.
@@ -538,8 +541,13 @@ def _ask(text, model, on_text=None, on_sentence=None,
         if _last_raw.get("thinking"):
             reason += " - /thoughts shows what it was thinking"
 
-        _log_tool_call("empty reply", reason)
-        answer = "...sorry, I got tangled up there. Say that again?"
+        # A job (a project's work step, a game turn, a cron job) gets neither:
+        # nobody asked her anything, so "say that again?" is said to no one,
+        # and its tool calls already did and reported the work. Its empty
+        # message is dropped from the screen (ui.end_message); the log has why.
+        if not turnctx.current().job:
+            _log_tool_call("empty reply", reason)
+            answer = FALLBACK
 
     # A turn that called tools is never re-run: a second pass could set
     # the reminder twice or write the file twice. Nor is the fallback
@@ -653,7 +661,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
 
     if (adaptive and not kept_promise and not _last_raw.get("exchanges")
             and _last_raw.get("tokens")
-            and answer != "...sorry, I got tangled up there. Say that again?"):
+            and answer != FALLBACK):
         how = _vote if _second_look_for(answer) == "vote" else _rethink
         try:
             second = how(payload, base_messages, answer, on_text, on_sentence, held=bool(speech))
