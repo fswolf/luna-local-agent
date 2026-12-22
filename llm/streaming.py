@@ -104,8 +104,12 @@ def _remember_request(run, payload):
             m = dict(m, content=[p if p.get("type") != "image_url" else {"type": "text", "text": "(a picture)"}
                                  for p in m["content"] if isinstance(p, dict)])
         messages.append(m)
+    # the names of the tools it was offered, so the turn can be replayed with the same
+    # choice in front of it (training/evaluate.py); the definitions come from the code then
+    offered = [(t.get("function") or {}).get("name") for t in payload.get("tools") or () if isinstance(t, dict)]
     with _run_requests_lock:
-        _RUN_REQUESTS[id(run)] = (run, {"model": payload.get("model", ""), "messages": messages})
+        _RUN_REQUESTS[id(run)] = (run, {"model": payload.get("model", ""), "messages": messages,
+                                        "tool_names": [n for n in offered if n]})
         while len(_RUN_REQUESTS) > _RUN_REQUESTS_KEPT:
             _RUN_REQUESTS.pop(next(iter(_RUN_REQUESTS)))
 

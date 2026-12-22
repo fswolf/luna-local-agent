@@ -1,4 +1,5 @@
-"""Her patches: /good, /fix, /unrate, /examples for the examples, /patches for the trained ones (docs/patches.md).
+"""Her patches: /good, /fix, /unrate, /examples for the examples, /patches for the trained ones (docs/patches.md),
+/eval for scoring a model against your own history (docs/eval.md).
 
 Slash commands never reach her history, transcript or notes, so keeping
 or correcting a reply here teaches a future patch without her hearing
@@ -119,4 +120,79 @@ def handle(text):
         ui.add_message("system", "\n".join(lines))
         return True
 
+    if text == "/eval" or text.startswith("/eval "):
+        _eval(text[len("/eval"):].strip())
+        return True
+
     return False
+
+
+_EVAL_HELP = ("/eval run [label] scores the loaded model against the eval set; /eval compare the last two "
+              "runs side by side; /eval propose looks through the logs for new items; /eval recall <question> = "
+              "<fact> adds a recall item; /eval remove <id>. The Eval page lists the items and the runs.")
+
+
+def _eval(rest):
+    """/eval and its subcommands (training/evalset.py, training/evaluate.py)."""
+    import threading
+
+    from training import evalset, evaluate
+    from web import eval_web
+
+    word, _, arg = rest.partition(" ")
+    arg = arg.strip()
+
+    if not word:
+        c = evalset.counts()
+        have = ", ".join(f"{c[k]} {k}" for k in evalset.KINDS)
+        last = evaluate.cards()
+        ui.add_message("system", f"Eval set: {have}; {c['proposed']} proposed, waiting for you.\n"
+                       + (f"Last run, {last[-1][1]['label'] or last[-1][1]['model']}: {evaluate.line(last[-1][1])}\n"
+                          if last else "No runs yet.\n")
+                       + f"{eval_web.url()}\n{_EVAL_HELP}")
+    elif word == "run":
+        if evaluate.progress()["running"]:
+            p = evaluate.progress()
+            ui.add_message("system", f"An eval run is already going ({p['done']} of {p['total']}).")
+            return
+        n = len(evaluate._plan())
+        if not n:
+            ui.add_message("system", "The eval set is empty: /eval propose, then add items on the Eval page.")
+            return
+
+        def go():
+            before = evaluate.cards()
+            try:
+                _path, card = evaluate.run(arg)
+            except Exception as e:
+                ui.add_message("system", f"The eval run stopped: {e}")
+                return
+            said = f"Eval run done, {card['label'] or card['model']}: {evaluate.line(card)}"
+            if before:
+                said += "\n" + evaluate.describe_compare(before[-1][1], card)
+            ui.add_message("system", said)
+
+        threading.Thread(target=go, daemon=True, name="eval-run").start()
+        ui.add_message("system", f"Scoring {evaluate.model_name()} on {n} items in the background; "
+                       "it says here when it's done.")
+    elif word == "compare":
+        have = evaluate.cards()
+        ui.add_message("system", evaluate.describe_compare(have[-2][1], have[-1][1]) if len(have) >= 2
+                       else "There are fewer than two runs to compare yet.")
+    elif word == "propose":
+        n = evalset.propose()
+        ui.add_message("system", f"{n} new candidate{'s' if n != 1 else ''} for the eval set: {eval_web.url()}")
+    elif word == "recall":
+        question, sep, fact = arg.partition("=")
+        if not sep:
+            ui.add_message("system", "/eval recall <question> = <the fact that answers it>")
+            return
+        try:
+            item = evalset.recall_item(question, fact)
+            ui.add_message("system", "Added." if evalset.add(item) else "That one's in the set already.")
+        except evalset.Bad as e:
+            ui.add_message("system", f"Not added: {e}.")
+    elif word == "remove" and arg:
+        ui.add_message("system", "Removed." if evalset.remove(arg) else f"No item {arg}.")
+    else:
+        ui.add_message("system", _EVAL_HELP)

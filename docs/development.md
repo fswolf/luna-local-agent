@@ -49,6 +49,7 @@ ai-voice/
 │   ├── settings_web.py, help_web.py  # /settings/ and /help/
 │   ├── chat_web.py   #   /chat/: the conversation in a browser (chat.html), and the shared header (head.js, luna-logo.png)
 │   ├── dataset_web.py  #   /examples/: examples for patches (training/dataset.py)
+│   ├── eval_web.py   #   /eval/: the eval set and its runs (training/evalset.py, evaluate.py)
 │   ├── portrait_window.py  # windows of their own (no address bar): portrait, chat, pose studio, live monitor
 │   ├── holofan.py    #   hologram fans (python -m web.holofan sim)
 │   ├── station.py, satellites.py  # relay stations in other rooms, ESPHome satellites
@@ -88,7 +89,8 @@ ai-voice/
 ├── training/         # patches (LoRA, experimental) - docs/patches.md
 │                     #   dataset.py the examples (/good, /fix); export.py them for training;
 │                     #   train.sh + Containerfile + train.py the run (Unsloth, ROCm);
-│                     #   patches.py what's on disk and loaded (/patches)
+│                     #   patches.py what's on disk and loaded (/patches);
+│                     #   evalset.py + evaluate.py the eval set and scoring against it (/eval) - docs/eval.md
 ├── lab/              # injected-thought experiments - make_vectors, trial, report, blind
 ├── memory-manager/
 │   ├── manager.py

@@ -423,5 +423,4 @@ they carry over to every model you use.
   it is filed as **gesture** by itself. Also switch some good replies with no tag to
   **gesture**, so the patch learns that most replies need none. Tagging real replies
   automatically, and scripted practice conversations, are planned.
-- **No before-and-after check yet.** Compare replies with the patch at 0 and at 1 yourself
-  until the automatic test run exists.
+- **Before and after.** The [eval set](eval.md) scores the loaded model on your own history: load the patch, `/eval run`, set its strength to 0, run again, then `/eval compare`. Training doesn't run it by itself yet.

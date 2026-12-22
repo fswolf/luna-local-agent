@@ -28,6 +28,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Learning from past turns](learning.md): lessons, episodes, fact cleanup, calibration
 - [Skills (recipes)](skills.md): saved steps of jobs that worked, and a walkthrough turning a script of yours into "check vm health"
 - [Patches](patches.md) (experimental): collecting examples, training a patch (LoRA) for the chat model, on the model server too, loading it, changing models
+- [The eval set](eval.md): your own history as a test: score a model, a patch or a setting on real moments, and compare runs item by item
 
 ### Projects, coding and jobs
 

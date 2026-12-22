@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luna, eval</title>
+<style>
+:root{--t-bg:#0e0a16;--t-deep:#000000;--t-text:#e6dcff;--t-hi:#ffffff;--t-accent:#c49dff;--t-accent2:#7c5cc4;--t-pink:#ff8fd0;--t-ok:#7fe0a8;--t-warn:#ffcf7a;--t-bad:#ff8a8a;--t-info:#7fcfcf;--t-c-14081c:#14081c;--t-c-2c2140:#2c2140;--t-c-9a8dbb:#9a8dbb;}
+:root{--bg:var(--t-bg);--panel:color-mix(in srgb,var(--t-accent) 4%,var(--t-bg));--line:var(--t-c-2c2140);--text:var(--t-text);--dim:var(--t-c-9a8dbb);--accent:var(--t-accent);--pink:var(--t-pink);--ok:var(--t-ok);--warn:var(--t-warn);--bad:var(--t-bad)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--t-bg) 95%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:14px 20px 12px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;max-width:980px;margin:0 auto}
+h1{font-size:17px;margin:0;color:var(--pink);letter-spacing:.3px}
+h1 small{color:var(--dim);font-weight:400;font-size:13px;margin-left:6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--dim);padding:7px 12px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--accent);color:var(--t-c-14081c)}
+.counts{color:var(--dim);font-size:12.5px;flex:1;text-align:right}
+main{max-width:980px;margin:0 auto;padding:16px 20px 90px}
+.empty{color:var(--dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.empty code,.hint code{background:var(--t-bg);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+.hint{color:var(--dim);font-size:13px;margin:0 0 12px}
+.it{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start}
+.it .body{flex:1;min-width:0}
+.it .note{font-weight:500}
+.it .detail{font-family:ui-monospace,monospace;font-size:12.5px;color:var(--ok);margin-top:4px;word-break:break-word}
+.it .was{font-size:12.5px;color:var(--dim);text-decoration:line-through;margin-top:2px}
+.it .meta{color:var(--dim);font-size:12px;margin-top:4px}
+.badge{border-radius:999px;padding:1px 8px;font-size:11px;color:var(--t-c-14081c);background:var(--accent);white-space:nowrap}
+.badge.recall{background:var(--t-info)}.badge.gesture{background:var(--pink)}.badge.habit{background:var(--warn)}
+.acts{display:flex;gap:6px}
+button.b{background:none;border:1px solid var(--accent);color:var(--accent);border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit;white-space:nowrap}
+button.b:hover{background:var(--accent);color:var(--t-c-14081c)}
+button.b.bad{border-color:var(--bad);color:var(--bad)}button.b.bad:hover{background:var(--bad);color:var(--t-c-14081c)}
+button.b.go{background:var(--accent);color:var(--t-c-14081c)}
+button.b:disabled{opacity:.5;cursor:default}
+.runbar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.runbar input{background:var(--t-bg);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 10px;font:inherit;width:240px}
+.status{color:var(--dim);font-size:13px}
+pre{white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;line-height:1.5}
+.run{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:8px}
+.run .what{font-weight:500}.run .when{color:var(--dim);font-size:12px}.run .line{font-size:13px;margin-top:3px}
+h2{font-size:14px;color:var(--dim);font-weight:500;margin:20px 0 8px;text-transform:uppercase;letter-spacing:.06em}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:8px 14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}#toast.bad{border-color:var(--bad)}
+</style>
+</head><body>
+<header><div class="top">
+  <h1>Eval <small>your own history, as a test</small></h1>
+  <div class="seg" id="tabs"><button data-t="set" class="on">The set</button><button data-t="proposed">Proposed</button><button data-t="runs">Runs</button></div>
+  <div class="counts" id="counts"></div>
+</div></header>
+<main>
+  <section id="set"></section>
+  <section id="proposed" hidden></section>
+  <section id="runs" hidden></section>
+</main>
+<div id="toast"></div>
+<script>
+let KEY = "__KEY__";        // this run of Luna's; a restart makes a new one (see send)
+let data = {items: [], proposed: [], runs: [], counts: {}, progress: {}}, tab = "set", poll = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const KIND = {tool: "tool call", recall: "recall", gesture: "gestures", habit: "habit"};
+
+function toast(text, bad) {
+  const t = $("#toast"); t.textContent = text; t.className = "show" + (bad ? " bad" : "");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "", 2600);
+}
+
+async function load() {
+  try { data = await (await fetch("api", {cache: "no-store"})).json(); } catch (e) { return; }
+  render();
+}
+
+const post = body => fetch("api", {method: "POST", headers: {"Content-Type": "application/json"},
+                                   body: JSON.stringify(Object.assign({}, body, {key: KEY}))});
+
+async function freshKey() {
+  try {
+    const page = await (await fetch("./", {cache: "no-store"})).text();
+    const m = page.match(/KEY = "([A-Za-z0-9_-]+)"/);
+    if (m) { KEY = m[1]; return true; }
+  } catch (e) {}
+  return false;
+}
+
+async function send(body) {
+  let r, out = {};
+  try {
+    r = await post(body);
+    if (r.status === 403 && await freshKey()) r = await post(body);
+    out = await r.json();
+  } catch (e) { out = {ok: false, message: "no answer from Luna - is it running?"}; }
+  if (out.items) { data = out; render(); }
+  toast(out.message || (out.ok ? "done" : "that didn't work"), !out.ok);
+  return out;
+}
+
+function item(i, acts) {
+  return `<div class="it" data-id="${esc(i.id)}"><span class="badge ${i.kind}">${KIND[i.kind]}</span>
+    <div class="body"><div class="note">${esc(i.note || "(no message)")}</div>
+      <div class="detail">${esc(i.detail)}</div>${i.was ? `<div class="was">${esc(i.was)}</div>` : ""}
+      <div class="meta">${esc(i.from)}</div></div>
+    <div class="acts">${acts}</div></div>`;
+}
+
+function render() {
+  const c = data.counts || {};
+  $("#counts").textContent = `${(data.items || []).length} in the set · ${c.proposed || 0} proposed · ${(data.runs || []).length} runs`;
+
+  $("#set").innerHTML = `<p class="hint">Real moments from your history, frozen. Each run replays them against whatever the model
+    server has loaded and scores what comes back. Tool calls are read, never run. Add more from <b>Proposed</b>, with
+    <b>add to eval</b> on a turn in the thought viewer, or <code>/eval recall &lt;question&gt; = &lt;fact&gt;</code>.</p>` +
+    ((data.items || []).length ? data.items.map(i => item(i, `<button class="b bad" data-act="remove">Remove</button>`)).join("")
+      : `<div class="empty">The set is empty. <b>Proposed</b> has candidates from your logs to start with.</div>`);
+
+  $("#proposed").innerHTML = `<div class="runbar"><button class="b" data-act="propose">Look for more</button>
+    <span class="status">Tool turns that worked, recall that found the right fact, and examples training holds back. Add the ones where the answer shown is right.</span></div>` +
+    ((data.proposed || []).length ? data.proposed.map(i => item(i, `<button class="b" data-act="add">Add</button><button class="b bad" data-act="drop">Drop</button>`)).join("")
+      : `<div class="empty">Nothing waiting. <b>Look for more</b> goes through the thought log and the examples again.</div>`);
+
+  const p = data.progress || {};
+  const running = !!p.running;
+  $("#runs").innerHTML = `<div class="runbar"><input id="label" placeholder="a name for this run: 21B q4, gesture patch 0.5..." ${running ? "disabled" : ""}>
+      <button class="b go" data-act="run" ${running ? "disabled" : ""}>Run</button>
+      <span class="status">${running ? `scoring: ${p.done} of ${p.total}` : esc(data.last || "")}</span></div>` +
+    (data.compare ? `<h2>The last two</h2><pre>${esc(data.compare.text)}</pre>` : "") +
+    `<h2>Runs</h2>` +
+    ((data.runs || []).length ? data.runs.map(r => `<div class="run"><div class="what">${esc(r.label || r.model)}
+        ${r.label ? `<span class="when">(${esc(r.model)})</span>` : ""}</div>
+        <div class="when">${esc(r.when)}, ${r.seconds}s</div><div class="line">${esc(r.line)}</div></div>`).join("")
+      : `<div class="empty">No runs yet. Load the model you want to score, then Run.</div>`);
+
+  clearTimeout(poll);
+  if (running) poll = setTimeout(load, 2000);
+}
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]");
+  if (b) {
+    const act = b.dataset.act, el = b.closest(".it");
+    if (act === "remove" && !confirm("Take this item out of the set?")) return;
+    const body = {action: act};
+    if (el) body.id = el.dataset.id;
+    if (act === "run") body.label = ($("#label") || {}).value || "";
+    b.disabled = true;
+    await send(body);
+    b.disabled = false;
+    return;
+  }
+  const t = e.target.closest("#tabs button");
+  if (t) {
+    tab = t.dataset.t;
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === t));
+    for (const s of ["set", "proposed", "runs"]) $("#" + s).hidden = s !== tab;
+  }
+});
+
+load();
+</script>
+</body></html>

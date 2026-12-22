@@ -690,7 +690,7 @@ def _mount_class(name):
     return _mount_classes[name]
 
 
-_SWITCHER_ORDER = ("examples", "settings", "help")
+_SWITCHER_ORDER = ("examples", "eval", "settings", "help")
 
 
 def with_switcher(html, here):
@@ -714,7 +714,7 @@ def with_switcher(html, here):
                 extra.append((name + "/", label))
         except Exception:
             pass
-    # examples, settings, help in that order; a plugin's page (chess) after them
+    # examples, eval, settings, help in that order; a plugin's page (chess) after them
     first = {name: i for i, name in enumerate(_SWITCHER_ORDER)}
     extra.sort(key=lambda link: first.get(link[1], len(first)))
     links += extra
@@ -797,6 +797,13 @@ def start():
         dataset_web.register()           # /examples/: examples for her patches
     except Exception as e:
         logbook.warn("monitor", "examples page unavailable: %s", e)
+
+    try:
+        from web import eval_web
+
+        eval_web.register()              # /eval/: the eval set and its runs
+    except Exception as e:
+        logbook.warn("monitor", "eval page unavailable: %s", e)
 
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(target=_gaze_loop, daemon=True, name="portrait-gaze").start()

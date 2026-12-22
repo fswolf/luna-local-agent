@@ -20,6 +20,7 @@
 - [Learning from past turns](learning.md)
 - [Skills (recipes)](skills.md)
 - [Patches (experimental)](patches.md)
+- [The eval set](eval.md)
 
 **Projects, coding and jobs**
 

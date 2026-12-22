@@ -128,12 +128,7 @@ def specs(only=None, query=None, previous="", quiet=False):
     the groups this turn needs travel, plus more_tools to reach the rest
     (tools/routing.py). Without it, everything allowed is sent.
     """
-    allowed = set(only) if only is not None else None
-    pool = {
-        name: entry for name, entry in _REGISTRY.items()
-        if name not in _INTERNAL and entry["available"]() and enabled(name)
-        and (allowed is None or name in allowed)
-    }
+    pool = _pool(only)
 
     if query is None:
         return [entry["spec"] for entry in pool.values()]
@@ -143,6 +138,23 @@ def specs(only=None, query=None, previous="", quiet=False):
         return [entry["spec"] for entry in pool.values()]
 
     return _send(routing.choose(query, pool, group_of, previous=previous, quiet=quiet))
+
+
+def _pool(only=None):
+    """{name: entry} of the tools that can be offered now: working, switched on,
+    and in `only` when it's given."""
+    allowed = set(only) if only is not None else None
+    return {
+        name: entry for name, entry in _REGISTRY.items()
+        if name not in _INTERNAL and entry["available"]() and enabled(name)
+        and (allowed is None or name in allowed)
+    }
+
+
+def routed_groups(query):
+    """The tool groups routing would send for this message alone (tools/routing.py
+    groups_for), or None when it wouldn't be routed."""
+    return routing.groups_for(query, _pool(), group_of)
 
 
 def _send(chosen):

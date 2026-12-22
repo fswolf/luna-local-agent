@@ -198,6 +198,17 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, json.dumps(dict(out, ok=True)))
                 return
 
+            if action == "eval":
+                # this turn's first tool call as an eval item (training/evalset.py, docs/eval.md)
+                from training import evalset
+
+                try:
+                    ok, said = evalset.add_turn(_int(body.get("id")))
+                except evalset.Bad as e:
+                    ok, said = False, str(e)
+                self._send(200, json.dumps({"ok": ok, "message": said, **({} if ok else {"error": said})}))
+                return
+
             if action == "delete":
                 log.delete_row(_int(body["id"]))
             elif action == "clear":
@@ -433,6 +444,7 @@ PAGE = r"""<!DOCTYPE html>
   .dhead .when { color: var(--dim); font-size: 13px; }
   .starbtn { border: 0; font-size: 18px; padding: 0 4px; color: var(--line); line-height: 1; }
   .starbtn.on, .starbtn:hover { color: var(--gold); }
+  .evalbtn { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; margin-right: 4px; }
   .dhead .sp { flex: 1; }
   .block { margin: 0 0 14px; }
   .block .lab { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 3px; }
@@ -758,6 +770,13 @@ function detail(r) {
   star.onclick = async () => { r.starred = !r.starred; star.classList.toggle("on", r.starred);
     star.textContent = r.starred ? "★" : "☆"; await api("star", {id: r.id, on: r.starred}); list(); };
   head.appendChild(star);
+  if ((r.tools || []).length) {
+    // its first tool call, kept as a test for any model later (the Eval page, docs/eval.md)
+    const ev = el("button", "evalbtn", "add to eval");
+    ev.title = "Keep this turn's first tool call as an eval item: later models are scored on making the same call";
+    ev.onclick = async () => { try { const d = await api("eval", {id: r.id}); flash(d.message); } catch (e) {} };
+    head.appendChild(ev);
+  }
   head.appendChild(el("span", "when", r.timestamp.replace("T", "  ")));
   if (r.source && r.source !== "typed") head.appendChild(srcPill(r.source));
   if (r.mood_e || r.mood_w) head.appendChild(el("span", "pill", [r.mood_e, r.mood_w].filter(Boolean).join(" · ")));

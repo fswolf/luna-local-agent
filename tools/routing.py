@@ -154,6 +154,39 @@ def _meaning(query, docs):
     return {by_doc[d]: s for s, d in ranked if d in by_doc}
 
 
+def _best(by, n):
+    """The n groups most like what was said."""
+    return {g for _s, g in sorted((s, g) for g, s in by.items())[-n:]}
+
+
+def _with_partners(keep, groups):
+    """keep, plus the groups that go along with them (TOGETHER)."""
+    keep = set(keep)
+    for group, partners in TOGETHER.items():
+        if group in keep:
+            keep |= set(partners) & set(groups)
+    return keep
+
+
+def groups_for(query, pool, group_of):
+    """The groups routing sends for this message alone: the core ones, the best
+    few by meaning and their partners. Nothing from earlier turns (no sticky
+    groups), nothing recorded or remembered, so it can be asked any time
+    (training/evaluate.py scores routing with it). None when the message
+    wouldn't be routed: no embedding server, or too few groups to bother."""
+    groups = {}
+    for name, entry in pool.items():
+        groups.setdefault(group_of(name), []).append(entry)
+    core = set(getattr(config, "TOOLS_CORE", ["Time", "Math", "Reminders", "Memory", "Shell", "Help"]))
+    top = max(1, int(getattr(config, "TOOLS_ROUTE_GROUPS", 3)))
+    if not str(query or "").strip() or len(groups) <= top + len(core & set(groups)):
+        return None
+    scores = _meaning(query, {g: _doc(g, e) for g, e in groups.items()})
+    if scores is None:
+        return None
+    return _with_partners((core & set(groups)) | _best(scores, top), groups)
+
+
 def choose(query, pool, group_of, previous="", quiet=False):
     """The tool names to send this turn, out of pool {name: entry}.
     previous is the user's message before this one: "yes, do it" means
@@ -185,20 +218,15 @@ def choose(query, pool, group_of, previous="", quiet=False):
         _record(routed=False, why="server", sent=set(groups))
         return set(pool)
 
-    def best(by, n):
-        return {g for _s, g in sorted((s, g) for g, s in by.items())[-n:]}
-
     keep = (core | extra) & set(groups)
     keep |= {g for g, t in _state["used"].items() if g in groups and _state["turn"] - t < sticky}
-    keep |= best(scores, top)
+    keep |= _best(scores, top)
 
     if str(previous or "").strip():
         before = _meaning(previous, docs)    # usually cached: it was last turn's query
-        keep |= best(before, 1) if before else set()
+        keep |= _best(before, 1) if before else set()
 
-    for group, partners in TOGETHER.items():
-        if group in keep:
-            keep |= set(partners) & set(groups)
+    keep = _with_partners(keep, groups)
 
     _t().chosen = keep
     _t().hidden = {g: e for g, e in groups.items() if g not in keep}

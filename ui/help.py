@@ -87,6 +87,7 @@ _HELP_SECTIONS = [
         ("/examples", "how many examples there are, and the page to look through them"),
         ("/patches", "trained patches: loaded, waiting, or made for another model"),
         ("/patches <name> <0-1>", "change a loaded patch's strength while Luna runs"),
+        ("/eval", "the eval set: score the loaded model against your own history (run, compare, propose, recall)"),
         "Examples are used to train patches: small add-ons that teach a habit, like where gestures go. The model never sees these commands, and the examples stay on your computer in agent/dataset/. Train one with training/train.sh gesture|habit (best overnight, with the graphics card free). More in docs/patches.md.",
     ]),
     ("Memory", [

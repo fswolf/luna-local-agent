@@ -614,6 +614,26 @@ def _where(search, kind="", flag="", day="", model=""):
     return (" WHERE " + " AND ".join(terms) if terms else ""), params
 
 
+def _decode(values):
+    """A row as a dict: tools and flags as lists."""
+    row = dict(zip(_COLUMNS, values))
+
+    try:
+        row["tools"] = json.loads(row["tools"] or "[]")
+    except ValueError:
+        row["tools"] = []
+
+    row["highlight"] = highlight(row["reasoning"])
+    row["starred"] = bool(row["starred"])
+    row["note"] = row["note"] or ""
+
+    try:
+        row["flags"] = json.loads(row["flags"] or "[]")
+    except ValueError:
+        row["flags"] = []
+    return row
+
+
 def rows(limit=50, offset=0, search="", kind="", flag="", day="", model=""):
     """Newest first, as dicts. tools and flags come back as lists."""
     clause, params = _where(search, kind, flag, day, model)
@@ -623,29 +643,19 @@ def rows(limit=50, offset=0, search="", kind="", flag="", day="", model=""):
             f"SELECT {', '.join(_COLUMNS)} FROM thoughts{clause} "
             "ORDER BY id DESC LIMIT ? OFFSET ?", params + (limit, offset)
         )
-        out = []
-
-        for values in cur.fetchall():
-            row = dict(zip(_COLUMNS, values))
-
-            try:
-                row["tools"] = json.loads(row["tools"] or "[]")
-            except ValueError:
-                row["tools"] = []
-
-            row["highlight"] = highlight(row["reasoning"])
-            row["starred"] = bool(row["starred"])
-            row["note"] = row["note"] or ""
-
-            try:
-                row["flags"] = json.loads(row["flags"] or "[]")
-            except ValueError:
-                row["flags"] = []
-            out.append(row)
-
-        return out
+        return [_decode(values) for values in cur.fetchall()]
 
     return _run(read, [])
+
+
+def row(row_id):
+    """One turn as rows() gives it, or None."""
+    def read(conn):
+        values = conn.execute(f"SELECT {', '.join(_COLUMNS)} FROM thoughts WHERE id=?",
+                              (int(row_id),)).fetchone()
+        return _decode(values) if values else None
+
+    return _run(read, None)
 
 
 def count(search="", kind="", flag="", day="", model=""):
