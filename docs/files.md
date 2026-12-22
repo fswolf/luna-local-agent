@@ -248,11 +248,14 @@ Some commands still ask every time, and the popup says why:
 |------------|----------|
 | Deleting or moving | `rm`, `rmdir`, `mv`, `shred`, `find -delete`, `git clean` |
 | Overwriting a file that's there | `> file`, `cp` or `tee` onto an existing file, `sed -i`, `dd`, `truncate` |
-| Stopping things | `kill`, `pkill`, `systemctl stop`, `docker rm`, `reboot` |
-| The network | `curl`, `wget`, `ssh`, `scp`, `rsync`, `git push`, anything piped into `sh` |
+| Stopping or starting things | `kill`, `pkill`, `systemctl stop` or `enable`, `docker rm`, `reboot` |
+| The network | `curl`, `wget`, `ssh`, `scp`, `rsync`, `git push`, `git clone`, `git pull` |
 | Throwing work away | `git reset --hard`, `git checkout -- .`, `git stash drop` |
-| Uninstalling | `apt remove`, `pip uninstall`, `npm uninstall` |
-| Hidden code | `python -c`, `bash -c`, `eval`, `$(...)`, backticks |
+| Installing or uninstalling | `pip install`, `npm install`, `npm ci`, `apt remove`, `pip uninstall` |
+| Changing settings | `git config --global`, `crontab`, `passwd` |
+| Hidden code | `python -c`, `bash -c`, `eval`, `$(...)`, backticks, anything piped into `sh` or `python3` |
+| Where code runs later | shell startup files (`.bashrc`, `.profile`), `~/.config`, `~/.local`, Luna's own folder, even appending |
+| Names the line doesn't spell out | `> $FILE`, `cp *.txt folder/` onto files already there, a command named by a variable |
 | Keys and passwords | anything naming `.ssh`, `.gnupg`, Luna's logins in `~/.config/ai-voice` |
 | sudo, background runs | always asked, as before |
 

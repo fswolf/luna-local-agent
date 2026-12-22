@@ -41,7 +41,10 @@ POWERSHELL = re.compile(r"\b(remove-item|del|erase|rd|rmdir|rm|move-item|mv|clea
                         r"|invoke-webrequest|iwr|invoke-restmethod|irm|curl|wget|invoke-expression|iex"
                         r"|start-process|encodedcommand|uninstall-package|remove-appxpackage)\b"
                         r"|\$\(|(^|[;|]\s*)&\s*[\$\"'(]", re.I)
-SEPARATORS = {";", "&&", "||", "|", "&", "(", ")", "|&"}
+SEPARATORS = {";", ";;", "&&", "||", "|", "&", "(", ")", "|&"}
+# shlex runs punctuation together (";(" or "&&("): these split it back into bash's own operators
+OPERATORS = sorted({";;", "&&", "||", "|&", ">>", "<<<", "<<", "&>>", "&>", ">|", ">&", "<&",
+                    ";", "&", "|", "(", ")", "<", ">"}, key=len, reverse=True)
 WRITES = (">", ">|", "&>", ">>", "&>>")      # redirections that write a file
 REDIRECTS = WRITES + ("<", "<<", "<<<", "<&", ">&")
 UNSEEN = re.compile(r"[$*?\[{]")             # a name the line doesn't spell out
@@ -56,8 +59,16 @@ def _segments(line):
         tokens = list(lex)
     except ValueError:
         return None
-    out, cur = [], []
+    split = []
     for t in tokens:
+        while t and set(t) <= set(";&|()<>"):
+            op = next(o for o in OPERATORS if t.startswith(o))
+            split.append(op)
+            t = t[len(op):]
+        if t:
+            split.append(t)
+    out, cur = [], []
+    for t in split:
         if t in SEPARATORS:
             if cur:
                 out.append(cur)
@@ -140,7 +151,7 @@ def _command(words, cwd):
     if name in INLINE:
         if re.search(r"(^|\s)-[a-zA-Z]*[ce](\s|$)", flags):
             return f"{name} runs code from a string on the line"
-        if not files or files[0] == "-" or re.search(r"(^|\s)-s(\s|$)", flags):
+        if not files or re.search(r"(^|\s)-s(\s|$)", flags):
             return f"{name} runs code it reads in, not a file on the line"
     if name == "find" and re.search(r"(^|\s)-(delete|exec|execdir|ok|okdir|fprint|fprintf|fls)\b", flags):
         return "find deletes or runs a command on what it finds"
@@ -149,7 +160,7 @@ def _command(words, cwd):
     if name in ("chmod", "chown", "chgrp"):
         if re.search(r"(^|\s)-[a-zA-Z]*R", flags) or "000" in args:
             return f"{name} changes permissions on a whole tree"
-        for f in files[1:]:
+        for f in [a for a in args[1:] if not a.startswith("-")]:
             why = _onto(f, cwd, append=True)
             if why:
                 return why
@@ -171,11 +182,13 @@ def _command(words, cwd):
             if why:
                 return f"tee: {why}"
     if name == "git" and re.search(r"(?<![\w-])(reset\s+--hard|clean\b|push\b|checkout\s+(--|\.)|restore\b"
-                                   r"|branch\s+-D|stash\s+(drop|clear)\b|rebase\b|filter-branch|filter-repo|rm\b)",
+                                   r"|branch\s+-D|stash\s+(drop|clear)\b|rebase\b|filter-branch|filter-repo|rm\b"
+                                   r"|clone\b|pull\b|fetch\b|config\s+--(global|system))",
                                    flags):
-        return "git can throw work away or send it out"
-    if name == "systemctl" and re.search(r"\b(stop|disable|mask|kill|restart|reboot|poweroff|halt|isolate)\b", flags):
-        return "systemctl stops or changes a service"
+        return "git can throw work away, use the network, or change your settings"
+    if name == "systemctl" and re.search(r"\b(stop|disable|enable|mask|kill|restart|reboot|poweroff|halt|isolate|link|edit)\b",
+                                         flags):
+        return "systemctl stops, starts at boot or changes a service"
     if name == "service" and re.search(r"\b(stop|restart|force-reload)\b", flags):
         return "service stops or restarts a service"
     if name in ("docker", "podman") and re.search(r"\b(rm|rmi|prune|kill|stop|down)\b", flags):
@@ -184,6 +197,10 @@ def _command(words, cwd):
                 "flatpak", "snap", "cargo", "brew", "gem", "pipx", "uv") and \
             re.search(r"(\b(remove|purge|autoremove|uninstall|erase)\b|(^|\s)-R)", flags):
         return f"{name} uninstalls"
+    if name in ("apt", "apt-get", "dnf", "yum", "pacman", "zypper", "pip", "pip3", "npm", "pnpm", "yarn",
+                "flatpak", "snap", "cargo", "brew", "gem", "pipx", "uv", "go") and \
+            re.search(r"(\b(install|add|update|upgrade|get|sync|ci)\b|(^|\s)-S)", flags):
+        return f"{name} downloads and installs code"
     if name in ("eval", "source", "."):
         return f"{name} runs code that isn't on the line"
     if name == "base64" and re.search(r"(^|\s)(-d|--decode)\b", flags):

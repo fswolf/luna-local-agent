@@ -27,7 +27,7 @@ RUNS = [
     "find . -name '*.py' -print0 | xargs -0 wc -l",
     "echo hi > new.txt", "echo hi >> old.txt", "cat > notes.md <<EOF\nhi\nEOF",
     "cp a.txt newfile", "chmod +x biggest.sh", "git status", "git diff", "git log --oneline",
-    "systemctl status kokoro", "docker ps", "pip install requests", "ls 2>&1 | grep x", "ls > /dev/null",
+    "systemctl status kokoro", "docker ps", "pip list", "npm test", "git commit -m x", "ls 2>&1 | grep x", "ls > /dev/null",
     "grep -rn 'rm -rf' notes.txt", "cp b.txt sub", "for f in *.py; do wc -l \"$f\"; done",
     "echo x >> notes.log", "ln -s a b", "python3 -m pytest", "node build.js",
 ]
@@ -49,6 +49,10 @@ ASKS = [
     "python3 - <<EOF\nprint(1)\nEOF", "echo x > $HOME/.bashrc", "echo x >> ~/.bashrc", "echo x > ~/.config/autostart/a",
     "cp a.txt sub", "cp *.txt sub", "service kokoro stop", "for f in *.tmp; do rm \"$f\"; done",
     "if true; then rm f; fi", "$CMD f", "tee -a ~/.profile", "ln -s x ~/.local/bin/x", "diff <(ls) f",
+    # shlex runs punctuation together; the review found these slipped through
+    "ls;(rm f)", "true&&(rm f)", "ls)|rm f", "ls;;rm f",
+    "git config --global alias.x status", "git clone http://x", "git pull", "systemctl --user enable x",
+    "pip install requests", "npm install -g x", "npm ci", "chmod -x ~/.local/bin/x",
 ]
 
 
