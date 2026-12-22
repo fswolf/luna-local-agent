@@ -61,11 +61,16 @@ TTS_LATENCY = str(_tts_cfg.get("latency", "high")).lower()
 TTS_STRIP_TILDE = bool(_tts_cfg.get("strip_tilde", True))
 VOICE = _tts_env("VOICE", setting("voice", "af_bella"))
 
-# Where her voice comes from: "kokoro" is the speech server at tts.url
-# (kokoro-reader, or anything speaking the same three endpoints);
-# "elevenlabs" is ElevenLabs' cloud voices (voice/elevenlabs.py), with its
-# own block below and the key in ~/.config/ai-voice/elevenlabs.json.
+# Where her voice comes from, and how it's asked for: "kokoro" is the speech
+# server at tts.url speaking Luna's own three endpoints (kokoro-reader, or
+# anything answering the same); "openai" is a server at tts.url speaking the
+# OpenAI speech API (voice/openai_speech.py: Kokoro-FastAPI, Pocket TTS and
+# Chatterbox wrappers, OpenAI itself); "elevenlabs" is ElevenLabs' cloud voices
+# (voice/elevenlabs.py), with its own block below and the key in
+# ~/.config/ai-voice/elevenlabs.json.
 TTS_PROVIDER = str(_tts_cfg.get("provider", "kokoro") or "kokoro").strip().lower()
+_openai_cfg = _tts_cfg.get("openai") if isinstance(_tts_cfg.get("openai"), dict) else {}
+TTS_OPENAI_MODEL = str(_openai_cfg.get("model", "tts-1") or "tts-1")
 _eleven_cfg = _tts_cfg.get("elevenlabs") if isinstance(_tts_cfg.get("elevenlabs"), dict) else {}
 ELEVENLABS_VOICE_ID = str(_eleven_cfg.get("voice_id", "") or "")
 ELEVENLABS_MODEL = str(_eleven_cfg.get("model", "eleven_flash_v2_5") or "eleven_flash_v2_5")

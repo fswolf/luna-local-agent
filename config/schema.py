@@ -79,9 +79,12 @@ SCHEMA = {
     "tts.enabled": ("bool", "Speak replies out loud. Off: replies only show on screen (alarms still ring)"),
     "voice": ("text", "The voice to use, by its name on the speech server (like af_bella), or a blend"),
 
-    "tts.url": ("text", "Address of the speech server (kokoro-reader)"),
-    "tts.provider": ("choice", "Where the voice comes from: kokoro (your own speech server) or elevenlabs (ElevenLabs' cloud, so replies are sent to them)",
-                     ("kokoro", "elevenlabs")),
+    "tts.url": ("text", "Address of the speech server (kokoro-reader, or one speaking the OpenAI speech API)"),
+    "tts.provider": ("choice", "How the voice is asked for: kokoro (Luna's own protocol, kokoro-reader and servers like it), "
+                     "openai (any server speaking the OpenAI speech API, at tts.url) or elevenlabs (ElevenLabs' cloud, "
+                     "so replies are sent to them)",
+                     ("kokoro", "openai", "elevenlabs")),
+    "tts.openai.model": ("text", "With the openai protocol: the model name the server wants (tts-1 works with most local servers)"),
     "tts.elevenlabs.voice_id": ("text", "Which ElevenLabs voice to use (/voice lists yours, /voice <name> picks one)"),
     "tts.elevenlabs.model": ("text", "ElevenLabs model: eleven_flash_v2_5 is faster, eleven_multilingual_v2 sounds richer"),
     "tts.elevenlabs.stability": ("float", "ElevenLabs stability (0 = more varied, 1 = steadier). Empty uses the voice's own"),

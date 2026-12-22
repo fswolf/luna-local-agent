@@ -597,6 +597,42 @@ open at all.
 
 Point `tts.url` at the new port and nothing else changes.
 
+## Or a server speaking the OpenAI speech API
+
+Many speech servers answer the OpenAI speech API (`POST /v1/audio/speech`)
+rather than kokoro-reader's own three endpoints: Kokoro-FastAPI, wrappers
+for Pocket TTS and Chatterbox, OpenAI itself, and more. Luna speaks both.
+Pick the protocol, point `tts.url` at the server, restart:
+
+```
+/set tts.provider openai
+/set tts.url http://127.0.0.1:8880
+```
+
+or choose **OpenAI speech API** as the protocol on the setup page's speech
+step, which checks the server in that protocol and tells you when it speaks
+the other one. On the settings page it's **tts.provider**.
+
+- **The address** can be written with or without the `/v1` on the end.
+  "This computer" on the setup page means port 8880, Kokoro-FastAPI's usual one.
+- **The voice** is `voice`, by its name on that server, as with any speech
+  server. `/voice` lists the server's voices when it offers a list (Kokoro-FastAPI
+  does); otherwise `/voice <name>` sets one by name.
+- **The model** is `tts.openai.model`, `tts-1` by default, which most local
+  servers accept or ignore. Set it when the server's docs name another.
+- **A key** only when the server wants one (OpenAI's own does; one at home
+  usually doesn't), outside the repo in `~/.config/ai-voice/tts.json`:
+  `{"api_key": "..."}`, or `TTS_API_KEY` in the environment.
+- **Audio** is asked for as WAV, including the streamed kind some servers
+  send. A server that can only answer MP3 isn't supported.
+
+Speed, pitch, volume, the mood's nudges and lip sync all work as with
+kokoro-reader. The pronunciation table (`pronounce` in agent.json) is
+Kokoro's own markup and isn't sent, since another engine would read it out.
+The launcher doesn't start the bundled kokoro-reader while this protocol is
+picked. With a server on another machine, or OpenAI's, each sentence to be
+spoken is sent there. `/set tts.provider kokoro` switches back.
+
 ## Or ElevenLabs
 
 The voice can come from [ElevenLabs](https://elevenlabs.io) instead,

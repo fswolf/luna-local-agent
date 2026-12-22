@@ -32,6 +32,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -135,9 +136,39 @@ def tts_url():
     return str(url or "http://127.0.0.1:8899").rstrip("/")
 
 
+def _provider():
+    return str((settings().get("tts") or {}).get("provider") or "").strip().lower()
+
+
 def eleven():
     """Her voice comes from ElevenLabs: no speech server to start or check."""
-    return str((settings().get("tts") or {}).get("provider") or "").strip().lower() == "elevenlabs"
+    return _provider() == "elevenlabs"
+
+
+def openai_speech():
+    """Her voice comes from a server speaking the OpenAI speech API at tts.url
+    (voice/openai_speech.py): not the bundled kokoro-reader, so that isn't started."""
+    return _provider() == "openai"
+
+
+def voice_up(url):
+    """Is her speech server answering? Luna's own protocol has /health; one
+    speaking the OpenAI speech API lists its models under /v1 instead."""
+    if openai_speech():
+        root = url[:-3] if url.endswith("/v1") else url
+        return any(_speech_answers(root + path) for path in ("/v1/models", "/v1/audio/voices", "/health"))
+    return up(url + "/health")
+
+
+def _speech_answers(url):
+    """up(), but a speech server that wants a key (401) is answering too."""
+    try:
+        with urllib.request.urlopen(url, timeout=1.5) as r:
+            return r.status < 500
+    except urllib.error.HTTPError as e:
+        return e.code == 401
+    except Exception:
+        return False
 
 
 def _here(url):
@@ -354,6 +385,9 @@ def check(py):
         key = os.environ.get("ELEVENLABS_API_KEY") or os.path.exists(os.path.expanduser("~/.config/ai-voice/elevenlabs.json"))
         line(bool(key), "the voice comes from ElevenLabs",
              "put {\"api_key\": \"...\"} in ~/.config/ai-voice/elevenlabs.json")
+    elif openai_speech():
+        line(voice_up(url), f"voice server (OpenAI speech API) at {url}",
+             "start that server, or set tts.url in config.json")
     elif v.get("mode") == "managed" and _here(url):
         ready = os.path.exists(v.get("python", "")) and os.path.exists(v.get("server", ""))
         line(ready, "the voice server is installed - ./start.sh starts it" if ready else
@@ -499,14 +533,15 @@ def main():
     voice = None
     v = s.get("voice", {})
     url = tts_url()
-    if v.get("mode") == "managed" and _here(url) and not eleven():   # a voice on another machine needs nothing started here
+    # a voice on another machine, from ElevenLabs or from an OpenAI-speech server needs nothing started here
+    if v.get("mode") == "managed" and _here(url) and not eleven() and not openai_speech():
         voice = start_voice(v)
 
     warnings = []
     if not model_up():
         warnings.append("No model server - open LM Studio's Local Server, or run server/llama/start.sh.")
-    if not eleven() and not (v.get("mode") == "managed" and _here(url)) and v.get("mode") != "none" \
-            and not up(url + "/health"):
+    if not eleven() and (openai_speech() or not (v.get("mode") == "managed" and _here(url))) \
+            and v.get("mode") != "none" and not voice_up(url):
         warnings.append(f"No voice server at {url} - Luna starts text-only.")
     if warnings:
         print("Starting anyway:\n  " + "\n  ".join(warnings), file=sys.stderr)

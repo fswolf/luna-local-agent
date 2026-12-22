@@ -46,6 +46,8 @@ border:1px solid var(--line);border-radius:6px;padding:1px 5px}
 label{display:block;font-size:13px;color:var(--dim);margin:6px 0 3px}
 input{width:100%;background:var(--deep);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit}
 input:focus{outline:none;border-color:var(--accent)}
+select{background:var(--deep);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit}
+.proto{margin:0 0 10px}.proto label{display:inline;margin-right:8px}
 .row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px 14px;font:inherit;cursor:pointer}
 button:hover{border-color:var(--accent)}
@@ -106,7 +108,12 @@ button:disabled{opacity:.5;cursor:default}
     </section>
 
     <section class="step">
-      <h2><span class="num">2</span> Speech server <small>optional: <a href="https://github.com/fswolf/kokoro-reader" target="_blank" rel="noopener">kokoro-reader</a></small></h2>
+      <h2><span class="num">2</span> Speech server <small>optional: <a href="https://github.com/fswolf/kokoro-reader" target="_blank" rel="noopener">kokoro-reader</a> or any server speaking the OpenAI speech API</small></h2>
+      <div class="proto"><label for="sproto">Protocol</label>
+        <select id="sproto">
+          <option value="kokoro">Luna's own (kokoro-reader)</option>
+          <option value="openai">OpenAI speech API (Kokoro-FastAPI, Pocket TTS...)</option>
+        </select></div>
       <div class="seg" id="speechseg">
         <button data-speech="local">This computer</button>
         <button data-speech="remote">Another computer</button>
@@ -189,7 +196,7 @@ const HOW = {
     <li>Pull a model: <code>ollama pull &lt;model&gt;</code>. It serves on port 11434 while running.</li></ol>`,
   "vLLM": `<ol><li>Start it with a model: <code>vllm serve &lt;model&gt;</code> (port 8000).</li></ol>`,
 };
-let where = "", picked = "", speech = "", last = null, started = false;
+let where = "", picked = "", speech = "", last = null, started = false, protoSet = false;
 
 function render(s) {
   last = s;
@@ -219,11 +226,13 @@ function render(s) {
   // speech
   const sp = s.speech || {};
   if (!speech && sp.choice) speech = sp.choice;
+  if (!protoSet && sp.protocol) { $("sproto").value = sp.protocol; protoSet = true; }
+  const localAt = $("sproto").value === "openai" ? s.speech_local_openai : s.speech_local;
   for (const b of document.querySelectorAll("#speechseg button")) b.classList.toggle("on", b.dataset.speech === speech);
   $("speechremote").hidden = speech !== "remote";
   if (!speech) {
     $("smsg").className = "msg" + (sp.local_ok ? " ok" : "");
-    $("smsg").textContent = sp.local_ok ? `Found on this computer at ${host(s.speech_local)}.` : "Not found on this computer (port 8899). Pick one, or leave it for later.";
+    $("smsg").textContent = sp.local_ok ? `Found on this computer at ${host(localAt)}.` : `Not found on this computer (port ${(localAt || "").split(":").pop()}). Pick one, or leave it for later.`;
   } else if (speech === "none") { $("smsg").className = "msg"; $("smsg").textContent = "Replies as text only. Turn speech on later in the settings."; }
   else if (sp.choice === speech && sp.base) {
     $("smsg").className = "msg" + (sp.ok ? " ok" : " bad");
@@ -266,14 +275,21 @@ $("go").onclick = async () => {
 $("speechseg").onclick = async e => {
   const b = e.target.closest("button"); if (!b) return;
   speech = b.dataset.speech; if (last) render(last);
-  if (speech !== "remote") { $("smsg").className = "msg"; $("smsg").textContent = "checking..."; await post("/speech", {choice: speech}); }
+  if (speech !== "remote") { $("smsg").className = "msg"; $("smsg").textContent = "checking..."; await post("/speech", {choice: speech, protocol: $("sproto").value}); }
   else $("saddr").focus();
+};
+// a different protocol: ask the same place again in that one (it's saved with it)
+$("sproto").onchange = async () => {
+  protoSet = true;
+  if (speech === "local" || speech === "none") { $("smsg").className = "msg"; $("smsg").textContent = "checking..."; await post("/speech", {choice: speech, protocol: $("sproto").value}); }
+  else if (speech === "remote" && $("saddr").value.trim()) $("sgo").click();
+  else if (!speech) await post("/speech", {choice: "", protocol: $("sproto").value});   // nothing picked yet: just where to look
 };
 $("saddr").addEventListener("keydown", e => { if (e.key === "Enter") $("sgo").click(); });
 $("sgo").onclick = async () => {
   const address = $("saddr").value.trim(); if (!address) { $("saddr").focus(); return; }
   $("smsg").className = "msg"; $("smsg").textContent = "trying...";
-  const r = await post("/speech", {choice: "remote", address});
+  const r = await post("/speech", {choice: "remote", address, protocol: $("sproto").value});
   if (!r.base) { $("smsg").className = "msg bad"; $("smsg").textContent = r.why; }
 };
 

@@ -159,6 +159,10 @@ def _load_speech():
         if not speech.tts_ok and config.TTS_PROVIDER == "elevenlabs":
             ui.add_message("system", f"Her ElevenLabs voice isn't ready: {speech.tts_error or 'no answer'}. "
                                      "She'll stay silent until it is.")
+        elif not speech.tts_ok and config.TTS_PROVIDER == "openai":
+            ui.add_message("system", f"No speech server answering the OpenAI speech API at {TTS_URL} - start "
+                                     "one or she'll stay silent."
+                                     f"{f' ({speech.tts_error})' if speech.tts_error else ''}")
         elif not speech.tts_ok:
             ui.add_message(
                 "system",

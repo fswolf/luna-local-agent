@@ -230,7 +230,8 @@ def _pronounce(text):
 
 def _synthesize(text):
     """POST one chunk to /tts and decode the WAV it returns (or, with
-    tts.provider elevenlabs, ask ElevenLabs for it)."""
+    tts.provider elevenlabs, ask ElevenLabs for it; with openai, the server's
+    /v1/audio/speech)."""
     # Clamped here as well as on the server: a speed of 0 or less sent one
     # server into a loop that never ends, and inf isn't valid JSON at all.
     speed = safe.number(safe.number(config.TTS_SPEED, 1.0) * _mood_speed(), 1.0, lo=0.25, hi=4.0)
@@ -249,6 +250,25 @@ def _synthesize(text):
         # ElevenLabs would read the brackets out.
         try:
             samples, rate = elevenlabs.synthesize(text, speed)
+        except ConnectionError as e:
+            _set_reachable(False, str(e))
+            logbook.error("tts", "%s", e)
+            raise RuntimeError(str(e)) from e
+        except RuntimeError as e:
+            _set_reachable(True)
+            logbook.error("tts", "%s", e)
+            raise
+        _set_reachable(True)
+        return _finish(samples, rate)
+
+    from voice import openai_speech
+
+    if openai_speech.enabled():
+        # Any server speaking the OpenAI speech API (voice/openai_speech.py). No
+        # _pronounce: its [word](/phonemes/) marks are Kokoro's own, and another
+        # engine would read the brackets out.
+        try:
+            samples, rate = openai_speech.synthesize(text, speed)
         except ConnectionError as e:
             _set_reachable(False, str(e))
             logbook.error("tts", "%s", e)

@@ -65,6 +65,8 @@ WINDOW = (720, 860)
 LOCAL = (("llama.cpp", "http://127.0.0.1:8080"), ("LM Studio", "http://localhost:1234"),
          ("Ollama", "http://localhost:11434"), ("vLLM", "http://localhost:8000"))
 SPEECH_LOCAL = "http://127.0.0.1:8899"          # kokoro-reader's usual address
+SPEECH_LOCAL_OPENAI = "http://127.0.0.1:8880"   # Kokoro-FastAPI's, the usual OpenAI-speech server
+SPEECH_PROTOCOLS = ("kokoro", "openai")         # tts.provider: Luna's own, or the OpenAI speech API
 
 
 # ---------------------------------------------------------------------------
@@ -316,12 +318,23 @@ def places():
 # ---------------------------------------------------------------------------
 # The page
 # ---------------------------------------------------------------------------
+def _configured_protocol():
+    """tts.provider from config.json, when it's one this page offers."""
+    try:
+        cfg = _read(CONFIG) if os.path.exists(CONFIG) else {}
+        p = str(((cfg.get("tts") or {}) if isinstance(cfg, dict) else {}).get("provider") or "kokoro")
+    except Exception:
+        p = "kokoro"
+    return p if p in SPEECH_PROTOCOLS else "kokoro"
+
+
 class State:
     def __init__(self):
         self.lock = threading.Lock()
         self.looking = []          # [{what, base, why, ok, model, local}] the last look round, every place
         self.found = None          # probe() of the model server in use
-        self.speech = {"choice": "", "base": "", "ok": False, "why": "", "local_ok": False}
+        self.speech = {"choice": "", "base": "", "ok": False, "why": "", "local_ok": False,
+                       "protocol": _configured_protocol()}
         self.go = False            # Start pressed
         self.closed = False        # "Not now"
         self.start = None          # wait()'s start= (was for "Set it up for me"; kept so launch.py's call stands)
@@ -332,6 +345,7 @@ class State:
         with self.lock:
             return json.dumps({"looking": self.looking, "found": self.found, "os": sys.platform,
                                "speech": self.speech, "speech_local": SPEECH_LOCAL,
+                               "speech_local_openai": SPEECH_LOCAL_OPENAI,
                                "about": self.about, "agent": agent_name()})
 
 
@@ -364,7 +378,10 @@ def look_once():
                 S.found = None               # the one in use stopped answering: Start waits again
         if first:
             use(p)                           # a key found with it is already where it came from
-    local_speech = probe_speech(SPEECH_LOCAL, timeout=1.0)["ok"]
+    with S.lock:
+        protocol = S.speech.get("protocol") or "kokoro"
+    local_speech = probe_speech(SPEECH_LOCAL_OPENAI if protocol == "openai" else SPEECH_LOCAL,
+                                timeout=1.0, protocol=protocol)["ok"]
     with S.lock:
         S.looking = seen
         S.speech["local_ok"] = local_speech
@@ -389,18 +406,45 @@ def use_place(body):
 # ---------------------------------------------------------------------------
 # The speech server (kokoro-reader): optional
 # ---------------------------------------------------------------------------
-def probe_speech(base, timeout=3.0):
-    """{"ok", "base", "why"}: kokoro-reader answers GET /health with {"ok": true}."""
+def _speaks_luna(base, timeout):
+    """kokoro-reader and servers like it answer GET /health with {"ok": true}."""
     status, data = _get(base + "/health", timeout=timeout)
-    if status == 200 and isinstance(data, dict) and data.get("ok"):
-        return {"ok": True, "base": base, "why": ""}
-    why = "no response" if status == 0 else f"answered {status}, not a speech server"
-    return {"ok": False, "base": base, "why": why}
+    return status, status == 200 and isinstance(data, dict) and bool(data.get("ok"))
 
 
-def save_speech(choice, base=""):
-    """tts.url and tts.enabled in config.json: "none" switches speech off
-    (replies as text only); the other two point it at base and switch it on."""
+def _speaks_openai(base, timeout):
+    """A server speaking the OpenAI speech API lists its models (or, Kokoro-FastAPI,
+    its voices) under /v1. A 401 counts: it's there, it wants a key."""
+    root = base[:-3] if base.endswith("/v1") else base
+    for path in ("/v1/models", "/v1/audio/voices"):
+        status, _data = _get(root + path, timeout=timeout)
+        if status in (200, 401):
+            return status, True
+        if status == 0:
+            return 0, False
+    return status, False
+
+
+def probe_speech(base, timeout=3.0, protocol="kokoro"):
+    """{"ok", "base", "why", "other"}: does a speech server answer there in this
+    protocol? "other" names the protocol it speaks instead, when it's the other one."""
+    mine, theirs = (_speaks_openai, _speaks_luna) if protocol == "openai" else (_speaks_luna, _speaks_openai)
+    status, ok = mine(base, timeout)
+    if ok:
+        return {"ok": True, "base": base, "why": "", "other": ""}
+    if status == 0:
+        return {"ok": False, "base": base, "why": "no response", "other": ""}
+    other = "kokoro" if protocol == "openai" else "openai"
+    if theirs(base, timeout)[1]:
+        said = "Luna's own protocol" if other == "kokoro" else "the OpenAI speech API"
+        return {"ok": False, "base": base, "why": f"it speaks {said}: pick that protocol", "other": other}
+    return {"ok": False, "base": base, "why": f"answered {status}, not a speech server", "other": ""}
+
+
+def save_speech(choice, base="", protocol="kokoro"):
+    """tts.url, tts.provider and tts.enabled in config.json: "none" switches
+    speech off (replies as text only); the other two point it at base, in
+    that protocol, and switch it on."""
     with _saving:
         cfg = _read(CONFIG) if os.path.exists(CONFIG) else _read(EXAMPLE)
         tts = cfg.setdefault("tts", {})
@@ -410,6 +454,7 @@ def save_speech(choice, base=""):
             tts["enabled"] = False
         else:
             tts["url"], tts["enabled"] = base, True
+            tts["provider"] = protocol if protocol in SPEECH_PROTOCOLS else "kokoro"
         tmp = CONFIG + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=4, ensure_ascii=False)
@@ -418,25 +463,34 @@ def save_speech(choice, base=""):
 
 
 def set_speech(body):
-    """The page's step 2: {"choice": "local" | "remote" | "none", "address"}."""
+    """The page's step 2: {"choice": "local" | "remote" | "none", "address",
+    "protocol": "kokoro" | "openai"}."""
     try:
         data = json.loads(body or b"{}")
     except ValueError:
         data = {}
+    if not isinstance(data, dict):
+        data = {}
     choice = str(data.get("choice") or "")
+    protocol = str(data.get("protocol") or "kokoro")
+    if protocol not in SPEECH_PROTOCOLS:
+        protocol = "kokoro"
+    with S.lock:
+        S.speech["protocol"] = protocol     # the "found on this computer" check looks in this one from now
     if choice == "none":
         save_speech("none")
         out = {"ok": True, "base": "", "why": ""}
     elif choice in ("local", "remote"):
-        base = SPEECH_LOCAL if choice == "local" else base_of(data.get("address"), 8899)
+        local = SPEECH_LOCAL_OPENAI if protocol == "openai" else SPEECH_LOCAL
+        base = local if choice == "local" else base_of(data.get("address"), int(local.rsplit(":", 1)[1]))
         if not base:
             return {"ok": False, "base": "", "why": "that doesn't look like an address, like 192.168.1.50:8899"}
-        out = probe_speech(base)
-        save_speech(choice, base)            # saved even when it doesn't answer yet: it may be started later
+        out = probe_speech(base, protocol=protocol)
+        save_speech(choice, base, protocol)  # saved even when it doesn't answer yet: it may be started later
     else:
         return {"ok": False, "base": "", "why": "pick one"}
     with S.lock:
-        S.speech.update(choice=choice, base=out["base"], ok=out["ok"], why=out["why"])
+        S.speech.update(choice=choice, base=out["base"], ok=out["ok"], why=out["why"], protocol=protocol)
     return out
 
 

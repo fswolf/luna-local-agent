@@ -135,6 +135,7 @@ SETTINGS = {
     "voice":                      ("VOICE",                        True),
     "tts.url":                    ("TTS_URL",                      False),
     "tts.provider":               ("TTS_PROVIDER",                 False),
+    "tts.openai.model":           ("TTS_OPENAI_MODEL",             True),
     "tts.elevenlabs.voice_id":    ("ELEVENLABS_VOICE_ID",          True),
     "tts.elevenlabs.model":       ("ELEVENLABS_MODEL",             True),
     "tts.elevenlabs.stability":   ("ELEVENLABS_STABILITY",         True),

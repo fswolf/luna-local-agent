@@ -40,6 +40,9 @@
         "pitch": 0.0,
         "enabled": true,
         "provider": "kokoro",
+        "openai": {
+            "model": "tts-1"
+        },
         "elevenlabs": {
             "voice_id": "",
             "model": "eleven_flash_v2_5"

@@ -121,6 +121,13 @@ def load_models():
         _set_reachable(ok, why)
         return tts.tts_ok
 
+    from voice import openai_speech
+
+    if openai_speech.enabled():
+        ok, why = openai_speech.health()
+        _set_reachable(ok, why)
+        return tts.tts_ok
+
     try:
         response = requests.get(f"{TTS_URL}/health", timeout=5)
         response.raise_for_status()

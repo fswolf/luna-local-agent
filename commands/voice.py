@@ -100,6 +100,21 @@ def handle(text):
         if elevenlabs.enabled():
             return _eleven_voice(wanted)
 
+        from voice import openai_speech
+
+        def show_openai():
+            """An OpenAI-speech server's voices, when it lists them (Kokoro-FastAPI
+            does; OpenAI's own and many wrappers don't, and then a name still works)."""
+            try:
+                offered = openai_speech.voices()
+            except RuntimeError as e:
+                return f"Voice: {config.VOICE}\n{e}"
+            lines = [f"Voice: {config.VOICE}", "", "  voices"]
+            for index in range(0, len(offered), 4):
+                lines.append("    " + "  ".join(f"{v:<14}" for v in offered[index:index + 4]))
+            lines += ["", "  /voice <name>            switch, and save it"]
+            return "\n".join(lines)
+
         def show():
             """Ask the server what it has. It is the only thing that
             knows - a blend named in the server's blends.json is real to
@@ -148,7 +163,7 @@ def handle(text):
             # Off the UI thread: asking the voice server can take seconds.
             def ask():
                 try:
-                    ui.add_message("system", show())
+                    ui.add_message("system", show_openai() if openai_speech.enabled() else show())
                 except Exception as e:
                     ui.add_message("system", f"Couldn't list voices: {e}")
 
