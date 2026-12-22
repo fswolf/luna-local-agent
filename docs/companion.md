@@ -7,7 +7,7 @@ side in one place - what each part does, how they connect, the exact
 numbers, every mood, touch and gesture there is, and how to change any
 of it. The deeper pages it draws on are [Moods](moods.md) (the mood
 engine's reasoning), [Portrait](portrait.md) (models, framing, the
-debug viewer) and [Gestures](gestures.md).
+debug viewer), [Gestures](gestures.md) and [Toys (18+)](toys.md).
 
 One rule runs through all of it: **mood colours tone, never
 capability.** There's no mood with fewer tools or less help, only moods

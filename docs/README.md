@@ -61,7 +61,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [People in the house](people.md): who's talking, by voice or face, and their own memories
 - [Who is talking](who.md): how every turn is matched to a person, and what changes for a guest
 - [Home automation](home.md): Home Assistant on your own network, setup, what always asks, local devices
-- [Home and devices](devices.md): Home Assistant, Lovense, toys of most brands through Intiface Central
+- [Home and devices](devices.md): Home Assistant, Jellyfin TVs, Meshtastic mesh radio
 - [Jellyfin (TV remote)](jellyfin.md): play and control shows, movies and music on your TVs through your own Jellyfin server
 - [Meshtastic (mesh radio)](mesh.md): read, search and send messages on a LoRa mesh, and talk to the agent from your handheld with no internet
 - [Book reader](reader.md): your EPUB books read aloud at the PC or on a phone station, with bookmarks
@@ -84,6 +84,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Hologram fans](fans.md): Luna live on an HDMI or Holoscope WiFi fan
 - [Music](music.md): plays songs from your music folder, detects what kind of music is playing, and the avatar dances to it
 - [Games](games.md): chess, Minecraft, the text adventure library (Zork I to III, Starcross, Planetfall, The Hitchhiker's Guide), Vibe City, REALITI, Game Boy, unattended play
+- [Toys (18+)](toys.md): Lovense, and 750+ devices of most brands through Buttplug.io (Intiface Central), driven during a roleplay with limits you set
 
 ### Extending it
 
@@ -195,6 +196,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - Plays chess against you on a board page, saying a sentence or two about each move
 - Plays a resident in a REALITI city of AI agents, walking, talking and keeping notes
 - Plays Game Boy games you own through an emulator, from screenshots; Pokemon Red and Blue and The Final Fantasy Legend are also read out as text ([games](games.md#game-boy))
+- Drives adult toys (18+) during a roleplay: Lovense, and most other brands through Buttplug.io and Intiface Central, with limits you set and a stop that never goes through the model ([toys](toys.md))
 
 ### Setup and diagnostics
 

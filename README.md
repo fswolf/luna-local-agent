@@ -81,7 +81,7 @@ What it does:
 - **Plays games:** chess against you on a board you drag the pieces around on, and Minecraft, Zork I to III, Starcross, Planetfall, The Hitchhiker's Guide, Vibe City, REALITI and Game Boy games you own (Pokemon Red and Blue and The Final Fantasy Legend are also read out as text for the model) unattended when you go quiet; a note on each session is stored and used next time ([details](docs/games.md))
 - **Runs your home:** lights, plugs, sensors and the thermostat through Home Assistant on your own network; locks and garage doors always ask first ([details](docs/home.md))
 - **Your TV remote:** plays and controls shows, movies and music from your own Jellyfin server on your TVs: the next episode, pause, seek, volume, subtitles ([details](docs/jellyfin.md))
-- **Adult toys (18+):** Lovense, and most other brands through Intiface Central (Buttplug.io), driven by tool calls during a roleplay, with limits you set ([details](docs/devices.md#lovense))
+- **Adult toys (18+):** Lovense, and most other brands through Intiface Central (Buttplug.io), driven by tool calls during a roleplay, with limits you set ([details](docs/toys.md))
 - **From your phone:** Discord, with approvals answered right in the chat, and scheduled jobs ([details](docs/sysadmin.md))
 - **Easy to set up:** download the desktop app and point it at your model server, or run the installer, which picks a model that fits your graphics card. The first run asks your name, and every setting is on one page, with presets: Assistant, Companion, Streamer, and Small, Medium or Large to fit your model ([details](docs/configuration.md#the-settings-page))
 - **Built-in manual:** ask how to do something and the model looks it up in the docs and gives the exact command
@@ -366,7 +366,8 @@ The installer asks before anything that touches your system, and can be run agai
 - [Plugins](docs/plugins.md): how they work, writing your own, scheduled jobs and Discord
 - [Stream chat](docs/chat.md): pomf.tv, Twitch, YouTube and IRC, and what viewers can and can't reach
 - [Games](docs/games.md): chess, Minecraft, the text adventure library, Vibe City, REALITI, Game Boy, unattended play
-- [Home and devices](docs/devices.md): Home Assistant, Lovense, toys of most brands through Intiface Central
+- [Home and devices](docs/devices.md): Home Assistant, Jellyfin TVs, Meshtastic mesh radio
+- [Toys (18+)](docs/toys.md): Lovense, and most other brands through Buttplug.io (Intiface Central)
 - [Development](docs/development.md): project structure, extras
 
 The same pages are on the [wiki](https://github.com/fswolf/luna-local-agent/wiki), and there's a

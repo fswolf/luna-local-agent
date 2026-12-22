@@ -74,6 +74,7 @@
 - [Hologram fans](fans.md)
 - [Music](music.md)
 - [Games](games.md)
+- [Toys (18+)](toys.md)
 
 **Extending it**
 
