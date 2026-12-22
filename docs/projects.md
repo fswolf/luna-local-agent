@@ -345,6 +345,17 @@ gets exactly one work step, the same step as above: checked, committed
 or undone. It isn't offered while the project is working through steps
 you gave it with `/projects work`.
 
+The free-time project doesn't finish on its own. When a free-time step
+says it's done and the [second look](#a-second-look-before-done) passes,
+that piece of work is finished, not the project: it stays active and on
+offer, the log gets a *finished a piece* line, the plan and next step are
+cleared so the next free time starts something new, and a recipe is
+drafted from that piece's part of the log (see
+[Learning from the work](#learning-from-the-work)). What the review finds
+keeps the piece going, as anywhere else. A done from you (the **Done**
+button, saying so in the chat) or from a `/projects work` run you started
+finishes it as usual.
+
 ### A role
 
 A project can have a role: a line or two on who to be while working on

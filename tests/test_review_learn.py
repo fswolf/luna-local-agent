@@ -238,6 +238,20 @@ class Recipes(unittest.TestCase):
             introspect._update_project(str(self.pid), status="done")
             draft.assert_called_once()
 
+    def test_a_piece_is_drafted_from_its_own_part_of_the_log(self):
+        projects.set_work(self.pid, check_cmd="npm test", check_ok=1)
+        projects.log(self.pid, "note", learn.PIECE + "the shop page")
+        projects.log(self.pid, "tried", "wrote poem.html; npm test passes")
+        projects.log(self.pid, "note", learn.PIECE + "a poem page")
+        sent = []
+        with mock.patch.object(learn, "_ask", side_effect=lambda m, prompt: sent.append(prompt) or self.GOOD):
+            self.assertFalse(learn.draft_recipe(self.pid, "m"))              # not done: not a whole-project draft
+            self.assertTrue(learn.draft_recipe(self.pid, "m", piece=True))   # active, a piece just finished
+        self.assertIn("poem.html", sent[0])
+        self.assertNotIn("shop.html", sent[0])                              # the earlier piece isn't in it
+        self.assertIn("the piece just finished: a poem page", sent[0])
+        self.assertIn("finished a piece", self.shown[-1])
+
     def test_a_bad_draft_is_dropped(self):
         self.finish()
         for answer in ("no idea", '{"name": "x", "when": "y", "steps": ["one"]}', "{broken"):
@@ -307,6 +321,42 @@ class InBackgroundWork(unittest.TestCase):
         self.assertEqual(projects.get(self.pid)["status"], "done")
         self.assertIn("+more fine", ask.call_args[0][1])                    # the work's diff was read
         learn.draft_soon.assert_called_once()
+
+    def finish_in_free_time(self, review_says="OK"):
+        def done(ws, p):
+            with open(os.path.join(ws, "ok.txt"), "a") as f:
+                f.write("a fine poem\n")
+            projects.log(p["id"], "tried", "wrote a poem into ok.txt")
+            projects.set_status(p["id"], "done")
+        projects.set_work(self.pid, steps_left=0)
+        plan_steps = json.dumps([{"text": "write a poem", "done": True}])
+        projects.set_work(self.pid, plan=plan_steps)
+        projects.set_next(self.pid, "polish the poem")
+        with mock.patch.object(self.worker, "_respond", side_effect=lambda t, p, ws: (done(ws, p), ("poem written", {"ran": True}))[1]), \
+                mock.patch.object(review, "_ask", return_value=review_says), \
+                mock.patch.object(self.worker, "_state", dict(self.worker._state, model="m")):
+            return self.worker.one_step(self.pid)
+
+    def test_free_time_finishes_a_piece_not_the_project(self):
+        self.finish_in_free_time()
+        p = projects.get(self.pid)
+        self.assertEqual(p["status"], "active")                       # still on offer to free time
+        self.assertEqual((p["next"], p["plan"], p["steps_left"]), ("", "", 0))
+        self.assertTrue(projects.entries(self.pid)[-1]["text"].startswith(learn.PIECE))
+        learn.draft_soon.assert_called_once_with(self.pid, "m", piece=True)
+
+    def test_free_time_done_held_back_by_the_review_stays_a_piece_in_progress(self):
+        self.finish_in_free_time("- ok.txt: the poem has a TODO in it")
+        p = projects.get(self.pid)
+        self.assertEqual(p["status"], "active")
+        self.assertIn("TODO", p["next"])
+        self.assertFalse(any(e["text"].startswith(learn.PIECE) for e in projects.entries(self.pid)))
+        learn.draft_soon.assert_not_called()
+
+    def test_free_time_step_is_told_the_project_stays_open(self):
+        p = projects.get(self.pid)
+        self.assertIn("The project stays open", self.worker.prompt(p, self.ws, free_time=True))
+        self.assertIn("whole goal is met", self.worker.prompt(p, self.ws))
 
     def test_the_base_of_work_in_an_existing_repo(self):
         def git(*args):

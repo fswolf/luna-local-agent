@@ -10,6 +10,11 @@ Two things worth keeping come out of working on a project:
                 project's card on the Projects page (Save as recipe or
                 Dismiss), and the chat says one is there.
 
+                The free-time project (self.free_time_project) never
+                finishes on its own: each piece free time finishes is
+                marked in its log (PIECE), and the recipe is drafted from
+                that piece's part of the log.
+
   What didn't.  When a background step is undone because it broke a check
                 that passed before (mind/worker.py), what it tried and the
                 error go into the project's AGENTS.md, under "Mistakes not
@@ -29,6 +34,7 @@ from core import logbook
 MISTAKES = "## Mistakes not to repeat"
 MAX_MISTAKES = 15
 MAX_MISTAKE = 240
+PIECE = "finished a piece: "    # the log line that ends a piece of the free-time project (mind/worker.py)
 
 _DRAFT_PROMPT = """A project was just finished, and its check passes. Write down how this kind of job is done, as a recipe to follow next time a similar job comes up.
 
@@ -143,20 +149,31 @@ def parse_draft(answer):
             "steps": skills.clean_steps(steps)}
 
 
-def draft_recipe(project_id, model):
+def draft_recipe(project_id, model, piece=False):
     """Draft a recipe from a finished project and leave it on its card.
-    True when a draft is waiting. Only for a project whose check passes."""
+    True when a draft is waiting. Only for a project whose check passes.
+    piece: from the piece the free-time project just finished (the log since
+    the PIECE line before the last one), while the project stays active."""
     from mind import projects
     from mind import skills
 
     if not enabled() or not skills.enabled() or not model:
         return False
     p = projects.get(project_id)
-    if not p or p["status"] != "done" or not p["check_cmd"] or p["check_ok"] != 1 or p.get("recipe"):
+    if (not p or p["status"] != ("active" if piece else "done") or not p["check_cmd"] or p["check_ok"] != 1
+            or p.get("recipe")):
         return False
-    log = [e for e in projects.entries(project_id) if e["kind"] != "wrong"][-30:]
+    log = [e for e in projects.entries(project_id) if e["kind"] != "wrong"]
+    goal = p["goal"] or p["title"]
+    if piece:
+        ends = [i for i, e in enumerate(log) if e["text"].startswith(PIECE)]
+        if not ends:
+            return False
+        goal += "; the piece just finished: " + log[ends[-1]]["text"][len(PIECE):]
+        log = log[(ends[-2] + 1 if len(ends) > 1 else 0):ends[-1]]
+    log = log[-30:]
     prompt = _DRAFT_PROMPT.format(
-        title=p["title"], goal=p["goal"] or p["title"], check=p["check_cmd"],
+        title=p["title"], goal=goal, check=p["check_cmd"],
         folder=(p["workspace"] or "").replace(os.path.expanduser("~"), "~", 1) or "(none)",
         log="\n".join(f"  {e['kind']}: {e['text']}" for e in log) or "  (nothing logged)")
     try:
@@ -171,18 +188,18 @@ def draft_recipe(project_id, model):
     try:
         import ui
 
-        ui.add_message("system", f"Project #{project_id} is done: a recipe was drafted from it "
+        ui.add_message("system", f"Project #{project_id} {'finished a piece' if piece else 'is done'}: a recipe was drafted from it "
                        f"({draft['name']}). Save it or dismiss it on its card on the Projects page.")
     except Exception:
         pass
     return True
 
 
-def draft_soon(project_id, model):
+def draft_soon(project_id, model, piece=False):
     """draft_recipe on a worker thread: it's a model request, never in a turn's way."""
     if not enabled() or not model:
         return
-    threading.Thread(target=draft_recipe, args=(project_id, model), daemon=True,
+    threading.Thread(target=draft_recipe, args=(project_id, model, piece), daemon=True,
                      name=f"recipe-{project_id}").start()
 
 
