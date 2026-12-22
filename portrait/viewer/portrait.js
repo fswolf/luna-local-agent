@@ -134,10 +134,11 @@ const emotes = createEmotes(THREE, scene);   // hearts, sweat drop... beside her
 // background setting rests. See-through (OBS) and the fan page get her alone.
 const room = cfg.room && !fanView && params.get('bg') !== 'transparent'
   ? createRoom({ THREE, GLTFLoader, scene, info: cfg.room }) : null;
+const ROOM_PITCH = 0.22;   // radians: the room's usual view looks down on her a little (about 12 degrees)
 async function setScene(value) {
   const on = room ? await room.want(value === '3d') : false;
   document.body.classList.toggle('room3d', on);     // the page's background steps aside (index.html, ambient.js)
-  if (!on && room && !params.get('debug')) { orbit.yaw = orbit.pitch = 0; orbit.zoom = 1; roomLook.easing = false; }   // the room's look around ends with it
+  if (room && !params.get('debug')) { orbit.yaw = 0; orbit.pitch = on ? ROOM_PITCH : 0; orbit.zoom = 1; roomLook.easing = false; }   // the room's usual view, or its look around ends
   const want = on ? 'full' : framingSet;             // the room is made to be seen whole
   if (want !== framing) { framing = want; frame(); }
 }
@@ -371,12 +372,12 @@ function roomFront() { roomLook.easing = true; view.target = 0; view.back = 0; }
 function roomLookUpdate(dt) {
   if (!inRoom()) return;
   if (!roomLook.easing && !roomLook.pts.size && roomLook.last && performance.now() - roomLook.last > ROOM_LOOK.idle * 1000
-      && (orbit.yaw || orbit.pitch || orbit.zoom !== 1)) { roomLook.last = 0; roomFront(); }
+      && (orbit.yaw || orbit.pitch !== ROOM_PITCH || orbit.zoom !== 1)) { roomLook.last = 0; roomFront(); }
   if (!roomLook.easing) return;
-  orbit.pitch = damp(orbit.pitch, 0, 3.5, dt);
+  orbit.pitch = damp(orbit.pitch, ROOM_PITCH, 3.5, dt);
   orbit.zoom = damp(orbit.zoom, 1, 3.5, dt);
-  if (Math.abs(orbit.pitch) < 0.002 && Math.abs(orbit.zoom - 1) < 0.002 && view.target == null) {
-    orbit.pitch = 0; orbit.zoom = 1; roomLook.easing = false;
+  if (Math.abs(orbit.pitch - ROOM_PITCH) < 0.002 && Math.abs(orbit.zoom - 1) < 0.002 && view.target == null) {
+    orbit.pitch = ROOM_PITCH; orbit.zoom = 1; roomLook.easing = false;
   }
 }
 
