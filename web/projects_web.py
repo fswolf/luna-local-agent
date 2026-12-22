@@ -45,6 +45,7 @@ def _project(p, running):
         "plan": plan._parse(p.get("plan")),
         "allow": allow.rules(p),
         "recipe": _draft(p),
+        "ongoing": bool(p["ongoing"]),
     }
 
 
@@ -233,6 +234,10 @@ def _act(data):
         from mind import learn
 
         return learn.save_draft(pid) if action == "recipe_save" else learn.dismiss_draft(pid)
+    if action == "keep_open":                          # the agent's done finishes a piece, not the project
+        on = bool(data.get("on"))
+        projects.set_work(pid, ongoing=int(on))
+        return True, "kept open: a done from the agent finishes a piece of work" if on else "not kept open any more"
     if action == "status":
         status = data.get("status")
         if not projects.set_status(pid, status):

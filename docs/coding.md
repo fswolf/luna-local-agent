@@ -137,6 +137,10 @@ let "done" pass the check:
   that kind of job is done, as steps. Recipes ride in the prompt whenever
   a similar job comes up, so it isn't saved on its own. The draft waits on
   the project's card for **Save as recipe** or **Dismiss**.
+- **A project that never really ends.** Tick **Keep open** on its card,
+  and each "done" finishes a piece of work: reviewed, logged as finished,
+  a recipe drafted from that piece, and the project stays active for the
+  next one. Only you finish it, with **Done**.
 - **What didn't goes in AGENTS.md.** When a background step is undone for
   breaking the check, what it tried and the error go under *Mistakes not
   to repeat*, so no later step or chat turn in that folder tries it again.

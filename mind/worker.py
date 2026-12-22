@@ -319,10 +319,9 @@ def _show(ws):
     return ws.replace(os.path.expanduser("~"), "~", 1)
 
 
-def prompt(p, ws, changes="", free_time=False):
+def prompt(p, ws, changes=""):
     """The whole of what a work step is told. Plain words: it has to work
-    on whatever model is loaded. free_time: a step in the agent's own free
-    time, on an open project that stays open (a piece finished, not the project)."""
+    on whatever model is loaded."""
     check = p["check_cmd"]
     if check:
         state = {1: "it passed last time", 0: "it FAILED last time"}.get(p["check_ok"], "it hasn't run yet")
@@ -384,8 +383,8 @@ def prompt(p, ws, changes="", free_time=False):
         "3. If you can, run the check or a quick test with run_command.",
         f"4. Last, call update_project for project {p['id']} with tried (what you changed and "
         "what happened), found (anything you learned) and next (the next small step). "
-        + ("If the thing you are making now is finished and the check passes, also give status done. "
-           "The project stays open: next time you start something new. " if free_time else
+        + ("If the thing you are working on now is finished and the check passes, also give status done. "
+           "This project stays open: next time you start the next thing. " if p.get("ongoing") else
            "If the whole goal is met and the check passes, also give status done. ")
         + "Only say done when you have checked every part of it against the files themselves, "
         "not from memory or notes.",
@@ -406,12 +405,10 @@ def _respond(text, p, ws):
     return answer, outcome
 
 
-def step(project_id, respond=None, quiet_end=False, free_time=False):
+def step(project_id, respond=None, quiet_end=False):
     """Take one work step on a project. Returns what happened, one word:
     'committed', 'undone', 'kept', 'nothing', 'skipped', 'stopped'.
-    quiet_end: no "its work steps ran out" (free time's single steps).
-    free_time: a step in the agent's own free time (one_step). Its "done"
-    finishes a piece, and the project stays open (_piece_done)."""
+    quiet_end: no "its work steps ran out" (free time's single steps)."""
     respond = respond or _respond
     p = projects.get(project_id)
 
@@ -450,7 +447,7 @@ def step(project_id, respond=None, quiet_end=False, free_time=False):
 
     started = time.monotonic()
     try:
-        answer, outcome = respond(prompt(p, ws, changes, free_time=free_time), p, ws)
+        answer, outcome = respond(prompt(p, ws, changes), p, ws)
         failed = ""
     except Exception as e:
         # the model's server gave up mid-step (a tool call too long to parse, a
@@ -529,8 +526,13 @@ def step(project_id, respond=None, quiet_end=False, free_time=False):
                 projects.log(p["id"], "found", "marked done, but a second look at the whole change found: "
                              + "; ".join(issues)[:280])
                 projects.set_next(p["id"], "deal with what the review found: " + issues[0][:200])
-            elif free_time:
-                _piece_done(p, said)
+            elif p["ongoing"]:
+                # kept open (its card's Keep open): a piece of work is finished, not the project
+                what = _last_line(said) if said else ""
+                projects.finish_piece(p["id"], what)
+                projects.set_work(p["id"], steps_left=0)
+                _report(p, f"finished a piece of work ({what or 'see its log'}). It's kept open for the next one.")
+                learn.draft_soon(p["id"], _state["model"], piece=True)
                 return result
             else:
                 projects.set_work(p["id"], steps_left=0)
@@ -549,20 +551,6 @@ def step(project_id, respond=None, quiet_end=False, free_time=False):
         _report(p, f"its work steps ran out ({state}). /projects work {p['id']} gives it more.")
 
     return result
-
-
-def _piece_done(p, said):
-    """Free time said done on its project and the review passed: that piece
-    is finished, the project isn't. It stays active (and on offer to free
-    time), the log marks where the piece ended, the plan and next step are
-    cleared for something new, and a recipe is drafted from the piece."""
-    what = _last_line(said) if said else "a piece of work"
-    projects.set_status(p["id"], "active")
-    projects.log(p["id"], "note", learn.PIECE + what)
-    projects.set_next(p["id"], "")
-    projects.set_work(p["id"], plan="")
-    _report(p, f"finished a piece in free time ({what}). The project stays open for the next one.")
-    learn.draft_soon(p["id"], _state["model"], piece=True)
 
 
 def _review_done(p, ws, branch):
@@ -604,7 +592,7 @@ def one_step(project_id):
         _state["running"] = project_id
         projects.set_work(project_id, steps_left=1)
         try:
-            return step(project_id, quiet_end=True, free_time=True)
+            return step(project_id, quiet_end=True)
         finally:
             p = projects.get(project_id)
             if p and p["steps_left"] <= 1:        # not taken (stopped early): none left over for the loop

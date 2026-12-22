@@ -10,10 +10,10 @@ Two things worth keeping come out of working on a project:
                 project's card on the Projects page (Save as recipe or
                 Dismiss), and the chat says one is there.
 
-                The free-time project (self.free_time_project) never
-                finishes on its own: each piece free time finishes is
-                marked in its log (PIECE), and the recipe is drafted from
-                that piece's part of the log.
+                A project kept open (its card's Keep open) never finishes
+                on the agent's say-so: each done finishes a piece of work,
+                marked in its log as a finished entry, and the recipe is
+                drafted from that piece's part of the log.
 
   What didn't.  When a background step is undone because it broke a check
                 that passed before (mind/worker.py), what it tried and the
@@ -34,7 +34,6 @@ from core import logbook
 MISTAKES = "## Mistakes not to repeat"
 MAX_MISTAKES = 15
 MAX_MISTAKE = 240
-PIECE = "finished a piece: "    # the log line that ends a piece of the free-time project (mind/worker.py)
 
 _DRAFT_PROMPT = """A project was just finished, and its check passes. Write down how this kind of job is done, as a recipe to follow next time a similar job comes up.
 
@@ -152,8 +151,8 @@ def parse_draft(answer):
 def draft_recipe(project_id, model, piece=False):
     """Draft a recipe from a finished project and leave it on its card.
     True when a draft is waiting. Only for a project whose check passes.
-    piece: from the piece the free-time project just finished (the log since
-    the PIECE line before the last one), while the project stays active."""
+    piece: from the piece of work a kept-open project just finished (its log
+    between the last two finished entries), while the project stays active."""
     from mind import projects
     from mind import skills
 
@@ -166,10 +165,10 @@ def draft_recipe(project_id, model, piece=False):
     log = [e for e in projects.entries(project_id) if e["kind"] != "wrong"]
     goal = p["goal"] or p["title"]
     if piece:
-        ends = [i for i, e in enumerate(log) if e["text"].startswith(PIECE)]
+        ends = [i for i, e in enumerate(log) if e["kind"] == "finished"]
         if not ends:
             return False
-        goal += "; the piece just finished: " + log[ends[-1]]["text"][len(PIECE):]
+        goal += "; the piece of work just finished: " + log[ends[-1]]["text"]
         log = log[(ends[-2] + 1 if len(ends) > 1 else 0):ends[-1]]
     log = log[-30:]
     prompt = _DRAFT_PROMPT.format(
@@ -188,7 +187,8 @@ def draft_recipe(project_id, model, piece=False):
     try:
         import ui
 
-        ui.add_message("system", f"Project #{project_id} {'finished a piece' if piece else 'is done'}: a recipe was drafted from it "
+        ui.add_message("system", f"Project #{project_id} {'finished a piece of work' if piece else 'is done'}: "
+                       f"a recipe was drafted from it "
                        f"({draft['name']}). Save it or dismiss it on its card on the Projects page.")
     except Exception:
         pass

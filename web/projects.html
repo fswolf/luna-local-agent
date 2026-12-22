@@ -98,6 +98,7 @@ h2 .count{color:var(--faint);font-weight:400;letter-spacing:0;margin-left:-2px}
 .nextstep>div{flex:1}
 label.check{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:4px 0 14px;cursor:pointer}
 label.check input{width:16px;height:16px;accent-color:var(--accent)}
+label.check.keep{margin:0 6px 0 0;font-size:13px;color:var(--dim);white-space:nowrap}
 .plan{margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--t-accent2) 4%,var(--t-bg));border-radius:0 8px 8px 0}
 .planhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
 .planhead .k{color:var(--faint);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em}
@@ -129,7 +130,7 @@ pre.out{background:color-mix(in srgb,var(--t-deep) 21%,var(--t-bg));border:1px s
 .log li{display:grid;grid-template-columns:104px 1fr auto;gap:4px 12px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--t-accent) 10%,var(--t-bg));font-size:13.5px;align-items:baseline}
 .log li:last-child{border-bottom:0}
 .log .kind{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
-.log .kind.tried{color:var(--t-c-8fc7ff)}.log .kind.found{color:var(--ok)}.log .kind.decided{color:var(--pink)}.log .kind.next{color:var(--warn)}
+.log .kind.tried{color:var(--t-c-8fc7ff)}.log .kind.found{color:var(--ok)}.log .kind.decided{color:var(--pink)}.log .kind.next{color:var(--warn)}.log .kind.finished{color:var(--ok)}
 .log .when{display:block;color:var(--faint);font-size:11px;text-transform:none;letter-spacing:0;margin-top:2px}
 .log .text{overflow-wrap:anywhere}
 .log li.wrong .text{text-decoration:line-through;color:var(--faint)}
@@ -601,6 +602,7 @@ function card(p) {
   const name = el("div", "name");
   name.append(el("span", "title", p.title), pill(...state(p)));
   if (p.folder) name.append(pill(...checkPill(p)));
+  if (p.ongoing && p.status === "active") name.append(pill("", "kept open", "the agent's done finishes a piece of work, not the project"));
   if (p.plan && p.plan.length) {
     const done = p.plan.filter(s => s.done).length;
     name.append(pill(done === p.plan.length ? "on" : "", `plan ${done}/${p.plan.length}`, "its checklist"));
@@ -680,6 +682,16 @@ function card(p) {
   }
   // what to do with it, at the end of the tab row
   const acts = el("div", "acts");
+  if (!p.game) {
+    // kept open: the agent's done finishes a piece of work, and the project carries on (mind/projects.py finish_piece)
+    const keep = el("label", "check keep"), kb = el("input");
+    keep.title = "When the agent says it's done, that piece of work is finished, reviewed and logged, " +
+                 "and the project stays active for the next one. Done here still finishes it.";
+    kb.type = "checkbox"; kb.checked = !!p.ongoing;
+    kb.onchange = () => act({action: "keep_open", id: p.id, on: kb.checked});
+    keep.append(kb, " Keep open");
+    acts.append(keep);
+  }
   if (p.status === "active") acts.append(btn("Pause", "", () => act({action: "status", id: p.id, status: "paused"})),
                                          btn("Done", "", () => act({action: "status", id: p.id, status: "done"})));
   else acts.append(btn(p.status === "done" ? "Reopen" : "Resume", "", () => act({action: "status", id: p.id, status: "active"})));

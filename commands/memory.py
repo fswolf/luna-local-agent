@@ -291,7 +291,7 @@ def handle(text):
             return True
 
         # background work on a project's folder (mind/worker.py)
-        if len(words) >= 2 and words[1] in ("work", "stop", "folder", "check", "role", "undo", "allow", "disallow"):
+        if len(words) >= 2 and words[1] in ("work", "stop", "folder", "check", "role", "undo", "allow", "disallow", "keep"):
             _project_work(text, words)
             return True
 
@@ -537,7 +537,8 @@ _WORK_HELP = ("/projects folder <n> <path> gives a project a folder to work in; 
               "/projects stop <n> (or just /projects stop) ends that; "
               "/projects undo <n> puts its files back as they were before the last chat turn changed them; "
               "/projects allow <n> [writes | <command> | <command> *] lets the chat do that there without asking, "
-              "/projects disallow <n> [writes | <command> | all] takes it back.")
+              "/projects disallow <n> [writes | <command> | all] takes it back; "
+              "/projects keep <n> [off] keeps it open: the agent's done finishes a piece of work, not the project.")
 
 
 def _project_work(text, words):
@@ -592,6 +593,12 @@ def _project_work(text, words):
             return
         ui.add_message("system", f"Project {n} lets the chat do this without asking: "
                        f"{allow.describe(projects.get(n))}.")
+    elif words[1] == "keep":
+        on = rest.lower() not in ("off", "no", "false")
+        projects.set_work(n, ongoing=int(on))
+        ui.add_message("system", f"Project {n} is kept open: when the agent says it's done, that piece of work is "
+                       f"finished and the project stays active. /projects done {n} finishes it." if on
+                       else f"Project {n} isn't kept open any more: the agent's done finishes it.")
     elif words[1] == "undo":
         from mind import coding
 

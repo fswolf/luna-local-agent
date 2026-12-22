@@ -286,6 +286,27 @@ A turn with no checkpoint (no git) isn't reviewed: there's no diff to read.
 
 `self.work_learning` false turns both off.
 
+## Keeping a project open
+
+Some projects never really end: a website you keep adding pages to, a
+game that keeps getting levels, a sandbox. Tick **Keep open** on its card
+(or `/projects keep <n>`, and `/projects keep <n> off` to undo it), and
+the agent's "done" finishes a piece of work instead of the project:
+
+- the piece is [reviewed](#a-second-look-before-done) like any done, and
+  what the review finds keeps it going
+- the log gets a **finished** entry, the piece's plan is cleared so the
+  next piece writes its own, and the next step it gave is kept as where
+  the next piece starts
+- a recipe is drafted from that piece's part of the log (the entries since
+  the finished one before it)
+- a `/projects work` run stops there, and the project stays active: on
+  the list, in the prompt, and on offer to free time
+
+That holds whoever says done: background work, free time or a chat turn.
+Only you finish a kept-open project: **Done** on its card, or
+`/projects done <n>`.
+
 ## Background work
 
 A project with a folder can be worked on while you're away, a small step
@@ -343,18 +364,9 @@ sandbox"), and `make` joins the free-time choices
 ([Learning](learning.md#free-time-what-the-model-picks)). Each time it's picked, the project
 gets exactly one work step, the same step as above: checked, committed
 or undone. It isn't offered while the project is working through steps
-you gave it with `/projects work`.
-
-The free-time project doesn't finish on its own. When a free-time step
-says it's done and the [second look](#a-second-look-before-done) passes,
-that piece of work is finished, not the project: it stays active and on
-offer, the log gets a *finished a piece* line, the plan and next step are
-cleared so the next free time starts something new, and a recipe is
-drafted from that piece's part of the log (see
-[Learning from the work](#learning-from-the-work)). What the review finds
-keeps the piece going, as anywhere else. A done from you (the **Done**
-button, saying so in the chat) or from a `/projects work` run you started
-finishes it as usual.
+you gave it with `/projects work`. Tick **Keep open** on it
+([above](#keeping-a-project-open)) so that finishing something doesn't
+take it off the free-time menu.
 
 ### A role
 

@@ -692,6 +692,30 @@ def _update_project(project, tried="", found="", decided="", next="", status="")
         projects.set_next(p["id"], next)
         wrote.append("next")
 
+    kept_open = ""
+    if status == "done" and p["ongoing"] and p["status"] == "active":
+        from mind import worker
+
+        if worker.running() != p["id"]:
+            # kept open (its card's Keep open): this piece of work is finished, not the project.
+            # (A background step's done is reviewed first: mind/worker.py does the same after.)
+            what = " ".join(str(tried or decided or found or "").split())[:200]
+            projects.finish_piece(p["id"], what)
+            wrote.append("finished")
+            status = ""
+            kept_open = (" It's kept open (Keep open on its card), so this piece of work is marked finished "
+                         "and the project stays active; only the user can finish it, with Done on its card.")
+            _show(f"Project #{p['id']} {p['title']}: a piece of work finished; it's kept open")
+            try:
+                from core import lmstudio
+                from mind import learn
+
+                learn.draft_soon(p["id"], lmstudio.model, piece=True)
+            except Exception as e:
+                from core import logbook
+
+                logbook.warn("projects", "no recipe draft for #%s: %s", p["id"], e)
+
     if status and status != p["status"]:
         projects.set_status(p["id"], status)
         wrote.append(status)
@@ -714,7 +738,7 @@ def _update_project(project, tried="", found="", decided="", next="", status="")
     if not wrote:
         return "Nothing recorded - give at least one of tried, found, decided, next or status."
 
-    return f"Project #{p['id']} updated ({', '.join(wrote)})."
+    return f"Project #{p['id']} updated ({', '.join(wrote)})." + kept_open
 
 
 @tool(

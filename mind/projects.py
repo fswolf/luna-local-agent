@@ -38,7 +38,7 @@ from core import safe
 
 DB_FILE = os.path.join(config.AGENT_DIR, "projects.db")
 
-KINDS = ("tried", "found", "decided", "next", "note")
+KINDS = ("tried", "found", "decided", "next", "note", "finished")
 MAX_ENTRY = 300
 
 _lock = threading.Lock()
@@ -63,7 +63,8 @@ CREATE TABLE IF NOT EXISTS projects (
     role       TEXT NOT NULL DEFAULT '',     -- who to be while working on it (mind/worker.py)
     plan       TEXT NOT NULL DEFAULT '',     -- its checklist, JSON (mind/plan.py)
     allow      TEXT NOT NULL DEFAULT '',     -- what the chat may do there without asking, JSON (mind/allow.py)
-    recipe     TEXT NOT NULL DEFAULT ''      -- a recipe drafted from it when done, waiting for you, JSON (mind/learn.py)
+    recipe     TEXT NOT NULL DEFAULT '',     -- a recipe drafted from it when done, waiting for you, JSON (mind/learn.py)
+    ongoing    INTEGER NOT NULL DEFAULT 0    -- kept open: the agent's done finishes a piece, not the project (finish_piece)
 );
 CREATE TABLE IF NOT EXISTS entries (
     id         INTEGER PRIMARY KEY,
@@ -84,7 +85,7 @@ _WORK_COLS = (("workspace", "TEXT NOT NULL DEFAULT ''"), ("check_cmd", "TEXT NOT
               ("branch", "TEXT NOT NULL DEFAULT ''"), ("check_ok", "INTEGER"),
               ("last_check", "TEXT NOT NULL DEFAULT ''"), ("role", "TEXT NOT NULL DEFAULT ''"),
               ("plan", "TEXT NOT NULL DEFAULT ''"), ("allow", "TEXT NOT NULL DEFAULT ''"),
-              ("recipe", "TEXT NOT NULL DEFAULT ''"))
+              ("recipe", "TEXT NOT NULL DEFAULT ''"), ("ongoing", "INTEGER NOT NULL DEFAULT 0"))
 
 
 def _migrate(conn):
@@ -135,7 +136,7 @@ def enabled():
 
 # ---------------------------------------------------------------------------
 _NAMES = ("id", "created", "updated", "title", "goal", "status", "next", "retired",
-          "workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role", "plan", "allow", "recipe")
+          "workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role", "plan", "allow", "recipe", "ongoing")
 _COLS = ", ".join(_NAMES)
 
 
@@ -283,6 +284,17 @@ def delete(project_id):
     return bool(_run(gone, False))
 
 
+def finish_piece(project_id, what):
+    """A kept-open project (ongoing) said done: that piece of work is finished,
+    the project isn't. It stays active, the log gets a finished entry (where
+    the piece ends, for mind/learn.py's recipe draft), and the piece's plan,
+    all ticked off, is cleared so the next piece writes its own. The next
+    step stays: what it said to do next is where the next piece starts."""
+    set_status(project_id, "active")
+    log(project_id, "finished", what or "a piece of work")
+    set_work(project_id, plan="")
+
+
 def set_status(project_id, status):
     if status not in ("active", "paused", "done"):
         return False
@@ -301,7 +313,7 @@ def restore(project_id):
 
 
 _WORK_FIELDS = {"workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role", "plan",
-                "allow", "recipe"}
+                "allow", "recipe", "ongoing"}
 MAX_ROLE = 600          # characters: a few lines, not a second persona
 
 
@@ -357,6 +369,8 @@ def render(project, recent=3):
 
     if project["status"] != "active":
         head += f" [{project['status']}]"
+    elif project.get("ongoing"):
+        head += " [kept open: done finishes the current piece of work, not the project]"
 
     lines = [head + f" - last touched {_when(project['updated'])}"]
 
