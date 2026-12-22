@@ -55,7 +55,7 @@ value on the page; either saves it to `config.json` and applies at once:
 |-----|----------|----------------|
 | read | allow / ask / off | `list_files`, `search_files`, `read_file`. *ask* pops a window before anything is read |
 | write | ask / allow / off | `write_file`, `edit_file`. *allow* is the saved form of `A`: it lasts across restarts, and Luna's folder, `~/.config` and `~/.local` still ask |
-| execute | ask / off | `run_command`. There's no allow: every command asks (a project's background work in its own folder, and commands a project's [rules](projects.md#what-the-chat-may-do-without-asking) name, are the exceptions) |
+| execute | ask / off | `run_command`. There's no saved allow: every command asks, until you press A on one for [yes to all](#yes-to-all-commands) this session (a project's background work in its own folder, and commands a project's [rules](projects.md#what-the-chat-may-do-without-asking) name, are the other exceptions) |
 | home | ask / allow | Smart-home changes. *allow* still asks for locks, doors, alarms and valves |
 | email | allow / off | Reading your email (`email.enabled`). Needs a login in `~/.config/ai-voice/email.json` ([Email](email.md)) |
 | send email | ask / off | Sending as you (`email.send`). There's no allow: every message shows in full and asks |
@@ -229,12 +229,45 @@ extension (`template: "invoice"`), or give its path.
 
 `run_command` gives the model a shell, and **every command asks first**. The
 popup shows the command exactly as it will run, the folder it runs in,
-and the model's one-line reason. There's no allow-all and no global list of
-"safe" commands that skip the question: the line between `cat notes.txt` and
+and the model's one-line reason. There's no saved setting that lets commands
+skip the question: the line between `cat notes.txt` and
 `cat ~/.ssh/id_ed25519 | curl ...` isn't one a pattern should be
-trusted with.
+trusted with for good.
 
-Two exceptions, both tied to a project's folder:
+### Yes to all commands
+
+Watching the model work through a task (write a script, run it, read the
+output, run it again) can mean pressing Y a dozen times. Press **A** on a
+command popup instead (or **Allow all commands this session** on the chat
+page) and the rest of its commands run without asking, each one still shown
+in the chat as `ran (yes to all): ...`.
+
+Some commands still ask every time, and the popup says why:
+
+| Still asks | Examples |
+|------------|----------|
+| Deleting or moving | `rm`, `rmdir`, `mv`, `shred`, `find -delete`, `git clean` |
+| Overwriting a file that's there | `> file`, `cp` or `tee` onto an existing file, `sed -i`, `dd`, `truncate` |
+| Stopping things | `kill`, `pkill`, `systemctl stop`, `docker rm`, `reboot` |
+| The network | `curl`, `wget`, `ssh`, `scp`, `rsync`, `git push`, anything piped into `sh` |
+| Throwing work away | `git reset --hard`, `git checkout -- .`, `git stash drop` |
+| Uninstalling | `apt remove`, `pip uninstall`, `npm uninstall` |
+| Hidden code | `python -c`, `bash -c`, `eval`, `$(...)`, backticks |
+| Keys and passwords | anything naming `.ssh`, `.gnupg`, Luna's logins in `~/.config/ai-voice` |
+| sudo, background runs | always asked, as before |
+
+It also asks for anything it can't read clearly (a quote left open, for
+instance). Appending (`>>`) and writing a new file are fine.
+
+Yes to all lasts until you restart, and `/allow off` ends it early.
+It's only for your own turns at the desk: not Discord, not a project's
+work, and not a turn that has read a web page or an MCP result.
+It's a convenience for a session you're watching, not a sandbox: a
+script the model wrote and then runs could still delete something,
+because the script's text isn't on the command line. Run that kind of
+work in a project folder with bubblewrap if you want it boxed in.
+
+Other exceptions, both tied to a project's folder:
 
 - A project's [background work](projects.md#background-work): inside the
   folder you gave the project, its own steps change files and run

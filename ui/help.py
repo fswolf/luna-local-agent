@@ -156,7 +156,7 @@ _HELP_SECTIONS = [
         "Big tool output is kept whole in agent/tool-output and a preview sent; a long turn cuts its oldest results down to fit the model's window.",
     ]),
     ("Commands", [
-        "Luna can run shell commands, like \"check if the kokoro service is running\" or \"what's using port 8080?\". Every one asks first, showing the command and the folder, and there's no allow-all. Output is limited, commands time out (shell.timeout), and sudo can't ask for a password here. /set shell.enabled false turns it off.",
+        "Luna can run shell commands, like \"check if the kokoro service is running\" or \"what's using port 8080?\". Every one asks first, showing the command and the folder, and A on the popup says yes to all commands until restart, except deleting, overwriting, stopping things, the network, sudo and anything touching keys, which still ask every time. Output is limited, commands time out (shell.timeout), and sudo can't ask for a password here. /set shell.enabled false turns it off.",
     ]),
     ("Plugins", [
         ("/plugins", "add-ons and whether each is running"),
@@ -172,7 +172,7 @@ _HELP_SECTIONS = [
         ("/offers", "things Luna noticed and wants to offer (/offers on, off, unmute, now)"),
         ("/music", "what's playing; /music play <song, artist, folder> (empty: everything), pause, resume, "
                    "next, back, stop, volume <0-100>, library; /music now listens again (needs music.url)"),
-        ("/allow", "is allow-all on for file changes? (/allow off ends it)"),
+        ("/allow", "is allow-all on for file changes and commands? (/allow off ends both)"),
         ("/log", "show the end of the debug log"),
         ("/log stderr", "what libraries printed (OpenCV, sound, a browser), kept off the screen"),
         ("/context", "how much of the model's context each message uses"),

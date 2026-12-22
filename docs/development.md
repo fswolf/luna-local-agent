@@ -123,7 +123,8 @@ ai-voice/
 │   ├── files.py
 │   ├── desktop.py
 │   ├── web.py
-│   ├── shell.py      # run_command - every command asks, except boxed in a project's workspace
+│   ├── shell.py      # run_command - every command asks, except boxed in a project's workspace or yes to all
+│   ├── shell_risk.py # which commands still ask under yes to all
 │   ├── introspect.py # the Self group - introspect, self_status, recall_episodes, note_lesson, reflect_now
 │   └── manual.py     # read_manual - the docs, so the model can say how to use Luna
 ├── ui/               # the TUI (prompt_toolkit), one job per file:

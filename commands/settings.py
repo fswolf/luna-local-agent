@@ -263,10 +263,12 @@ def handle(text):
 
     if text in ("/allow", "/allow off"):
         from tools import files as file_tools
+        from tools import shell as shell_tools
 
         if text.endswith("off"):
             file_tools.allow_all(False)
-            ui.add_message("system", "File changes ask again.")
+            shell_tools.allow_all(False)
+            ui.add_message("system", "File changes and commands ask again.")
         else:
             saved = str(getattr(config, "FILES_WRITE", "ask")).lower()
             ui.add_message("system", "File changes: " + (
@@ -275,7 +277,10 @@ def handle(text):
                 "allowed without asking until restart (her own folder, ~/.config and "
                 "~/.local still ask) - /allow off" if file_tools.allow_all()
                 else "every one asks. Press A on a file popup to stop asking this session.")
-                + " Commands always ask.")
+                + "\nCommands: " + (
+                "yes to all until restart, except deleting, overwriting, stopping things, the network, "
+                "sudo and keys - /allow off" if shell_tools.allow_all()
+                else "every one asks. Press A on a command popup for yes to all (deleting and the like still ask)."))
         return True
 
     if text == "/mcp":

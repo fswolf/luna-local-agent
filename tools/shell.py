@@ -47,6 +47,7 @@ from mind import workspace
 
 from . import tool
 from .files import HOME, Refused, _display, resolve
+from . import shell_risk
 
 
 WINDOWS = os.name == "nt"
@@ -69,6 +70,20 @@ ASKPASS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "askpass.sh")
 def sudo_on():
     """shell.sudo, and somewhere it can work (not Windows, askpass present)."""
     return bool(getattr(config, "SHELL_SUDO", False)) and not WINDOWS and os.path.isfile(ASKPASS)
+
+
+_session = {"allow_all": False}
+
+
+def allow_all(on=None):
+    """'Yes to all commands this session': commands stop asking until the app
+    restarts, except the ones shell_risk says still ask (deleting, overwriting,
+    stopping, network, keys). Your own turns at the desk only."""
+    if on is not None:
+        _session["allow_all"] = bool(on)
+        logbook.info("shell", "yes to all commands: %s", "on" if on else "off")
+
+    return _session["allow_all"]
 
 
 def _wants_sudo(command):
@@ -510,20 +525,46 @@ def _run_command(command, folder="~", why="", background=False):
         except Exception:
             pass
     else:
-        if turnctx.current().source == "voice":
+        # Yes to all, said earlier this session: your own turn at the desk, nothing
+        # outside read, nothing in the background or with sudo, and nothing
+        # shell_risk says still asks (deleting, overwriting, network, keys...).
+        local = not remote and not turn.job and not outside and not background and not _wants_sudo(command)
+        risky = shell_risk.reason(command, cwd, windows=WINDOWS) if local and _session["allow_all"] else ""
+
+        if local and _session["allow_all"] and not risky:
+            allowed = True
+            logbook.info("shell", "yes to all is on: not asked")
+
             try:
-                from voice.speech import speak
+                ui.add_message("system", f"ran (yes to all): {command[:200]}")
+            except Exception:
+                pass
+        else:
+            if risky:
+                body += ["", f"asks:    {risky} - yes to all doesn't cover that"]
 
-                speak("Can I run a command? It's on screen.")
-            except Exception as e:
-                logbook.warn("shell", "couldn't voice the request: %s", e)
+            if turnctx.current().source == "voice":
+                try:
+                    from voice.speech import speak
 
-        allowed = ui.ask_approval(
-            title="run a command",
-            note="runs as you - read it before you say yes",
-            body=body,
-            timeout=config.FILES_APPROVAL_TIMEOUT,
-        )
+                    speak("Can I run a command? It's on screen.")
+                except Exception as e:
+                    logbook.warn("shell", "couldn't voice the request: %s", e)
+
+            allowed = ui.ask_approval(
+                title="run a command",
+                note="runs as you - read it before you say yes",
+                body=body,
+                timeout=config.FILES_APPROVAL_TIMEOUT,
+                allow_all=("all commands this session, except deleting and the like"
+                           if local and not _session["allow_all"] else None),
+            )
+
+            if allowed == "all":
+                allow_all(True)
+                ui.add_message("system", "Commands won't ask again until you restart - /allow off turns "
+                               "that back off. Deleting, overwriting, stopping things, the network, "
+                               "sudo and anything touching keys still ask every time.")
 
     if not allowed:
         logbook.info("shell", "denied: %s", command[:300])
