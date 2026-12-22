@@ -106,12 +106,14 @@ def handle(text):
         where = model or ("her model server" if away else "not started by server/llama/start.sh yet")
         lines = [f"Her patches (server/llama/patches/) - model: {where}"]
         if not found and not away:
-            lines.append("  none trained yet: training/train.sh gesture|habit (docs/patches.md)")
+            lines.append("  none trained yet: training/train.sh gesture|habit|style|corpus (docs/training.md)")
         for p in found:
             on = next((r for r in live or [] if r["path"].endswith(p["name"] + ".gguf")), None)
             state = (f"loaded, id {on['id']}, strength {on['scale']:g}" if on else
                      "fits, not loaded (restart server/llama/start.sh)" if p["fits"] else f"left out: made for {p['for'] or 'unknown'}")
-            lines.append(f"  {p['name']}  [{p['kind']}, {p['examples'] or '?'} examples]  {state}")
+            size = (f"{p['tokens']:,} tokens" if p["kind"] == "corpus" and p.get("tokens")
+                    else f"{p['examples'] or '?'} examples")
+            lines.append(f"  {p['name']}  [{p['kind']}, {size}]  {state}")
         for r in away:
             lines.append(f"  {os.path.basename(r['path'])[:-5]}  loaded on the model server, id {r['id']}, "
                          f"strength {r['scale']:g}")

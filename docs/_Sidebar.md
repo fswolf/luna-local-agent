@@ -19,7 +19,9 @@
 - [Alternative replies](branching.md)
 - [Learning from past turns](learning.md)
 - [Skills (recipes)](skills.md)
+- [Training walkthrough](training.md)
 - [Patches (experimental)](patches.md)
+- [Training on a corpus (experimental)](corpus.md)
 - [The eval set](eval.md)
 
 **Projects, coding and jobs**

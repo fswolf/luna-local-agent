@@ -2,6 +2,7 @@
 
     python3 -m training.export gesture      (or habit)
     python3 -m training.export style [name] (text from agent/dataset/style/[name]/)
+    python3 -m training.export corpus <name> (any text from agent/dataset/corpus/<name>/)
 
 Writes agent/dataset/export/<kind>-train.jsonl and <kind>-test.jsonl, one
 conversation per line: {"messages": [system, ..., user, assistant], "label":
@@ -238,6 +239,125 @@ def export_style(name="", folder=OUT):
     return pieces, chat, len(test), paths
 
 
+# --- corpus: raw text to keep training the model on -------------------------
+# Anything you choose (code, docs, novels, notes), learned word for word, with
+# no chat around it: continued training, to make the model know the material
+# rather than pick up a habit (docs/corpus.md). Files are read as they are,
+# code's indentation and all, cut into sections at line breaks, and written
+# one section a line; the trainer packs them into full-length blocks. About
+# one section in ten is held back to measure how well it learned.
+CORPUS = os.path.join(dataset.FOLDER, "corpus")
+SECTION = 20000          # characters a section, at most (about 5000 tokens)
+BIGGEST = 20_000_000     # a file bigger than this (bytes) is left out: a log or a dump, not a corpus
+CODE_FILES = (".py", ".js", ".ts", ".tsx", ".jsx", ".php", ".sh", ".bash", ".c", ".h", ".cpp", ".hpp", ".cc",
+              ".rs", ".go", ".java", ".kt", ".cs", ".rb", ".lua", ".gd", ".lsl", ".sql", ".html", ".css",
+              ".scss", ".json", ".yaml", ".yml", ".toml", ".ini", ".xml", ".vue", ".svelte")
+PROSE_FILES = (".txt", ".md", ".rst", ".org", ".tex")
+SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", "target", ".cache"}
+
+
+def corpus_folder(name):
+    """agent/dataset/corpus/<name>/: letters, numbers, - and _ (it goes into the file's name)."""
+    name = str(name or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,39}", name):
+        raise ValueError(f"{name!r}: a corpus needs a name, letters, numbers, - and _ (my-code, novels)")
+    return os.path.join(CORPUS, name)
+
+
+def sections(text, size=SECTION):
+    """The text cut into pieces of at most size characters, at line breaks
+    (blank lines first), nothing inside changed: code keeps its indentation."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n").strip("\n")
+    out, cur = [], ""
+    for block in re.split(r"(\n[ \t]*\n)", text):
+        while len(block) > size:                    # one block bigger than a section: at line breaks
+            cut = block.rfind("\n", 0, size)
+            cut = cut if cut > 0 else size
+            if cur:
+                out.append(cur)
+                cur = ""
+            out.append(block[:cut])
+            block = block[cut:].lstrip("\n")
+        if cur and len(cur) + len(block) > size:
+            out.append(cur)
+            cur = ""
+        cur += block
+    if cur.strip():
+        out.append(cur)
+    return [s.strip("\n") for s in out if s.strip()]
+
+
+def _read_corpus_file(path, rel):
+    """The file's text for the corpus, or None (binary, too big, unreadable).
+    Code starts with its path, so the model learns which file is which."""
+    low = path.lower()
+    try:
+        if os.path.getsize(path) > BIGGEST:
+            return None
+        if low.endswith(".epub"):
+            from core import epub
+            book = epub.open_book(path)
+            parts = [book.title] + [p for ch in book.chapters for p in ([ch.title] + list(ch.paragraphs)) if p]
+            return "\n\n".join(p for p in parts if p)
+        with open(path, "rb") as f:
+            raw = f.read()
+    except Exception:
+        return None
+    if b"\0" in raw[:4096]:
+        return None                                  # binary
+    text = raw.decode("utf-8", errors="replace")
+    return f"{rel}\n\n{text}" if low.endswith(CODE_FILES) else text
+
+
+def corpus_files(src):
+    """Every file in the folder the corpus can use, sorted; hidden and build folders left out."""
+    found = []
+    for dp, dirs, fs in os.walk(src):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
+        for f in sorted(fs):
+            if not f.startswith(".") and f.lower().endswith(CODE_FILES + PROSE_FILES + (".epub",)):
+                found.append(os.path.join(dp, f))
+    return found
+
+
+def export_corpus(name, folder=OUT):
+    """(files used, sections to train on, sections held back, characters, paths,
+    files left out) for a corpus. ValueError when there's nothing to use."""
+    src = corpus_folder(name)
+    files = corpus_files(src) if os.path.isdir(src) else []
+    if not files:
+        raise ValueError(f"no files to learn from: put text, code or .epub files in {src}")
+    train, test, seen, used, skipped, chars = [], [], set(), 0, 0, 0
+    for path in files:
+        rel = os.path.relpath(path, src)
+        text = _read_corpus_file(path, rel)
+        if not text or not text.strip():
+            skipped += 1
+            continue
+        used += 1
+        for piece in sections(text):
+            key = hashlib.sha1(piece.encode()).hexdigest()
+            if key in seen:                          # the same text twice (a copied file): once
+                continue
+            seen.add(key)
+            chars += len(piece)
+            (test if held_back(key) else train).append({"text": piece, "path": rel})
+    if not train and test:
+        train.append(test.pop())                     # one section, and it landed in the held-back side
+    if not test and len(train) > 1:
+        test.append(train.pop())                     # a small corpus still gets something to measure on
+    if not train:
+        raise ValueError(f"the files in {src} have no text to learn from")
+    os.makedirs(folder, exist_ok=True)
+    paths = {}
+    for which, rows in (("train", train), ("test", test)):
+        paths[which] = os.path.join(folder, f"corpus-{name}-{which}.jsonl")
+        with open(paths[which], "w", encoding="utf-8") as f:
+            for r in rows:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    return used, len(train), len(test), chars, paths, skipped
+
+
 def counts(path):
     """(replies to give, replies not to give) in an export file."""
     good = bad = 0
@@ -263,6 +383,22 @@ def no_tools(path):
 
 
 def main(argv):
+    if argv and argv[0] == "corpus":
+        if len(argv) != 2:
+            print("usage: python3 -m training.export corpus <name>   (files in agent/dataset/corpus/<name>/)",
+                  file=sys.stderr)
+            return 2
+        try:
+            used, n_train, n_test, chars, paths, skipped = export_corpus(argv[1])
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 1
+        print(f"corpus {argv[1]}: {used} files, {n_train} sections to train on, {n_test} held back to "
+              f"measure it, about {chars // 4:,} tokens in all"
+              + (f" ({skipped} files left out: binary, empty or bigger than {BIGGEST // 1_000_000} MB)"
+                 if skipped else ""))
+        print(f"  {paths['train']}\n  {paths['test']}")
+        return 0
     if argv and argv[0] == "style" and len(argv) <= 2:
         try:
             pieces, chat, n_test, paths = export_style(argv[1] if len(argv) == 2 else "")
@@ -277,7 +413,7 @@ def main(argv):
                   "keep its strength low, /patches style 0.3)", file=sys.stderr)
         return 0
     if len(argv) != 1:
-        print("usage: python3 -m training.export gesture|habit|style [name]", file=sys.stderr)
+        print("usage: python3 -m training.export gesture|habit|style [name]|corpus <name>", file=sys.stderr)
         return 2
     try:
         n_train, n_test, paths = export(argv[0])

@@ -76,7 +76,7 @@ What it does:
 - **Light strips:** the LEDs on the robot model glow in the mood's colour, breathe, pulse with the voice and sweep while the model is generating; chest and groin stay dark on a tame stream ([details](docs/portrait.md#light-strips))
 - **On a hologram fan:** live over WiFi on a Holoscope fan (P56, PD42), or on any HDMI fan as a screen; the avatar floats in the air ([details](docs/fans.md))
 - **Learning from past turns:** daily lessons from logged mistakes, notes on every conversation, fact cleanup, and a hedge in the reply when token probabilities are low ([details](docs/learning.md#learning-from-past-turns))
-- **Patches (experimental):** keep the replies you like with `/good`, or correct one with `/fix`, then train a small patch (a LoRA) for the chat model that trains in those habits. The model server loads only the patches made for the model it's running. Linux and AMD cards for now, and not yet tried on a real training run ([details](docs/patches.md))
+- **Patches (experimental):** keep the replies you like with `/good`, or correct one with `/fix`, then train a small patch (a LoRA) for the chat model that trains in those habits. The model server loads only the patches made for the model it's running. Or train the model on any text you choose (code, docs, books) as a corpus ([corpus](docs/corpus.md)). Linux and AMD cards for now ([details](docs/patches.md), [step by step](docs/training.md))
 - **Streams with you:** answers pomf.tv, Twitch, YouTube and IRC chat out loud ([details](docs/chat.md))
 - **Plays games:** chess against you on a board you drag the pieces around on, and Minecraft, Zork I to III, Starcross, Planetfall, The Hitchhiker's Guide, Vibe City, REALITI and Game Boy games you own (Pokemon Red and Blue and The Final Fantasy Legend are also read out as text for the model) unattended when you go quiet; a note on each session is stored and used next time ([details](docs/games.md))
 - **Runs your home:** lights, plugs, sensors and the thermostat through Home Assistant on your own network; locks and garage doors always ask first ([details](docs/home.md))
@@ -352,7 +352,9 @@ The installer asks before anything that touches your system, and can be run agai
 - [Reasoning](docs/reasoning.md): thought log, token probabilities, adaptive thinking, introspection
 - [Learning from past turns](docs/learning.md): lessons, episodes, fact cleanup, calibration
 - [Projects](docs/projects.md): work that spans sessions, its log and next step, and background work on a folder while you are away, checked and committed step by step
+- [Training walkthrough](docs/training.md): step by step, in plain words: patches, styles and corpora
 - [Patches](docs/patches.md) (experimental): collecting examples, training a patch (LoRA) for the chat model, loading it, changing models
+- [Training on a corpus](docs/corpus.md) (experimental): keep training the model on any text you choose, as an adapter, merged, or every weight
 - [The companion](docs/companion.md): the whole companion side in depth: the moods and how they move, touch, gestures, refusals
 - [Moods](docs/moods.md): the moods file, intensity, short reactions shown for a moment
 - [Portrait](docs/portrait.md): Live2D and VRM, looking and thinking

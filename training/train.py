@@ -47,7 +47,23 @@ a piece of a book. Every word of it is learned, no chat template around it,
 so she picks up how it's written. Its chat examples, mixed in by the export,
 are learned as above.
 
-Saves the adapter (safetensors) in --out; train.sh turns it into a GGUF.
+A corpus (--kind corpus, docs/corpus.md) is raw text to keep training the
+model on: code, docs, books, anything. Its sections are run together, an
+end-of-text token between them, and cut into full blocks of --max-len
+tokens, every token learned (packing: no padding, no chat template). The
+held-back sections (--test) are scored before and after, as perplexity, to
+show it learned the material. --mode says what comes out:
+
+  lora   an adapter, loaded like a patch (rank 128 or more for a corpus)
+  merge  the same adapter merged into the model: a new model of its own
+  full   every weight trained, no adapter. About 16 bytes of GPU memory a
+         parameter (weights, gradients, the optimizer's two): rented GPUs
+         for anything but a small model
+--embed also trains the embedding and output layers, which helps a corpus
+with words and symbols the model rarely saw.
+
+Saves the adapter (safetensors) in --out, or the whole model in --out/merged;
+train.sh turns either into a GGUF.
 """
 import argparse
 import json
@@ -115,6 +131,57 @@ def encode_text(tok, text, max_len):
     if tok.eos_token_id is not None:
         ids = ids + [tok.eos_token_id]
     return {"input_ids": ids, "labels": list(ids)}
+
+
+def pack(docs, block, eos=None):
+    """Token lists (one a document) run together, eos between them, cut into
+    blocks of exactly `block` tokens, every token learned. A last block
+    shorter than an eighth of that is dropped (too little to be worth a step)."""
+    stream = []
+    for ids in docs:
+        stream += list(ids) + ([eos] if eos is not None else [])
+    rows = []
+    for i in range(0, len(stream), block):
+        part = stream[i:i + block]
+        if len(part) >= max(1, block // 8):
+            rows.append({"input_ids": part, "labels": list(part)})
+    return rows
+
+
+def read_texts(path):
+    """The "text" of every line in an export file ([] when there's no file)."""
+    if not path or not os.path.exists(path):
+        return []
+    out = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                row = json.loads(line)
+                if row.get("text"):
+                    out.append(row["text"])
+    return out
+
+
+def heldout(model, blocks, most=64):
+    """(mean loss a token, perplexity) on held-back blocks: lower after
+    training is the material learned. At most `most` blocks, so it's quick."""
+    import math
+
+    import torch
+
+    if not blocks:
+        return None, None
+    model.eval()
+    total, count = 0.0, 0
+    with torch.no_grad():
+        for r in blocks[:most]:
+            ids = torch.tensor([r["input_ids"]], device=model.device)
+            loss = model(input_ids=ids, labels=ids).loss
+            n = ids.shape[1] - 1
+            total, count = total + float(loss) * n, count + n
+    model.train()
+    mean = total / max(1, count)
+    return round(mean, 4), round(math.exp(min(mean, 50)), 2)
 
 
 def _settings(a, n):
@@ -254,6 +321,58 @@ def kto_trainer(Trainer):
     return KTOTrainer
 
 
+def train_corpus(a, model, tok):
+    """Raw text, packed into full blocks, every token learned; scored on the
+    held-back sections before and after."""
+    from datasets import Dataset
+    from transformers import Trainer, TrainingArguments, default_data_collator
+
+    def blocks(path):
+        docs = [tok(t, add_special_tokens=False).input_ids for t in read_texts(path)]
+        return pack(docs, a.max_len, tok.eos_token_id), sum(len(d) for d in docs)
+
+    rows, tokens = blocks(a.train)
+    test, _ = blocks(a.test)
+    if not rows:
+        raise SystemExit("nothing to train on: the corpus is too short for one block (lower MAX_LEN)")
+    print(f"corpus: {tokens:,} tokens in {len(rows)} blocks of up to {a.max_len}, "
+          f"{len(test)} held-back blocks to score; mode {a.mode}"
+          + (f", rank {a.rank}" if a.mode != "full" else "") + (", embeddings too" if a.embed else ""))
+    before = heldout(model, test)
+    if before[0] is not None:
+        print(f"held-back text before: loss {before[0]}, perplexity {before[1]}")
+    args = TrainingArguments(**_settings(a, len(rows)))
+    # every block is full length (the last one aside): padded one at a time, nothing to mask
+    collate = default_data_collator if all(len(r["input_ids"]) == len(rows[0]["input_ids"]) for r in rows) \
+        else (lambda feats: pad_batch(feats, tok.pad_token_id))
+    stats = Trainer(model=model, train_dataset=Dataset.from_list(rows), args=args, data_collator=collate).train()
+    after = heldout(model, test)
+    if after[0] is not None:
+        print(f"held-back text after: loss {after[0]}, perplexity {after[1]} (lower is the material learned)")
+
+    if a.mode == "lora":
+        model.save_pretrained(a.out)
+        tok.save_pretrained(a.out)
+    else:
+        where = os.path.join(a.out, "merged")
+        if a.mode == "merge":
+            model.save_pretrained_merged(where, tok, save_method="merged_16bit")
+        else:
+            model.save_pretrained(where)
+            tok.save_pretrained(where)
+    with open(os.path.join(a.out, "luna-patch.json"), "w", encoding="utf-8") as f:
+        json.dump({"kind": "corpus", "mode": a.mode, "base": a.base, "tokens": tokens, "blocks": len(rows),
+                   "held_back_blocks": len(test), "rank": a.rank if a.mode != "full" else None,
+                   "embed": bool(a.embed), "epochs": a.epochs, "lr": a.lr, "max_len": a.max_len,
+                   "before": {"loss": before[0], "perplexity": before[1]},
+                   "after": {"loss": after[0], "perplexity": after[1]},
+                   **({"max_steps": a.max_steps} if a.max_steps else {}),
+                   "loss": round(float(stats.training_loss), 4),
+                   "trained": time.strftime("%Y-%m-%dT%H:%M:%S")}, f, indent=1)
+    print(f"done: {len(rows)} blocks, final loss {stats.training_loss:.4f}, "
+          + ("adapter in " + a.out if a.mode == "lora" else "model in " + os.path.join(a.out, "merged")))
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--kind", required=True)
@@ -269,7 +388,14 @@ def main():
     p.add_argument("--method", choices=("sft", "kto"), default="sft")
     p.add_argument("--beta", type=float, default=0.1, help="KTO: how far the patch may move from the model")
     p.add_argument("--max-steps", type=int, default=0, help="stop after this many steps (a dry run); 0: the whole run")
+    p.add_argument("--test", default="", help="a corpus's held-back sections, scored before and after")
+    p.add_argument("--mode", choices=("lora", "merge", "full"), default="lora",
+                   help="a corpus: an adapter, the adapter merged into the model, or every weight trained")
+    p.add_argument("--embed", type=int, default=0, help="a corpus: train the embedding and output layers too")
     a = p.parse_args()
+    corpus = a.kind == "corpus"
+    if a.mode != "lora" and not corpus:
+        raise SystemExit("--mode merge or full is for a corpus; a patch is always an adapter")
 
     if a.method == "kto":
         # Unsloth hands back no logits while training (its loss doesn't need
@@ -280,16 +406,28 @@ def main():
     from datasets import Dataset
     from transformers import DataCollatorForSeq2Seq, Trainer, TrainingArguments
 
+    full = a.mode == "full"
     model, tokenizer = FastModel.from_pretrained(a.base, max_seq_length=a.max_len,
-                                                 load_in_4bit=bool(a.load_4bit), full_finetuning=False)
-    model = FastModel.get_peft_model(
-        model, r=a.rank, lora_alpha=a.rank, lora_dropout=0, bias="none",
-        finetune_vision_layers=False, finetune_language_layers=True,
-        finetune_attention_modules=True, finetune_mlp_modules=True,
-        use_gradient_checkpointing="unsloth", random_state=3407)
+                                                 load_in_4bit=bool(a.load_4bit) and not full, full_finetuning=full)
+    if not full:
+        peft = dict(r=a.rank, lora_alpha=a.rank, lora_dropout=0, bias="none",
+                    finetune_vision_layers=False, finetune_language_layers=True,
+                    finetune_attention_modules=True, finetune_mlp_modules=True,
+                    use_gradient_checkpointing="unsloth", random_state=3407)
+        if a.embed:
+            # the usual layers named outright, plus the input and output embeddings (continued pretraining)
+            peft["target_modules"] = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj",
+                                      "down_proj", "embed_tokens", "lm_head"]
+        try:
+            model = FastModel.get_peft_model(model, **peft)
+        except TypeError as e:
+            raise SystemExit(f"this Unsloth won't take that adapter ({e}); try without EMBED") from None
     tok = getattr(tokenizer, "tokenizer", tokenizer)       # a vision model's processor wraps it
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
+
+    if corpus:
+        return train_corpus(a, model, tok)
 
     prefix = reply_prefix(tok)
     rows, too_long, odd, texts, skipped = [], 0, 0, 0, 0

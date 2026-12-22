@@ -3,6 +3,8 @@
 #
 #   training/train.sh gesture        or  habit
 #   training/train.sh style [name]  a writing style, from the text in agent/dataset/style/[name]/
+#   training/train.sh corpus <name> keep training the model on any text in agent/dataset/corpus/<name>/
+#                                   (code, docs, books: docs/corpus.md; CORPUS_* in train.env)
 #   training/train.sh gesture --check   only check everything's in place (style [name] --check too)
 #   training/train.sh gesture --dry-run a few steps on a small model (DRY_BASE): does it all work?
 #
@@ -22,7 +24,7 @@ STYLE=""
 CHECK=""
 DRY=""
 shift || true
-if [ "$KIND" = style ] && [ -n "${1:-}" ] && [ "${1#--}" = "$1" ]; then STYLE="$1"; shift; fi
+if { [ "$KIND" = style ] || [ "$KIND" = corpus ]; } && [ -n "${1:-}" ] && [ "${1#--}" = "$1" ]; then STYLE="$1"; shift; fi
 for arg in "$@"; do
     case "$arg" in
         --check) CHECK=1 ;;
@@ -32,11 +34,12 @@ for arg in "$@"; do
 done
 case "$KIND" in
     gesture|habit|style) ;;
-    *) echo "usage: training/train.sh gesture|habit [--check|--dry-run]   or   training/train.sh style [name] [--check|--dry-run]" >&2; exit 2 ;;
+    corpus) [ -n "$STYLE" ] || { echo "training/train.sh corpus <name>: the folder in agent/dataset/corpus/ to learn from" >&2; exit 2; } ;;
+    *) echo "usage: training/train.sh gesture|habit [--check|--dry-run]   or   training/train.sh style [name] [--check|--dry-run]   or   training/train.sh corpus <name> [--check|--dry-run]" >&2; exit 2 ;;
 esac
 # it goes into the patch's file name, and start.sh splits its PATCHES list on spaces
 if [ -n "$STYLE" ] && ! [[ "$STYLE" =~ ^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$ ]]; then
-    echo "style name: a folder in agent/dataset/style/, letters, numbers, - and _ (novels, dark-romance)" >&2; exit 2
+    echo "$KIND name: a folder in agent/dataset/$KIND/, letters, numbers, - and _ (novels, my-code)" >&2; exit 2
 fi
 TAG="$KIND${STYLE:+-$STYLE}"        # style-novels: the export's files and the patch's name
 
@@ -46,6 +49,15 @@ source training/train.env
 # older train.env (with your BASE in it) keeps working as it is
 METHOD="${METHOD:-auto}" BETA="${BETA:-0.1}"
 DRY_BASE="${DRY_BASE:-Qwen/Qwen2.5-0.5B-Instruct}" DRY_STEPS="${DRY_STEPS:-4}"
+CORPUS_MODE="${CORPUS_MODE:-lora}" CORPUS_RANK="${CORPUS_RANK:-128}" CORPUS_EPOCHS="${CORPUS_EPOCHS:-1}"
+CORPUS_LR="${CORPUS_LR:-5e-5}" CORPUS_BLOCK="${CORPUS_BLOCK:-4096}" CORPUS_EMBED="${CORPUS_EMBED:-0}"
+CORPUS_OUTTYPE="${CORPUS_OUTTYPE:-q8_0}"
+MODE=lora
+if [ "$KIND" = corpus ]; then
+    # a corpus has settings of its own: bigger, longer blocks, a lower learning rate (docs/corpus.md)
+    MODE="$CORPUS_MODE" RANK="$CORPUS_RANK" EPOCHS="$CORPUS_EPOCHS" LR="$CORPUS_LR" MAX_LEN="$CORPUS_BLOCK"
+    case "$MODE" in lora|merge|full) ;; *) echo "CORPUS_MODE in training/train.env: lora, merge or full (not $MODE)" >&2; exit 2 ;; esac
+fi
 if [ -n "$DRY" ]; then
     BASE="$DRY_BASE"                # hers isn't needed to see it all works
     FOR_MODEL="${FOR_MODEL:-dry-run}"
@@ -69,8 +81,16 @@ if [ -z "$FOR_MODEL" ]; then
     FOR_MODEL="$(cat server/llama/patches/.current_model 2>/dev/null || true)"
     [ -n "$FOR_MODEL" ] || lack "Don't know which GGUF this is for: start server/llama/start.sh once (it notes the model), or set FOR_MODEL."
 fi
-echo "patch: $TAG, for $FOR_MODEL"
+if [ "$MODE" = lora ]; then
+    echo "patch: $TAG, for $FOR_MODEL"
+else
+    echo "corpus $STYLE: a new model ($MODE), from $FOR_MODEL"
+fi
 echo "  trained on: $BASE"
+if [ "$MODE" = full ]; then
+    echo "  full training: every weight, about 16 bytes of GPU memory a parameter (a 9B is about 150 GB)."
+    echo "  On one card that only fits a small model; for a big one, run this on rented GPUs."
+fi
 
 # --- the GPU has to be free -------------------------------------------------
 # server/llama/start.sh's ports (from its settings) and LM Studio's: anything still
@@ -132,25 +152,36 @@ LLAMA="$(realpath server/llama)"
 # --- the examples -----------------------------------------------------------
 if [ "$KIND" = style ]; then
     "$PY" -m training.export style ${STYLE:+"$STYLE"} || lack "No text to learn a style from: put .txt files in agent/dataset/style/${STYLE:+$STYLE/}"
+elif [ "$KIND" = corpus ]; then
+    "$PY" -m training.export corpus "$STYLE" || lack "Nothing to learn from: put text, code or .epub files in agent/dataset/corpus/$STYLE/"
 else
     "$PY" -m training.export "$KIND" || lack "No approved $KIND examples to train on yet."
 fi
 TRAIN="agent/dataset/export/$TAG-train.jsonl"
+TEST="agent/dataset/export/$TAG-test.jsonl"
 N="$(grep -c . "$TRAIN" 2>/dev/null || true)"
 # how it learns: KTO when there are thumbs down to learn from (lines labelled false)
 BAD="$(grep -c '"label": false' "$TRAIN" 2>/dev/null || true)"
 case "$METHOD" in
-    auto) if [ "$KIND" != style ] && [ "${BAD:-0}" -gt 0 ] && [ "$((N - BAD))" -gt 0 ]; then METHOD=kto; else METHOD=sft; fi ;;
-    kto) [ "$KIND" = style ] && lack "METHOD=kto: a style patch learns text, not good and bad replies - use sft." ;;
+    auto) if [ "$KIND" != style ] && [ "$KIND" != corpus ] && [ "${BAD:-0}" -gt 0 ] && [ "$((N - BAD))" -gt 0 ]; then METHOD=kto; else METHOD=sft; fi ;;
+    kto) { [ "$KIND" = style ] || [ "$KIND" = corpus ]; } && lack "METHOD=kto: $KIND learns text, not good and bad replies - use sft." ;;
     sft) ;;
     *) lack "METHOD in training/train.env: auto, kto or sft (not $METHOD)." ;;
 esac
 
 if [ -n "$CHECK" ]; then
-    echo "check: $N examples to train on ($BAD of them replies not to give), method $METHOD"
+    if [ "$KIND" = corpus ]; then
+        echo "check: $N sections to train on, $(grep -c . "$TEST" 2>/dev/null || echo 0) held back to score it"
+    else
+        echo "check: $N examples to train on ($BAD of them replies not to give), method $METHOD"
+    fi
     echo "  engine $ENGINE, image $IMAGE: $($ENGINE image inspect "$IMAGE" >/dev/null 2>&1 && echo built || echo 'not built yet (the first run builds it)')"
     echo "  base: $([ -d "$BASE" ] && echo "folder $BASE" || echo "Hugging Face $BASE (downloaded on the first run)")"
     echo "  converter: $([ -f server/llama/llama.cpp/convert_lora_to_gguf.py ] && echo server/llama/llama.cpp || echo 'fetched on the first run')"
+    if [ "$KIND" = corpus ]; then
+        echo "  corpus: mode $MODE, $( [ "$MODE" = full ] || echo "rank $RANK, ")$EPOCHS passes, learning rate $LR, blocks of $MAX_LEN tokens$( [ "$CORPUS_EMBED" = 1 ] && echo ', embeddings too')"
+        [ "$MODE" = lora ] || echo "  makes a model: a GGUF ($CORPUS_OUTTYPE) in $( [ -d server/llama/models ] && echo server/llama/models || echo "the run's folder")"
+    fi
     if [ "${#problems[@]}" -gt 0 ]; then
         printf 'not ready:\n'; printf '  %s\n' "${problems[@]}"; exit 1
     fi
@@ -166,6 +197,7 @@ fi
 
 slug() { echo "$1" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n' '-' | sed 's/--*/-/g; s/^-//; s/-$//' | cut -c1-40; }
 NAME="$TAG-$(slug "$FOR_MODEL")-$(date +%Y-%m-%d)-n$N"
+[ "$MODE" = lora ] || NAME="$TAG-$MODE-$(slug "$FOR_MODEL")-$(date +%Y-%m-%d)"
 [ -e "server/llama/patches/$NAME.gguf" ] && NAME="$NAME-$(date +%H%M)"      # a second run the same day keeps the first
 [ -n "$DRY" ] && NAME="dry-$TAG-$(date +%Y-%m-%d-%H%M%S)"                   # never mistaken for a patch
 RUN="agent/dataset/runs/$NAME"
@@ -193,13 +225,19 @@ run() {
 # --- train ------------------------------------------------------------------
 # A finished run with no GGUF yet (the conversion failed): convert it again
 # without training it again. Same day, same examples, same name.
-if [ -f "$RUN/luna-patch.json" ] && [ -f "$RUN/adapter_model.safetensors" ]; then
+if [ -f "$RUN/luna-patch.json" ] && { [ -f "$RUN/adapter_model.safetensors" ] || [ -f "$RUN/merged/config.json" ]; }; then
     echo "$RUN is already trained: converting it again"
 else
-    echo "training $NAME on $N examples (rank $RANK, $EPOCHS passes, $METHOD)..."
+    if [ "$KIND" = corpus ]; then
+        echo "training $NAME on $N sections ($MODE, $EPOCHS passes)..."
+    else
+        echo "training $NAME on $N examples (rank $RANK, $EPOCHS passes, $METHOD)..."
+    fi
+    corpus_args=()
+    [ "$KIND" = corpus ] && corpus_args=(--test "/work/$TEST" --mode "$MODE" --embed "$CORPUS_EMBED")
     run python3 /work/training/train.py --kind "$KIND" --base "$base_in" --train "/work/$TRAIN" \
         --out "/work/$RUN" --rank "$RANK" --epochs "$EPOCHS" --lr "$LR" --max-len "$MAX_LEN" --load-4bit "$LOAD_4BIT" \
-        --method "$METHOD" --beta "$BETA" ${DRY:+--max-steps "$DRY_STEPS"}
+        --method "$METHOD" --beta "$BETA" ${DRY:+--max-steps "$DRY_STEPS"} "${corpus_args[@]}"
 fi
 
 if [ -n "$DRY" ]; then
@@ -216,6 +254,21 @@ CONV=/llama/llama.cpp
 if [ ! -f server/llama/llama.cpp/convert_lora_to_gguf.py ]; then
     CONV=/work/agent/dataset/llama.cpp
     [ -f agent/dataset/llama.cpp/convert_lora_to_gguf.py ] || git clone --depth 1 https://github.com/ggml-org/llama.cpp agent/dataset/llama.cpp
+fi
+if [ "$MODE" != lora ]; then
+    # a model of its own: the whole thing into one GGUF, beside the models start.sh picks from
+    OUT_DIR=/work/$RUN
+    [ -d server/llama/models ] && OUT_DIR=/llama/models
+    run env PYTHONPATH="$CONV/gguf-py" python3 "$CONV/convert_hf_to_gguf.py" \
+        --outtype "$CORPUS_OUTTYPE" --outfile "$OUT_DIR/$NAME.gguf" "/work/$RUN/merged"
+    shown="$( [ "$OUT_DIR" = /llama/models ] && echo server/llama/models || echo "$RUN")/$NAME.gguf"
+    echo
+    echo "Done: $shown"
+    echo "It's a model of its own now. To run it, set MODEL= in server/llama/server.env to that file"
+    echo "and restart server/llama/start.sh. Patches made for $FOR_MODEL won't load with it (start.sh"
+    echo "says so): train them again with FOR_MODEL=$NAME, on the merged folder ($RUN/merged) as BASE."
+    echo "How well it learned: \"before\" and \"after\" in $RUN/luna-patch.json (perplexity, lower is better)."
+    exit 0
 fi
 base_arg=(--base "$base_in")
 [ -d "$BASE" ] || base_arg=(--base-model-id "$BASE")
@@ -234,3 +287,7 @@ echo "Done: server/llama/patches/$NAME.gguf"
 echo "Restart server/llama/start.sh to load it (PATCHES in server/llama/server.env), then try it:"
 echo "  /patches             what's loaded"
 echo "  /patches $TAG 0.5   half strength while you compare; 0 turns it off"
+if [ "$KIND" = corpus ]; then
+    echo "How well it learned: \"before\" and \"after\" in $RUN/luna-patch.json (perplexity on the held-back"
+    echo "text, lower is better). A corpus adapter is knowledge, usually run at full strength."
+fi

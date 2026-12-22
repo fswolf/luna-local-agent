@@ -5,6 +5,10 @@
 > RX 7900 XT in a Debian VM, and the model server loaded the patch. What it ran into is
 > in [The first run](#the-first-run); keep the [limits](#limits-and-known-gaps) in mind.
 
+New to this? The [training walkthrough](training.md) goes through it step by step.
+To train the model on raw text you choose (code, docs, books) rather than habits, see
+[Training on a corpus](corpus.md).
+
 A patch (a LoRA) is a small file that sits on top of the chat model and changes how it
 writes, not what it knows. The persona, moods and memory stay where they are. A
 patch trains in a habit by example: show the model a few hundred replies the way you want them,

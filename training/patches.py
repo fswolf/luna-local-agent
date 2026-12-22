@@ -45,7 +45,8 @@ def local():
             pass
         made_for = str(meta.get("for") or "")
         out.append({"name": name, "file": os.path.join(FOLDER, name + ".gguf"), "kind": str(meta.get("kind") or "?"),
-                    "for": made_for, "examples": meta.get("examples"), "trained": str(meta.get("trained") or ""),
+                    "for": made_for, "examples": meta.get("examples"), "tokens": meta.get("tokens"),
+                    "trained": str(meta.get("trained") or ""),
                     "fits": bool(made_for) and made_for == model})
     return out
 
