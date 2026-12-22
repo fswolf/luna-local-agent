@@ -240,6 +240,76 @@ class Steps(_Temp):
         self.assertIn("step undone", projects.entries(self.pid)[-1]["text"])
         self.assertEqual(projects.get(self.pid)["check_ok"], 1)
 
+    def test_each_step_is_written_down_for_its_changes_tab(self):
+        self.assertEqual(self._step(self._write("index.html", "<canvas>\n<p>\n")), "committed")
+        committed = self._git("rev-parse", "HEAD")[:12]
+        self.assertEqual(self._step(lambda ws: os.remove(os.path.join(ws, "index.html"))), "undone")
+        self.assertEqual(self._step(lambda ws: None, log=False), "nothing")
+        last, undone, first = projects.steps(self.pid)
+        self.assertEqual([s["n"] for s in (first, undone, last)], [1, 2, 3])
+        self.assertEqual(first["outcome"], "committed")
+        self.assertEqual(first["commit"], committed)
+        self.assertEqual(first["files"], [["index.html", 2, 0]])
+        self.assertEqual((first["added"], first["check_ok"], first["said"]), (2, 1, "a step"))
+        # undone: what it changed, as it was before the undo, and the check that failed
+        self.assertEqual((undone["outcome"], undone["commit"], undone["check_ok"]), ("undone", "", 0))
+        self.assertEqual(undone["files"], [["index.html", 0, 2]])
+        self.assertEqual((last["outcome"], last["files"]), ("nothing", []))
+
+    def test_the_steps_on_its_card_and_in_the_terminal(self):
+        from commands import memory
+        from web import projects_web
+
+        self._step(self._write("index.html", "<canvas>\n"))
+        row = next(r for r in projects_web.listing()["projects"] if r["id"] == self.pid)
+        step = row["steps"][0]
+        self.assertEqual((step["n"], step["outcome"], step["added"], step["files"]), (1, "committed", 1, [["index.html", 1, 0]]))
+        out = memory._changes(projects.get(self.pid), projects.steps(self.pid))
+        self.assertIn("step 1", out)
+        self.assertIn("committed", out)
+        self.assertIn("+1 -0 in 1 file", out)
+        self.assertIn("+1 -0  index.html", out)
+
+    def test_how_it_was_worked_out_and_what_it_asked_are_kept(self):
+        from plugins import ask
+        trace = [{"think": "the canvas is missing", "said": "", "calls": [
+            {"name": "write_file", "args": '{"path": "index.html"}', "result": "Wrote index.html"}]},
+                 {"think": "", "said": "Added the canvas.", "calls": []}]
+        asked = {"at": "2999-01-01T00:00:00", "provider": "claude", "model": "m", "who": "on her own, stuck",
+                 "why": "the check keeps failing", "question": "why?", "answer": "because", "ok": True,
+                 "seconds": 1.0, "project": self.pid}
+
+        def respond(text, p, ws):
+            with open(os.path.join(ws, "index.html"), "w") as f:
+                f.write("<canvas>")
+            projects.log(p["id"], "tried", "a step")
+            return "Added the canvas.", {"ran": True, "cut": False, "trace": trace, "calls": 1}
+        with mock.patch.object(ask, "recent", return_value=[dict(asked, project=self.pid + 1), asked]):
+            worker.step(self.pid, respond=respond)
+        step = projects.steps(self.pid)[0]
+        self.assertEqual(step["trace"], trace)
+        self.assertEqual([a["question"] for a in step["asks"]], ["why?"])     # this project's, this step's
+        from commands import memory
+        out = memory._changes(projects.get(self.pid), projects.steps(self.pid))
+        self.assertIn("asked claude (m): why?", out)
+        self.assertIn("why: the check keeps failing", out)
+
+    def test_a_stuck_step_is_told_to_ask(self):
+        from plugins import ask
+        p = projects.get(self.pid)
+        with mock.patch.object(ask, "ready_for_work", return_value=True):
+            self.assertIn("call ask_bigger_model", worker.prompt(dict(p, stuck=1), self.ws))
+            self.assertIn("Stuck after trying?", worker.prompt(dict(p, stuck=0, check_ok=1), self.ws))
+        with mock.patch.object(ask, "ready_for_work", return_value=False):
+            self.assertNotIn("ask_bigger_model", worker.prompt(dict(p, stuck=1), self.ws))
+
+    def test_a_done_step_gets_its_review(self):
+        from mind import review
+        with mock.patch.object(review, "enabled", return_value=True), \
+                mock.patch.object(review, "review", return_value=(False, ["left a console.log in game.js"])):
+            self._step(self._write("index.html"), done=True)
+        self.assertEqual(projects.steps(self.pid)[0]["review"], "found: left a console.log in game.js")
+
     def test_steps_that_get_nowhere_stop_the_work(self):
         with mock.patch.object(config, "SELF_WORK_STUCK", 2):
             self.assertEqual(self._step(lambda ws: None, log=False), "nothing")

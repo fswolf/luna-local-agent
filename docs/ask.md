@@ -32,20 +32,48 @@ a script or sysadmin problem is stuck: an error it can't fix, a service that
 won't start. Web search stays the first step for facts, news and docs; the bigger model
 is for when something needs explaining or reasoning through, or searching didn't help.
 
-- Only on your own turns, with the same limits as above (no guests, chat, jobs, games
-  or while lewd).
+- On your own turns, with the same limits as above (no guests, chat, jobs, games
+  or while lewd), and in a project's background work steps (below).
 - Only after another tool has already run that turn.
 - Once per turn, and 5 a day at most (`auto_daily`), inside the daily limit.
-- Every time, a line shows on your screen with the question that was sent, and the reply
-  says a question went out.
+- Every time, the whole of it shows in the chat (why, the question, the answer), and the
+  reply says a question went out.
+
+**In a project's work steps.** A background step may ask too, the same way:
+once a step, inside `auto_daily`. A small model rarely asks on its own, so
+when the step before got nowhere or the check is failing, the step is told
+to ask first thing, with why it's stuck. That counts as having tried
+already. What it asked, why and the answer are kept with that step, on the
+project's Changes tab.
 
 `/ask auto off` puts it back to only when you ask.
+
+## Every question, written down
+
+Each question that goes out shows in the chat once it's answered, all of it:
+
+```
+Luna asked Claude (claude-haiku-5-5, 4.1s) - you told her to
+  why: the user wants two cron jobs not to overlap
+  asked: How do I stop two cron jobs overlapping?
+  answer: Wrap each in flock with the same lock file...
+```
+
+The tool asks the model for a reason with every question (`why`), so one she
+asks on her own says what she was stuck on. A question that makes no sense
+is there to see, with the answer that came back.
+
+All of them are kept in `agent/asks.jsonl` (the last 500): when, the
+provider and model, who asked (you told her to, on her own, or `/ask` by
+you), why, the question, the whole answer or the error, how long it took,
+and where from (your chat, a job, a project). `/ask log` shows the last 10,
+`/ask log 30` more.
 
 ## What leaves your machine
 
 Only the question the model writes. Not the prompt, the memory store, the known people or
-the conversation. The prompt tells the model to leave personal details out of it, and the logbook
-shows every question that went out.
+the conversation. The prompt tells the model to leave personal details out of it, and every
+question that went out is in `agent/asks.jsonl` and was shown in the chat.
 
 The answer is treated as outside content, like a web page. A turn that calls a tool
 never becomes a patch example, so a bigger model's words never end up in a patch.
@@ -70,7 +98,7 @@ never becomes a patch example, so a bigger model's words never end up in a patch
 3. `/ask on` (saved, so it's on next launch too), or space on "ask plugin" in the tools
    pane (Tab twice), under Ask a bigger model. "Unprompted" is the row below it, with
    what its prompt line costs in context. Every setting below is also in the settings
-   pane (Tab three times), under Plugin: ask.
+   pane (Tab three times), under Ask a bigger model (Claude, Grok, ChatGPT).
 
 ## Commands
 
@@ -81,6 +109,7 @@ never becomes a patch example, so a bigger model's words never end up in a patch
 /ask with grok <question>   the same, another provider
 /ask use grok               change the default provider (claude, grok, openai)
 /ask auto on | off          allow unprompted questions when stuck (saved)
+/ask log [n]                the last n questions sent (10): why, what, the answer
 ```
 
 ## Settings

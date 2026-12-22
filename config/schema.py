@@ -576,11 +576,14 @@ SCHEMA = {
     "plugins.cron.script_timeout": ("int", "Longest a scheduled job's script may run before it is stopped (seconds)"),
 
     # --- Plugins: asking a bigger model -------------------------------------
-    "plugins.ask.enabled": ("bool", "Let Luna ask a bigger model (Claude, Grok, ChatGPT) when you tell it to"),
+    "plugins.ask.enabled": ("bool", "Let Luna ask a bigger model (Claude, Grok, ChatGPT) a question. "
+                                    "On its own, only when you tell it to ('ask Claude...'): see auto"),
     "plugins.ask.provider": ("choice", "Which bigger model to ask", ("claude", "grok", "openai")),
     "plugins.ask.models": ("dict", "Model to use for each provider, like {\"claude\": \"claude-sonnet-5-5\"}"),
     "plugins.ask.daily_cap": ("int", "Most questions a day, all providers together"),
-    "plugins.ask.auto": ("bool", "Let Luna ask by itself when it's stuck on a script or server problem"),
+    "plugins.ask.auto": ("bool", "Off = manual: Luna asks only when you tell it to. On = auto: it also asks "
+                                 "by itself when it's stuck, in your chat after trying its tools and in a "
+                                 "project's background work steps (/ask auto on)"),
     "plugins.ask.auto_daily": ("int", "Most questions a day Luna can ask by itself"),
     "plugins.ask.max_tokens": ("int", "Claude's room to think and answer (tokens); its thinking counts toward this"),
 
@@ -730,12 +733,15 @@ SCHEMA = {
 # on every use (the toy limits), so the page needn't say "after a restart".
 LIVE_PLUGIN = frozenset(f"plugins.{p}.{k}" for p in ("lovense", "buttplug") for k in (
     "max_strength", "max_intensity", "max_motion", "max_seconds", "ramp_seconds", "stop_words",
-    "stop_on_interrupt"))
+    "stop_on_interrupt")) | frozenset(
+    # the ask plugin reads its settings each time it's used (plugins/ask.py settings)
+    f"plugins.ask.{k}" for k in ("provider", "models", "daily_cap", "max_tokens", "auto", "auto_daily"))
 
 # Plugins whose settings section gets a name of its own (else "Plugin: <key>")
 PLUGIN_TITLES = {
     "lovense": "Toys: Lovense (18+)",
     "buttplug": "Toys: Intiface Central (18+)",
+    "ask": "Ask a bigger model (Claude, Grok, ChatGPT)",
 }
 
 # The everyday settings: what the terminal's settings pane shows first

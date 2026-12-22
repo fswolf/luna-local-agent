@@ -31,6 +31,13 @@ asked, and she tells you she did.
     /ask with grok <question>   the same, another provider
     /ask use grok               the default provider (claude, grok, openai)
     /ask auto on | off          let her ask on her own when she's stuck (saved)
+    /ask log [n]                the last n questions sent (10): why, what, the answer
+
+Every question sent is written down in agent/asks.jsonl (the last
+LOG_KEPT): when, who to (provider and model), why she asked (her reason,
+or that you told her to), the question, the whole answer, how long it took,
+and from where (your chat, a job, a project). One she sends shows in the
+chat as it happens, all of it, so a question that makes no sense is seen.
 
 Keys, never in config.json (it's in the repo):
     ~/.config/ai-voice/ask.json   {"claude": "...", "grok": "...", "openai": "..."}
@@ -84,6 +91,9 @@ MAX_QUESTION = 1000
 # the thinking counts toward max_tokens: at 600, a question worth thinking about
 # used it all up and came back as a thinking block with no answer.
 MAX_TOKENS = 4096
+
+LOG_KEPT = 500             # questions kept in asks.jsonl
+_sent = threading.local()  # .entry: what this thread's last ask() sent, None when it sent nothing
 
 _lock = threading.Lock()
 _running = False
@@ -202,8 +212,81 @@ def _spend():
         return True
 
 
-def ask(provider, question):
-    """(ok, text): the answer, or why not."""
+def _log_file():
+    return os.path.join(config.AGENT_DIR, "asks.jsonl")
+
+
+def _record(provider, question, answer, ok, seconds, why="", who=""):
+    """One question sent, written down (asks.jsonl). Returns the entry."""
+    turn = turnctx.current()
+    entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "provider": provider, "model": _model(provider),
+             "who": who or "asked directly", "why": " ".join(str(why or "").split())[:500],
+             "question": question, "answer": answer, "ok": bool(ok), "seconds": round(seconds, 1),
+             "source": turn.source or "", "job": turn.job or "", "project": turn.project_id}
+    path = _log_file()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with _lock:
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+            # trimmed now and then, not on every question
+            if os.path.getsize(path) > 400_000:
+                with open(path, encoding="utf-8") as f:
+                    lines = f.readlines()[-LOG_KEPT:]
+                with open(path + ".tmp", "w", encoding="utf-8") as f:
+                    f.writelines(lines)
+                os.replace(path + ".tmp", path)
+    except OSError as e:
+        logbook.warn("ask", "couldn't write %s: %s", path, e)
+    _sent.entry = entry
+    return entry
+
+
+def recent(n=10):
+    """The last n questions sent, oldest first."""
+    try:
+        with open(_log_file(), encoding="utf-8") as f:
+            lines = f.readlines()[-max(1, int(n)):]
+    except OSError:
+        return []
+    out = []
+    for line in lines:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(entry, dict):
+            out.append(entry)
+    return out
+
+
+def _shown(entry, full=True):
+    """An entry as the chat shows it."""
+    label = PROVIDERS.get(entry.get("provider"), {}).get("label", entry.get("provider", "?"))
+    head = (f"{config.AGENT_NAME} asked {label} ({entry.get('model', '?')}, {entry.get('seconds', 0)}s)"
+            f" - {entry.get('who', '')}")
+    if not full:
+        head = f"{str(entry.get('at', ''))[:16].replace('T', ' ')}  " + head
+    answer = entry.get("answer") or ""
+    if not full and len(answer) > 400:
+        answer = answer[:397] + "..."
+    return "\n".join([head, f"  why: {entry.get('why') or '(no reason given)'}",
+                      f"  asked: {entry.get('question', '')}",
+                      f"  {'answer' if entry.get('ok') else 'failed'}: {answer}"])
+
+
+def _show(entry):
+    try:
+        import ui
+        ui.add_message("system", _shown(entry))
+    except Exception:
+        pass
+
+
+def ask(provider, question, why="", who=""):
+    """(ok, text): the answer, or why not. A question actually sent is
+    written down (asks.jsonl), answered or not."""
+    _sent.entry = None
     question = str(question or "").strip()[:MAX_QUESTION]
     if not question:
         return False, "no question"
@@ -218,9 +301,11 @@ def ask(provider, question):
         answer = _call(provider, question)
     except Exception as e:
         logbook.warn("ask", "%s: %s", provider, e)
+        _record(provider, question, str(e), False, time.time() - started, why, who)
         return False, f"{PROVIDERS[provider]['label']} didn't answer ({e})"
     logbook.info("ask", "%s (%s) answered in %.1fs: %s", provider, _model(provider), time.time() - started,
                  question[:120])
+    _record(provider, question, answer, True, time.time() - started, why, who)
     return True, answer
 
 
@@ -244,7 +329,8 @@ def _why_not():
     """'' when you asked her to ask, AUTO when she may ask on her own, else why not
     (said to her, so she can tell you)."""
     turn = turnctx.current()
-    if not turn.private or turn.speaker or turn.remote or turn.job:
+    work = bool(turn.job and turn.workspace)       # a project's own work step (mind/worker.py)
+    if not work and (not turn.private or turn.speaker or turn.remote or turn.job):
         return "Only the user's own conversation can ask a bigger model."
     if _lewd():
         return ("Not sent: while your mood is this warm, nothing goes to an outside model. That's your "
@@ -256,12 +342,14 @@ def _why_not():
             return ""
     s = settings()
     if not s.get("auto"):
+        if work:
+            return "Asking a bigger model on your own is switched off. Work with what you have."
         return ("The user didn't ask you to ask anyone. Only use this when they say "
                 "'ask Claude', 'ask Grok', 'ask ChatGPT' or 'ask your big brother'.")
     # on her own: stuck on something she's already been working on, once a turn
     if getattr(turn, "asked_alone", 0):
         return "You've already asked a bigger model on your own this turn. Work with what you have."
-    if not [x for x in turn.exchanges if x.get("name") != "ask_bigger_model"]:
+    if not [x for x in turn.exchanges if x.get("name") != "ask_bigger_model"] and not (work and _stuck(turn)):
         return ("Only ask on your own when you're stuck on a script or sysadmin problem you've "
                 "already tried to solve with your tools this turn (an error you can't fix, a service "
                 "that won't start). Try it yourself first.")
@@ -270,10 +358,31 @@ def _why_not():
     return AUTO
 
 
-def _run(question=""):
+def _stuck(turn):
+    """A work step on a project whose last step got nowhere or whose check
+    fails: it has tried already, in the steps before this one."""
+    try:
+        from mind import projects
+        p = projects.get(turn.project_id)
+    except Exception:
+        return False
+    return bool(p and (p["stuck"] or p["check_ok"] == 0))
+
+
+def ready_for_work():
+    """May a project's work step ask on its own right now? (mind/worker.py
+    tells a stuck step to.) On, a key for the default provider, /ask auto
+    on, questions left today, not lewd."""
+    s = settings()
+    return bool(running() and s.get("auto") and _key(s.get("provider", "")) and not _lewd()
+                and _alone_today() < s.get("auto_daily", 5) and not _out_of_questions())
+
+
+def _run(question="", why="", **_ignored):
+    reason = why
     why = _why_not()
     if why == AUTO:
-        return _run_alone(question)
+        return _run_alone(question, reason)
     if why:
         return why
     with _lock:
@@ -281,7 +390,8 @@ def _run(question=""):
         if not provider:
             return "The user didn't ask you to ask anyone."   # a new message came in meanwhile
         _asked["left"] -= 1
-    ok, text = ask(provider, question)
+    ok, text = ask(provider, question, why=reason, who="you told her to")
+    _show_last()
     label = PROVIDERS[provider]["label"]
     if not ok:
         return f"Couldn't ask {label}: {text}. Tell the user you're stuck."
@@ -289,7 +399,15 @@ def _run(question=""):
             f"your own voice, and that you asked {label}.)")
 
 
-def _run_alone(question):
+def _show_last():
+    """The question this thread just sent, as written down, into the chat
+    (nothing when it wasn't sent: no key, out of questions)."""
+    entry = getattr(_sent, "entry", None)
+    if entry:
+        _show(entry)
+
+
+def _run_alone(question, why=""):
     """She's stuck and asks on her own (/ask auto on). It shows on your screen first."""
     provider = settings()["provider"]
     if provider not in PROVIDERS or not _key(provider):
@@ -300,14 +418,9 @@ def _run_alone(question):
         turn.asked_alone = 1
     with _lock:
         _alone["count"] += 1
-    shown = " ".join(str(question or "").split())[:300]
-    logbook.info("ask", "asked %s on her own: %s", provider, shown)
-    try:
-        import ui
-        ui.add_message("system", f"{config.AGENT_NAME} asked {label} on her own: {shown}")
-    except Exception:
-        pass
-    ok, text = ask(provider, question)
+    logbook.info("ask", "asked %s on her own: %s", provider, " ".join(str(question or "").split())[:300])
+    ok, text = ask(provider, question, why=why, who="on her own, stuck")
+    _show_last()
     if not ok:
         return f"Couldn't ask {label}: {text}. Tell the user you're stuck."
     return (f"{label} answered:\n{text}\n\n(You asked {label} on your own because you were stuck. "
@@ -334,7 +447,9 @@ def _register_tool():
         "Ask a bigger AI one short question: when the user says to ('ask Claude', 'ask your big "
         "brother'), or, if switched on, when stuck on a script or sysadmin problem you already tried "
         "with your tools. No personal details. Tell the user the answer in your own words.",
-        {"question": {"type": "string", "description": "Complete on its own."}},
+        {"question": {"type": "string", "description": "Complete on its own."},
+         "why": {"type": "string", "description": "Why you're asking: what you need to know, and what you "
+                                                  "already tried. One sentence."}},
         required=("question",), run=_run, group="Ask a bigger model",
         available=running, why=lambda: "the ask plugin is off - /ask on", outside=True,
     )
@@ -361,7 +476,11 @@ def start(model=None):
     if not _keys():
         return False, why_unavailable()
     _running = True
-    return True, f"ask is on: she can ask {', '.join(PROVIDERS[p]['label'] for p in _keys())} when you tell her to"
+    who = ", ".join(PROVIDERS[p]["label"] for p in _keys())
+    if settings().get("auto"):
+        return True, f"ask is on: she can ask {who} when you tell her to, and on her own when she's stuck"
+    return True, (f"ask is on: she can ask {who} when you tell her to (not on her own when stuck: "
+                  f"/ask auto on, or auto under Ask a bigger model in settings)")
 
 
 def stop():
@@ -441,7 +560,13 @@ def command(text):
         provider, text = _NAMES.get(m.group(1).lower(), m.group(1).lower()), m.group(2)
     if not text:
         return status()
-    ok, answer = ask(provider, text)
+    m = re.match(r"log(?:\s+(\d+))?$", text, re.I)
+    if m:
+        rows = recent(int(m.group(1) or 10))
+        if not rows:
+            return "ask: nothing asked yet"
+        return "\n\n".join(_shown(e, full=False) for e in rows)
+    ok, answer = ask(provider, text, who="/ask, by you")
     return f"{PROVIDERS.get(provider, {}).get('label', provider)}: {answer}" if ok else f"ask: {answer}"
 
 

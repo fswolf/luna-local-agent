@@ -87,8 +87,8 @@ class Luna:
 def items(luna):
     """The menu as it should look now: [(id, label, kind, enabled, checked)].
     kind: "item", "check" or "sep". Status and model are in the tooltip."""
-    name = luna.get("name") or "Luna"
-    out = [("chat", f"Open {name}", "item", True, False),
+    # plain labels: an app is opened and quit (the agent's name is in the tooltip)
+    out = [("chat", "Open app", "item", True, False),
            ("portrait", "Portrait", "item", True, False),
            ("settings", "Settings", "item", True, False),
            ("sep2", "", "sep", True, False)]
@@ -98,7 +98,7 @@ def items(luna):
     out.append(("stop", "Stop", "item", bool(luna.get("stoppable", luna.get("busy"))), False))
     out.append(("voice", "Voice", "check", True, bool(luna.get("voice_on", True))))
     out += [("sep3", "", "sep", True, False),
-            ("quit", f"Quit {name}", "item", True, False)]
+            ("quit", "Quit", "item", True, False)]
     return out
 
 
@@ -380,7 +380,7 @@ def run_sni(luna):
 
         @method()
         def Activate(self, x: "i", y: "i"):
-            pass                     # a left click: nothing (Open Luna is on the menu)
+            pass                     # a left click: nothing (Open app is on the menu)
 
         @method()
         def SecondaryActivate(self, x: "i", y: "i"):

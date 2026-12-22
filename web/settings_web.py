@@ -147,6 +147,28 @@ def browse(setting, at=""):
     return out
 
 
+def _unused(path):
+    """Why a setting does nothing the way Luna is set up now ('' when it's
+    used): the page greys it out and says so, rather than let it be changed
+    for nothing."""
+    if path == "llm.model" and getattr(config, "LLM_BACKEND", "") == "llama":
+        return ("Not used with llama.cpp: llama-server runs the one model server/llama/start.sh loads "
+                "(MODEL= in server/llama/server.env). This is for LM Studio and other servers holding "
+                "several models.")
+    return ""
+
+
+def _in_use(path):
+    """What an empty setting stands for right now, for its placeholder ('' when unknown)."""
+    if path == "llm.model":
+        try:
+            from core import lmstudio
+            return lmstudio.model or ""
+        except Exception:
+            return ""
+    return ""
+
+
 def entry(path):
     """One setting, as the page sees it."""
     pane = _pane()
@@ -162,6 +184,13 @@ def entry(path):
 
     if path in PICKERS:
         out["pick"] = PICKERS[path][0]            # "file" or "folder": a Browse button
+
+    why = _unused(path)
+    if why:
+        out["unused"] = why
+    now = _in_use(path)
+    if now:
+        out["now"] = now
 
     if path == "portrait.background":
         # its own control on the page: default / see-through / a colour / a picture

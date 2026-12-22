@@ -275,7 +275,7 @@ def handle(text):
         from mind import projects
 
         words = text.split()
-        verbs = ("show", "done", "pause", "resume", "drop", "restore", "unplan")
+        verbs = ("show", "changes", "done", "pause", "resume", "drop", "restore", "unplan")
 
         # a note of hers that's wrong ("the lab is upstairs"): kept, marked, never shown to her again
         if len(words) == 3 and words[1] == "wrong" and words[2].lstrip("#").isdigit():
@@ -312,6 +312,10 @@ def handle(text):
                     + ([] if log else ["  (nothing recorded yet)"])
                     + (["  /projects wrong <note> hides a wrong note from her; /projects unplan "
                         f"{n} clears her plan; the memory page's Projects tab edits it."] if log or p["next"] else [])))
+                return True
+
+            if words[1] == "changes":
+                ui.add_message("system", _changes(p, projects.steps(n, 100)))
                 return True
 
             if words[1] == "unplan":
@@ -530,6 +534,40 @@ def _conclusions(word):
     return "\n".join(lines)
 
 
+def _changes(p, steps):
+    """/projects changes <n>: its work steps, newest first."""
+    if not steps:
+        return f"Project {p['id']} ({p['title']}) has no work steps yet."
+    lines = [f"Project {p['id']} ({p['title']}): its last {len(steps)} work steps, newest first"]
+    for s in steps:
+        head = f"  step {s['n']}  {s['at'][:16].replace('T', ' ')}  {s['outcome']}"
+        if s["commit"]:
+            head += f"  {s['commit'][:7]}"
+        if s["files"]:
+            head += f"  +{s['added']} -{s['removed']} in {len(s['files'])} file{'s' if len(s['files']) != 1 else ''}"
+        if s["check_ok"] is not None:
+            head += "  check " + ("passed" if s["check_ok"] else "failed")
+        lines.append(head)
+        if s["said"]:
+            lines.append(f"      {s['said']}")
+        if s["error"]:
+            lines.append(f"      stopped with an error: {s['error']}")
+        if s["check_ok"] == 0 and s["check_line"]:
+            lines.append(f"      check: {s['check_line']}")
+        if s["review"]:
+            lines.append(f"      review: {s['review']}")
+        for a in s.get("asks") or []:
+            answer = " ".join(str(a.get("answer", "")).split())
+            lines += [f"      asked {a.get('provider', '?')} ({a.get('model', '?')}): {a.get('question', '')}",
+                      f"        why: {a.get('why') or '(no reason given)'}",
+                      f"        answer: {answer[:300] + ('...' if len(answer) > 300 else '')}"]
+        for path, add, rem in s["files"][:12]:
+            lines.append(f"      {'bin' if add is None else '+' + str(add)} {'' if rem is None else '-' + str(rem)}  {path}")
+        if len(s["files"]) > 12:
+            lines.append(f"      ... and {len(s['files']) - 12} more")
+    return "\n".join(lines)
+
+
 _WORK_HELP = ("/projects folder <n> <path> gives a project a folder to work in; "
               "/projects check <n> <command> the command that says it still works (tests, a build); "
               "/projects role <n> <who> who to be while working on it ('a careful game designer'); "
@@ -538,7 +576,8 @@ _WORK_HELP = ("/projects folder <n> <path> gives a project a folder to work in; 
               "/projects undo <n> puts its files back as they were before the last chat turn changed them; "
               "/projects allow <n> [writes | <command> | <command> *] lets the chat do that there without asking, "
               "/projects disallow <n> [writes | <command> | all] takes it back; "
-              "/projects keep <n> [off] keeps it open: the agent's done finishes a piece of work, not the project.")
+              "/projects keep <n> [off] keeps it open: the agent's done finishes a piece of work, not the project; "
+              "/projects changes <n> lists its work steps: what each changed, its commit, the check.")
 
 
 def _project_work(text, words):

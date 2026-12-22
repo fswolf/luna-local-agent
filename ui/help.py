@@ -151,6 +151,7 @@ _HELP_SECTIONS = [
         "Code tools find their way around code: an outline of a file or folder, where a name is defined, every use of it, and the errors the language sees. In a project's folder with a language server installed (pyright, typescript-language-server, intelephense, rust-analyzer, gopls, clangd...) the answers are the language's own; otherwise they're read from the files.",
         "In a project's folder, a chat turn reads the project's AGENTS.md notes, gets more room to work, runs the project's check before answering, and saves the files first so /projects undo <n> can take it back. A task of several steps gets a plan, shown in the chat and on the project's card.",
         ("/projects keep <n>", "keep it open: the agent's done finishes a piece of work, not the project (/projects keep <n> off undoes it)"),
+        ("/projects changes <n>", "its work steps, newest first: what each changed, its commit, the check and the review"),
         ("/projects allow <n>", "what the chat may do there without asking: writes, or a command (pytest *, npm test); /projects disallow <n> takes one back"),
         "Big tool output is kept whole in agent/tool-output and a preview sent; a long turn cuts its oldest results down to fit the model's window.",
     ]),

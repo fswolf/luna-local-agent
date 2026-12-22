@@ -9,6 +9,7 @@ import threading
 
 import config
 from llm import ask
+from llm import rounds as llm_rounds
 from voice.speech import record_audio, transcribe
 
 from core import interrupts
@@ -363,6 +364,9 @@ def respond_to_job(prompt, model, job, tools_allowed, speak=True, max_rounds=Non
                              on_sentence=on_sentence if speak else None,
                              context=[], tools_allowed=tools_allowed,
                              remember=False, source=f"job:{job}")
+                if workspace:
+                    # how the step was worked out, read while this turn still holds the model (mind/worker.py)
+                    outcome["trace"] = llm_rounds.trace(answer)
             ui.replace_message(answer)
             ui.end_message()
 

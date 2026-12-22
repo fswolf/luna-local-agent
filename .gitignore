@@ -80,6 +80,9 @@ agent/plan.json
 agent/tool-output/
 # The eval set and its scorecards (training/evalset.py): real conversations, yours alone.
 agent/eval/
+# every question asked of a bigger model, with its answer (plugins/ask.py)
+agent/asks.jsonl
+agent/asks.jsonl.tmp
 games/zork/saves/
 # Your Game Boy ROMs and her saves of them (plugins/gameboy.py): yours, never pushed
 games/gameboy/roms/

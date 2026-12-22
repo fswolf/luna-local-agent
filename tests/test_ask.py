@@ -15,6 +15,22 @@ from tests.offline import FAKE  # noqa: E402,F401  (first: no real servers)
 from core import turnctx  # noqa: E402
 from plugins import ask  # noqa: E402
 
+_LOG = {}
+
+
+def setUpModule():
+    # every question these tests send is written down: into a folder of their own, not agent/
+    import tempfile
+    _LOG["dir"] = tempfile.mkdtemp()
+    _LOG["patch"] = mock.patch.object(ask, "_log_file", lambda: os.path.join(_LOG["dir"], "asks.jsonl"))
+    _LOG["patch"].start()
+
+
+def tearDownModule():
+    import shutil
+    _LOG["patch"].stop()
+    shutil.rmtree(_LOG["dir"], ignore_errors=True)
+
 
 class Ask(unittest.TestCase):
     def setUp(self):
@@ -150,7 +166,11 @@ class OnHerOwn(unittest.TestCase):
         self.assertIn("on your own", first)
         self.assertIn("already asked", again)
         self.assertEqual(len(self.calls), 1)
-        self.assertTrue(any("asked Claude on her own" in s for s in self.shown))
+        # all of it in the chat once it's answered: who to, why, the question, the answer
+        block = next(s for s in self.shown if "asked Claude" in s)
+        self.assertIn("on her own", block)
+        self.assertIn("asked: why does pytest say the db is locked?", block)
+        self.assertIn("answer: try a lock file", block)
 
     def test_not_before_she_has_tried(self):
         first, _ = self.stuck(tried=False)
@@ -285,6 +305,120 @@ class WhyItCameBackEmpty(unittest.TestCase):
         self.assertIn("stopped: end_turn", str(err))
         err, _ = self.call("openai", {"choices": [{"message": {"content": None}, "finish_reason": "length"}]})
         self.assertIn("ran out of room", str(err))
+
+
+
+class Written(unittest.TestCase):
+    """Every question sent is written down (asks.jsonl) and shown: why, what, the answer."""
+
+    def setUp(self):
+        import tempfile
+
+        import ui
+        self.shown, self.dir = [], tempfile.mkdtemp()
+        self.patches = [
+            mock.patch.object(ask, "_call", lambda p, q: "use flock"),
+            mock.patch.object(ask, "_key", lambda p: "k" if p == "claude" else ""),
+            mock.patch.object(ask, "_lewd", lambda: False),
+            mock.patch.object(ask, "settings", lambda: {"provider": "claude", "models": {}, "daily_cap": 30,
+                                                        "max_tokens": 600}),
+            mock.patch.object(ask, "_log_file", lambda: os.path.join(self.dir, "asks.jsonl")),
+            mock.patch.object(ui, "add_message", lambda who, text: self.shown.append(text)),
+        ]
+        for p in self.patches:
+            p.start()
+        ask._used.update(day="", count=0)
+        ask.start()
+
+    def tearDown(self):
+        ask.stop()
+        for p in self.patches:
+            p.stop()
+
+    def test_a_question_you_asked_for_is_shown_and_kept(self):
+        ask.on_user_text("ask Claude how to stop two cron jobs overlapping")
+        with turnctx.begin(source=None, private=True):
+            ask._run("How do I stop two cron jobs overlapping?", why="the user wants cron jobs not to overlap")
+        entry = ask.recent(1)[0]
+        self.assertEqual((entry["provider"], entry["who"], entry["ok"]), ("claude", "you told her to", True))
+        self.assertEqual((entry["question"], entry["answer"]), ("How do I stop two cron jobs overlapping?", "use flock"))
+        self.assertEqual(entry["why"], "the user wants cron jobs not to overlap")
+        self.assertIn("why: the user wants cron jobs not to overlap", self.shown[-1])
+        self.assertIn("answer: use flock", self.shown[-1])
+
+    def test_one_not_sent_shows_nothing_old(self):
+        ask.on_user_text("ask Claude about cron")
+        with turnctx.begin(source=None, private=True):
+            ask._run("first?")
+        shown = len(self.shown)
+        ask.on_user_text("ask Grok about cron")                # no Grok key: never sent
+        with turnctx.begin(source=None, private=True):
+            ask._run("second?")
+        self.assertEqual(len(self.shown), shown)
+        self.assertEqual([e["question"] for e in ask.recent(5)], ["first?"])
+
+    def test_a_failed_answer_is_kept_too(self):
+        with mock.patch.object(ask, "_call", side_effect=RuntimeError("HTTP 529")):
+            ok, _ = ask.ask("claude", "anyone there?", why="testing")
+        self.assertFalse(ok)
+        self.assertEqual((ask.recent(1)[0]["ok"], ask.recent(1)[0]["answer"]), (False, "HTTP 529"))
+
+    def test_the_log_command(self):
+        self.assertEqual(ask.command("log"), "ask: nothing asked yet")
+        ask.command("what is 2+2?")
+        out = ask.command("log 5")
+        self.assertIn("/ask, by you", out)
+        self.assertIn("asked: what is 2+2?", out)
+        self.assertIn("answer: use flock", out)
+
+
+class FromAWorkStep(unittest.TestCase):
+    """A project's work step may ask on its own (/ask auto on): once a step, shown and kept like any other."""
+
+    def setUp(self):
+        import ui
+        self.shown, self.auto = [], {"provider": "claude", "models": {}, "daily_cap": 30, "max_tokens": 600,
+                                     "auto": True, "auto_daily": 5}
+        self.patches = [
+            mock.patch.object(ask, "_call", lambda p, q: "move the exit check into update()"),
+            mock.patch.object(ask, "_key", lambda p: "k" if p == "claude" else ""),
+            mock.patch.object(ask, "_lewd", lambda: False),
+            mock.patch.object(ask, "settings", lambda: self.auto),
+            mock.patch.object(ask, "_stuck", lambda turn: True),
+            mock.patch.object(ui, "add_message", lambda who, text: self.shown.append(text)),
+        ]
+        for p in self.patches:
+            p.start()
+        ask._used.update(day="", count=0)
+        ask._alone.update(day="", count=0)
+        ask.on_user_text("")
+        ask.start()
+
+    def tearDown(self):
+        ask.stop()
+        for p in self.patches:
+            p.stop()
+
+    def step(self):
+        with turnctx.begin(source="job:project #4", private=False, job="project #4", workspace="/tmp/x",
+                           project_id=4):
+            return ask._run("Why does level 3's exit never open?", why="the check fails on level 3, twice now")
+
+    def test_a_stuck_step_asks_and_it_is_kept(self):
+        self.assertTrue(ask.ready_for_work())
+        self.assertIn("move the exit check", self.step())
+        entry = ask.recent(1)[0]
+        self.assertEqual((entry["project"], entry["job"], entry["who"]), (4, "project #4", "on her own, stuck"))
+        self.assertIn("why: the check fails on level 3, twice now", self.shown[-1])
+
+    def test_not_with_auto_off(self):
+        self.auto["auto"] = False
+        self.assertFalse(ask.ready_for_work())
+        self.assertIn("switched off", self.step())
+
+    def test_other_jobs_still_cant(self):
+        with turnctx.begin(source="job:backup", private=False, job="backup"):
+            self.assertIn("Only the user's own conversation", ask._run("anything?"))
 
 
 if __name__ == "__main__":

@@ -35,6 +35,7 @@ import re
 import shutil
 import threading
 import time
+from datetime import datetime
 
 import config
 from core import logbook
@@ -51,7 +52,8 @@ LOG_RECENT = 8             # log entries in the prompt
 
 WORK_TOOLS = ["list_files", "search_files", "read_file", "write_file", "edit_file", "run_command",
               "update_project", "project_notes", "update_plan", "code_outline", "find_definition",
-              "find_references", "check_code", "web_search", "read_page", "get_datetime", "calculate"]
+              "find_references", "check_code", "web_search", "read_page", "get_datetime", "calculate",
+              "ask_bigger_model"]
 
 _state = {"model": None, "thread": None, "stop": threading.Event(), "step_end": None,
           "running": None, "lock": threading.Lock()}
@@ -337,7 +339,7 @@ def prompt(p, ws, changes=""):
     log = [e for e in projects.entries(p["id"]) if e["kind"] not in ("wrong", "next")][-LOG_RECENT:]
     lines = [
         "You are working on a project by yourself while the user is away. Nobody is watching "
-        "and nobody will answer questions, so don't ask any.",
+        "and the user won't answer questions, so don't ask them any.",
         f"Work steps left after this one: {max(0, p['steps_left'] - 1)}.",
         "",
         f"Project #{p['id']}: {p['title']}",
@@ -352,6 +354,7 @@ def prompt(p, ws, changes=""):
     ]
     if p["check_ok"] == 0 and p["last_check"]:
         lines += ["", "Last check output (the end of it):", p["last_check"][-1200:]]
+    lines += _help_lines(p)
     from . import coding
 
     lines += [""] + coding.notes_lines(ws)
@@ -393,15 +396,33 @@ def prompt(p, ws, changes=""):
     return "\n".join(lines)
 
 
+def _help_lines(p):
+    """A bigger model to ask (plugins/ask.py, /ask auto on): a small model
+    rarely asks unprompted, so a stuck step is told to, first thing."""
+    try:
+        from plugins import ask
+        ready = ask.ready_for_work()
+    except Exception:
+        ready = False
+    if not ready:
+        return []
+    if p["stuck"] or p["check_ok"] == 0:
+        return ["", "The last step got nowhere. Ask for help first: call ask_bigger_model with why (what "
+                "you're stuck on and what you tried) and one clear question about it. Then use the answer."]
+    return ["", "Stuck after trying? ask_bigger_model answers one question a step: give why (what you're "
+            "stuck on and what you tried) and a clear question."]
+
+
 def _respond(text, p, ws):
     """The step's turn. Returns (answer, outcome)."""
     from core import assistant
 
-    outcome = {}
+    outcome, calls = {}, []
     answer = assistant.respond_to_job(
         text, _state["model"] or "", job=f"project #{p['id']}", tools_allowed=WORK_TOOLS,
         speak=False, max_rounds=_rounds(), project_id=p["id"], time_limit=_step_seconds(),
-        workspace=ws, outcome=outcome)
+        workspace=ws, outcome=outcome, exchanges=calls)
+    outcome["calls"] = len(calls)
     return answer, outcome
 
 
@@ -444,8 +465,10 @@ def step(project_id, respond=None, quiet_end=False):
         changes = changes.strip()[-1500:]
     logged_before = len(projects.entries(p["id"]))
     keep = _git_guard(ws) if branch else {}
+    head_before = _head(ws) if branch else ""
 
     started = time.monotonic()
+    started_at = datetime.now().isoformat(timespec="seconds")
     try:
         answer, outcome = respond(prompt(p, ws, changes), p, ws)
         failed = ""
@@ -480,6 +503,9 @@ def step(project_id, respond=None, quiet_end=False):
     result = "kept"
     stuck = p["stuck"]
     said = _said(p, logged_before) or answer
+    # what the step changed, read before it's committed or undone (its Changes tab)
+    files = _changed(ws, head_before) if branch and dirty else []
+    step_ok, step_line = ok, (_last_line(out) if ok is not None else "")
 
     if not dirty and not logged:
         result = "nothing"
@@ -509,6 +535,12 @@ def step(project_id, respond=None, quiet_end=False):
         fields.update(check_ok=int(bool(ok)), last_check=out)
     projects.set_work(p["id"], **fields)
     p = projects.get(project_id)
+    head_after = _head(ws) if branch and result in ("committed", "kept") else ""
+    step_id = projects.add_step(
+        p["id"], result, commit_id=head_after if head_after and head_after != head_before else "",
+        files=files, said=_last_line(said) if said else "", check_ok=step_ok, check_line=step_line,
+        calls=outcome.get("calls", 0), seconds=took, error=failed,
+        trace=outcome.get("trace") or [], asks=_asks(p["id"], started_at))
 
     if p["status"] == "done":
         if result == "undone":
@@ -520,6 +552,8 @@ def step(project_id, respond=None, quiet_end=False):
             projects.log(p["id"], "found", "marked done, but the check fails: " + _last_line(p["last_check"]))
         else:
             issues = _review_done(p, ws, branch)
+            if step_id and _reviews(branch):
+                projects.set_step_review(step_id, ("found: " + "; ".join(issues)) if issues else "fine")
             if issues:
                 # a second look found problems (mind/review.py): not done until they're dealt with
                 projects.set_status(p["id"], "active")
@@ -551,6 +585,44 @@ def step(project_id, respond=None, quiet_end=False):
         _report(p, f"its work steps ran out ({state}). /projects work {p['id']} gives it more.")
 
     return result
+
+
+def _asks(project_id, since):
+    """What this step asked a bigger model (plugins/ask.py writes every question down)."""
+    try:
+        from plugins import ask
+        return [e for e in ask.recent(30) if e.get("project") == project_id and str(e.get("at", "")) >= since]
+    except Exception:
+        return []
+
+
+def _head(ws):
+    """The commit checked out ('' when there's none yet)."""
+    ok, out = _git(ws, "rev-parse -q --verify HEAD")
+    out = out.strip()
+    return out[:12] if ok and re.fullmatch(r"[0-9a-f]{7,64}", out) else ""
+
+
+def _changed(ws, since):
+    """[(path, added, removed)] from `since` to the folder as it is now,
+    new files included (marked intent-to-add, which the commit or undo that
+    follows takes care of). added/removed are None for a binary file."""
+    _git(ws, "add -A -N")
+    ok, out = _git(ws, f"diff --numstat --no-color --no-ext-diff --no-textconv {since or 'HEAD'}", limit=60000)
+    rows = []
+    for line in out.splitlines() if ok else ():
+        parts = line.split("\t", 2)
+        if len(parts) != 3:
+            continue
+        a, r, path = parts
+        rows.append((path, int(a) if a.isdigit() else None, int(r) if r.isdigit() else None))
+    return rows
+
+
+def _reviews(branch):
+    from . import review
+
+    return bool(branch) and review.enabled()
 
 
 def _review_done(p, ws, branch):

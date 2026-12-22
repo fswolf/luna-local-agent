@@ -19,10 +19,29 @@ import shutil
 NAME = "projects"
 KEY = secrets.token_urlsafe(24)       # this run's; a POST without it is refused
 LOG_SHOWN = 40                         # log entries sent per project
+STEPS_SHOWN = 30                       # work steps sent per project (its Changes tab)
 
 
 def _entry(e):
     return {"id": e["id"], "at": e["at"][:16].replace("T", " "), "kind": e["kind"], "text": e["text"]}
+
+
+def _step(s):
+    return {"n": s["n"], "at": s["at"][:16].replace("T", " "), "outcome": s["outcome"], "commit": s["commit"],
+            "files": s["files"], "added": s["added"], "removed": s["removed"], "said": s["said"],
+            "check_ok": s["check_ok"], "check_line": s["check_line"], "review": s["review"],
+            "calls": s["calls"], "seconds": s["seconds"], "error": s["error"], "trace": s["trace"],
+            "asks": [{"provider": _label(a.get("provider")), "model": a.get("model", ""), "seconds": a.get("seconds", 0),
+                      "why": a.get("why", ""), "question": a.get("question", ""), "answer": a.get("answer", ""),
+                      "ok": bool(a.get("ok"))} for a in s["asks"] if isinstance(a, dict)]}
+
+
+def _label(provider):
+    try:
+        from plugins import ask
+        return ask.PROVIDERS.get(provider, {}).get("label", provider or "?")
+    except Exception:
+        return provider or "?"
 
 
 def _project(p, running):
@@ -46,6 +65,7 @@ def _project(p, running):
         "allow": allow.rules(p),
         "recipe": _draft(p),
         "ongoing": bool(p["ongoing"]),
+        "steps": [_step(s) for s in projects.steps(p["id"], STEPS_SHOWN)],
     }
 
 

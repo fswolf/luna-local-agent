@@ -470,6 +470,26 @@ watch the first few steps.
 - Without git, steps still run and are checked; nothing is committed or
   undone.
 
+### What each step changed
+
+Every background step is written down, and the project's card shows them
+on its **Changes** tab, newest first: one dot per step, green when it was
+committed, amber when it was kept with the check failing, red when it was
+undone. Each step shows what it says it did, its commit, `+added −removed
+in n files` with the files listed underneath, how many tool calls it made
+and how long it took, the check after it, and the review when a second look
+ran. A step that was undone still shows what it had changed before it was
+put back.
+
+Under each step, **How she worked it out** opens the step a round at a
+time: what the model was thinking (when it thinks), what it said, each tool
+it called with its arguments, and what came back, then the answer it ended
+on. A question it put to a bigger model (`/ask auto on`, see
+[Asking a bigger model](ask.md)) shows in the step too: why it asked, what
+it asked and the answer. A stuck step, the one after a step that got
+nowhere or with the check failing, is told to ask first. `/projects changes <n>` prints the same in the terminal; the card
+shows the latest 30, the terminal 100, and each project keeps its last 300.
+
 ### Sizing it to the model
 
 | Model | Try |

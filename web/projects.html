@@ -136,6 +136,40 @@ pre.out{background:color-mix(in srgb,var(--t-deep) 21%,var(--t-bg));border:1px s
 .log li.wrong .text{text-decoration:line-through;color:var(--faint)}
 .log .x{opacity:0;transition:opacity .12s}.log li:hover .x,.log .x:focus{opacity:1}
 .add{display:grid;grid-template-columns:130px 1fr auto;gap:6px;margin-top:12px}
+/* the Changes tab: one dot per work step, its colour the outcome */
+.chg{list-style:none;margin:0;padding:0}
+.chg>li{position:relative;padding:2px 0 14px 22px;border-left:2px solid var(--line);margin-left:7px}
+.chg>li:last-child{border-left-color:transparent}
+.chg>li::before{content:"";position:absolute;left:-8px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--t-c-5d5180)}
+.chg>li.committed::before{border-color:var(--ok)}.chg>li.undone::before{border-color:var(--bad)}.chg>li.kept::before{border-color:var(--warn)}
+.chg .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--faint)}
+.chg .top b{color:var(--text);font-weight:600;font-size:13px}
+.chg .hash{font-family:ui-monospace,monospace;font-size:11.5px}
+.chg .what{margin:5px 0 6px;font-size:13.5px;color:var(--text);overflow-wrap:anywhere}
+.chg .stat{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--dim);font-family:ui-monospace,monospace}
+.chg .bar{display:inline-flex;height:7px;width:90px;border-radius:4px;overflow:hidden;background:var(--panel2)}
+.chg .bar i{display:block;height:100%}.chg .bar .a{background:var(--ok)}.chg .bar .d{background:var(--bad)}
+.chg details{margin-top:6px;font-size:12.5px}.chg summary{cursor:pointer;color:var(--dim)}
+.chg .files{margin:6px 0 0;padding:0;list-style:none;font-family:ui-monospace,monospace;font-size:12px;color:var(--dim)}
+.chg .files li{display:flex;gap:10px;overflow-wrap:anywhere}.chg .files .p{color:var(--ok);min-width:3.5em}.chg .files .m{color:var(--bad);min-width:3.5em}
+.chg .checks{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.chg .checks .pill{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* what it asked a bigger model, in the step it asked in */
+.asked{margin:8px 0 0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:color-mix(in srgb,var(--t-accent2) 5%,var(--t-bg))}
+.asked .who{font-size:11.5px;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.asked dl{display:grid;grid-template-columns:62px 1fr;gap:3px 10px;margin:6px 0 0;font-size:13px}
+.asked dt{color:var(--faint)}.asked dd{margin:0;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+.asked dd.ans{color:var(--dim)}
+/* how it was worked out: a round at a time, its thinking, what it said, what it called */
+.trace{margin:6px 0 0;padding:0;list-style:none;border-left:2px solid color-mix(in srgb,var(--t-accent) 25%,var(--t-bg));padding-left:10px}
+.trace>li{margin:0 0 10px}
+.trace .rn{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.trace .think{font-size:12.5px;color:var(--dim);font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0;
+  max-height:9em;overflow:auto}
+.trace .said{font-size:13px;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0}
+.trace .call{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--t-c-8fc7ff);overflow-wrap:anywhere;margin:2px 0}
+.trace .res{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--faint);white-space:pre-wrap;overflow-wrap:anywhere;
+  margin:0 0 4px 14px;max-height:6em;overflow:auto}
 /* the page's own tabs: Projects | Recipes | Jobs, looking like the memory page's */
 .pagetabs{display:flex;gap:4px;margin:16px 0 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .pagetab{background:none;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;color:var(--dim);
@@ -666,12 +700,13 @@ function card(p) {
   }
   // tabs: work, log, edit; one open at a time, none at first
   const tabs = el("div", "tabs"), panel = el("div", "panel");
-  const defs = [...(p.game ? [] : [["work", "Background work"]]), ...(p.folder && !p.game ? [["allowed", "Allowed"]] : []),
+  const defs = [...(p.steps.length ? [["changes", "Changes", p.steps.length]] : []),
+                ...(p.game ? [] : [["work", "Background work"]]), ...(p.folder && !p.game ? [["allowed", "Allowed"]] : []),
                 ["log", "Log", p.log.length], ["edit", "Edit"]];
   const show = name => {
     tabOpen[p.id] = tabOpen[p.id] === name ? null : name;
     for (const b of tabs.children) b.dataset.tab && b.classList.toggle("on", b.dataset.tab === tabOpen[p.id]);
-    panel.replaceChildren(...(tabOpen[p.id] ? [({work, allowed, log, edit})[tabOpen[p.id]](p)] : []));
+    panel.replaceChildren(...(tabOpen[p.id] ? [({changes, work, allowed, log, edit})[tabOpen[p.id]](p)] : []));
     panel.hidden = !tabOpen[p.id];
   };
   for (const [name, label, n] of defs) {
@@ -740,6 +775,81 @@ function work(p) {
     run.append(what, sl, btn("Work on it", "go", () => act({action: "work", id: p.id, steps: +steps.value})));
   }
   w.append(run);
+  return w;
+}
+
+// Its work steps, newest first (mind/projects.py steps, written by mind/worker.py step).
+const OUTCOME = {committed: ["on", "committed"], kept: ["warn", "kept, check failing"],
+                 undone: ["bad", "undone"], nothing: ["", "changed nothing"]};
+function changes(p) {
+  const ul = el("ul", "chg");
+  for (const s of p.steps) {
+    const li = el("li", s.outcome), top = el("div", "top"), [cls, label] = OUTCOME[s.outcome] || ["", s.outcome];
+    top.append(el("b", "", "Step " + s.n), s.at.slice(-5), pill(cls, label));
+    top.append(el("span", "hash", s.commit ? s.commit.slice(0, 7) : s.outcome === "undone" ? "rolled back" : "no commit"));
+    const more = [];
+    if (s.calls) more.push(`${s.calls} tool call${s.calls === 1 ? "" : "s"}`);
+    if (s.seconds) more.push(s.seconds < 90 ? `${Math.round(s.seconds)}s` : `${Math.round(s.seconds / 60)} min`);
+    if (more.length) top.append(el("span", "", more.join(" · ")));
+    li.append(top);
+    if (s.said) li.append(el("div", "what", s.said));
+    if (s.error) li.append(el("div", "what", "stopped with an error: " + s.error));
+    if (s.files.length) {
+      const stat = el("div", "stat"), n = s.files.length, all = (s.added + s.removed) || 1, bar = el("span", "bar");
+      const a = el("i", "a"), d = el("i", "d");
+      a.style.width = (90 * s.added / all) + "px"; d.style.width = (90 * s.removed / all) + "px";
+      bar.append(a, d);
+      stat.append(`+${s.added} −${s.removed} in ${n} file${n === 1 ? "" : "s"}`, bar);
+      li.append(stat);
+      const det = el("details"), files = el("ul", "files");
+      det.append(el("summary", "", `${n} file${n === 1 ? "" : "s"}`));
+      for (const [path, add, del] of s.files) {
+        const f = el("li");
+        if (add == null) f.append(el("span", "p", "bin"), el("span", "m", ""));
+        else f.append(el("span", "p", "+" + add), el("span", "m", "−" + del));
+        f.append(path);
+        files.append(f);
+      }
+      det.append(files);
+      li.append(det);
+    }
+    for (const a of s.asks || []) {
+      const box = el("div", "asked"), dl = el("dl");
+      box.append(el("div", "who", `Asked ${a.provider} · ${a.model} · ${a.seconds}s`));
+      dl.append(el("dt", "", "Why"), el("dd", "", a.why || "(no reason given)"),
+                el("dt", "", "Asked"), el("dd", "", a.question),
+                el("dt", "", a.ok ? "Answer" : "Failed"), el("dd", "ans", a.answer));
+      box.append(dl);
+      li.append(box);
+    }
+    if ((s.trace || []).length) {
+      const det = el("details"), ol = el("ol", "trace"), n = s.trace.length;
+      det.append(el("summary", "", `How she worked it out (${n} round${n === 1 ? "" : "s"})`));
+      s.trace.forEach((r, i) => {
+        const item = el("li");
+        item.append(el("div", "rn", r.calls.length ? `Round ${i + 1}` : "Her answer"));
+        if (r.think) item.append(el("div", "think", r.think));
+        if (r.said) item.append(el("div", "said", r.said));
+        for (const c of r.calls) {
+          item.append(el("div", "call", `${c.name}(${c.args})`));
+          if (c.result) item.append(el("div", "res", c.result));
+        }
+        ol.append(item);
+      });
+      det.append(ol);
+      li.append(det);
+    }
+    const checks = el("div", "checks");
+    if (s.check_ok != null)
+      checks.append(pill(s.check_ok ? "on" : "bad", (s.check_ok ? "check passed" : "check failed") + (s.check_line && !s.check_ok ? ": " + s.check_line : ""),
+                         s.check_line || p.check));
+    if (s.review) checks.append(pill(s.review === "fine" ? "on" : "warn", "review: " + s.review, s.review));
+    if (checks.children.length) li.append(checks);
+    ul.append(li);
+  }
+  const w = el("div");
+  w.append(ul);
+  if (p.steps.length >= 30) w.append(el("div", "hint", "The latest 30. /projects changes " + p.id + " in the terminal has more."));
   return w;
 }
 

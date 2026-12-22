@@ -37,6 +37,20 @@ class Tables(unittest.TestCase):
                 self.assertTrue(ok, f"{name}: {path} should be {kind}")
 
 
+class Unused(unittest.TestCase):
+    """A setting the way Luna is set up now doesn't use is greyed out, saying why."""
+
+    def test_the_model_name_with_llama_cpp(self):
+        from core import lmstudio
+        with mock.patch.object(config, "LLM_BACKEND", "llama"), mock.patch.object(lmstudio, "model", "Qwen3.5-21B"):
+            item = settings_web.entry("llm.model")
+        self.assertIn("Not used with llama.cpp", item["unused"])
+        self.assertEqual(item["now"], "Qwen3.5-21B")
+        with mock.patch.object(config, "LLM_BACKEND", "lmstudio"):
+            self.assertNotIn("unused", settings_web.entry("llm.model"))
+        self.assertNotIn("unused", settings_web.entry("tts.speed"))
+
+
 class Page(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()

@@ -175,10 +175,10 @@ opens in a window of its own with no address bar, the way the portrait
 does, and everything happens there: talking, /commands, a tool asking
 first. It runs on its own, so the terminal you started it from can
 close; its output goes to `~/.cache/ai-voice/web.log`. The icon sits in
-the system tray: a right click has Open Luna (the chat window), the portrait,
+the system tray: a right click has Open app (the chat window), the portrait,
 settings, the voice on or off, push to talk, Stop and Quit, a left click
 does nothing, and hovering shows the status and model. If the chat window is
-already open, Open Luna (and
+already open, Open app (and
 starting Luna again) brings it to the front instead of opening a second
 one. That works on Hyprland, Sway, X11 (with `xdotool` or `wmctrl`) and
 Windows; GNOME and KDE on Wayland don't let an app raise a window, so

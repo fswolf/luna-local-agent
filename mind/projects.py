@@ -25,6 +25,7 @@ chat it shows up with her other projects.
 agent/projects.db, gitignored. Nothing is deleted: a dropped project is
 retired and /projects restore <n> brings it back.
 """
+import json
 import os
 import re
 import sqlite3
@@ -74,7 +75,27 @@ CREATE TABLE IF NOT EXISTS entries (
     text       TEXT NOT NULL,
     was        TEXT              -- a note marked wrong: what it was before, for undo
 );
+CREATE TABLE IF NOT EXISTS steps (            -- each background work step: its card's Changes tab
+    id         INTEGER PRIMARY KEY,
+    project_id INTEGER NOT NULL,
+    n          INTEGER NOT NULL,              -- step 1, 2, 3... of this project
+    at         TEXT NOT NULL,
+    outcome    TEXT NOT NULL,                 -- committed | kept | undone | nothing
+    commit_id  TEXT NOT NULL DEFAULT '',      -- what it was committed as ('' when it wasn't)
+    files      TEXT NOT NULL DEFAULT '[]',    -- JSON [[path, added, removed], ...]
+    said       TEXT NOT NULL DEFAULT '',      -- what it says it did
+    check_ok   INTEGER,                       -- after the step: 1 passed, 0 failed, NULL no check
+    check_line TEXT NOT NULL DEFAULT '',      -- the check's last line
+    review     TEXT NOT NULL DEFAULT '',      -- what a second look said, when one ran
+    calls      INTEGER NOT NULL DEFAULT 0,    -- tool calls it made
+    seconds    REAL NOT NULL DEFAULT 0,
+    error      TEXT NOT NULL DEFAULT '',      -- the model's server gave up mid-step
+    trace      TEXT NOT NULL DEFAULT '[]',    -- how it was worked out, JSON a round: think, said, calls
+    asks       TEXT NOT NULL DEFAULT '[]'     -- questions it put to a bigger model, JSON (plugins/ask.py)
+);
 """
+
+STEPS_KEPT = 300           # per project: older steps' rows go (git still has the commits)
 
 
 _migrated = set()          # the database files already checked, this run
@@ -100,6 +121,10 @@ def _migrate(conn):
     for name, kind in _WORK_COLS:
         if name not in have:
             conn.execute(f"ALTER TABLE projects ADD COLUMN {name} {kind}")
+    have = [r[1] for r in conn.execute("PRAGMA table_info(steps)")]
+    for name in ("trace", "asks"):                       # the steps table from before they were kept
+        if name not in have:
+            conn.execute(f"ALTER TABLE steps ADD COLUMN {name} TEXT NOT NULL DEFAULT '[]'")
     _migrated.add(DB_FILE)
 
 
@@ -280,8 +305,70 @@ def delete(project_id):
         if not c.execute("DELETE FROM projects WHERE id=? AND retired IS NOT NULL", (int(project_id),)).rowcount:
             return False
         c.execute("DELETE FROM entries WHERE project_id=?", (int(project_id),))
+        c.execute("DELETE FROM steps WHERE project_id=?", (int(project_id),))
         return True
     return bool(_run(gone, False))
+
+
+def _json(value, limit):
+    """JSON for a column, the list cut short from the end to fit limit characters."""
+    value = list(value or [])
+    text = json.dumps(value, ensure_ascii=False)
+    while len(text) > limit and value:
+        value = value[:-1]
+        text = json.dumps(value + [{"think": "", "said": "(the rest was too long to keep)", "calls": []}],
+                          ensure_ascii=False)
+    return text
+
+
+def add_step(project_id, outcome, commit_id="", files=(), said="", check_ok=None, check_line="",
+             review="", calls=0, seconds=0.0, error="", trace=(), asks=()):
+    """One work step, for its Changes tab. files: [(path, added, removed)];
+    added or removed is None for a binary file. trace: how it was worked out
+    (llm/rounds.py trace); asks: what it asked a bigger model (plugins/ask.py
+    entries). Returns the step's id."""
+    rows = [[str(f), a, r] for f, a, r in list(files)[:200]]
+
+    def add(c):
+        n = (c.execute("SELECT MAX(n) FROM steps WHERE project_id=?", (int(project_id),)).fetchone()[0] or 0) + 1
+        cur = c.execute(
+            "INSERT INTO steps (project_id, n, at, outcome, commit_id, files, said, check_ok, check_line, review,"
+            " calls, seconds, error, trace, asks) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (int(project_id), n, _now(), str(outcome), str(commit_id or "")[:64], json.dumps(rows),
+             _clean(said, 600), None if check_ok is None else int(bool(check_ok)), _clean(check_line, 300),
+             _clean(review, 600), int(calls or 0), round(float(seconds or 0), 1), _clean(error, 300),
+             _json(trace, 80000), json.dumps(list(asks or [])[:10], ensure_ascii=False)))
+        c.execute("DELETE FROM steps WHERE project_id=? AND n<=?", (int(project_id), n - STEPS_KEPT))
+        return cur.lastrowid
+    return _run(add)
+
+
+def set_step_review(step_id, text):
+    """A second look that ran after the step was written down (its done's review)."""
+    _run(lambda c: c.execute("UPDATE steps SET review=? WHERE id=?", (_clean(text, 600), int(step_id))))
+
+
+def steps(project_id, limit=None):
+    """Newest first."""
+    rows = _run(lambda c: c.execute(
+        "SELECT id, n, at, outcome, commit_id, files, said, check_ok, check_line, review, calls, seconds, error,"
+        " trace, asks FROM steps WHERE project_id=? ORDER BY n DESC" + (" LIMIT ?" if limit else ""),
+        (int(project_id),) + ((int(limit),) if limit else ())).fetchall(), [])
+    out = []
+    def loads(text):
+        try:
+            value = json.loads(text or "[]")
+        except ValueError:
+            return []
+        return value if isinstance(value, list) else []
+
+    for i, n, at, outcome, commit_id, files, said, ok, line, review, calls, seconds, error, trace, asks in rows:
+        files = [list(f) for f in loads(files)]
+        out.append({"id": i, "n": n, "at": at, "outcome": outcome, "commit": commit_id, "files": files,
+                    "added": sum(f[1] or 0 for f in files), "removed": sum(f[2] or 0 for f in files),
+                    "said": said, "check_ok": ok, "check_line": line, "review": review, "calls": calls,
+                    "seconds": seconds, "error": error, "trace": loads(trace), "asks": loads(asks)})
+    return out
 
 
 def finish_piece(project_id, what):

@@ -98,6 +98,7 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
     # "final" stays None when the turn didn't end in one (stopped, a picture
     # handed in, out of rounds): such a turn can't be kept.
     _last_raw["rounds"] = []
+    _last_raw["round_runs"] = []         # which model run each of "rounds"' assistant entries was (trace)
     _last_raw["rounds_final"] = None
     _last_raw["rounds_image"] = False
     _last_raw["out_of_rounds"] = False
@@ -241,6 +242,7 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
             "tool_calls": calls,
         })
         _last_raw["rounds"].append({"role": "assistant", "content": text or "", "tool_calls": calls})
+        _last_raw["round_runs"].append(_round)
 
         # Held speech (llm/turns.py): a turn that calls a tool gets no second
         # look, so what she said before the call ("let me check") is spoken
@@ -399,6 +401,43 @@ def _why_empty():
         return f"{config.llm_backend_label()} streamed nothing at all - is the model still loaded?"
 
     return "the model returned no usable text"
+
+
+def trace(answer=""):
+    """This turn as it was worked out, for a project step's Changes tab: one
+    entry a round, [{"think", "said", "calls": [{"name", "args", "result"}]}],
+    then the reply it ended with. Read before the turn lets go of the model
+    (core/assistant.py respond_to_job): the next turn starts these afresh."""
+    def cut(text, n):
+        text = str(text or "").strip()
+        return text if len(text) <= n else text[:n - 3] + "..."
+
+    out, by_id = [], {}
+    runs = list(_last_raw.get("round_runs") or [])
+    for entry in _last_raw.get("rounds") or []:
+        if entry.get("role") == "assistant":
+            calls = []
+            for call in entry.get("tool_calls") or []:
+                fn = call.get("function") or {}
+                c = {"name": fn.get("name", "?"), "args": cut(fn.get("arguments"), 600), "result": ""}
+                by_id[call.get("id", "")] = c
+                calls.append(c)
+            out.append({"run": runs[len(out)] if len(out) < len(runs) else None, "think": "",
+                        "said": cut(entry.get("content"), 1500), "calls": calls})
+        elif entry.get("role") == "tool" and entry.get("tool_call_id", "") in by_id:
+            by_id[entry["tool_call_id"]]["result"] = cut(entry.get("content"), 400)
+    last = ""
+    for t in _last_raw.get("thinking") or []:
+        round_ = next((r for r in out if t.get("run") is not None and r["run"] == t.get("run")), None)
+        if round_ is not None:
+            round_["think"] = cut(t.get("text"), 3000)
+        else:
+            last = cut(t.get("text"), 3000)        # the run that answered (or one that called nothing)
+    for r in out:
+        r.pop("run", None)
+    if last or answer:
+        out.append({"think": last, "said": cut(answer, 1500), "calls": []})
+    return out
 
 
 def _call_label(function):
