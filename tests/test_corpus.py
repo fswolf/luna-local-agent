@@ -62,6 +62,8 @@ class Export(unittest.TestCase):
         write(os.path.join(self.src, "picture.png"), "not text")                       # not a text file
         write(os.path.join(self.src, "node_modules", "x.js"), "var x = 1;\n")          # a build folder
         write(os.path.join(self.src, ".git", "config"), "[core]\n")
+        write(os.path.join(self.src, "package-lock.json"), '{"lockfileVersion": 3}\n')    # made by a tool
+        write(os.path.join(self.src, "app.min.js"), "var a=1;var b=2;\n")
         used, n_train, n_test, _chars, _paths, skipped = self.run_export()
         self.assertEqual((used, skipped, n_train + n_test), (2, 1, 1))
 
@@ -112,32 +114,48 @@ class Packing(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, os.path.join(HERE, "training"))
         self.addCleanup(sys.path.remove, os.path.join(HERE, "training"))
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
 
+    def blocks(self, docs, block, eos=None):
+        import train
+
+        path = os.path.join(self.tmp, "t.tokens")
+        n = train.pack(iter(docs), path, eos)
+        return train.Blocks(path, block), n
+
+    @unittest.skipIf(__import__("importlib").util.find_spec("numpy") is None, "numpy isn't installed")
     def test_blocks_are_full_and_every_token_learned(self):
-        import train
-
-        rows = train.pack([[1, 2, 3], [4, 5], [6, 7, 8, 9]], block=4, eos=0)
+        blocks, n = self.blocks([[1, 2, 3], [4, 5], [6, 7, 8, 9]], block=4, eos=0)
         # 1 2 3 0 | 4 5 0 6 | 7 8 9 0
-        self.assertEqual([r["input_ids"] for r in rows], [[1, 2, 3, 0], [4, 5, 0, 6], [7, 8, 9, 0]])
-        self.assertTrue(all(r["labels"] == r["input_ids"] for r in rows))
+        self.assertEqual(n, 12)
+        self.assertEqual([blocks[i]["input_ids"] for i in range(len(blocks))], [[1, 2, 3, 0], [4, 5, 0, 6], [7, 8, 9, 0]])
+        with self.assertRaises(IndexError):
+            blocks[3]
 
+    @unittest.skipIf(__import__("importlib").util.find_spec("numpy") is None, "numpy isn't installed")
     def test_a_scrap_at_the_end_is_dropped(self):
+        self.assertEqual(len(self.blocks([list(range(1, 18))], block=16)[0]), 1)     # 16 and a 1-token scrap
+        blocks, _ = self.blocks([list(range(1, 25))], block=16)                         # 16 and 8: kept
+        self.assertEqual([len(blocks[i]["input_ids"]) for i in range(len(blocks))], [16, 8])
+        self.assertEqual(len(self.blocks([], block=16)[0]), 0)
+
+    @unittest.skipIf(__import__("importlib").util.find_spec("torch") is None, "torch isn't installed")
+    def test_a_short_block_learns_nothing_in_its_padding(self):
         import train
 
-        rows = train.pack([list(range(1, 18))], block=16, eos=None)     # 16 and a 1-token scrap
-        self.assertEqual(len(rows), 1)
-        rows = train.pack([list(range(1, 25))], block=16, eos=None)     # 16 and 8: kept
-        self.assertEqual([len(r["input_ids"]) for r in rows], [16, 8])
+        batch = train.collate([{"input_ids": [5, 6, 7]}, {"input_ids": [8]}])
+        self.assertEqual(batch["input_ids"].tolist(), [[5, 6, 7], [8, 0, 0]])
+        self.assertEqual(batch["labels"].tolist(), [[5, 6, 7], [8, -100, -100]])
+        self.assertEqual(batch["attention_mask"].tolist(), [[1, 1, 1], [1, 0, 0]])
 
     def test_read_texts(self):
         import train
 
-        tmp = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, tmp, True)
-        path = os.path.join(tmp, "t.jsonl")
+        path = os.path.join(self.tmp, "t.jsonl")
         write(path, json.dumps({"text": "one", "path": "a"}) + "\n\n" + json.dumps({"text": "two"}) + "\n")
-        self.assertEqual(train.read_texts(path), ["one", "two"])
-        self.assertEqual(train.read_texts(os.path.join(tmp, "none.jsonl")), [])
+        self.assertEqual(list(train.read_texts(path)), ["one", "two"])
+        self.assertEqual(list(train.read_texts(os.path.join(self.tmp, "none.jsonl"))), [])
 
 
 class Script(unittest.TestCase):

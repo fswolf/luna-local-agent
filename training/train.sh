@@ -225,7 +225,9 @@ run() {
 # --- train ------------------------------------------------------------------
 # A finished run with no GGUF yet (the conversion failed): convert it again
 # without training it again. Same day, same examples, same name.
-if [ -f "$RUN/luna-patch.json" ] && { [ -f "$RUN/adapter_model.safetensors" ] || [ -f "$RUN/merged/config.json" ]; }; then
+done_file="$RUN/adapter_model.safetensors"
+[ "$MODE" = lora ] || done_file="$RUN/merged/config.json"          # a merge that failed partway trains again
+if [ -f "$RUN/luna-patch.json" ] && [ -f "$done_file" ]; then
     echo "$RUN is already trained: converting it again"
 else
     if [ "$KIND" = corpus ]; then

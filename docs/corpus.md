@@ -30,7 +30,8 @@ is letters, numbers, `-` and `_`.
 | Books | `.epub` | The title, then every chapter's heading and paragraphs (needs Luna's `core/` folder beside `training/`) |
 
 Left out on their own: binary files, files over 20 MB, folders like `.git`,
-`node_modules`, `__pycache__`, `build`, `dist` and `venv`, and hidden files. The same
+`node_modules`, `__pycache__`, `build`, `dist` and `venv`, hidden files, lock files
+(`package-lock.json`, `Cargo.lock` and the like) and minified `.min.js`/`.min.css`. The same
 text twice (a copied file) goes in once.
 
 Each file is cut into sections of up to 20,000 characters, at blank lines or line
@@ -46,7 +47,7 @@ trained on: the run scores it before and after, to show how well it learned.
 | Mode | What you get | Memory |
 |---|---|---|
 | `lora` (default) | An adapter in `server/llama/patches/`, loaded like a patch. Easy to turn off (`/patches corpus-<name> 0`) | A 9B in 4 bits fits a 20 GB card |
-| `merge` | The adapter merged into the model: a new model file of its own, no adapter | The same as `lora` to train, more for the merge |
+| `merge` | The adapter merged into the model: a new model file of its own, no adapter | The same as `lora` to train. The merge then runs on the CPU from `BASE`'s full-size weights (not the 4-bit copy training used, which would bake its rounding in): about 2 bytes a parameter of memory, 18 GB for a 9B, swap counts |
 | `full` | Every weight trained, no adapter. Learns the most, changes the model the most | About 16 bytes a parameter: around 150 GB for a 9B. Rented GPUs, or a small model |
 
 **Which one?** Start with `lora`. A 2024 study ("LoRA Learns Less and Forgets Less",
@@ -71,9 +72,9 @@ In `training/train.env`, beside the patch settings. A corpus uses its own, not
 | `CORPUS_MODE` | `lora` | `lora`, `merge` or `full`, above |
 | `CORPUS_RANK` | 128 | How big the adapter is. A patch is 16; taking in knowledge needs room: 128 to 256 |
 | `CORPUS_EPOCHS` | 1 | Passes over the text. 1 is usual; 2 for a small corpus |
-| `CORPUS_LR` | 5e-5 | Learning rate, lower than a patch's: it's learning a lot at once |
+| `CORPUS_LR` | 5e-5 | Learning rate, lower than a patch's: it's learning a lot at once. For `full`, lower again: 1e-5 |
 | `CORPUS_BLOCK` | 4096 | Tokens a training block. Lower it if memory runs out |
-| `CORPUS_EMBED` | 0 | 1: train the embedding and output layers too. Helps with words, symbols or a language the model rarely saw. More memory |
+| `CORPUS_EMBED` | 0 | 1: train the embedding and output layers too, at a tenth of the learning rate. Helps with words, symbols or a language the model rarely saw. More memory |
 | `CORPUS_OUTTYPE` | `q8_0` | `merge` and `full`: the GGUF's type (`q8_0`, `f16`, `bf16`) |
 
 `BASE`, `FOR_MODEL`, `LOAD_4BIT`, `ENGINE` and the rest are shared with patches

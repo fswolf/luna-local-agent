@@ -158,7 +158,9 @@ Set `CORPUS_MODE` in `training/train.env` before a corpus run.
 - **lora** (start here): an add-on file, like a patch. Fits on a 20 GB card. Can be
   turned down or off any time.
 - **merge**: the same training, then folded into the model, giving one new model file.
-  Use it when the corpus should always be part of the model.
+  Use it when the corpus should always be part of the model. The folding runs on the
+  CPU from the full-size model and needs about 18 GB of memory for a 9B (swap counts,
+  it's just slower).
 - **full**: trains every weight. Learns the most, but needs roughly 16 bytes of card
   memory per parameter (about 150 GB for a 9B), so in practice rented GPUs. The
   script warns you before it starts.

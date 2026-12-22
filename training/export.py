@@ -254,6 +254,9 @@ CODE_FILES = (".py", ".js", ".ts", ".tsx", ".jsx", ".php", ".sh", ".bash", ".c",
               ".scss", ".json", ".yaml", ".yml", ".toml", ".ini", ".xml", ".vue", ".svelte")
 PROSE_FILES = (".txt", ".md", ".rst", ".org", ".tex")
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", "target", ".cache"}
+# made by tools, not written: lock files and minified bundles teach nothing but noise
+SKIP_FILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "composer.lock", "cargo.lock", "poetry.lock",
+              "uv.lock", "gemfile.lock"}
 
 
 def corpus_folder(name):
@@ -315,7 +318,9 @@ def corpus_files(src):
     for dp, dirs, fs in os.walk(src):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
         for f in sorted(fs):
-            if not f.startswith(".") and f.lower().endswith(CODE_FILES + PROSE_FILES + (".epub",)):
+            low = f.lower()
+            if (not f.startswith(".") and low.endswith(CODE_FILES + PROSE_FILES + (".epub",))
+                    and low not in SKIP_FILES and not low.endswith((".min.js", ".min.css"))):
                 found.append(os.path.join(dp, f))
     return found
 

@@ -133,55 +133,131 @@ def encode_text(tok, text, max_len):
     return {"input_ids": ids, "labels": list(ids)}
 
 
-def pack(docs, block, eos=None):
-    """Token lists (one a document) run together, eos between them, cut into
-    blocks of exactly `block` tokens, every token learned. A last block
-    shorter than an eighth of that is dropped (too little to be worth a step)."""
-    stream = []
-    for ids in docs:
-        stream += list(ids) + ([eos] if eos is not None else [])
-    rows = []
-    for i in range(0, len(stream), block):
-        part = stream[i:i + block]
-        if len(part) >= max(1, block // 8):
-            rows.append({"input_ids": part, "labels": list(part)})
-    return rows
+def pack(docs, path, eos=None):
+    """Token lists (one a document) run together, eos between them, written to
+    path as 32-bit numbers: a big corpus is never held in memory as Python
+    lists. Returns how many tokens were written."""
+    from array import array
+
+    n = 0
+    with open(path, "wb") as f:
+        for ids in docs:
+            buf = array("I", ids)
+            if eos is not None:
+                buf.append(eos)
+            buf.tofile(f)
+            n += len(buf)
+    return n
+
+
+class Blocks:
+    """The packed tokens (pack) as training blocks of `block` tokens, read
+    from the file as they're needed. A last block shorter than an eighth of
+    that is left out (too little to be worth a step)."""
+
+    def __init__(self, path, block):
+        import numpy as np
+
+        self.block = block
+        self.tokens = np.memmap(path, dtype=np.uint32, mode="r") if os.path.getsize(path) else np.zeros(0, np.uint32)
+        full, rest = divmod(len(self.tokens), block)
+        self.n = full + (1 if rest >= max(1, block // 8) else 0)
+
+    def __len__(self):
+        return self.n
+
+    def __getitem__(self, i):
+        if not 0 <= i < self.n:
+            raise IndexError(i)
+        return {"input_ids": [int(t) for t in self.tokens[i * self.block:(i + 1) * self.block]]}
+
+
+def collate(features):
+    """Blocks into a batch: every token learned, a shorter last block padded
+    with nothing learned there."""
+    import torch
+
+    n = max(len(f["input_ids"]) for f in features)
+    ids = [f["input_ids"] + [0] * (n - len(f["input_ids"])) for f in features]
+    labels = [f["input_ids"] + [-100] * (n - len(f["input_ids"])) for f in features]
+    mask = [[1] * len(f["input_ids"]) + [0] * (n - len(f["input_ids"])) for f in features]
+    return {"input_ids": torch.tensor(ids), "labels": torch.tensor(labels), "attention_mask": torch.tensor(mask)}
 
 
 def read_texts(path):
-    """The "text" of every line in an export file ([] when there's no file)."""
+    """The "text" of every line in an export file, one at a time (nothing when there's no file)."""
     if not path or not os.path.exists(path):
-        return []
-    out = []
+        return
     with open(path, encoding="utf-8") as f:
         for line in f:
             if line.strip():
                 row = json.loads(line)
                 if row.get("text"):
-                    out.append(row["text"])
-    return out
+                    yield row["text"]
 
 
-def heldout(model, blocks, most=64):
-    """(mean loss a token, perplexity) on held-back blocks: lower after
-    training is the material learned. At most `most` blocks, so it's quick."""
+WINDOW = 1024            # tokens scored at a time: a 4096-token block's logits over a big vocabulary are gigabytes
+
+
+def heldout(model, blocks, most=64, window=WINDOW):
+    """(mean loss a token, perplexity) on held-back blocks, scored a window at
+    a time: lower after training is the material learned. At most `most`
+    blocks, so it's quick."""
     import math
 
     import torch
 
-    if not blocks:
+    if not len(blocks):
         return None, None
     model.eval()
     total, count = 0.0, 0
     with torch.no_grad():
-        for r in blocks[:most]:
-            ids = torch.tensor([r["input_ids"]], device=model.device)
-            loss = model(input_ids=ids, labels=ids).loss
-            n = ids.shape[1] - 1
-            total, count = total + float(loss) * n, count + n
+        for b in range(min(most, len(blocks))):
+            seq = blocks[b]["input_ids"]
+            for at in range(0, len(seq), window):
+                part = seq[at:at + window]
+                if len(part) < 2:
+                    continue
+                ids = torch.tensor([part], device=model.device)
+                loss = model(input_ids=ids, labels=ids).loss
+                total, count = total + float(loss) * (len(part) - 1), count + len(part) - 1
     model.train()
-    mean = total / max(1, count)
+    if not count:
+        return None, None
+    mean = total / count
     return round(mean, 4), round(math.exp(min(mean, 50)), 2)
+
+
+def merge(base, adapter, where, tok):
+    """The adapter merged into the full-size model, on the CPU, from BASE's own
+    16-bit weights: training loaded them in 4 bits, and merging into those
+    would bake the 4-bit rounding into the new model. Needs about two bytes a
+    parameter of memory (swap counts). Refuses when the adapter didn't attach."""
+    import torch
+    from peft import PeftModel
+    import transformers
+
+    model = None
+    for name in ("AutoModelForCausalLM", "AutoModelForImageTextToText"):
+        cls = getattr(transformers, name, None)
+        if cls is None:
+            continue
+        try:
+            model = cls.from_pretrained(base, torch_dtype=torch.bfloat16, device_map="cpu", low_cpu_mem_usage=True)
+            break
+        except (ValueError, KeyError):
+            continue
+    if model is None:
+        raise SystemExit(f"couldn't load {base} to merge into: the adapter is in {adapter}, use CORPUS_MODE=lora")
+    model = PeftModel.from_pretrained(model, adapter)
+    trained = sum(1 for n, p in model.named_parameters() if "lora_B" in n and float(p.abs().sum()) > 0)
+    if not trained:
+        raise SystemExit("the adapter didn't attach to the full-size model (its layer names differ): nothing "
+                         f"was merged. The adapter is in {adapter}; use CORPUS_MODE=lora")
+    model = model.merge_and_unload()
+    model.save_pretrained(where, safe_serialization=True)
+    tok.save_pretrained(where)
+    print(f"merged {trained} adapter layers into {where}")
 
 
 def _settings(a, n):
@@ -322,19 +398,21 @@ def kto_trainer(Trainer):
 
 
 def train_corpus(a, model, tok):
-    """Raw text, packed into full blocks, every token learned; scored on the
+    """Raw text, packed into blocks, every token learned; scored on the
     held-back sections before and after."""
-    from datasets import Dataset
-    from transformers import Trainer, TrainingArguments, default_data_collator
+    from transformers import Trainer, TrainingArguments
 
-    def blocks(path):
-        docs = [tok(t, add_special_tokens=False).input_ids for t in read_texts(path)]
-        return pack(docs, a.max_len, tok.eos_token_id), sum(len(d) for d in docs)
+    def blocks(path, name):
+        if not path or not os.path.exists(path):
+            return [], 0
+        out = os.path.join(a.out, f"{name}.tokens")
+        n = pack((tok(t, add_special_tokens=False).input_ids for t in read_texts(path)), out, tok.eos_token_id)
+        return Blocks(out, a.max_len), n
 
-    rows, tokens = blocks(a.train)
-    test, _ = blocks(a.test)
-    if not rows:
-        raise SystemExit("nothing to train on: the corpus is too short for one block (lower MAX_LEN)")
+    rows, tokens = blocks(a.train, "train")
+    test, _ = blocks(a.test, "test")
+    if not len(rows):
+        raise SystemExit("nothing to train on: the corpus is too short for one block (lower CORPUS_BLOCK)")
     print(f"corpus: {tokens:,} tokens in {len(rows)} blocks of up to {a.max_len}, "
           f"{len(test)} held-back blocks to score; mode {a.mode}"
           + (f", rank {a.rank}" if a.mode != "full" else "") + (", embeddings too" if a.embed else ""))
@@ -342,24 +420,31 @@ def train_corpus(a, model, tok):
     if before[0] is not None:
         print(f"held-back text before: loss {before[0]}, perplexity {before[1]}")
     args = TrainingArguments(**_settings(a, len(rows)))
-    # every block is full length (the last one aside): padded one at a time, nothing to mask
-    collate = default_data_collator if all(len(r["input_ids"]) == len(rows[0]["input_ids"]) for r in rows) \
-        else (lambda feats: pad_batch(feats, tok.pad_token_id))
-    stats = Trainer(model=model, train_dataset=Dataset.from_list(rows), args=args, data_collator=collate).train()
+    trainer = None
+    if a.embed and a.mode != "full":
+        # the embedding and output layers learn at a tenth of the rate: they're the
+        # whole vocabulary, and a full-rate step there unsettles everything after
+        try:
+            from unsloth import UnslothTrainer, UnslothTrainingArguments
+            known = UnslothTrainingArguments.__init__.__code__.co_varnames
+            extra = {"embedding_learning_rate": a.lr / 10} if "embedding_learning_rate" in known else {}
+            trainer = UnslothTrainer(model=model, train_dataset=rows, data_collator=collate,
+                                     args=UnslothTrainingArguments(**_settings(a, len(rows)), **extra))
+        except ImportError:
+            print("(this Unsloth has no UnslothTrainer: the embeddings learn at the same rate)")
+    trainer = trainer or Trainer(model=model, train_dataset=rows, args=args, data_collator=collate)
+    stats = trainer.train()
     after = heldout(model, test)
     if after[0] is not None:
         print(f"held-back text after: loss {after[0]}, perplexity {after[1]} (lower is the material learned)")
 
-    if a.mode == "lora":
-        model.save_pretrained(a.out)
-        tok.save_pretrained(a.out)
+    where = os.path.join(a.out, "merged")
+    if a.mode == "full":
+        model.save_pretrained(where)
+        tok.save_pretrained(where)
     else:
-        where = os.path.join(a.out, "merged")
-        if a.mode == "merge":
-            model.save_pretrained_merged(where, tok, save_method="merged_16bit")
-        else:
-            model.save_pretrained(where)
-            tok.save_pretrained(where)
+        model.save_pretrained(a.out)                     # the adapter (merge: merged from here, below)
+        tok.save_pretrained(a.out)
     with open(os.path.join(a.out, "luna-patch.json"), "w", encoding="utf-8") as f:
         json.dump({"kind": "corpus", "mode": a.mode, "base": a.base, "tokens": tokens, "blocks": len(rows),
                    "held_back_blocks": len(test), "rank": a.rank if a.mode != "full" else None,
@@ -369,8 +454,15 @@ def train_corpus(a, model, tok):
                    **({"max_steps": a.max_steps} if a.max_steps else {}),
                    "loss": round(float(stats.training_loss), 4),
                    "trained": time.strftime("%Y-%m-%dT%H:%M:%S")}, f, indent=1)
+    for name in ("train", "test"):                       # the packed tokens: rebuilt every run
+        try:
+            os.remove(os.path.join(a.out, f"{name}.tokens"))
+        except OSError:
+            pass
+    if a.mode == "merge":
+        merge(a.base, a.out, where, tok)
     print(f"done: {len(rows)} blocks, final loss {stats.training_loss:.4f}, "
-          + ("adapter in " + a.out if a.mode == "lora" else "model in " + os.path.join(a.out, "merged")))
+          + ("adapter in " + a.out if a.mode == "lora" else "model in " + where))
 
 
 def main():
@@ -407,8 +499,10 @@ def main():
     from transformers import DataCollatorForSeq2Seq, Trainer, TrainingArguments
 
     full = a.mode == "full"
-    model, tokenizer = FastModel.from_pretrained(a.base, max_seq_length=a.max_len,
-                                                 load_in_4bit=bool(a.load_4bit) and not full, full_finetuning=full)
+    model, tokenizer = FastModel.from_pretrained(
+        a.base, max_seq_length=a.max_len, load_in_4bit=bool(a.load_4bit) and not full, full_finetuning=full,
+        # every weight training: recompute activations rather than keep them (the adapter's setting does this otherwise)
+        **({"use_gradient_checkpointing": "unsloth"} if full else {}))
     if not full:
         peft = dict(r=a.rank, lora_alpha=a.rank, lora_dropout=0, bias="none",
                     finetune_vision_layers=False, finetune_language_layers=True,
