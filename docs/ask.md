@@ -53,18 +53,18 @@ project's Changes tab.
 Each question that goes out shows in the chat once it's answered, all of it:
 
 ```
-Luna asked Claude (claude-haiku-5-5, 4.1s) - you told her to
+Luna asked Claude (claude-haiku-5-5, 4.1s) - you asked for it
   why: the user wants two cron jobs not to overlap
   asked: How do I stop two cron jobs overlapping?
   answer: Wrap each in flock with the same lock file...
 ```
 
-The tool asks the model for a reason with every question (`why`), so one she
-asks on her own says what she was stuck on. A question that makes no sense
+The tool asks the model for a reason with every question (`why`), so one
+asked on its own says what it was stuck on. A question that makes no sense
 is there to see, with the answer that came back.
 
 All of them are kept in `agent/asks.jsonl` (the last 500): when, the
-provider and model, who asked (you told her to, on her own, or `/ask` by
+provider and model, who asked (you asked for it, on its own, or `/ask` by
 you), why, the question, the whole answer or the error, how long it took,
 and where from (your chat, a job, a project). `/ask log` shows the last 10,
 `/ask log 30` more.

@@ -824,10 +824,10 @@ function changes(p) {
     }
     if ((s.trace || []).length) {
       const det = el("details"), ol = el("ol", "trace"), n = s.trace.length;
-      det.append(el("summary", "", `How she worked it out (${n} round${n === 1 ? "" : "s"})`));
+      det.append(el("summary", "", `How it was worked out (${n} round${n === 1 ? "" : "s"})`));
       s.trace.forEach((r, i) => {
         const item = el("li");
-        item.append(el("div", "rn", r.calls.length ? `Round ${i + 1}` : "Her answer"));
+        item.append(el("div", "rn", r.calls.length ? `Round ${i + 1}` : "The answer"));
         if (r.think) item.append(el("div", "think", r.think));
         if (r.said) item.append(el("div", "said", r.said));
         for (const c of r.calls) {

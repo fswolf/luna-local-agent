@@ -66,7 +66,7 @@ from core import logbook
 from core import turnctx
 
 NAME = "ask"
-SUMMARY = "lets her ask Claude, Grok or ChatGPT a question when you tell her to"
+SUMMARY = "asks Claude, Grok or ChatGPT a question: when you say to, or on its own when stuck (auto)"
 CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/ask.json")
 
 PROVIDERS = {
@@ -80,10 +80,10 @@ _NAMES = {"claude": "claude", "grok": "grok", "chatgpt": "openai", "chat gpt": "
           "openai": "openai"}
 # "ask Claude", "ask your big brother", "check with Grok"
 _ASKED = re.compile(r"\b(?:ask|check with)\s+(?:your\s+|my\s+)?(big\s+brother|claude|grok|chat\s?gpt|gpt|openai)\b", re.I)
-SYSTEM = ("You're answering a question from Luna, a small AI assistant running on someone's own computer, "
-          "who asks you when she doesn't know. Answer the question directly in under 150 words of plain "
-          "text: no markdown, no lists unless they're needed, no follow-up questions. She'll pass it on "
-          "in her own words.")
+SYSTEM = ("You're answering a question from a small AI assistant running on someone's own computer, "
+          "which asks you when it doesn't know. Answer the question directly in under 150 words of plain "
+          "text: no markdown, no lists unless they're needed, no follow-up questions. It'll pass it on "
+          "in its own words.")
 ASK_WINDOW = 180            # seconds your "ask Claude" stays good for
 PER_MESSAGE = 2             # questions per message of yours (a follow-up, at most)
 MAX_QUESTION = 1000
@@ -390,7 +390,7 @@ def _run(question="", why="", **_ignored):
         if not provider:
             return "The user didn't ask you to ask anyone."   # a new message came in meanwhile
         _asked["left"] -= 1
-    ok, text = ask(provider, question, why=reason, who="you told her to")
+    ok, text = ask(provider, question, why=reason, who="you asked for it")
     _show_last()
     label = PROVIDERS[provider]["label"]
     if not ok:
@@ -419,7 +419,7 @@ def _run_alone(question, why=""):
     with _lock:
         _alone["count"] += 1
     logbook.info("ask", "asked %s on her own: %s", provider, " ".join(str(question or "").split())[:300])
-    ok, text = ask(provider, question, why=why, who="on her own, stuck")
+    ok, text = ask(provider, question, why=why, who="on its own, stuck")
     _show_last()
     if not ok:
         return f"Couldn't ask {label}: {text}. Tell the user you're stuck."
@@ -478,8 +478,8 @@ def start(model=None):
     _running = True
     who = ", ".join(PROVIDERS[p]["label"] for p in _keys())
     if settings().get("auto"):
-        return True, f"ask is on: she can ask {who} when you tell her to, and on her own when she's stuck"
-    return True, (f"ask is on: she can ask {who} when you tell her to (not on her own when stuck: "
+        return True, f"ask: on, {who} - when you say to, and on its own when stuck (auto)"
+    return True, (f"ask: on, {who} - only when you say to (manual; for auto, "
                   f"/ask auto on, or auto under Ask a bigger model in settings)")
 
 
@@ -545,8 +545,8 @@ def command(text):
             return status()
         on = m.group(1).lower() == "on"
         config.save_any(f"plugins.{NAME}.auto", on)
-        return ("ask: she may ask on her own when she's stuck (it shows here every time; "
-                f"{settings().get('auto_daily', 5)} a day at most)" if on else "ask: only when you tell her to")
+        return ("ask: auto - also on its own when stuck (each one shows here; "
+                f"{settings().get('auto_daily', 5)} a day at most)" if on else "ask: manual - only when you say to")
     m = re.match(r"use\s+(\w+)$", text, re.I)
     if m:
         provider = _NAMES.get(m.group(1).lower(), m.group(1).lower())

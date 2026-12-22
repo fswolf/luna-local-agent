@@ -14,6 +14,7 @@ from tests.offline import FAKE  # noqa: E402,F401  (first: no real servers)
 
 from core import turnctx  # noqa: E402
 from plugins import ask  # noqa: E402
+import config  # noqa: E402
 
 _LOG = {}
 
@@ -168,7 +169,7 @@ class OnHerOwn(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
         # all of it in the chat once it's answered: who to, why, the question, the answer
         block = next(s for s in self.shown if "asked Claude" in s)
-        self.assertIn("on her own", block)
+        self.assertIn("on its own", block)
         self.assertIn("asked: why does pytest say the db is locked?", block)
         self.assertIn("answer: try a lock file", block)
 
@@ -218,9 +219,9 @@ class OnHerOwn(unittest.TestCase):
 
     def test_the_switch(self):
         with mock.patch.object(ask.config, "save_any") as saved:
-            self.assertIn("on her own", ask.command("auto on"))
+            self.assertIn("auto - also on its own when stuck", ask.command("auto on"))
             saved.assert_called_with("plugins.ask.auto", True)
-            self.assertIn("only when you tell her", ask.command("auto off"))
+            self.assertIn("manual - only when you say to", ask.command("auto off"))
             saved.assert_called_with("plugins.ask.auto", False)
 
 
@@ -340,7 +341,7 @@ class Written(unittest.TestCase):
         with turnctx.begin(source=None, private=True):
             ask._run("How do I stop two cron jobs overlapping?", why="the user wants cron jobs not to overlap")
         entry = ask.recent(1)[0]
-        self.assertEqual((entry["provider"], entry["who"], entry["ok"]), ("claude", "you told her to", True))
+        self.assertEqual((entry["provider"], entry["who"], entry["ok"]), ("claude", "you asked for it", True))
         self.assertEqual((entry["question"], entry["answer"]), ("How do I stop two cron jobs overlapping?", "use flock"))
         self.assertEqual(entry["why"], "the user wants cron jobs not to overlap")
         self.assertIn("why: the user wants cron jobs not to overlap", self.shown[-1])
@@ -408,7 +409,7 @@ class FromAWorkStep(unittest.TestCase):
         self.assertTrue(ask.ready_for_work())
         self.assertIn("move the exit check", self.step())
         entry = ask.recent(1)[0]
-        self.assertEqual((entry["project"], entry["job"], entry["who"]), (4, "project #4", "on her own, stuck"))
+        self.assertEqual((entry["project"], entry["job"], entry["who"]), (4, "project #4", "on its own, stuck"))
         self.assertIn("why: the check fails on level 3, twice now", self.shown[-1])
 
     def test_not_with_auto_off(self):
@@ -419,6 +420,25 @@ class FromAWorkStep(unittest.TestCase):
     def test_other_jobs_still_cant(self):
         with turnctx.begin(source="job:backup", private=False, job="backup"):
             self.assertIn("Only the user's own conversation", ask._run("anything?"))
+
+
+class Wording(unittest.TestCase):
+    """What the app says about the plugin is about software: no she or her."""
+
+    def test_the_startup_line_and_the_auto_switch(self):
+        import re
+        for auto in (True, False):
+            with mock.patch.object(ask, "_keys", lambda: ["claude"]), \
+                    mock.patch.object(ask, "settings", lambda: {"provider": "claude", "models": {}, "daily_cap": 30,
+                                                                "max_tokens": 600, "auto": auto, "auto_daily": 5}), \
+                    mock.patch.object(config, "save_any"):
+                ok, line = ask.start()
+                said = [line, ask.command("auto on"), ask.command("auto off"), ask.SUMMARY]
+            ask.stop()
+            self.assertTrue(ok)
+            for text in said:
+                self.assertIsNone(re.search(r"\b(she|her|herself)\b", text, re.I), text)
+        self.assertIn("manual", line)
 
 
 if __name__ == "__main__":

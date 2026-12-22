@@ -275,7 +275,7 @@ class Steps(_Temp):
         trace = [{"think": "the canvas is missing", "said": "", "calls": [
             {"name": "write_file", "args": '{"path": "index.html"}', "result": "Wrote index.html"}]},
                  {"think": "", "said": "Added the canvas.", "calls": []}]
-        asked = {"at": "2999-01-01T00:00:00", "provider": "claude", "model": "m", "who": "on her own, stuck",
+        asked = {"at": "2999-01-01T00:00:00", "provider": "claude", "model": "m", "who": "on its own, stuck",
                  "why": "the check keeps failing", "question": "why?", "answer": "because", "ok": True,
                  "seconds": 1.0, "project": self.pid}
 
