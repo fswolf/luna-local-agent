@@ -103,5 +103,33 @@ class FirstRun(unittest.TestCase):
         self.assertFalse(firstrun.maybe_start())
 
 
+
+class FromTheSetupPage(FirstRun):
+    """web/connect.py's About you page answered: the chat doesn't ask, and the
+    rest of the setup (starter tools, the preset) is finished at start."""
+    def _mark(self, text):
+        with open(os.path.join(self.tmp, ".first_setup"), "w") as f:
+            f.write(text)
+
+    def test_preset_applied_once(self):
+        self._mark("streamer")
+        config.agent["user"] = {"name": "Sam"}
+        with mock.patch.object(config, "AGENT_DIR", self.tmp), mock.patch("tools.starter_set", return_value=True) as off:
+            self.assertFalse(firstrun.maybe_start())               # answered already: no questions
+            firstrun.maybe_start()
+        from web import settings_web
+        settings_web.preset.assert_called_once_with("streamer")
+        off.assert_called_once()
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, ".first_setup")))
+
+    def test_skipped_still_switches_the_starter_tools_off(self):
+        self._mark("")
+        config.agent["user"] = {}
+        with mock.patch.object(config, "AGENT_DIR", self.tmp), mock.patch("tools.starter_set", return_value=True) as off:
+            firstrun.maybe_start()
+        off.assert_called_once()
+        from web import settings_web
+        settings_web.preset.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

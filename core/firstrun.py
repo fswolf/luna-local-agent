@@ -14,6 +14,12 @@ block, the preset to config.json. It's scripted, not the model talking,
 so it works before the model server is up. /skip at any point ends it
 (an empty user block is written, so it doesn't ask again); after that,
 agent.json and /settings change anything.
+
+The desktop app asks the same things on its setup page (web/connect.py,
+About you) before the agent starts. That writes the user block itself, so
+these questions don't come. It leaves agent/.first_setup (holding the
+preset picked, if any), and the rest of the setup is finished here from it:
+the starter tools switched off and the preset applied.
 """
 import json
 import os
@@ -69,8 +75,43 @@ def _note(text):
     ui.add_message("system", text)
 
 
+def _first_setup():
+    """The setup page (web/connect.py) was answered: finish it here, once."""
+    path = os.path.join(config.AGENT_DIR, ".first_setup")
+    try:
+        with open(path, encoding="utf-8") as f:
+            name = f.read().strip().lower()
+        os.remove(path)
+    except OSError:
+        return
+    _after_setup(name if name in _PRESETS.values() else None)
+
+
+def _after_setup(preset):
+    """What a finished setup does besides the user block: tell about the tools
+    that start switched off, and apply the preset picked."""
+    try:
+        import tools
+
+        if tools.starter_set():
+            _note("A few tools start switched off (shell commands, network scans, email, desktop control...). "
+                  "/tools lists them; Tab twice switches any on.")
+    except Exception:
+        pass                                  # a first start never fails over a switch
+
+    if preset:
+        try:
+            from web import settings_web
+
+            _ok, said, _entry = settings_web.preset(preset)
+            _note(said)
+        except Exception as e:
+            _note(f"Couldn't apply the preset: {e}")
+
+
 def maybe_start():
     """Begin the setup if this is a first start. Returns True if it began."""
+    _first_setup()
     if not needed() or active():
         return False
     _state.update(step="name", name="", pronouns="")
@@ -188,23 +229,7 @@ def _finish(preset=None, skipped=False):
         _note(f"Couldn't save that to agent/agent.json: {e}")
         return
 
-    try:
-        import tools
-
-        if tools.starter_set():
-            _note("A few tools start switched off (shell commands, network scans, email, desktop control...). "
-                  "/tools lists them; Tab twice switches any on.")
-    except Exception:
-        pass                                  # a first start never fails over a switch
-
-    if preset:
-        try:
-            from web import settings_web
-
-            _ok, said, _entry = settings_web.preset(preset)
-            _note(said)
-        except Exception as e:
-            _note(f"Couldn't apply the preset: {e}")
+    _after_setup(preset)
 
     if skipped:
         _note("Setup skipped. Your name and pronouns go in agent/agent.json's user block whenever you like.")

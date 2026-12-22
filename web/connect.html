@@ -56,6 +56,12 @@ button:disabled{opacity:.5;cursor:default}
 .foot .main{padding:9px 26px;font-size:16px}
 .done{text-align:center;padding:40px 10px}
 .done .big{font-size:20px;color:var(--ok);margin-bottom:6px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.choice{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;padding:8px 10px;border-radius:10px;background:var(--deep)}
+.choice b{display:block;font-weight:600}.choice span{font-size:12.5px;color:var(--dim)}
+.choice.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--deep))}
+.field{margin-bottom:12px}.field:last-child{margin-bottom:0}
+.hint{font-size:12.5px;color:var(--dim);margin-top:3px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -63,8 +69,8 @@ button:disabled{opacity:.5;cursor:default}
 <main>
   <header>
     <img src="/logo.png" alt="">
-    <div><h1>Server connections</h1>
-      <p class="dim">First-time setup: connect the client to a model server, and optionally a speech server.</p></div>
+    <div><h1 id="title">Server connections</h1>
+      <p class="dim" id="subtitle">First-time setup: connect the client to a model server, and optionally a speech server.</p></div>
   </header>
 
   <div id="ask">
@@ -118,6 +124,46 @@ button:disabled{opacity:.5;cursor:default}
       <button id="later">Not now</button>
       <span class="dim" id="starthint">Connect a model server to start.</span>
       <button class="main" id="start" disabled>Start</button>
+    </div>
+  </div>
+
+  <div id="about" hidden>
+    <section class="step">
+      <h2><span class="num">3</span> About you</h2>
+      <div class="field">
+        <label for="uname">What should <span class="agent">Luna</span> call you?</label>
+        <input id="uname" maxlength="40" autocomplete="off" placeholder="Your name or what you go by">
+      </div>
+      <div class="field">
+        <label for="unicks">Nicknames <span class="dim">(optional)</span></label>
+        <input id="unicks" maxlength="200" autocomplete="off" placeholder="Other names it can use, separated by commas">
+      </div>
+      <div class="field">
+        <label>Pronouns</label>
+        <div class="seg" id="pron">
+          <button data-p="he/him">he/him</button>
+          <button data-p="she/her">she/her</button>
+          <button data-p="they/them">they/them</button>
+          <button data-p="own">Your own</button>
+          <button data-p="" class="on">Skip</button>
+        </div>
+        <input id="pown" hidden maxlength="40" autocomplete="off" placeholder="xe/xem/xyr">
+      </div>
+      <div class="field">
+        <label>What do you mostly want it for?</label>
+        <div class="choices" id="preset">
+          <button class="choice" data-preset="assistant"><b>Assistant</b><span>Calm and to the point, moods turned down</span></button>
+          <button class="choice" data-preset="companion"><b>Companion</b><span>As designed: moods, a voice that follows them, emotes</span></button>
+          <button class="choice" data-preset="streamer"><b>Streamer</b><span>Livelier on camera, nothing lewd while live</span></button>
+          <button class="choice on" data-preset=""><b>Keep the defaults</b><span>Change it any time in the settings</span></button>
+        </div>
+      </div>
+      <p class="hint">Saved to agent.json. Everything else about <span class="agent">Luna</span> (personality, more about you) is in the settings, under Personality.</p>
+    </section>
+    <div class="foot">
+      <button id="aboutskip">Skip</button>
+      <span class="msg" id="amsg"></span>
+      <button class="main" id="aboutgo">Start</button>
     </div>
   </div>
 
@@ -184,6 +230,8 @@ function render(s) {
     $("smsg").textContent = sp.ok ? `Connected at ${host(sp.base)}.` : `Saved ${host(sp.base)}, but ${sp.why}. It's used once it answers.`;
   }
   $("start").disabled = !s.found;
+  $("start").textContent = s.about ? "Next" : "Start";
+  for (const el of document.querySelectorAll(".agent")) el.textContent = s.agent || "Luna";
   $("starthint").textContent = s.found ? "Saved to config.json. Change it later in the settings." : "Connect a model server to start.";
 }
 
@@ -229,12 +277,51 @@ $("sgo").onclick = async () => {
   if (!r.base) { $("smsg").className = "msg bad"; $("smsg").textContent = r.why; }
 };
 
-$("start").onclick = async () => {
-  const r = await post("/start");
-  if (!r.ok) return;
-  started = true; $("ask").hidden = true; $("done").hidden = false;
+function starting() {
+  started = true; $("ask").hidden = true; $("about").hidden = true; $("done").hidden = false;
   $("donetext").textContent = `${last.found.model} on ${last.found.kind}. The agent is starting...`;
+}
+$("start").onclick = async () => {
+  if (last && last.about) {            // a fresh install: About you first
+    started = true; $("ask").hidden = true; $("about").hidden = false;
+    $("title").textContent = "About you";
+    $("subtitle").textContent = "A few basics so it knows who it's talking to. All of it can be changed later.";
+    $("uname").focus();
+    return;
+  }
+  const r = await post("/start");
+  if (r.ok) starting();
 };
+
+// About you
+let pron = "", preset = "";
+$("pron").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  pron = b.dataset.p;
+  for (const x of document.querySelectorAll("#pron button")) x.classList.toggle("on", x === b);
+  $("pown").hidden = pron !== "own"; if (pron === "own") $("pown").focus();
+};
+$("preset").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  preset = b.dataset.preset;
+  for (const x of document.querySelectorAll("#preset button")) x.classList.toggle("on", x === b);
+};
+async function about(skip) {
+  $("aboutgo").disabled = $("aboutskip").disabled = true;
+  const body = skip ? {skip: true} : {name: $("uname").value, nicknames: $("unicks").value,
+                                      pronouns: pron === "own" ? $("pown").value : pron, preset};
+  let r = {};
+  try { r = await post("/about", body); } catch (e) { r = {ok: false, why: "couldn't save"}; }
+  if (!r.ok) {
+    $("amsg").className = "msg bad"; $("amsg").textContent = r.why || "couldn't save";
+    $("aboutgo").disabled = $("aboutskip").disabled = false;
+    return;
+  }
+  starting();
+}
+$("aboutgo").onclick = () => about(false);
+$("aboutskip").onclick = () => about(true);
+$("uname").addEventListener("keydown", e => { if (e.key === "Enter") $("unicks").focus(); });
 $("later").onclick = async () => {
   try { await fetch("/close", {method: "POST"}); } catch (e) {}
   started = true; window.close();

@@ -12,6 +12,11 @@ instead of quitting. Two steps:
 2. Speech server (optional): this computer (port 8899), another computer,
    or none (replies as text only).
 
+3. About you (a fresh install only: agent.json has no "user" block yet):
+   what the agent calls you, nicknames, pronouns, and what you mostly want
+   it for (a preset). The same questions core/firstrun.py asks in the chat,
+   on a page instead; answered here, the chat doesn't ask them again.
+
 Then Start. The page doesn't run off on its own the moment a model server
 answers: step 2 would vanish before anyone saw it.
 
@@ -41,6 +46,13 @@ EXAMPLE = os.path.join(ROOT, "config.example.json")
 KEYS = os.path.expanduser("~/.config/ai-voice/llm.json")
 LLAMA_KEY = os.path.join(ROOT, "server", "llama", ".api_key")
 LOOK_EVERY = 2.0
+# Her folder, as config/base.py works it out (the desktop app keeps it in Documents/Luna)
+AGENT_DIR = os.path.abspath(os.path.expanduser(os.environ.get("LUNA_AGENT_DIR") or os.path.join(ROOT, "agent")))
+AGENT_FILE = os.path.join(AGENT_DIR, "agent.json")
+# the About you page was answered (and the preset picked, if any): core/firstrun.py
+# finishes the setup from it when the agent starts (starter tools off, the preset)
+FIRST_SETUP = os.path.join(AGENT_DIR, ".first_setup")
+PRESETS = ("assistant", "companion", "streamer")
 # While the page is up, its address is here: the app's setup window
 # (app/bootstrap.py) reads it to know she's waiting on this, not stuck.
 SHOWING = os.path.join((os.environ.get("LOCALAPPDATA") if os.name == "nt" else
@@ -120,6 +132,91 @@ def _save(found, key):
             os.chmod(KEYS, 0o600)
         except OSError:
             pass
+
+
+# ---------------------------------------------------------------------------
+# About you: agent.json's user block
+# ---------------------------------------------------------------------------
+def _agent():
+    """agent.json, or None when it's there but can't be read (never written over then)."""
+    if not os.path.exists(AGENT_FILE):
+        return {}
+    try:
+        with open(AGENT_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def about_needed():
+    """A fresh install: agent.json has no user block yet (core/firstrun.py's test)."""
+    data = _agent()
+    return data is not None and "user" not in data
+
+
+def agent_name():
+    data = _agent() or {}
+    return " ".join(str(data.get("name") or "").split())[:40] or "Luna"
+
+
+def _pronouns(text):
+    """he/him, she/her, they/them, or three words of your own (xe/xem/xyr); '' for none."""
+    low = " ".join(str(text or "").lower().split()).replace(" ", "")
+    if low in ("", "skip", "-", "none"):
+        return ""
+    common = {"he": "he/him", "she": "she/her", "they": "they/them"}
+    words = [w for w in low.split("/") if w]
+    if words and words[0] in common and len(words) < 3:
+        return common[words[0]]
+    if len(words) >= 3 and all(w.isalpha() and len(w) <= 12 for w in words[:3]):
+        return "/".join(words[:3])
+    return ""
+
+
+def save_about(body):
+    """The About you page: name and pronouns to agent.json's user block,
+    nicknames to user_preferences (everything else in the file kept), the
+    preset for the agent to apply when it starts. skip: an empty user block,
+    so nobody's asked again."""
+    try:
+        req = json.loads(body or b"{}")
+    except ValueError:
+        req = {}
+    data = _agent()
+    if data is None:
+        return {"ok": False, "why": "agent.json can't be read. Fix it first; nothing was changed."}
+    user = {}
+    if not req.get("skip"):
+        name = " ".join(str(req.get("name") or "").split())[:40].strip(" .!")
+        pronouns = _pronouns(req.get("pronouns"))
+        if name:
+            user["name"] = name
+        if pronouns:
+            user["pronouns"] = pronouns
+        nicks = [" ".join(n.split())[:30] for n in str(req.get("nicknames") or "").split(",")]
+        nicks = [n for n in nicks if n][:8]
+        if nicks:
+            prefs = data.get("user_preferences") if isinstance(data.get("user_preferences"), dict) else {}
+            prefs["nicknames"] = nicks
+            data["user_preferences"] = prefs
+    data["user"] = user
+    try:
+        os.makedirs(AGENT_DIR, exist_ok=True)
+        tmp = AGENT_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=4, ensure_ascii=False)
+            f.write("\n")
+        os.replace(tmp, AGENT_FILE)
+        preset = str(req.get("preset") or "").lower()
+        with open(FIRST_SETUP, "w", encoding="utf-8") as f:
+            f.write(preset if preset in PRESETS and not req.get("skip") else "")
+    except OSError as e:
+        return {"ok": False, "why": f"couldn't save: {e}"}
+    with S.lock:
+        S.about = False
+        S.go = S.go or S.found is not None
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------------------
@@ -229,11 +326,13 @@ class State:
         self.closed = False        # "Not now"
         self.start = None          # wait()'s start= (was for "Set it up for me"; kept so launch.py's call stands)
         self.server = None         # a server process launch.py should stop when the agent exits (none now)
+        self.about = False         # the About you page still to come (a fresh install)
 
     def snapshot(self):
         with self.lock:
             return json.dumps({"looking": self.looking, "found": self.found, "os": sys.platform,
-                               "speech": self.speech, "speech_local": SPEECH_LOCAL})
+                               "speech": self.speech, "speech_local": SPEECH_LOCAL,
+                               "about": self.about, "agent": agent_name()})
 
 
 S = State()
@@ -506,10 +605,12 @@ class Page(BaseHTTPRequestHandler):
             self._send(200, json.dumps(use_place(body)))
         elif self.path == "/speech":
             self._send(200, json.dumps(set_speech(body)))
+        elif self.path == "/about":
+            self._send(200, json.dumps(save_about(body)))
         elif self.path == "/start":
             with S.lock:
                 ready = S.found is not None
-                S.go = S.go or ready
+                S.go = S.go or (ready and not S.about)      # a fresh install answers About you first
             self._send(200, json.dumps({"ok": ready}))
         elif self.path == "/close":
             with S.lock:
@@ -549,9 +650,11 @@ def wait(show=True, say=print, start=None):
     (config.json says where), go on and start the agent. False: "Not now", or
     the window closed with none connected. A model server already answering
     when this is called: True at once, no page. start: kept for launch.py's
-    call; nothing here starts a server any more."""
+    call; nothing here starts a server any more. A fresh install shows the
+    page anyway, for About you, with the server already connected."""
     S.start = start
-    if look_once():
+    S.about = about_needed()
+    if look_once() and not S.about:
         return True
     server = ThreadingHTTPServer(("127.0.0.1", 0), Page)
     server.daemon_threads = True
@@ -559,7 +662,8 @@ def wait(show=True, say=print, start=None):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     window = _open(url) if show else None
     opened = time.monotonic()
-    say(f"No model server answering - the connections page is open ({url}).")
+    say(f"First start - the setup page is open ({url})." if S.found else
+        f"No model server answering - the connections page is open ({url}).")
     try:
         os.makedirs(os.path.dirname(SHOWING), exist_ok=True)
         with open(SHOWING, "w", encoding="utf-8") as f:

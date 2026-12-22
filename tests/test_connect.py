@@ -329,10 +329,21 @@ class Waiting(unittest.TestCase):
         with mock.patch.object(connect, "places", return_value=[("LM Studio", "http://x", "")]), \
                 mock.patch.object(connect, "probe", return_value={"ok": True, "kind": "LM Studio", "base": "http://x",
                                                                    "model": "q", "why": "", "needs_key": False}), \
-                mock.patch.object(connect, "save") as saved, mock.patch.object(connect, "_open") as opened:
+                mock.patch.object(connect, "save") as saved, mock.patch.object(connect, "_open") as opened, \
+                mock.patch.object(connect, "about_needed", return_value=False):
             self.assertTrue(connect.wait(show=True, say=lambda *_: None))
         opened.assert_not_called()                     # no window when there's nothing to ask
         saved.assert_called_once()
+
+    def test_a_fresh_install_still_shows_the_page(self):
+        # a server answering, but no user block yet: the page opens, for About you
+        connect.S.__init__()
+        connect.S.closed = True                        # (closed straight away, so wait() returns)
+        with mock.patch.object(connect, "look_once", return_value=True), mock.patch.object(connect, "LOOK_EVERY", 0.01), \
+                mock.patch.object(connect, "about_needed", return_value=True), \
+                mock.patch.object(connect, "SHOWING", os.path.join(tempfile.mkdtemp(), "connect.url")):
+            self.assertFalse(connect.wait(show=False, say=lambda *_: None))
+        self.assertTrue(connect.S.about)
 
     def test_not_now_ends_it(self):
         connect.S.__init__()
@@ -340,6 +351,85 @@ class Waiting(unittest.TestCase):
         with mock.patch.object(connect, "look_once", return_value=False), mock.patch.object(connect, "LOOK_EVERY", 0.01), \
                 mock.patch.object(connect, "SHOWING", os.path.join(tempfile.mkdtemp(), "connect.url")):
             self.assertFalse(connect.wait(show=False, say=lambda *_: None))
+
+
+class About(unittest.TestCase):
+    """The About you page: agent.json's user block, written like core/firstrun.py does."""
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.file = os.path.join(self.tmp, "agent.json")
+        self.setup = os.path.join(self.tmp, ".first_setup")
+        with open(self.file, "w") as f:
+            json.dump({"name": "Nova", "personality": "kind", "user_preferences": {"food": "pizza"}}, f)
+        self.patches = [mock.patch.object(connect, "AGENT_DIR", self.tmp), mock.patch.object(connect, "AGENT_FILE", self.file),
+                        mock.patch.object(connect, "FIRST_SETUP", self.setup)]
+        for p in self.patches:
+            p.start()
+        connect.S.__init__()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+
+    def _file(self):
+        with open(self.file) as f:
+            return json.load(f)
+
+    def test_needed_until_answered(self):
+        self.assertTrue(connect.about_needed())
+        self.assertEqual(connect.agent_name(), "Nova")
+        connect.S.found = {"model": "q"}
+        connect.S.about = True
+        r = connect.save_about(json.dumps({"name": " Sam ", "nicknames": "Sammy, , S", "pronouns": "they",
+                                           "preset": "companion"}).encode())
+        self.assertTrue(r["ok"])
+        data = self._file()
+        self.assertEqual(data["user"], {"name": "Sam", "pronouns": "they/them"})
+        self.assertEqual(data["user_preferences"], {"food": "pizza", "nicknames": ["Sammy", "S"]})
+        self.assertEqual(data["personality"], "kind")              # the rest kept
+        with open(self.setup) as f:
+            self.assertEqual(f.read(), "companion")
+        self.assertFalse(connect.about_needed())
+        self.assertTrue(connect.S.go)                              # and the agent starts
+
+    def test_own_pronouns_and_nonsense(self):
+        self.assertEqual(connect._pronouns("Xe / Xem / Xyr"), "xe/xem/xyr")
+        self.assertEqual(connect._pronouns("she/her"), "she/her")
+        self.assertEqual(connect._pronouns("12/34"), "")
+        self.assertEqual(connect._pronouns(""), "")
+
+    def test_skip_writes_an_empty_block(self):
+        connect.save_about(json.dumps({"skip": True, "name": "ignored", "preset": "streamer"}).encode())
+        self.assertEqual(self._file()["user"], {})
+        with open(self.setup) as f:
+            self.assertEqual(f.read(), "")                         # still finished (the starter tools), no preset
+
+    def test_a_broken_file_is_left_alone(self):
+        with open(self.file, "w") as f:
+            f.write("{not json")
+        self.assertFalse(connect.about_needed())
+        self.assertFalse(connect.save_about(b'{"name": "Sam"}')["ok"])
+        with open(self.file) as f:
+            self.assertEqual(f.read(), "{not json")
+
+    def test_start_waits_for_it(self):
+        connect.S.found = {"model": "q"}
+        connect.S.about = True
+        server = ThreadingHTTPServer(("127.0.0.1", 0), connect.Page)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            port = server.server_address[1]
+            c = http.client.HTTPConnection("127.0.0.1", port)
+            c.request("POST", "/start", body="{}", headers={"Host": f"127.0.0.1:{port}"})
+            self.assertEqual(json.loads(c.getresponse().read()), {"ok": True})
+            self.assertFalse(connect.S.go)                         # not until About you is answered
+            c.request("GET", "/status", headers={"Host": f"127.0.0.1:{port}"})
+            status = json.loads(c.getresponse().read())
+            self.assertTrue(status["about"])
+            self.assertEqual(status["agent"], "Nova")
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 # "Set it up for me" was taken off the page on 2026-12-17 (web/connect.py), so these

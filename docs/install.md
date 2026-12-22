@@ -133,6 +133,12 @@ passes on one, `/skip` on all of it. Your name and pronouns go into
 `agent/agent.json`'s `user` block, where you can change them later, and
 it doesn't ask again.
 
+In the desktop app and with `--web`, the setup window asks these instead,
+on an **About you** page after the server connections: what to call you,
+nicknames (optional), pronouns, and the preset. **Skip** leaves them for
+later. The chat doesn't ask again after that; everything else about the
+agent is in the settings, under Personality.
+
 **The Luna app (no installer to run):** `app/luna.sh` (Linux and macOS),
 `app/Luna.command` (double-click on a Mac: right-click > Open the first
 time) or `app/Luna.cmd` (Windows) sets everything up by itself and starts

@@ -134,7 +134,7 @@ const emotes = createEmotes(THREE, scene);   // hearts, sweat drop... beside her
 // background setting rests. See-through (OBS) and the fan page get her alone.
 const room = cfg.room && !fanView && params.get('bg') !== 'transparent'
   ? createRoom({ THREE, GLTFLoader, scene, info: cfg.room }) : null;
-const ROOM_PITCH = 0.22;   // radians: the room's usual view looks down on her a little (about 12 degrees)
+const ROOM_PITCH = 0.13;   // radians: the room's usual view looks down on her a little (about 7.5 degrees)
 async function setScene(value) {
   const on = room ? await room.want(value === '3d') : false;
   document.body.classList.toggle('room3d', on);     // the page's background steps aside (index.html, ambient.js)
