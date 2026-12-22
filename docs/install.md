@@ -621,8 +621,10 @@ the other one. On the settings page it's **tts.provider**.
 - **The model** is `tts.openai.model`, `tts-1` by default, which most local
   servers accept or ignore. Set it when the server's docs name another.
 - **A key** only when the server wants one (OpenAI's own does; one at home
-  usually doesn't), outside the repo in `~/.config/ai-voice/tts.json`:
-  `{"api_key": "..."}`, or `TTS_API_KEY` in the environment.
+  usually doesn't). Type it into `tts.api_key` on the settings page, which
+  keeps it outside the repo in `~/.config/ai-voice/tts.json` (`{"api_key": "..."}`,
+  readable by you only) rather than in config.json. Empty clears it.
+  `TTS_API_KEY` in the environment wins over the file.
 - **Audio** is asked for as WAV, including the streamed kind some servers
   send. A server that can only answer MP3 isn't supported.
 

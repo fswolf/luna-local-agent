@@ -135,6 +135,10 @@ def _value(path):
     """(value, is_set): what's in effect, and whether config.json sets it."""
     import config
 
+    if path in config.KEY_FILES:
+        key = config.stored_key(path)              # its own file, not config.json
+        return key, bool(key)
+
     stored = config._stored(path)
 
     if stored is not None:

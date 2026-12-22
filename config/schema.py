@@ -84,6 +84,7 @@ SCHEMA = {
                      "openai (any server speaking the OpenAI speech API, at tts.url) or elevenlabs (ElevenLabs' cloud, "
                      "so replies are sent to them)",
                      ("kokoro", "openai", "elevenlabs")),
+    "tts.api_key": ("secret", "API key for a speech service that needs one (kept in ~/.config/ai-voice/tts.json, not config.json; TTS_API_KEY in the environment wins)"),
     "tts.openai.model": ("text", "With the openai protocol: the model name the server wants (tts-1 works with most local servers)"),
     "tts.elevenlabs.voice_id": ("text", "Which ElevenLabs voice to use (/voice lists yours, /voice <name> picks one)"),
     "tts.elevenlabs.model": ("text", "ElevenLabs model: eleven_flash_v2_5 is faster, eleven_multilingual_v2 sounds richer"),

@@ -20,7 +20,7 @@ A few settings are left out on purpose, because leaving them out means
 something: "name" lives in agent.json; tools.disabled missing is what
 makes the first start pick the starter set of tools; the ElevenLabs
 voice settings and portrait.fan.gain missing mean "the voice's own" and
-"the fan's own".
+"the fan's own"; tts.api_key is kept in ~/.config/ai-voice/tts.json instead.
 """
 import json
 import os

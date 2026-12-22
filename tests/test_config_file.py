@@ -22,7 +22,8 @@ from core import config_file  # noqa: E402
 
 # Left out of config.example.json on purpose (see core/config_file.py)
 LEFT_OUT = {"name", "tools.disabled", "tts.elevenlabs.stability", "tts.elevenlabs.similarity_boost",
-            "portrait.fan.gain"}
+            "portrait.fan.gain",
+            "tts.api_key"}
 
 
 def leaves(node, prefix=""):

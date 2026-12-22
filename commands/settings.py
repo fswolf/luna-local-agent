@@ -111,7 +111,7 @@ def handle(text):
                                "the settings pane (Tab three times) has every one.")
                 return True
 
-            ui.add_message("system", f"{path} = {config.current(path)}")
+            ui.add_message("system", f"{path} = {_shown(path, config.current(path))}")
             return True
 
         path, value = parts[1], parts[2]
@@ -139,7 +139,7 @@ def handle(text):
         ui.add_message(
             "system",
             "{} = {}{}".format(
-                path, applied,
+                path, _shown(path, applied),
                 " - saved" if live else " - saved, takes effect on restart",
             ),
         )
@@ -326,3 +326,14 @@ def _roleplay(arg):
                                  "Reminders, jobs and games keep their tools. /roleplay off goes back.")
     else:
         ui.add_message("system", "Roleplay mode off: her tools are back.")
+
+
+def _shown(path, value):
+    """A value as /set prints it: keys and passwords never on screen."""
+    from ui import settings_pane
+
+    if path in config.KEY_FILES:
+        value = config.stored_key(path)
+    if settings_pane.describe(path)[0] == "secret":
+        return "(set, hidden)" if value else "(not set)"
+    return value

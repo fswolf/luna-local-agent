@@ -649,14 +649,77 @@ def save_setting(path, raw):
     return value, live
 
 
+# Keys kept out of config.json, each in its own file in ~/.config/ai-voice/
+# (readable by you only). The settings pages save and clear them there;
+# what uses them reads the file each time, so a change applies at once.
+KEY_FILES = {"tts.api_key": ("tts.json", "api_key")}
+
+
+def key_file(path):
+    return os.path.expanduser(os.path.join("~/.config/ai-voice", KEY_FILES[path][0]))
+
+
+def _key_data(path):
+    """The key file's contents, {} when it isn't there. A file that can't
+    be read raises ValueError, so it's never written over."""
+    try:
+        with open(key_file(path), encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as e:
+        raise ValueError(f"{key_file(path)} can't be read ({e}) - fix or remove it first")
+    if not isinstance(data, dict):
+        raise ValueError(f"{key_file(path)} isn't a {{...}} - fix or remove it first")
+    return data
+
+
+def stored_key(path):
+    """The saved key, or "" (none, or a file that can't be read)."""
+    try:
+        return str(_key_data(path).get(KEY_FILES[path][1]) or "").strip()
+    except ValueError:
+        return ""
+
+
+def save_key(path, value):
+    """Save a key to its file, or take it out when value is empty.
+    Returns True if the file changed."""
+    data, field = _key_data(path), KEY_FILES[path][1]
+    value = str(value or "").strip()
+    if (data.get(field) or "") == value:
+        return False
+    if value:
+        data[field] = value
+    else:
+        data.pop(field, None)
+    target = key_file(path)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    temp = target + ".tmp"
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    try:
+        os.chmod(temp, 0o600)       # a .tmp left from before keeps its own mode otherwise
+    except OSError:
+        pass
+    with open(fd, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+    os.replace(temp, target)
+    return True
+
+
 def save_any(path, raw):
     """Save any setting, including the ones /set doesn't know.
 
     The table's keys go through save_setting and may apply at once; the
     rest (plugin blocks, the model server, the theme...) are typed by
     the schema, written to config.json and take effect on a restart.
+    Keys (KEY_FILES) go to their own file instead and apply at once.
     Returns (value, applied_now).
     """
+    if path in KEY_FILES:
+        save_key(path, raw)
+        return stored_key(path), True
     if path in SETTINGS:
         return save_setting(path, raw)
 
@@ -749,6 +812,8 @@ def set_permission(label, value):
 
 def applies_now(path):
     """Does a change to this setting take effect without a restart?"""
+    if path in KEY_FILES:
+        return True
     if path in SETTINGS:
         return bool(SETTINGS[path][1])
     from config.schema import LIVE_PLUGIN
@@ -773,6 +838,8 @@ def reset_setting(path):
     """Take a key out of config.json, so the built-in default applies
     (after a restart: the default only lives in the code that reads it).
     Returns True if there was anything to remove."""
+    if path in KEY_FILES:
+        return save_key(path, "")
     stored = _load_json(CONFIG_FILE, strict=True)   # a typo in it: say so, don't overwrite it
     node, parts = stored, path.split(".")
 

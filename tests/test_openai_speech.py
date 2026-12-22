@@ -253,5 +253,82 @@ class Launcher(unittest.TestCase):
             self.assertTrue(launch.voice_up("http://127.0.0.1:8899"))
 
 
+class KeyFile(unittest.TestCase):
+    """tts.api_key: saved to ~/.config/ai-voice/tts.json by the settings pages, never config.json."""
+
+    def setUp(self):
+        import tempfile
+
+        import config
+
+        self.config = config
+        self.dir = tempfile.mkdtemp()
+        self.file = os.path.join(self.dir, "ai-voice", "tts.json")
+        patch = mock.patch.object(config, "key_file", lambda path: self.file)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_saved_read_and_cleared_in_its_own_file(self):
+        from voice import openai_speech
+        from web import settings_web
+
+        os.makedirs(os.path.dirname(self.file))
+        with open(self.file, "w") as f:
+            json.dump({"other": 1}, f)
+        with mock.patch.object(self.config, "_store", side_effect=AssertionError("not config.json")):
+            self.assertEqual(self.config.save_any("tts.api_key", "  sk-123 "), ("sk-123", True))
+        with open(self.file) as f:
+            self.assertEqual(json.load(f), {"other": 1, "api_key": "sk-123"})
+        if os.name == "posix":
+            self.assertEqual(os.stat(self.file).st_mode & 0o777, 0o600)
+
+        with mock.patch.object(openai_speech, "CREDENTIALS_FILE", self.file), mock.patch.dict(os.environ, {"TTS_API_KEY": ""}):
+            self.assertEqual(openai_speech.api_key(), "sk-123")
+        item = settings_web.entry("tts.api_key")
+        self.assertEqual((item["kind"], item["value"], item["has"]), ("secret", None, True))
+
+        self.assertTrue(self.config.reset_setting("tts.api_key"))
+        with open(self.file) as f:
+            self.assertEqual(json.load(f), {"other": 1})
+        self.assertFalse(self.config.reset_setting("tts.api_key"))
+        self.assertFalse(settings_web.entry("tts.api_key")["has"])
+
+    def test_a_stale_temp_file_doesnt_leave_it_readable(self):
+        os.makedirs(os.path.dirname(self.file))
+        with open(self.file + ".tmp", "w") as f:
+            f.write("old")
+        os.chmod(self.file + ".tmp", 0o644)
+        modes, dump = [], json.dump
+
+        def watched(data, f, **kw):         # the key is written only once the file is private
+            modes.append(os.stat(self.file + ".tmp").st_mode & 0o777)
+            return dump(data, f, **kw)
+
+        with mock.patch.object(self.config.json, "dump", watched):
+            self.config.save_key("tts.api_key", "sk-2")
+        self.assertFalse(os.path.exists(self.file + ".tmp"))
+        if os.name == "posix":
+            self.assertEqual(modes, [0o600])
+        self.assertEqual(self.config.stored_key("tts.api_key"), "sk-2")
+
+    def test_a_broken_file_is_never_written_over(self):
+        os.makedirs(os.path.dirname(self.file))
+        with open(self.file, "w") as f:
+            f.write("{oops")
+        with self.assertRaises(ValueError):
+            self.config.save_any("tts.api_key", "sk-1")
+        with open(self.file) as f:
+            self.assertEqual(f.read(), "{oops")
+        self.assertEqual(self.config.stored_key("tts.api_key"), "")
+
+    def test_set_never_prints_it(self):
+        from commands import settings
+
+        self.config.save_key("tts.api_key", "sk-9")
+        self.assertEqual(settings._shown("tts.api_key", None), "(set, hidden)")
+        self.assertEqual(settings._shown("llm.api_key", "abc"), "(set, hidden)")
+        self.assertEqual(settings._shown("tts.speed", 1.1), 1.1)
+
+
 if __name__ == "__main__":
     unittest.main()

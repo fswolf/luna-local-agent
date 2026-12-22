@@ -18,8 +18,9 @@ every other credential:
 
     ~/.config/ai-voice/tts.json   {"api_key": "..."}
 
-or the TTS_API_KEY environment variable. With a server elsewhere, each
-sentence she says is sent there to be spoken.
+(tts.api_key on the settings page saves it there), or the TTS_API_KEY
+environment variable. With a server elsewhere, each sentence she says is
+sent there to be spoken.
 """
 import json
 import os
@@ -31,7 +32,7 @@ import requests
 import config
 from core import logbook
 
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/tts.json")
+CREDENTIALS_FILE = config.key_file("tts.api_key")   # the settings pages save it there
 DEFAULT_MODEL = "tts-1"
 
 
@@ -97,7 +98,7 @@ def _explain(response):
         detail = (response.text or "").strip()
     detail = " ".join(str(detail).split())[:200]
     if response.status_code == 401:
-        return f"the speech server wants an API key (put {{\"api_key\": \"...\"}} in {CREDENTIALS_FILE})"
+        return f"the speech server wants an API key (tts.api_key on the settings page, saved in {CREDENTIALS_FILE})"
     return f"the speech server refused (HTTP {response.status_code})" + (f": {detail}" if detail else "")
 
 
