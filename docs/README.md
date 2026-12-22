@@ -42,7 +42,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Tool calling](tools.md): every tool, the built-in manual, turning them off, MCP servers
 - [Files and commands](files.md): reading, writing with approval, allow-all, run_command
 - [Web](web.md): search, research, reading pages
-- [Asking a bigger model](ask.md): one question to Claude, Grok or ChatGPT when you ask for it
+- [Asking a bigger model](ask.md): one question to Claude, Grok, ChatGPT or DeepSeek when you ask for it
 - [Email](email.md): checking, reading and searching your inbox, sending with your OK
 - [Vision](vision.md): looking at your screen, the webcam, noticing you're there
 - [Offline library](library.md): Wikipedia and other reference books on your own disks through Kiwix, no internet needed
@@ -166,7 +166,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - A tools pane showing what each schema costs, and switches to turn them off; a fresh install starts with the far-reaching ones off
 - Web search the model reaches for on its own
 - Researches properly: reads the top pages in one go and keeps the parts that answer the question
-- [Asks a bigger model](ask.md), Claude, Grok or ChatGPT, when you ask for it ("ask your big brother..."), and passes the answer on in the persona's words
+- [Asks a bigger model](ask.md), Claude, Grok, ChatGPT or DeepSeek, when you ask for it ("ask your big brother..."), and passes the answer on in the persona's words
 - Looks things up in an [offline library](library.md) (Wikipedia and more, through Kiwix) when the internet is down or you'd rather keep it home
 - Built-in manual: ask how to do something and the model looks it up and gives the exact command
 

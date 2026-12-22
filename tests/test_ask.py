@@ -295,6 +295,25 @@ class WhyItCameBackEmpty(unittest.TestCase):
         out, _ = self.call("claude", {"content": [{"type": "text", "text": "First, make a"}], "stop_reason": "max_tokens"})
         self.assertTrue(out.endswith("[cut off: it ran out of room partway]"))
 
+    def test_deepseek(self):
+        out, post = self.call("deepseek", {"choices": [{"message": {"content": "Use flock."}, "finish_reason": "stop"}]})
+        self.assertEqual(out, "Use flock.")
+        url, headers, body = post.call_args.args[:3]
+        self.assertEqual(url, "https://api.deepseek.com/chat/completions")
+        self.assertEqual(headers, {"Authorization": "Bearer k"})
+        self.assertEqual(body["model"], "deepseek-flash")
+        self.assertNotIn("max_tokens", body)
+
+    def test_deepseek_by_name(self):
+        ask.on_user_text("ask DeepSeek why my cron job runs twice")
+        self.assertEqual(ask._asked["provider"], "deepseek")
+        ask.on_user_text("check with deep seek about it")
+        self.assertEqual(ask._asked["provider"], "deepseek")
+        with mock.patch.object(config, "save_any") as saved:
+            self.assertIn("DeepSeek is the default", ask.command("use deepseek"))
+        saved.assert_called_once_with("plugins.ask.provider", "deepseek")
+        ask.on_user_text("")
+
     def test_declined(self):
         err, _ = self.call("claude", {"content": [], "stop_reason": "refusal"})
         self.assertEqual(str(err), "it declined to answer that")

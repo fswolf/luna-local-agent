@@ -576,9 +576,9 @@ SCHEMA = {
     "plugins.cron.script_timeout": ("int", "Longest a scheduled job's script may run before it is stopped (seconds)"),
 
     # --- Plugins: asking a bigger model -------------------------------------
-    "plugins.ask.enabled": ("bool", "Let Luna ask a bigger model (Claude, Grok, ChatGPT) a question. "
+    "plugins.ask.enabled": ("bool", "Let Luna ask a bigger model (Claude, Grok, ChatGPT, DeepSeek) a question. "
                                     "On its own, only when you tell it to ('ask Claude...'): see auto"),
-    "plugins.ask.provider": ("choice", "Which bigger model to ask", ("claude", "grok", "openai")),
+    "plugins.ask.provider": ("choice", "Which bigger model to ask", ("claude", "grok", "openai", "deepseek")),
     "plugins.ask.models": ("dict", "Model to use for each provider, like {\"claude\": \"claude-sonnet-5-5\"}"),
     "plugins.ask.daily_cap": ("int", "Most questions a day, all providers together"),
     "plugins.ask.auto": ("bool", "Off = manual: Luna asks only when you tell it to. On = auto: it also asks "
@@ -741,7 +741,7 @@ LIVE_PLUGIN = frozenset(f"plugins.{p}.{k}" for p in ("lovense", "buttplug") for 
 PLUGIN_TITLES = {
     "lovense": "Toys: Lovense (18+)",
     "buttplug": "Toys: Intiface Central (18+)",
-    "ask": "Ask a bigger model (Claude, Grok, ChatGPT)",
+    "ask": "Ask a bigger model (Claude, Grok, ChatGPT, DeepSeek)",
 }
 
 # The everyday settings: what the terminal's settings pane shows first

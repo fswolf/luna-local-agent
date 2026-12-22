@@ -128,7 +128,7 @@ was trained for ([Patches](patches.md)).
 
 - **[Asking a bigger model](ask.md):** when you ask, or unprompted
   on a stuck script or server problem if you switch that on,
-  the agent can send a question to Claude, Grok or ChatGPT. Only the question
+  the agent can send a question to Claude, Grok, ChatGPT or DeepSeek. Only the question
   leaves your machine.
 - **[Patches](patches.md)** (experimental): train the chat model in the habits
   you want, from replies you picked, without giving it more to read every

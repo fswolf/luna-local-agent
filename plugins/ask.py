@@ -1,4 +1,4 @@
-"""Ask a bigger model: Luna asks Claude, Grok or ChatGPT when you tell her to.
+"""Ask a bigger model: Luna asks Claude, Grok, ChatGPT or DeepSeek when you tell her to.
 
     "Luna, ask Claude how a heat pump works"
     "ask Grok what's new in Fedora 45"
@@ -29,7 +29,7 @@ asked, and she tells you she did.
     /ask                        provider, model, keys found, used today
     /ask <question>             ask directly, answer shown here (she isn't involved)
     /ask with grok <question>   the same, another provider
-    /ask use grok               the default provider (claude, grok, openai)
+    /ask use grok               the default provider (claude, grok, openai, deepseek)
     /ask auto on | off          let her ask on her own when she's stuck (saved)
     /ask log [n]                the last n questions sent (10): why, what, the answer
 
@@ -40,12 +40,13 @@ and from where (your chat, a job, a project). One she sends shows in the
 chat as it happens, all of it, so a question that makes no sense is seen.
 
 Keys, never in config.json (it's in the repo):
-    ~/.config/ai-voice/ask.json   {"claude": "...", "grok": "...", "openai": "..."}
-or ANTHROPIC_API_KEY, XAI_API_KEY, OPENAI_API_KEY in the environment.
+    ~/.config/ai-voice/ask.json   {"claude": "...", "grok": "...", "openai": "...", "deepseek": "..."}
+or ANTHROPIC_API_KEY, XAI_API_KEY, OPENAI_API_KEY, DEEPSEEK_API_KEY in the environment.
 
 Settings, config.json plugins.ask:
     provider    "claude"
-    models      {"claude": "claude-haiku-5-5", "grok": "grok-4.7", "openai": "gpt-5.4-mini"}
+    models      {"claude": "claude-haiku-5-5", "grok": "grok-4.7", "openai": "gpt-5.4-mini",
+                 "deepseek": "deepseek-flash"}
     daily_cap   30 questions a day, all providers together
     auto        false: true lets her ask on her own when stuck (/ask auto on)
     auto_daily  5 of those a day, at most
@@ -66,7 +67,7 @@ from core import logbook
 from core import turnctx
 
 NAME = "ask"
-SUMMARY = "asks Claude, Grok or ChatGPT a question: when you say to, or on its own when stuck (auto)"
+SUMMARY = "asks Claude, Grok, ChatGPT or DeepSeek a question: when you say to, or on its own when stuck (auto)"
 CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/ask.json")
 
 PROVIDERS = {
@@ -75,11 +76,13 @@ PROVIDERS = {
              "url": "https://api.x.ai/v1/chat/completions"},
     "openai": {"label": "ChatGPT", "env": "OPENAI_API_KEY", "model": "gpt-5.4-mini",
                "url": "https://api.openai.com/v1/chat/completions"},
+    "deepseek": {"label": "DeepSeek", "env": "DEEPSEEK_API_KEY", "model": "deepseek-flash",
+                 "url": "https://api.deepseek.com/chat/completions"},
 }
 _NAMES = {"claude": "claude", "grok": "grok", "chatgpt": "openai", "chat gpt": "openai", "gpt": "openai",
-          "openai": "openai"}
+          "openai": "openai", "deepseek": "deepseek", "deep seek": "deepseek"}
 # "ask Claude", "ask your big brother", "check with Grok"
-_ASKED = re.compile(r"\b(?:ask|check with)\s+(?:your\s+|my\s+)?(big\s+brother|claude|grok|chat\s?gpt|gpt|openai)\b", re.I)
+_ASKED = re.compile(r"\b(?:ask|check with)\s+(?:your\s+|my\s+)?(big\s+brother|claude|grok|chat\s?gpt|gpt|openai|deep\s?seek)\b", re.I)
 SYSTEM = ("You're answering a question from a small AI assistant running on someone's own computer, "
           "which asks you when it doesn't know. Answer the question directly in under 150 words of plain "
           "text: no markdown, no lists unless they're needed, no follow-up questions. It'll pass it on "
@@ -291,7 +294,7 @@ def ask(provider, question, why="", who=""):
     if not question:
         return False, "no question"
     if provider not in PROVIDERS:
-        return False, f"no such provider {provider!r} (claude, grok, openai)"
+        return False, f"no such provider {provider!r} (claude, grok, openai, deepseek)"
     if not _key(provider):
         return False, f"no {PROVIDERS[provider]['label']} key (docs/ask.md)"
     if not _spend():
@@ -345,7 +348,7 @@ def _why_not():
         if work:
             return "Asking a bigger model on your own is switched off. Work with what you have."
         return ("The user didn't ask you to ask anyone. Only use this when they say "
-                "'ask Claude', 'ask Grok', 'ask ChatGPT' or 'ask your big brother'.")
+                "'ask Claude', 'ask Grok', 'ask ChatGPT', 'ask DeepSeek' or 'ask your big brother'.")
     # on her own: stuck on something she's already been working on, once a turn
     if getattr(turn, "asked_alone", 0):
         return "You've already asked a bigger model on your own this turn. Work with what you have."
@@ -551,7 +554,7 @@ def command(text):
     if m:
         provider = _NAMES.get(m.group(1).lower(), m.group(1).lower())
         if provider not in PROVIDERS:
-            return "ask: claude, grok or openai"
+            return "ask: claude, grok, openai or deepseek"
         config.save_any(f"plugins.{NAME}.provider", provider)
         return f"ask: {PROVIDERS[provider]['label']} is the default now"
     provider = settings()["provider"]
