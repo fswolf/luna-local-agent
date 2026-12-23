@@ -261,6 +261,19 @@ class Steps(_Temp):
         self.assertEqual(self._git("status", "--porcelain"), "")                      # committed, stash empty
         self.assertEqual(self._git("stash", "list"), "")
 
+    def test_a_new_test_that_can_never_run_is_kept_but_the_test_is_next(self):
+        # 2026-12-23: "release Space" isn't a try_page step; the test failed whatever the code did,
+        # and three steps tried to fix the code to make it pass
+        self._new_test_setup()
+        def bad_test(ws):
+            open(os.path.join(ws, "tests", "cases.txt"), "a").write("levels.js\n")
+        with mock.patch.object(worker, "_malformed",
+                               return_value=["game.html: 'release Space': unknown step 'release'"]):
+            self.assertEqual(self._step(bad_test), "kept")
+        p = projects.get(self.pid)
+        self.assertIn("fix the page test that can't run as written", p["next"])
+        self.assertIn("it's the test that needs fixing, not the code", projects.entries(self.pid)[-1]["text"])
+
     def test_breaking_the_old_tests_is_still_undone_new_test_or_not(self):
         self._new_test_setup()
         def break_and_test(ws):

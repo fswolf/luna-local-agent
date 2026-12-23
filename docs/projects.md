@@ -362,8 +362,11 @@ minutes), the worker (`mind/worker.py`) runs one step at a time:
    `*.test.js`, `tests/pages.json`...) and fails only on those is kept too:
    the check runs once more with the tests as they were, and if those still
    pass, the new test caught a real bug. The fix that came with it stays, the
-   failing test becomes the next step, and the log says so. Breaking a test
-   that was already there, or the check's own script, is still undone.
+   failing test becomes the next step, and the log says so. A new page test
+   written so it can never run (a step try_page has no word for, like
+   `release Space`) is kept too, but then the test is next, not the code.
+   Breaking a test that was already there, or the check's own script, is
+   still undone.
    A stuck step is offered help from outside, both ways side by side and
    neither ordered: look it up (`web_search`, then `read_page` on the best
    result) or, when [asking](ask.md) is set up, ask a bigger model (up to
@@ -459,8 +462,10 @@ after the check command, whatever the check is:
 A page passes when nothing is thrown, no console error shows, every
 file it links loads, every step runs and every expect is true; a page
 with only `"page"` just has to load cleanly. A failure fails the check,
-with what went wrong; the last line sums it up (`page tests: 1 of 2
-failed: game.html (player.x > 60: NO)`), and that's the line the card
+with what went wrong; the last line sums it up with the first thing that
+went wrong on each failing page (`page tests: 1 of 2 failed: game.html
+(player.x > 60: NO)`; a step that couldn't run is named before the expects
+after it), and that's the line the card
 and the work log show as the last check. Requests off the machine are blocked and listed,
 but don't fail it. A work step is told it can add tests here, and to use
 `try_page` itself; without the extra, the tests are skipped with a note

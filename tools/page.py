@@ -285,17 +285,44 @@ def run_tests(ws):
 
 
 def _why_failed(out):
-    """The first thing that failed on a page, in a few words."""
+    """The first thing that failed on a page, in a few words, in the order it went wrong: the
+    page not opening, a step that couldn't run (an expect after it only fails because of it),
+    an error thrown, a file that didn't load, a console error, then an expect."""
     if out.get("fatal"):
         return out["fatal"][:80]
-    for e, got in (out.get("expect") or {}).items():
-        if got is not True:
-            return f"{e}: " + ("NO" if got is False else str(got)[:60])
+    steps = [f"{s}: {why}" for s, why in out.get("steps", []) if why]
+    if steps:
+        return steps[0][:120]
     for key, label in (("errors", "error"), ("failed", "didn't load")):
         if out.get(key):
             return f"{label}: {out[key][0][:80]}"
     bad = [c for c in out.get("console", []) if c.startswith("error:")]
     if bad:
         return bad[0][:80]
-    steps = [f"{s}: {why}" for s, why in out.get("steps", []) if why]
-    return steps[0][:80] if steps else "failed"
+    for e, got in (out.get("expect") or {}).items():
+        if got is not True:
+            return f"{e}: " + ("NO" if got is False else str(got)[:60])
+    return "failed"
+
+
+def malformed_tests(ws):
+    """The page tests in tests/pages.json written so they can never run, whatever the code does:
+    ["game.html: 'release Space': unknown step 'release' (...)"]. A new test like that failing
+    isn't a bug it caught (mind/worker.py)."""
+    try:
+        with open(os.path.join(ws, PAGES_FILE), encoding="utf-8") as f:
+            tests = json.load(f)
+    except (OSError, ValueError):
+        return []
+    tests = [tests] if isinstance(tests, dict) else tests if isinstance(tests, list) else []
+    from .page_runner import step_problem
+
+    out = []
+    for t in tests[:20]:
+        if not isinstance(t, dict):
+            continue
+        for s in t.get("steps") or []:
+            problem = step_problem(s)
+            if problem:
+                out.append(f"{t.get('page', '?')}: {str(s)[:60]!r}: {problem}")
+    return out

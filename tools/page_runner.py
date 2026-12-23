@@ -53,22 +53,40 @@ def _allowed(url, root):
     return False
 
 
-def _step(page, text):
-    """Do one step; '' when done, else why not."""
+STEPS = "hold, press, type, click, wait"
+
+
+def step_problem(text):
+    """What's wrong with how a step is written, or '' (no browser needed: tools/page.py checks a
+    project's page tests with it, so a test that can never run isn't taken for a bug in the code)."""
     parts = str(text).strip().split(None, 1)
     if not parts:
         return "empty step"
     verb, rest = parts[0].lower(), (parts[1] if len(parts) > 1 else "").strip()
+    if verb == "hold" and not re.fullmatch(r"(\S+)\s+(\d+)", rest):
+        return "hold needs a key and milliseconds: hold ArrowRight 1000"
+    if verb == "press" and not rest:
+        return "press needs a key: press Space"
+    if verb == "wait" and not rest.isdigit():
+        return "wait needs milliseconds: wait 500"
+    if verb not in ("hold", "press", "type", "click", "wait"):
+        return f"unknown step {verb!r} ({STEPS})"
+    return ""
+
+
+def _step(page, text):
+    """Do one step; '' when done, else why not."""
+    problem = step_problem(text)
+    if problem:
+        return problem
+    parts = str(text).strip().split(None, 1)
+    verb, rest = parts[0].lower(), (parts[1] if len(parts) > 1 else "").strip()
     if verb == "hold":
         m = re.fullmatch(r"(\S+)\s+(\d+)", rest)
-        if not m:
-            return "hold needs a key and milliseconds: hold ArrowRight 1000"
         page.keyboard.down(m.group(1))
         page.wait_for_timeout(min(int(m.group(2)), MAX_WAIT_MS))
         page.keyboard.up(m.group(1))
     elif verb == "press":
-        if not rest:
-            return "press needs a key: press Space"
         page.keyboard.press(rest)
     elif verb == "type":
         page.keyboard.type(rest)
@@ -81,11 +99,7 @@ def _step(page, text):
         else:
             page.mouse.click(WIDTH // 2, HEIGHT // 2)
     elif verb == "wait":
-        if not rest.isdigit():
-            return "wait needs milliseconds: wait 500"
         page.wait_for_timeout(min(int(rest), MAX_WAIT_MS))
-    else:
-        return f"unknown step {verb!r} (hold, press, type, click, wait)"
     return ""
 
 

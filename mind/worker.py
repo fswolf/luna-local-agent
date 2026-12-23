@@ -684,12 +684,21 @@ def step(project_id, respond=None, quiet_end=False):
         stuck += 0 if cut else 1
     elif ok is False and before_ok == 1 and branch and dirty and _caught_by_new_tests(p, ws, files):
         # the tests that were there still pass with the step's code; only its new or changed tests
-        # fail: a test that caught a bug, which is the point of writing one. Kept, with the bug next.
-        projects.log(p["id"], "found", "the step's new test fails while the tests that were there still pass: "
-                     "it caught a bug in the code. Next, fix the code; don't loosen the test to make it pass: "
-                     + _last_line(out))
-        projects.set_next(p["id"], "make the new failing test pass by fixing the code: " + _last_line(out)[:200])
-        _commit(ws, p, said, "a new test that fails: the bug it found is next")
+        # fail. Kept either way. Usually the test caught a bug, which is the point of writing one;
+        # but a page test with a step that can't run (a "release Space" try_page has no word for)
+        # fails whatever the code does, so then the test is what's next, not the code.
+        broken = _malformed(ws)
+        if broken:
+            projects.log(p["id"], "found", "the step's new page test can never pass as written, so it's the test "
+                         "that needs fixing, not the code: " + "; ".join(broken)[:300])
+            projects.set_next(p["id"], "fix the page test that can't run as written: " + broken[0][:200])
+            _commit(ws, p, said, "a new page test that can't run as written: fixing it is next")
+        else:
+            projects.log(p["id"], "found", "the step's new test fails while the tests that were there still "
+                         "pass: it caught a bug in the code. Next, fix the code; don't loosen the test to make it "
+                         "pass: " + _last_line(out))
+            projects.set_next(p["id"], "make the new failing test pass by fixing the code: " + _last_line(out)[:200])
+            _commit(ws, p, said, "a new test that fails: the bug it found is next")
     elif ok is False and before_ok == 1 and branch and dirty and _broke_it(p, ws):
         # the check passes without the step's changes and fails with them: they're gone (_broke_it)
         projects.log(p["id"], "tried", "step undone: the check passed before it and failed after it: "
@@ -784,6 +793,16 @@ def _test_files(p, files):
     the script that runs the tests broke the check, it didn't find a bug."""
     words = set(str(p["check_cmd"] or "").replace("/", " / ").split()) | set(str(p["check_cmd"] or "").split())
     return [f for f, _a, _r in files if _TEST_FILE.search(f) and f not in words and os.path.basename(f) not in words]
+
+
+def _malformed(ws):
+    """The project's page tests that can't run as written (tools/page.py), or []."""
+    try:
+        from tools import page
+
+        return page.malformed_tests(ws)
+    except Exception:
+        return []
 
 
 def _caught_by_new_tests(p, ws, files):

@@ -189,3 +189,27 @@ class WithoutABrowser(Folder):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestsThatCantRun(unittest.TestCase):
+    def test_the_summary_says_the_step_not_the_expect_after_it(self):
+        out = {"steps": [["press Space", ""], ["release Space", "unknown step 'release' (hold, press, type, click, wait)"]],
+               "expect": {"player.y < 300": False}}
+        self.assertIn("unknown step 'release'", page._why_failed(out))
+
+    def test_an_expect_still_shows_when_the_steps_ran(self):
+        out = {"steps": [["hold Space 300", ""]], "expect": {"player.y < 300": False}}
+        self.assertEqual(page._why_failed(out), "player.y < 300: NO")
+
+    def test_malformed_tests_are_found_without_a_browser(self):
+        import tempfile, shutil
+        ws = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, ws, True)
+        os.makedirs(os.path.join(ws, "tests"))
+        with open(os.path.join(ws, "tests", "pages.json"), "w") as f:
+            json.dump([{"page": "game.html", "steps": ["hold Space 300"]},
+                       {"page": "game.html", "steps": ["press Space", "release Space", "hold Space"]}], f)
+        found = page.malformed_tests(ws)
+        self.assertEqual(len(found), 2)
+        self.assertIn("unknown step 'release'", found[0])
+        self.assertIn("hold needs a key and milliseconds", found[1])
