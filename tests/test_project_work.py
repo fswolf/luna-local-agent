@@ -317,17 +317,28 @@ class Steps(_Temp):
         self.assertEqual([a["question"] for a in h["asks"]], ["second?", "first?"])     # newest first
         self.assertEqual(h["asks"][1]["project"], self.pid)
 
+    def test_a_job_gets_its_whole_tool_list_unrouted(self):
+        # routed, a work step told about ask_bigger_model found it hidden ("hidden: Ask a bigger model")
+        from core import turnctx
+        from llm import turns
+        with turnctx.begin(source="job:project #1", job="project #1"):
+            self.assertIsNone(turns._routing_query("a long step prompt", worker.WORK_TOOLS))
+            self.assertEqual(turns._routing_query("hi", None), "hi")
+        self.assertEqual(turns._routing_query("hi", worker.WORK_TOOLS), "hi")     # a guest's chat turn still routes
+
     def test_a_stuck_step_is_told_to_ask(self):
         from plugins import ask
         p = projects.get(self.pid)
         with mock.patch.object(ask, "why_not_for_work", return_value=""):
-            self.assertIn("call ask_bigger_model", worker.prompt(dict(p, stuck=1), self.ws))
+            told = worker.prompt(dict(p, stuck=1), self.ws)
+            self.assertIn("you can ask a bigger model", told)                 # offered, never ordered
+            self.assertNotIn("Ask for help first", told)
             self.assertIn("Stuck after trying?", worker.prompt(dict(p, stuck=0, check_ok=1), self.ws))
         said = []
         with mock.patch.object(ask, "why_not_for_work", return_value="/ask auto is off"), \
                 mock.patch.object(worker.logbook, "info", lambda tag, msg, *a: said.append(msg % a)):
             self.assertNotIn("ask_bigger_model", worker.prompt(dict(p, stuck=1), self.ws))
-        self.assertTrue(any("not told to ask a bigger model, because /ask auto is off" in m for m in said), said)
+        self.assertTrue(any("no bigger model to ask, because /ask auto is off" in m for m in said), said)
 
     def test_a_done_step_gets_its_review(self):
         from mind import review

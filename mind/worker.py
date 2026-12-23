@@ -429,8 +429,8 @@ def prompt(p, ws, changes=""):
 
 
 def _help_lines(p):
-    """A bigger model to ask (plugins/ask.py, /ask auto on): a small model
-    rarely asks unprompted, so a stuck step is told to, first thing."""
+    """A bigger model to ask (plugins/ask.py, /ask auto on): offered to a step,
+    and to a stuck one with when it's worth it. It's the model's call whether to."""
     stuck = bool(p["stuck"] or p["check_ok"] == 0)
     try:
         from plugins import ask
@@ -439,13 +439,15 @@ def _help_lines(p):
         why = f"the ask plugin can't be reached ({e})"
     if stuck:
         # said every stuck step, either way: "it didn't ask" has an answer in the log
-        logbook.info("worker", "project #%s is stuck: %s", p["id"], "told to ask a bigger model first" if not why
-                     else "not told to ask a bigger model, because " + why)
+        logbook.info("worker", "project #%s is stuck: %s", p["id"], "offered a bigger model to ask" if not why
+                     else "no bigger model to ask, because " + why)
     if why:
         return []
+    # offered, never ordered: whether a question is worth asking is the model's call
     if stuck:
-        return ["", "The last step got nowhere. Ask for help first: call ask_bigger_model with why (what "
-                "you're stuck on and what you tried) and one clear question about it. Then use the answer."]
+        return ["", "The last step got nowhere. If you can't see why after looking, you can ask a bigger model: "
+                "ask_bigger_model answers one question a step. Give why (what you're stuck on and what you "
+                "tried) and one clear question, then use the answer."]
     return ["", "Stuck after trying? ask_bigger_model answers one question a step: give why (what you're "
             "stuck on and what you tried) and a clear question."]
 

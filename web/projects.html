@@ -172,12 +172,11 @@ pre.out{background:color-mix(in srgb,var(--t-deep) 21%,var(--t-bg));border:1px s
 .trace{margin:6px 0 0;padding:0;list-style:none;border-left:2px solid color-mix(in srgb,var(--t-accent) 25%,var(--t-bg));padding-left:10px}
 .trace>li{margin:0 0 10px}
 .trace .rn{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
-.trace .think{font-size:12.5px;color:var(--dim);font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0;
-  max-height:9em;overflow:auto}
+.trace .think{font-size:12.5px;color:var(--dim);font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0}
 .trace .said{font-size:13px;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0}
 .trace .call{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--t-c-8fc7ff);overflow-wrap:anywhere;margin:2px 0}
 .trace .res{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--faint);white-space:pre-wrap;overflow-wrap:anywhere;
-  margin:0 0 4px 14px;max-height:6em;overflow:auto}
+  margin:0 0 4px 14px}   /* shown whole: what's kept of each is already capped (llm/rounds.py trace) */
 /* the page's own tabs: Projects | Recipes | Jobs, looking like the memory page's */
 .pagetabs{display:flex;gap:4px;margin:16px 0 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .pagetab{background:none;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;color:var(--dim);

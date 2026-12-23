@@ -155,7 +155,7 @@ def _kill(proc):
         pass
 
 
-def _report(shown, out, has_image):
+def _report(shown, out, has_image, footer=True):
     """The result as plain lines for the model, and whether every expect held and nothing broke."""
     if out.get("fatal"):
         return f"Couldn't open {shown}: {out['fatal']}", False
@@ -189,7 +189,8 @@ def _report(shown, out, has_image):
             good = good and got is True
     if has_image:
         lines.append("The before and after screenshots, side by side, arrive in the next message.")
-    lines.append("This is what the page did; report it as it is.")
+    if footer:
+        lines.append("This is what the page did; report it as it is.")
     return "\n".join(lines), good
 
 
@@ -260,15 +261,39 @@ def run_tests(ws):
     except Exception:
         return False, (f"{PAGES_FILE} isn't readable: it should be a list like "
                        '[{"page": "game.html", "steps": ["hold ArrowRight 1000"], "expect": ["player.x > 60"]}]')
-    passed, lines = True, []
+    passed, lines, failed = True, [], []
     for t in tests[:20]:
         full = os.path.realpath(os.path.join(ws, str(t["page"])))
         if not workspace.inside(full, ws) or not os.path.isfile(full):
             passed = False
             lines.append(f"{t['page']}: no such page in the project")
+            failed.append(f"{t['page']} (no such page)")
             continue
         out = open_page("file://" + full, ws, t.get("steps"), t.get("watch"), t.get("expect"))
-        text, good = _report(t["page"], out, False)
+        text, good = _report(t["page"], out, False, footer=False)
         passed = passed and good
         lines.append(("PASS " if good else "FAIL ") + text.replace("\n", "\n  "))
-    return passed, f"page tests ({PAGES_FILE}, real browser):\n" + "\n".join(lines)
+        if not good:
+            failed.append(f"{t['page']} ({_why_failed(out)})")
+    n = min(len(tests), 20)
+    # last, the line that stands for the whole check (the worker's "Last check: ...", the step's pill)
+    summary = (f"page tests: all {n} passed" if passed else
+               f"page tests: {len(failed)} of {n} failed: " + "; ".join(failed))
+    return passed, f"page tests ({PAGES_FILE}, real browser):\n" + "\n".join(lines) + "\n" + summary[:300]
+
+
+def _why_failed(out):
+    """The first thing that failed on a page, in a few words."""
+    if out.get("fatal"):
+        return out["fatal"][:80]
+    for e, got in (out.get("expect") or {}).items():
+        if got is not True:
+            return f"{e}: " + ("NO" if got is False else str(got)[:60])
+    for key, label in (("errors", "error"), ("failed", "didn't load")):
+        if out.get(key):
+            return f"{label}: {out[key][0][:80]}"
+    bad = [c for c in out.get("console", []) if c.startswith("error:")]
+    if bad:
+        return bad[0][:80]
+    steps = [f"{s}: {why}" for s, why in out.get("steps", []) if why]
+    return steps[0][:80] if steps else "failed"

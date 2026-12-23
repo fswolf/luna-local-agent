@@ -40,10 +40,12 @@ is for when something needs explaining or reasoning through, or searching didn't
   reply says a question went out.
 
 **In a project's work steps.** A background step may ask too, the same way:
-once a step, inside `auto_daily`. A small model rarely asks on its own, so
-when the step before got nowhere or the check is failing, the step is told
-to ask first thing, with why it's stuck. That counts as having tried
-already. What it asked, why and the answer are kept with that step, on the
+once a step, inside `auto_daily`. Every step is told it can, and when the
+step before got nowhere or the check is failing, the step is reminded that
+asking is an option if it can't see why after looking. It's never ordered
+to: whether a question is worth asking is left to the model. The work log
+says each time a stuck step was offered the ask, or why it wasn't (plugin
+off, `/ask auto` off, no key, the daily limit used). What it asked, why and the answer are kept with that step, on the
 Projects page's Logs tab, which also lists every question asked, from chat
 or a work step, under **Asks**.
 

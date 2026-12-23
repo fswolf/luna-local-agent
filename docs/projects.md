@@ -448,7 +448,9 @@ after the check command, whatever the check is:
 A page passes when nothing is thrown, no console error shows, every
 file it links loads, every step runs and every expect is true; a page
 with only `"page"` just has to load cleanly. A failure fails the check,
-with what went wrong. Requests off the machine are blocked and listed,
+with what went wrong; the last line sums it up (`page tests: 1 of 2
+failed: game.html (player.x > 60: NO)`), and that's the line the card
+and the work log show as the last check. Requests off the machine are blocked and listed,
 but don't fail it. A work step is told it can add tests here, and to use
 `try_page` itself; without the extra, the tests are skipped with a note
 saying how to add it, and the step is told it can't open a browser, so
@@ -543,7 +545,7 @@ it called with its arguments, and what came back, then the answer it ended
 on. A question it put to a bigger model (`/ask auto on`, see
 [Asking a bigger model](ask.md)) shows in the step too: why it asked, what
 it asked and the answer. A stuck step, the one after a step that got
-nowhere or with the check failing, is told to ask first. `/projects changes <n>` prints the same in the terminal; the
+nowhere or with the check failing, is reminded it can ask (never ordered to). `/projects changes <n>` prints the same in the terminal; the
 Logs tab shows all a project keeps (its last 300 steps), the terminal 100.
 
 ### Sizing it to the model

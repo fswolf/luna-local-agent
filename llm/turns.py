@@ -265,6 +265,17 @@ def _heard(send, payload, *args):
         return send(payload, *args)
 
 
+def _routing_query(text, tools_allowed):
+    """What routing picks the tool groups by, or None to send every allowed tool.
+
+    A job (a project's work step, a scheduled job) has a short tool list picked
+    for it, and all of it goes: routed on a long step prompt, a step told about
+    ask_bigger_model found it hidden ("hidden: Ask a bigger model")."""
+    if tools_allowed is not None and turnctx.current().job:
+        return None
+    return text
+
+
 def ask(text, model, on_text=None, on_sentence=None,
         context=None, tools_allowed=None, remember=True, source=None):
     """One turn, inside a turnctx turn (see _ask for the turn itself)."""
@@ -470,7 +481,8 @@ def _ask(text, model, on_text=None, on_sentence=None,
         # not stream chat, jobs or the greeting.
         if kept is None:
             tools.begin_turn(track=context is None and remember)
-        payload["tools"] = kept if kept is not None else tools.specs(only=tools_allowed, query=text,
+        payload["tools"] = kept if kept is not None else tools.specs(only=tools_allowed,
+                                                                     query=_routing_query(text, tools_allowed),
                                                                      previous=_previous_user_text(replayed))
 
     # Measured with the tools in: they're sent with every request. (It was

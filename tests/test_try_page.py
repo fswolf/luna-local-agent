@@ -117,6 +117,10 @@ class InABrowser(Folder):
         self.assertEqual(code, 1)
         self.assertIn("page tests failed", status)
         self.assertEqual(out.count("FAIL "), 2)
+        # its last line stands for the whole check: what failed, not a note to the model
+        last = out.strip().splitlines()[-1]
+        self.assertTrue(last.startswith("page tests: 2 of 2 failed: frozen.html (player.x > 60: NO)"), last)
+        self.assertNotIn("report it as it is", out)
 
 
 class WithoutABrowser(Folder):
