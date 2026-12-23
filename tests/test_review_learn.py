@@ -62,10 +62,24 @@ class Verdict(unittest.TestCase):
         for line in text.splitlines():                 # every line whole
             self.assertTrue(line.endswith(">") or line.startswith(("diff", "---", "+++", "@@", "[the rest")), line)
         self.assertIn("[the rest of this file's change is not shown]", text)
-        self.assertIn("Only the start of the change to game.html", note)
-        self.assertIn("Not shown at all (too big to fit): z.css", note)
+        self.assertIn("diff --git a/a.js", text)                     # the small one whole
+        self.assertNotIn("a.js", note)
+        self.assertIn("game.html", note)                             # the big ones started, and said so
         self.assertIn("Don't report a file as cut off", note)
         self.assertEqual(review.fit("small", 9000), ("small", ""))
+
+    def test_a_file_rewritten_whole_still_shows_its_start(self):
+        # one 25000-character hunk (a whole file rewritten) beside small ones: before, the review never saw it
+        big = self.file_diff("assets/js/game.js", 1, size=25000)
+        diff = self.file_diff("AGENTS.md", 1, 400) + big + self.file_diff("game.html", 1, 1500)
+        text, note = review.fit(diff, 12000)
+        self.assertIn("diff --git a/assets/js/game.js", text)
+        self.assertIn("diff --git a/AGENTS.md", text)
+        self.assertIn("diff --git a/game.html", text)
+        self.assertIn("Only the start of the change to assets/js/game.js", note)
+        self.assertLessEqual(len(text), 12000 + 60)
+        for line in text.splitlines():
+            self.assertTrue(line.endswith(">") or line.startswith(("diff", "---", "+++", "@@", "[the rest")), line)
 
     def test_an_earlier_review_and_its_answer_are_shown(self):
         sent = []
@@ -348,6 +362,32 @@ class InBackgroundWork(unittest.TestCase):
             notes = f.read()
         self.assertIn("Mistakes not to repeat", notes)
         self.assertIn("broke the check", notes)
+
+    def test_a_stale_pass_doesnt_undo_a_step_that_didnt_break_it(self):
+        # the check last passed, but it fails now whatever the step does (a page test that was
+        # skipped then runs now): the step's work is kept and the failure is shown, not undone
+        self.step(lambda ws, p: None)                                        # passes: the baseline
+        with open(os.path.join(self.ws, "ok.txt"), "w") as f:                 # broken outside any step
+            f.write("broken\n")
+        self.worker._git(self.ws, "add -A", "commit -q -m outside")
+        def adds(ws, p):
+            with open(os.path.join(ws, "notes.md"), "w") as f:
+                f.write("a page test plan\n")
+        self.assertNotEqual(self.step(adds), "undone")
+        self.assertTrue(os.path.exists(os.path.join(self.ws, "notes.md")))   # its work is still there
+        p = projects.get(self.pid)
+        self.assertEqual(p["check_ok"], 0)                                   # and the next step sees it failing
+        self.assertTrue(any("fails without this step's changes too" in e["text"] for e in projects.entries(self.pid)))
+
+    def test_a_step_that_broke_it_is_still_undone(self):
+        self.step(lambda ws, p: None)
+        def breaks(ws, p):
+            with open(os.path.join(ws, "ok.txt"), "w") as f:
+                f.write("broken\n")
+        self.assertEqual(self.step(breaks), "undone")
+        with open(os.path.join(self.ws, "ok.txt")) as f:
+            self.assertEqual(f.read(), "fine\n")
+        self.assertEqual(projects.get(self.pid)["check_ok"], 1)
 
     def test_done_held_back_by_the_review(self):
         def done(ws, p):

@@ -342,8 +342,11 @@ def _page_line(p, ws):
             "(hold a key, click), read values before and after, and look at the screenshots. Files that "
             "pass a syntax check can still not work.")
     if p["check_cmd"] and os.path.isfile(os.path.join(ws, page.PAGES_FILE)):
-        line += (f" The page tests in {page.PAGES_FILE} also run in a real browser as part of the check "
-                 "(each one: page, steps, expect).")
+        line += (f" The page tests in {page.PAGES_FILE} also run in a real browser as part of the check, after "
+                 "the check command: running the command yourself doesn't run them, so a check that fails on "
+                 "them can still pass when you run it. Use try_page with a test's page, steps and expect to "
+                 f"run one yourself. {page.PAGES_FILE} is a list: "
+                 '[{"page": "game.html", "steps": ["hold ArrowRight 1000"], "expect": ["player.x > 60"]}].')
     elif p["check_cmd"]:
         line += (f" You can add page tests to {page.PAGES_FILE} and they run with the check, e.g. "
                  '[{"page": "game.html", "steps": ["hold ArrowRight 1000"], "expect": ["player.x > 60"]}].')
@@ -361,7 +364,7 @@ def prompt(p, ws, changes=""):
                 "clicks, and reports every error with its file and line)") if run != check else ""
         check_line = (f"Check command: {run}{what} ({state}). Run it yourself with run_command to see "
                       "what fails. It also runs after your step. If it passed before your step and fails "
-                      "after it, your step is undone.")
+                      "after it because of your changes, your step is undone.")
     else:
         check_line = "There is no check command, so test your change yourself if you can."
     check_line += _page_line(p, ws)
@@ -428,14 +431,19 @@ def prompt(p, ws, changes=""):
 def _help_lines(p):
     """A bigger model to ask (plugins/ask.py, /ask auto on): a small model
     rarely asks unprompted, so a stuck step is told to, first thing."""
+    stuck = bool(p["stuck"] or p["check_ok"] == 0)
     try:
         from plugins import ask
-        ready = ask.ready_for_work()
-    except Exception:
-        ready = False
-    if not ready:
+        why = ask.why_not_for_work()
+    except Exception as e:
+        why = f"the ask plugin can't be reached ({e})"
+    if stuck:
+        # said every stuck step, either way: "it didn't ask" has an answer in the log
+        logbook.info("worker", "project #%s is stuck: %s", p["id"], "told to ask a bigger model first" if not why
+                     else "not told to ask a bigger model, because " + why)
+    if why:
         return []
-    if p["stuck"] or p["check_ok"] == 0:
+    if stuck:
         return ["", "The last step got nowhere. Ask for help first: call ask_bigger_model with why (what "
                 "you're stuck on and what you tried) and one clear question about it. Then use the answer."]
     return ["", "Stuck after trying? ask_bigger_model answers one question a step: give why (what you're "
@@ -539,16 +547,19 @@ def step(project_id, respond=None, quiet_end=False):
     if not dirty and not logged:
         result = "nothing"
         stuck += 0 if cut else 1
-    elif ok is False and before_ok == 1 and branch:
-        _git(ws, "reset -q --hard HEAD", "clean -q -fd")
+    elif ok is False and before_ok == 1 and branch and dirty and _broke_it(p, ws):
+        # the check passes without the step's changes and fails with them: they're gone (_broke_it)
         projects.log(p["id"], "tried", "step undone: the check passed before it and failed after it: "
                      + _last_line(out))
         # what it tried, into AGENTS.md, so no later step or chat turn tries it again (mind/learn.py)
         learn.note_mistake(ws, _last_line(said) if said else "a step", _last_line(out))
         ok, result = True, "undone"
-        out = p["last_check"]
+        out = projects.get(p["id"])["last_check"]     # the check as it stands without the step (_broke_it)
         stuck += 0 if cut else 1
     elif ok is False:
+        if before_ok == 1:
+            projects.log(p["id"], "found", "the check fails without this step's changes too, so they're kept: "
+                         + _last_line(out))
         stuck += 0 if cut else 1           # still failing: kept, to build on
         if branch and dirty:
             _commit(ws, p, said, "work in progress, check failing")
@@ -614,6 +625,34 @@ def step(project_id, respond=None, quiet_end=False):
         _report(p, f"its work steps ran out ({state}). /projects work {p['id']} gives it more.")
 
     return result
+
+
+def _broke_it(p, ws):
+    """Did the step's changes break the check, or was it failing anyway? Its last pass can
+    be stale (a page test that was skipped then runs now; something outside the folder
+    changed), and undoing a step for what it didn't do teaches nothing and loses its work.
+    So its changes are set aside (git stash) and the check runs without them. Passing:
+    they broke it, and they're dropped (the step is undone). Failing: they're put back.
+    When it can't be told, the old rule stands: undone."""
+    # staged for real first: new files marked with add -N (_changed) can't be stashed
+    stashed, _ = _git(ws, "add -A", "stash push -q -m luna-step-under-test")
+    if not stashed:
+        _git(ws, "reset -q --hard HEAD", "clean -q -fd")
+        return True
+    base_ok, base_out = _check(p, ws)
+    if base_ok:
+        _git(ws, "stash drop -q")
+        projects.set_work(p["id"], check_ok=1, last_check=base_out)
+        return True
+    # what the check itself left (caches, reports) goes, then the step's changes come back
+    _git(ws, "reset -q --hard HEAD", "clean -q -fd")
+    popped, why = _git(ws, "stash pop -q")
+    if not popped:
+        logbook.warn("worker", "project #%s: couldn't put the step's changes back (%s); undone instead",
+                     p["id"], _last_line(why))
+        _git(ws, "reset -q --hard HEAD", "clean -q -fd", "stash drop -q")
+        return True
+    return False
 
 
 def _asks(project_id, since):

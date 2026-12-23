@@ -64,14 +64,26 @@ def ready():
                     done = subprocess.run([sys.executable, RUNNER, "--probe"], capture_output=True, text=True,
                                           timeout=60, env=_env())
                     ok = done.returncode == 0
-                    last = (done.stderr.strip().splitlines() or [""])[-1]
-                    why = "" if ok else f"its browser didn't start ({last[:200]})"
+                    why = "" if ok else f"its browser didn't start ({_reason(done.stderr)})"
+                    if not ok:
+                        logbook.warn("page", "the headless browser didn't start:\n%s", done.stderr.strip()[-3000:])
                 except Exception as e:
                     ok, why = False, f"its browser didn't start ({e})"
             _probe.update(ok=ok, at=time.time(), why=why)
             if not ok:
                 logbook.info("page", "try_page unavailable: %s", why)
         return _probe["ok"], _probe["why"]
+
+
+def _reason(stderr):
+    """What went wrong, from playwright's error: its message sits inside a box drawn with
+    ═ ║ characters, under a traceback; the box's border and the traceback say nothing."""
+    lines = [l.strip(" ║╔╗╚╝═│┌┐└┘─") .strip() for l in str(stderr or "").splitlines()]
+    lines = [l for l in lines if l and not l.startswith(("File \"", "Traceback", "^", "raise ", "return "))]
+    keys = ("missing", "Executable doesn't exist", "playwright install", "error", "Error", "lib")
+    useful = [l for l in lines if any(k in l for k in keys)]
+    picked = (useful or lines)[:4]
+    return " / ".join(picked)[:400] or "no error was printed"
 
 
 def available():

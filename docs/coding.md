@@ -123,7 +123,9 @@ its card on the Projects page: a click ticks or unticks a step, and
   check runs. A failure goes back to it to fix, twice at most.
 - **Background steps are undone when they break things.** A step that
   turns a passing check into a failing one is rolled back before the next
-  one starts, and the log says why.
+  one starts, and the log says why. Before it is, the check runs once more
+  without the step's changes: if it fails anyway, the step didn't break it,
+  so its work is kept and the next step sees the real failure.
 - **What it may do without asking.** Every file change and command asks
   first, which on a coding job is a popup for every edit and every test
   run. The **Allowed** tab sets what doesn't: file changes in the folder,

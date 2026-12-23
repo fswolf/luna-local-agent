@@ -376,9 +376,27 @@ def ready_for_work():
     """May a project's work step ask on its own right now? (mind/worker.py
     tells a stuck step to.) On, a key for the default provider, /ask auto
     on, questions left today, not lewd."""
+    return not why_not_for_work()
+
+
+def why_not_for_work():
+    """'' when a work step may ask on its own now, else why not, for the log
+    (mind/worker.py writes it at each stuck step)."""
     s = settings()
-    return bool(running() and s.get("auto") and _key(s.get("provider", "")) and not _lewd()
-                and _alone_today() < s.get("auto_daily", 5) and not _out_of_questions())
+    provider = s.get("provider", "")
+    if not running():
+        return "the ask plugin isn't running"
+    if not s.get("auto"):
+        return "/ask auto is off"
+    if not _key(provider):
+        return f"no API key for {provider or 'the provider'}"
+    if _lewd():
+        return "the mood is too warm to send anything out"
+    if _alone_today() >= s.get("auto_daily", 5):
+        return f"today's {s.get('auto_daily', 5)} questions of its own are used up (plugins.ask.auto_daily)"
+    if _out_of_questions():
+        return "today's questions are used up (plugins.ask.daily_cap)"
+    return ""
 
 
 def _run(question="", why="", **_ignored):

@@ -320,11 +320,14 @@ class Steps(_Temp):
     def test_a_stuck_step_is_told_to_ask(self):
         from plugins import ask
         p = projects.get(self.pid)
-        with mock.patch.object(ask, "ready_for_work", return_value=True):
+        with mock.patch.object(ask, "why_not_for_work", return_value=""):
             self.assertIn("call ask_bigger_model", worker.prompt(dict(p, stuck=1), self.ws))
             self.assertIn("Stuck after trying?", worker.prompt(dict(p, stuck=0, check_ok=1), self.ws))
-        with mock.patch.object(ask, "ready_for_work", return_value=False):
+        said = []
+        with mock.patch.object(ask, "why_not_for_work", return_value="/ask auto is off"), \
+                mock.patch.object(worker.logbook, "info", lambda tag, msg, *a: said.append(msg % a)):
             self.assertNotIn("ask_bigger_model", worker.prompt(dict(p, stuck=1), self.ws))
+        self.assertTrue(any("not told to ask a bigger model, because /ask auto is off" in m for m in said), said)
 
     def test_a_done_step_gets_its_review(self):
         from mind import review

@@ -31,6 +31,7 @@ from core import logbook
 DIFF_MAX = 12000           # characters of diff a review reads
 GIT_LIMIT = 400000         # characters of diff read from git, before it's fitted to DIFF_MAX
 MAX_ISSUES = 6
+PART_MIN = 1500           # characters left: below this, a file too big for the rest isn't started
 SAME = 0.6                 # how alike two findings are to count as the same one again
 
 _PROMPT = """You review a change to code. Read what was asked and the change, nothing else.
@@ -82,28 +83,43 @@ def _files(diff):
 
 def fit(diff, budget=DIFF_MAX):
     """(text, note): as much of the diff as fits in budget, cut only between
-    files or a file's hunks, and a note naming what's left out ('' when
-    it's all there)."""
+    files, a file's hunks or a hunk's lines, and a note naming what's left
+    out ('' when it's all there). The smaller files go in whole first, so one
+    big rewrite can't crowd out the rest; what room is left then goes to the
+    big ones, in whole hunks, or a big hunk's first lines."""
     if len(diff) <= budget:
         return diff, ""
-    shown, whole_out, part_out = [], [], []
+    files = _files(diff)
+    order = sorted(range(len(files)), key=lambda i: len(files[i][1]))
+    shown, whole_out, part_out = {}, [], []
     room = budget
-    for path, text in _files(diff):
-        if len(text) <= room:
-            shown.append(text)
-            room -= len(text)
+    for i in order:                                   # whole files, smallest first
+        if len(files[i][1]) <= room:
+            shown[i] = files[i][1]
+            room -= len(files[i][1])
+    for i in order:                                   # then the start of each that didn't fit
+        if i in shown:
             continue
+        path, text = files[i]
         hunks = re.split(r"(?m)^(?=@@ )", text)
         head, kept = hunks[0], []
-        if len(head) < room:
-            room -= len(head)
+        if len(head) < room and room - len(head) > PART_MIN:
+            left = room - len(head)
             for h in hunks[1:]:
-                if len(h) > room:
+                if len(h) > left:
+                    # a hunk bigger than what's left (a file rewritten whole is one hunk): its first whole lines
+                    if not kept and left > PART_MIN:
+                        part = h[:left]
+                        part = part[:part.rfind("\n") + 1]
+                        if part:
+                            kept.append(part)
+                            left -= len(part)
                     break
                 kept.append(h)
-                room -= len(h)
+                left -= len(h)
         if kept:
-            shown.append(head + "".join(kept) + "[the rest of this file's change is not shown]\n")
+            shown[i] = head + "".join(kept) + "[the rest of this file's change is not shown]\n"
+            room = left - 48
             part_out.append(path)
         else:
             whole_out.append(path)
@@ -114,7 +130,7 @@ def fit(diff, budget=DIFF_MAX):
         notes.append("Not shown at all (too big to fit): " + ", ".join(whole_out) + ".")
     notes.append("The change was cut to fit, between whole lines; the files themselves are complete. "
                  "Don't report a file as cut off or broken because its diff stops, and don't judge what isn't shown.")
-    return "".join(shown), " ".join(notes)
+    return "".join(shown[i] for i in sorted(shown)), " ".join(notes)
 
 
 def repeats(issues, earlier):

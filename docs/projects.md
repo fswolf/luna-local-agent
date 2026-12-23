@@ -351,9 +351,16 @@ minutes), the worker (`mind/worker.py`) runs one step at a time:
    fine: tests, a build, `node --check game.js`, `python -m py_compile
    *.py`.
 4. **Passed:** the step is committed to git. **Failed, after passing
-   before:** the step is undone (`git reset --hard`, `git clean -fd`) and
-   the log says why, so the next step sees it. Already failing: the change
-   is kept to build on.
+   before:** the step's changes are set aside and the check runs again
+   without them. If it passes then, the step broke it and is undone, and
+   the log says why, so the next step sees it. If it still fails, the step
+   didn't break it (the last pass was stale: a page test that was skipped
+   then runs now, or something outside the folder changed), so its changes
+   are kept and the next step is shown the failure. Already failing: the
+   change is kept to build on. A step that changed no files is never undone.
+   Each step that counts as stuck writes to the log whether it was told to
+   ask a bigger model first, or why not (`/ask auto` off, no key, the day's
+   questions used up).
 5. **It stops** when the project is marked done with the check passing
    (done with the check failing is put back to active), after
    `self.work_stuck` (3) steps in a row that changed nothing or broke the

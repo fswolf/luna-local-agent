@@ -138,6 +138,16 @@ class WithoutABrowser(Folder):
             self.assertFalse(page.available())
             self.assertIn("pick the browser extra", page.why_unavailable())
 
+    def test_why_the_browser_didnt_start_is_readable(self):
+        banner = ("Traceback (most recent call last):\n  File \"x\", line 1\nplaywright._impl._errors.Error: "
+                  "BrowserType.launch:\n╔════════╗\n║ Host system is missing dependencies to run browsers. ║\n"
+                  "║ Missing libraries:     ║\n║     libnss3.so      ║\n╚════════╝")
+        why = page._reason(banner)
+        self.assertIn("missing dependencies", why)
+        self.assertIn("libnss3.so", why)
+        self.assertNotIn("═", why)
+        self.assertEqual(page._reason(""), "no error was printed")
+
     def test_page_tests(self):
         self.assertEqual(page.run_tests(self.ws), (None, ""))     # none kept
         self.pages("not json")
