@@ -754,6 +754,7 @@ BASIC = (
     "mood.enabled", "mood.intensity", "mood.walk_away",
     "portrait.model", "portrait.scene", "portrait.frame", "portrait.background", "portrait.gestures", "portrait.clothes",
     "portrait.hologram.enabled", "portrait.lights.enabled", "portrait.chat_gestures", "portrait.touch_talk", "portrait.jiggle",
+    "portrait.room_shadow", "portrait.room_shadow_darkness",
     "camera.presence.enabled", "people.voice", "station.enabled",
     "vision.enabled", "knowledge.enabled", "reminders.enabled", "alarms.volume",
     "long_term_memory.enabled", "self.greet", "self.free_time", "self.free_time_every", "self.free_time_project", "network_map.enabled", "weather.location", "thoughts.enabled", "tools.roleplay", "tools.notify_asks", "ui.theme", "ui.mouse",

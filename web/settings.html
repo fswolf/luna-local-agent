@@ -724,13 +724,17 @@ function update(entry) {
   sceneRests();
 }
 
-// portrait.scene 3d: the room is behind her, so what's behind her in 2d rests
+// portrait.scene 3d: the room is behind her, so what's behind her in 2d rests;
+// in 2d, the room's own settings rest
 const SCENE_2D = {"portrait.frame": "always full body in the 3d room", "portrait.background": "not used while portrait.scene is 3d",
                   "portrait.match_light": "not used while portrait.scene is 3d"};
+const SCENE_3D = {"portrait.room_shadow": "only in the 3d room (portrait.scene)",
+                  "portrait.room_shadow_darkness": "only in the 3d room (portrait.scene)"};
 function sceneRests() {
   const sc = data?.groups.flatMap(g => g.settings).find(s => s.path === "portrait.scene");
-  const off = String(sc?.value || "").toLowerCase() === "3d";
-  for (const [path, why] of Object.entries(SCENE_2D)) {
+  const in3d = String(sc?.value || "").toLowerCase() === "3d";
+  for (const [path, why, off] of [...Object.entries(SCENE_2D).map(([p, w]) => [p, w, in3d]),
+                                  ...Object.entries(SCENE_3D).map(([p, w]) => [p, w, !in3d])]) {
     const el = document.querySelector(`[data-row="${CSS.escape(path)}"]`);
     if (!el) continue;
     el.classList.toggle("rests", off);
