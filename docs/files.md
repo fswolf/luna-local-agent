@@ -72,7 +72,7 @@ the popup, and neither the model nor a reflexive `Y` gets past it:
   `~/.kube`, `~/.docker`, `~/.config/gh`, `~/.config/gcloud`,
   `~/.config/git`, `~/.claude`, `~/.codex`, `~/.cargo/credentials.toml`,
   `~/.vault-token`, and `~/.config/ai-voice` (Luna's own credentials)
-- keyrings, password stores and wallets
+- keyrings, password stores and wallets (Bitcoin, Electrum, Ethereum, Exodus, the Nano node)
 - browser, mail and chat app profiles (their cookies are logins),
   including the snap and Flatpak copies, `~/Library` on a Mac and
   `AppData` on Windows
@@ -257,6 +257,7 @@ Some commands still ask every time, and the popup says why:
 | Where code runs later | shell startup files (`.bashrc`, `.profile`), `~/.config`, `~/.local`, Luna's own folder, even appending |
 | Names the line doesn't spell out | `> $FILE`, `cp *.txt folder/` onto files already there, a command named by a variable |
 | Keys and passwords | anything naming `.ssh`, `.gnupg`, Luna's logins in `~/.config/ai-voice` |
+| Private paths | any path the file tools refuse (the list above): `cat ~/.bitcoin/wallet.dat`, `cp -r ~/Nano`, `tar` of a browser profile |
 | sudo, background runs | always asked, as before |
 
 It also asks for anything it can't read clearly (a quote left open, for

@@ -226,6 +226,29 @@ def _segment(words, cwd):
     return _command(rest, cwd)
 
 
+def _private(command, cwd):
+    """A path the file tools would refuse (wallets, keys, browser logins: files._DENY_DIRS and
+    friends) asks too: one list for both, so yes-to-all can't cat what read_file won't."""
+    from . import files
+
+    for line in command.splitlines():
+        for words in _segments(line) or []:
+            for w in words:
+                w = w.split("=", 1)[1] if w.startswith("-") and "=" in w else w     # --file=~/x
+                if "/" not in w and not w.startswith(("~", ".")):
+                    continue
+                full = _full(w, cwd)
+                if full != files.HOME and not full.startswith(files.HOME + os.sep):
+                    continue                                    # outside home: the other checks decide
+                try:
+                    files.resolve(full)
+                except files.Refused as e:
+                    return f"it touches a private path ({e})"
+                except Exception:
+                    continue
+    return ""
+
+
 def reason(command, cwd="~", windows=False):
     """'' when the command may run under yes-to-all, else why it still asks."""
     command = str(command or "")
@@ -239,6 +262,9 @@ def reason(command, cwd="~", windows=False):
         return "it overwrites a file" if re.search(r"(?<![>2])>(?!>|\s*\$null|\s*&)", command) else ""
     if "$(" in command or "`" in command or "<(" in command or ">(" in command:
         return "it runs a command inside the command"
+    private = _private(command, cwd)
+    if private:
+        return private
     # a new line is a new command (a heredoc's body is read as commands too: it can only ask more)
     for line in command.splitlines() or [""]:
         segments = _segments(line)

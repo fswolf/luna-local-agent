@@ -581,7 +581,8 @@ SCHEMA = {
     "plugins.ask.enabled": ("bool", "Let Luna ask a bigger model (Claude, Grok, ChatGPT, DeepSeek) a question. "
                                     "On its own, only when you tell it to ('ask Claude...'): see auto"),
     "plugins.ask.provider": ("choice", "Which bigger model to ask", ("claude", "grok", "openai", "deepseek")),
-    "plugins.ask.models": ("dict", "Model to use for each provider, like {\"claude\": \"claude-sonnet-5-5\"}"),
+    "plugins.ask.models": ("dict", "Model to use for each provider. Blank uses the one shown (the cheap default); "
+                                   "a bigger one (claude-opus-5-5, say) answers coding questions better"),
     "plugins.ask.daily_cap": ("int", "Most questions a day, all providers together"),
     "plugins.ask.auto": ("bool", "Off = manual: Luna asks only when you tell it to. On = auto: it also asks "
                                  "by itself when it's stuck, in your chat after trying its tools and in a "

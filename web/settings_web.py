@@ -192,6 +192,11 @@ def entry(path):
     if now:
         out["now"] = now
 
+    if path == ASK_MODELS:
+        # a box per provider, the shipped model as its placeholder: no logins in it
+        out["kind"], out["value"], out["choices"] = "models", _ask_models(value), _ask_providers()
+        return out
+
     if path == "portrait.background":
         # its own control on the page: default / see-through / a colour / a picture
         out["kind"], out["choices"] = "background", config.backgrounds()
@@ -362,15 +367,57 @@ def _raw(value):
     return str(value)
 
 
+ASK_MODELS = "plugins.ask.models"
+MODEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,99}$")
+
+
+def _ask_providers():
+    """[[key, label, shipped model]] for plugins.ask.models' boxes."""
+    try:
+        from plugins import ask
+
+        return [[k, v["label"], v["model"]] for k, v in ask.PROVIDERS.items()]
+    except Exception:
+        return []
+
+
+def _ask_models(value):
+    """{provider: model you set, "" for the shipped one}."""
+    value = value if isinstance(value, dict) else {}
+    return {k: str(value.get(k) or "") for k, _label, _model in _ask_providers()}
+
+
+def _ask_models_clean(value):
+    """The page's boxes -> the block to save. Empty means the shipped model, so it's left out."""
+    if not isinstance(value, dict):
+        raise ValueError("models needs a model name for each provider")
+    known = {k for k, _label, _model in _ask_providers()}
+    clean = {}
+    for k, v in value.items():
+        v = str(v or "").strip()
+        if k not in known:
+            raise ValueError(f"no provider called {k!r}")
+        if v and not MODEL_ID.match(v):
+            raise ValueError(f"{v!r} doesn't look like a model name (letters, digits, . - _ : / @)")
+        if v:
+            clean[k] = v
+    return clean
+
+
 def change(path, value):
     """Save one setting and apply it. Returns (ok, message, entry or None)."""
     if not isinstance(path, str) or not path or len(path) > 120:
         return False, "no such setting", None
     if path not in _pane()._all_paths():
         return False, f"unknown setting {path!r}", None
+    if path == ASK_MODELS:
+        try:
+            value = _ask_models_clean(value)
+        except ValueError as e:
+            return False, str(e), None
 
     try:
-        saved, live = config.save_any(path, _raw(value))
+        saved, live = config.save_any(path, value if path == ASK_MODELS else _raw(value))
     except ValueError as e:
         return False, str(e), None
     except OSError as e:

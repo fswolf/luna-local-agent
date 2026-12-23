@@ -140,6 +140,14 @@ class FileWrites(unittest.TestCase):
             with self.assertRaises(files.Refused, msg=path):
                 files.resolve(path)
 
+    def test_deny_list_covers_the_nano_wallet(self):
+        # the Nano node keeps wallets.ldb in ~/Nano, ~/Library/Nano or %LOCALAPPDATA%\Nano
+        for path in ("~/Nano/wallets.ldb", "~/Library/Nano/wallets.ldb",
+                     "~/AppData/Local/Nano/wallets.ldb"):
+            with self.assertRaises(files.Refused, msg=path):
+                files.resolve(path)
+        files.resolve("~/nanobot/notes.txt")          # a whole folder name, not a prefix
+
 
 class Ceiling(unittest.TestCase):
     def test_a_narrow_turn_cannot_attach_tools_outside_it(self):

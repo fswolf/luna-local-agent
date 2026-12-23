@@ -72,6 +72,15 @@ class Checker(unittest.TestCase):
         for c in ASKS:
             self.assertNotEqual(shell_risk.reason(c, self.d), "", c)
 
+    def test_private_paths_ask_like_the_file_tools_refuse(self):
+        # one list for both: what read_file refuses, the shell asks about even under yes-to-all
+        for c in ("cat ~/.bitcoin/wallet.dat", "cp -r ~/Nano /tmp/x", "ls ~/.electrum",
+                  "tar czf b.tgz ~/.mozilla", "cd ~/Nano && ls", "grep -r key --include=x ~/.config/gh",
+                  "python3 x.py --wallet=~/Nano/wallets.ldb"):
+            self.assertIn("private path", shell_risk.reason(c, self.d), c)
+        for c in ("ls ~/nanobot", "cat ~/notes/nano.txt", "ls ./sub"):
+            self.assertEqual(shell_risk.reason(c, self.d), "", c)
+
     def test_powershell(self):
         for c in ("Remove-Item x", "del x", "Invoke-WebRequest http://x", "iex $x", "echo a > b.txt",
                   "Start-Process x", "echo $(Get-Date)", "& $cmd"):

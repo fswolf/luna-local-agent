@@ -123,7 +123,7 @@ never becomes a patch example, so a bigger model's words never end up in a patch
 | Setting | Default | |
 |---|---|---|
 | `provider` | `claude` | who "your big brother" is |
-| `models` | `{}` | per provider, for example `{"claude": "claude-sonnet-5-5"}` |
+| `models` | `{}` | per provider: a box for each on the settings page (blank uses the default below), or `{"claude": "claude-opus-5-5"}` in config.json |
 | `daily_cap` | `30` | questions a day, all providers together |
 | `auto` | `false` | allow unprompted questions when stuck (`/ask auto on`) |
 | `auto_daily` | `5` | unprompted questions allowed a day |

@@ -68,6 +68,9 @@ section>h2 .after{color:var(--warn);font-size:11.5px;font-weight:400;margin-left
 .ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ctl input[type=text],.ctl input[type=number],.ctl input[type=password],.ctl select{background:var(--t-bg);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 9px;font:inherit;min-width:0}
 .ctl input[type=text],.ctl input[type=password]{width:min(360px,100%)}
+.ctl .models{display:grid;gap:6px;width:min(420px,100%)}
+.ctl .models label{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+.ctl .models input[type=text]{width:100%}
 .ctl input[type=number]{width:110px}
 .ctl input[type=range]{width:220px;accent-color:var(--accent)}
 .stationbox{border-top:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:10px}
@@ -355,6 +358,11 @@ function control(s) {
       `</select> <input type="color" id="${id}_c" data-path="${esc(s.path)}" data-bg="colour" value="${colour ? full(v) : "#1a1025"}"` +
       ` title="pick the colour" ${colour ? "" : "hidden"}>`;
   }
+  if (s.kind === "models")       // plugins.ask.models: a box per provider, blank = the shipped model
+    return `<div class="models">` + s.choices.map(([k, label, model]) =>
+      `<label><span>${esc(label)}</span><input type="text" data-path="${esc(s.path)}" data-prov="${esc(k)}"` +
+      ` value="${esc((s.value || {})[k] || "")}" placeholder="${esc(model)}" spellcheck="false" autocomplete="off"></label>`).join("") +
+      `</div>`;
   if (s.kind === "dict" && s.path === "generation.sampling")
     return `<span class="note">Set per model in the table below</span>`;
   if (s.kind === "dict")
@@ -770,7 +778,12 @@ async function save(path, value) {
 $("#list").addEventListener("change", e => {
   const el = e.target, path = el.dataset.path;
   if (!path) return;
-  if (el.dataset.bg === "pick") {
+  if (el.dataset.prov) {             // one provider's box: the whole block goes, blanks dropped
+    const all = {};
+    el.closest(".models").querySelectorAll("[data-prov]").forEach(i => all[i.dataset.prov] = i.value.trim());
+    save(path, all);
+  }
+  else if (el.dataset.bg === "pick") {
     const swatch = el.nextElementSibling;
     if (swatch) swatch.hidden = el.value !== "colour";
     save(path, el.value === "colour" ? swatch.value : el.value);
