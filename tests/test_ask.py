@@ -37,7 +37,7 @@ class Ask(unittest.TestCase):
     def setUp(self):
         self.calls = []
         self.patches = [
-            mock.patch.object(ask, "_call", lambda p, q: self.calls.append((p, q)) or f"{p} says 42"),
+            mock.patch.object(ask, "_call", lambda p, q, earlier=(): self.calls.append((p, q)) or f"{p} says 42"),
             mock.patch.object(ask, "_key", lambda p: "k" if p in ("claude", "grok") else ""),
             mock.patch.object(ask, "_lewd", lambda: False),
             mock.patch.object(ask, "settings", lambda: {"provider": "claude", "models": {},
@@ -135,7 +135,7 @@ class OnHerOwn(unittest.TestCase):
                      "auto": True, "auto_daily": 2}
         import ui
         self.patches = [
-            mock.patch.object(ask, "_call", lambda p, q: self.calls.append((p, q)) or "try a lock file"),
+            mock.patch.object(ask, "_call", lambda p, q, earlier=(): self.calls.append((p, q)) or "try a lock file"),
             mock.patch.object(ask, "_key", lambda p: "k" if p == "claude" else ""),
             mock.patch.object(ask, "_lewd", lambda: False),
             mock.patch.object(ask, "settings", lambda: self.auto),
@@ -337,7 +337,7 @@ class Written(unittest.TestCase):
         import ui
         self.shown, self.dir = [], tempfile.mkdtemp()
         self.patches = [
-            mock.patch.object(ask, "_call", lambda p, q: "use flock"),
+            mock.patch.object(ask, "_call", lambda p, q, earlier=(): "use flock"),
             mock.patch.object(ask, "_key", lambda p: "k" if p == "claude" else ""),
             mock.patch.object(ask, "_lewd", lambda: False),
             mock.patch.object(ask, "settings", lambda: {"provider": "claude", "models": {}, "daily_cap": 30,
@@ -393,14 +393,14 @@ class Written(unittest.TestCase):
 
 
 class FromAWorkStep(unittest.TestCase):
-    """A project's work step may ask on its own (/ask auto on): once a step, shown and kept like any other."""
+    """A project's work step may ask on its own (/ask auto on): up to three a step, shown and kept like any other."""
 
     def setUp(self):
         import ui
         self.shown, self.auto = [], {"provider": "claude", "models": {}, "daily_cap": 30, "max_tokens": 600,
                                      "auto": True, "auto_daily": 5}
         self.patches = [
-            mock.patch.object(ask, "_call", lambda p, q: "move the exit check into update()"),
+            mock.patch.object(ask, "_call", lambda p, q, earlier=(): "move the exit check into update()"),
             mock.patch.object(ask, "_key", lambda p: "k" if p == "claude" else ""),
             mock.patch.object(ask, "_lewd", lambda: False),
             mock.patch.object(ask, "settings", lambda: self.auto),
@@ -430,6 +430,24 @@ class FromAWorkStep(unittest.TestCase):
         entry = ask.recent(1)[0]
         self.assertEqual((entry["project"], entry["job"], entry["who"]), (4, "project #4", "on its own, stuck"))
         self.assertIn("why: the check fails on level 3, twice now", self.shown[-1])
+
+    def test_a_step_can_follow_up_and_the_answers_carry(self):
+        sent = []
+        with mock.patch.object(ask, "_call", lambda p, q, earlier=(): sent.append(list(earlier)) or f"answer {len(sent)}"):
+            with turnctx.begin(source="job:project #4", private=False, job="project #4", workspace="/tmp/x",
+                               project_id=4):
+                first = ask._run("why is accumulator NaN?", why="stuck")
+                second = ask._run("and where should lastTime start?", why="follow-up")
+                third = ask._run("one more?", why="follow-up")
+                fourth = ask._run("and another?", why="too many")
+        self.assertIn("2 more follow-up questions", first)
+        self.assertIn("That was the last question this step", third)
+        self.assertIn("That's all the questions for this step", fourth)
+        self.assertEqual(sent[0], [])
+        self.assertEqual(sent[1], [("why is accumulator NaN?", "answer 1")])      # a conversation, not a stranger
+        self.assertEqual(len(sent), 3)
+        self.assertEqual(ask._alone["count"], 1)            # the day counts conversations (auto_daily), not lines
+        self.assertIn("a follow-up", ask.recent(1)[0]["who"])
 
     def test_not_with_auto_off(self):
         self.auto["auto"] = False

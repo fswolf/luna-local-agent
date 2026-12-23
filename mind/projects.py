@@ -338,7 +338,8 @@ def add_step(project_id, outcome, commit_id="", files=(), said="", check_ok=None
     """One work step, for the Projects page's Logs tab. files: [(path, added, removed)];
     added or removed is None for a binary file. trace: how it was worked out
     (llm/rounds.py trace); asks: what it asked a bigger model (plugins/ask.py
-    entries). Returns the step's id."""
+    entries) and what it looked up on the web (kind "lookup", mind/worker.py
+    _lookups). Returns the step's id."""
     rows = [[str(f), a, r] for f, a, r in list(files)[:200]]
 
     def add(c):
@@ -349,7 +350,7 @@ def add_step(project_id, outcome, commit_id="", files=(), said="", check_ok=None
             (int(project_id), n, _now(), str(outcome), str(commit_id or "")[:64], json.dumps(rows),
              _clean(said, 600), None if check_ok is None else int(bool(check_ok)), _clean(check_line, 300),
              _clean(review, 600), int(calls or 0), round(float(seconds or 0), 1), _clean(error, 300),
-             _json(trace, 80000), json.dumps(list(asks or [])[:10], ensure_ascii=False)))
+             _json(trace, 80000), json.dumps(list(asks or [])[:20], ensure_ascii=False)))
         c.execute("DELETE FROM steps WHERE project_id=? AND n<=?", (int(project_id), n - STEPS_KEPT))
         return cur.lastrowid
     return _run(add)
@@ -381,6 +382,22 @@ def steps(project_id, limit=None):
                     "said": said, "check_ok": ok, "check_line": line, "review": review, "calls": calls,
                     "seconds": seconds, "error": error, "trace": loads(trace), "asks": loads(asks)})
     return out
+
+
+def lookups(limit=500):
+    """Web lookups work steps made, every project, newest first: [(project_id, entry)].
+    Reads only the asks column (a step's trace can be 80k characters)."""
+    rows = _run(lambda c: c.execute(
+        "SELECT project_id, asks FROM steps WHERE asks LIKE '%\"lookup\"%' ORDER BY at DESC LIMIT ?",
+        (int(limit),)).fetchall(), [])
+    out = []
+    for project_id, text in rows:
+        try:
+            value = json.loads(text or "[]")
+        except ValueError:
+            continue
+        out += [(project_id, a) for a in value if isinstance(a, dict) and a.get("kind") == "lookup"]
+    return out[:limit]
 
 
 def finish_piece(project_id, what):

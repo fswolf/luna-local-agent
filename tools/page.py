@@ -234,10 +234,11 @@ def _try_page(page, steps=None, watch=None, expect=None):
     text, _good = _report(shown, out, bool(see and out.get("image")))
     if see and out.get("image"):
         vision.stash(out["image"], f"the before and after screenshots of {shown}")
-    try:
-        turnctx.current().read_local = True
-    except Exception:
-        pass
+    if not full:
+        try:
+            turnctx.current().read_local = True       # a localhost page: whatever that server shows
+        except Exception:
+            pass
     return text
 
 

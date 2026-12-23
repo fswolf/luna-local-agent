@@ -82,6 +82,30 @@ class Taint(unittest.TestCase):
                 self.assertFalse(web._may_send("search", "cats"))
                 asked.assert_called_once()
 
+    def test_a_work_step_reading_its_own_workspace_can_still_search(self):
+        # its own code isn't "your files": a stuck step can search, then open a page, with nobody to ask
+        import tempfile
+        ws = tempfile.mkdtemp(dir=HOME)
+        self.addCleanup(__import__("shutil").rmtree, ws, True)
+        mine = os.path.join(ws, "game.js")
+        open(mine, "w").write("loop();")
+        other = tempfile.NamedTemporaryFile(dir=HOME, suffix=".txt", delete=False).name
+        self.addCleanup(os.remove, other)
+        with turnctx.begin(job="project #4", workspace=ws):
+            self.assertTrue(files._ask_read("read", mine))
+            self.assertFalse(turnctx.current().read_local)
+            turnctx.current().seen = "web_search"
+            self.assertTrue(web._may_send("read the page", "https://example.org"))
+            with mock.patch.object(config, "FILES_READ", "allow", create=True), \
+                    mock.patch.object(files, "_mode", return_value="allow"), \
+                    mock.patch("ui.ask_approval", return_value=True):
+                self.assertTrue(files._ask_read("read", other))        # anywhere else: counts, as before
+            self.assertTrue(turnctx.current().read_local)
+
+    def test_search_says_it_is_for_code_too(self):
+        desc = tools._REGISTRY["web_search"]["spec"]["function"]["description"]
+        self.assertIn("an error message", desc)
+
 
 class FileWrites(unittest.TestCase):
     def setUp(self):

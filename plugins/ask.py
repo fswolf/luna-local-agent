@@ -89,6 +89,7 @@ SYSTEM = ("You're answering a question from a small AI assistant running on some
           "in its own words.")
 ASK_WINDOW = 180            # seconds your "ask Claude" stays good for
 PER_MESSAGE = 2             # questions per message of yours (a follow-up, at most)
+PER_WORK_STEP = 3           # a project's work step: a question and two follow-ups, one conversation
 MAX_QUESTION = 1000
 # Claude's room to think and answer. Current Claude models think by default and
 # the thinking counts toward max_tokens: at 600, a question worth thinking about
@@ -153,15 +154,20 @@ def _post(url, headers, body, timeout=60):
         raise RuntimeError(f"HTTP {e.code}{': ' + str(why)[:200] if why else ''}") from None
 
 
-def _call(provider, question):
+def _call(provider, question, earlier=()):
     """The bigger model's answer, as text. Raises with a reason: why it came
-    back empty (out of room, declined), never just "empty"."""
+    back empty (out of room, declined), never just "empty". earlier: this
+    work step's questions and answers so far, [(q, a)], so a follow-up is a
+    conversation and not a stranger's question."""
     key, model, limit = _key(provider), _model(provider), settings()["max_tokens"]
+    said = []
+    for q, a in earlier:
+        said += [{"role": "user", "content": q}, {"role": "assistant", "content": a}]
+    said.append({"role": "user", "content": question})
     if provider == "claude":
         data = _post("https://api.anthropic.com/v1/messages",
                      {"x-api-key": key, "anthropic-version": "2023-06-01"},
-                     {"model": model, "max_tokens": limit, "system": SYSTEM,
-                      "messages": [{"role": "user", "content": question}]})
+                     {"model": model, "max_tokens": limit, "system": SYSTEM, "messages": said})
         blocks = [b for b in data.get("content") or [] if isinstance(b, dict)]
         text = "".join(str(b.get("text") or "") for b in blocks if b.get("type") == "text")
         stop = str(data.get("stop_reason") or "")
@@ -170,8 +176,7 @@ def _call(provider, question):
     else:
         # No token limit: the two name it differently, and a reasoning model spends it thinking.
         data = _post(PROVIDERS[provider]["url"], {"Authorization": f"Bearer {key}"},
-                     {"model": model,
-                      "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}]})
+                     {"model": model, "messages": [{"role": "system", "content": SYSTEM}] + said})
         choice = (data.get("choices") or [{}])[0] or {}
         text = (choice.get("message") or {}).get("content") or ""
         stop = str(choice.get("finish_reason") or "")
@@ -286,7 +291,7 @@ def _show(entry):
         pass
 
 
-def ask(provider, question, why="", who=""):
+def ask(provider, question, why="", who="", earlier=()):
     """(ok, text): the answer, or why not. A question actually sent is
     written down (asks.jsonl), answered or not."""
     _sent.entry = None
@@ -301,7 +306,7 @@ def ask(provider, question, why="", who=""):
         return False, f"that's all {settings()['daily_cap']} questions for today"
     started = time.time()
     try:
-        answer = _call(provider, question)
+        answer = _call(provider, question, earlier)
     except Exception as e:
         logbook.warn("ask", "%s: %s", provider, e)
         _record(provider, question, str(e), False, time.time() - started, why, who)
@@ -349,14 +354,17 @@ def _why_not():
             return "Asking a bigger model on your own is switched off. Work with what you have."
         return ("The user didn't ask you to ask anyone. Only use this when they say "
                 "'ask Claude', 'ask Grok', 'ask ChatGPT', 'ask DeepSeek' or 'ask your big brother'.")
-    # on her own: stuck on something she's already been working on, once a turn
-    if getattr(turn, "asked_alone", 0):
-        return "You've already asked a bigger model on your own this turn. Work with what you have."
+    # on her own: stuck on something she's already been working on; once a turn, or a short
+    # conversation in a work step
+    if getattr(turn, "asked_alone", 0) >= (PER_WORK_STEP if work else 1):
+        return ("That's all the questions for this step. Work with the answers you have." if work else
+                "You've already asked a bigger model on your own this turn. Work with what you have.")
     if not [x for x in turn.exchanges if x.get("name") != "ask_bigger_model"] and not (work and _stuck(turn)):
         return ("Only ask on your own when you're stuck on a script or sysadmin problem you've "
                 "already tried to solve with your tools this turn (an error you can't fix, a service "
                 "that won't start). Try it yourself first.")
-    if _alone_today() >= s.get("auto_daily", 5) or _out_of_questions():
+    follow_up = work and getattr(turn, "asked_alone", 0)       # the day counts conversations, not each line
+    if (_alone_today() >= s.get("auto_daily", 5) and not follow_up) or _out_of_questions():
         return "That's all the questions you can ask on your own today. Tell the user you're stuck."
     return AUTO
 
@@ -435,15 +443,30 @@ def _run_alone(question, why=""):
         return "No bigger model to ask (no key for the default provider). Tell the user you're stuck."
     label = PROVIDERS[provider]["label"]
     turn = turnctx.current()
+    work = bool(turn.job and turn.workspace)
+    before = getattr(turn, "asked_alone", 0) if turnctx.active() else 0
+    earlier = list(getattr(turn, "ask_thread", ())) if work else []
     if turnctx.active():
-        turn.asked_alone = 1
-    with _lock:
-        _alone["count"] += 1
-    logbook.info("ask", "asked %s on her own: %s", provider, " ".join(str(question or "").split())[:300])
-    ok, text = ask(provider, question, why=why, who="on its own, stuck")
+        turn.asked_alone = before + 1
+    if not before:
+        with _lock:
+            _alone["count"] += 1
+    logbook.info("ask", "asked %s on her own%s: %s", provider, " (a follow-up)" if earlier else "",
+                 " ".join(str(question or "").split())[:300])
+    ok, text = ask(provider, question, why=why, who="on its own, stuck" + (", a follow-up" if earlier else ""),
+                   earlier=earlier)
     _show_last()
     if not ok:
         return f"Couldn't ask {label}: {text}. Tell the user you're stuck."
+    if work:
+        if turnctx.active():
+            turn.ask_thread = earlier + [(str(question)[:MAX_QUESTION], text)]
+        left = PER_WORK_STEP - before - 1
+        return (f"{label} answered:\n{text}\n\n(It may be wrong: check what it says against the files, "
+                f"or with try_page, before you change anything because of it. "
+                + (f"You can ask {left} more follow-up question{'s' if left > 1 else ''} this step; "
+                   f"{label} remembers this conversation." if left > 0 else "That was the last question this step.")
+                + ")")
     return (f"{label} answered:\n{text}\n\n(You asked {label} on your own because you were stuck. "
             f"Tell the user you did and what you learned, in your own words.)")
 
@@ -467,7 +490,8 @@ def _register_tool():
         "ask_bigger_model",
         "Ask a bigger AI one short question: when the user says to ('ask Claude', 'ask your big "
         "brother'), or, if switched on, when stuck on a script or sysadmin problem you already tried "
-        "with your tools. No personal details. Tell the user the answer in your own words.",
+        "with your tools (in a project's work step, up to three: it remembers the earlier ones). "
+        "No personal details. Tell the user the answer in your own words.",
         {"question": {"type": "string", "description": "Complete on its own."},
          "why": {"type": "string", "description": "Why you're asking: what you need to know, and what you "
                                                   "already tried. One sentence."}},

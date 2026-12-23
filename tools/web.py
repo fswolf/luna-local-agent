@@ -81,12 +81,14 @@ def _about_self(query):
 
 @tool(
     "web_search",
-    "Search the web for current information. Use for anything you can't "
-    "know: news, prices, releases, live facts. Don't use it for things "
-    "you already know, for questions about the user, or for questions about "
-    "yourself and what you can do (read_manual has those). Snippets are a "
-    "couple of lines each: for anything that needs real reading, use "
-    "research instead, or read_page on the most promising result.",
+    "Search the web. Use for anything you can't know: news, prices, "
+    "releases, live facts, and for code you're stuck on: an error message, "
+    "how a function or API behaves, a bug you can describe in a few words "
+    "('requestAnimationFrame first frame timestamp undefined'). Don't use it "
+    "for things you already know, for questions about the user, or for "
+    "questions about yourself and what you can do (read_manual has those). "
+    "Snippets are a couple of lines each: for anything that needs real "
+    "reading, use research instead, or read_page on the most promising result.",
     {
         "query": {
             "type": "string",

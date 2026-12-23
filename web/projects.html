@@ -168,6 +168,8 @@ pre.out{background:color-mix(in srgb,var(--t-deep) 21%,var(--t-bg));border:1px s
 .asked dl{display:grid;grid-template-columns:62px 1fr;gap:3px 10px;margin:6px 0 0;font-size:13px}
 .asked dt{color:var(--faint)}.asked dd{margin:0;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
 .asked dd.ans{color:var(--dim)}
+.asked dd.used{font-family:ui-monospace,monospace;font-size:12px}.asked dd.dim{color:var(--faint);font-style:italic}
+.asked.lookup{background:color-mix(in srgb,var(--t-accent) 4%,var(--t-bg))}
 /* how it was worked out: a round at a time, its thinking, what it said, what it called */
 .trace{margin:6px 0 0;padding:0;list-style:none;border-left:2px solid color-mix(in srgb,var(--t-accent) 25%,var(--t-bg));padding-left:10px}
 .trace>li{margin:0 0 10px}
@@ -896,6 +898,7 @@ function stepItem(s, p, notes) {
       li.append(det);
     }
     for (const a of s.asks || []) {
+      if (a.kind === "lookup") { li.append(lookupBox(a)); continue; }
       const box = el("div", "asked"), dl = el("dl");
       box.append(el("div", "who", `Asked ${a.provider} · ${a.model} · ${a.seconds}s`));
       dl.append(el("dt", "", "Why"), el("dd", "", a.why || "(no reason given)"),
@@ -1122,7 +1125,7 @@ function renderLogs() {
                   ["Dropped", rows.filter(p => p.dropped)]];
   const counts = p => [p.n_steps && `${p.n_steps} step${p.n_steps === 1 ? "" : "s"}`,
                        p.n_log && `${p.n_log} note${p.n_log === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
-  const list = [["", [["asks", "Asks", "every question to a bigger model", false]]],
+  const list = [["", [["asks", "Asks", "every question to a bigger model and web lookup", false]]],
                 ...groups.map(([t, ps]) => [t, ps.map(p => [p.id, `${p.title}  #${p.id}`, counts(p), p.running])])];
   const sig = JSON.stringify(list);
   if (sig !== picker.sig) pickFill(list, sig);
@@ -1155,7 +1158,7 @@ async function fetchLog(key) {
 function matches(text) { return !logQuery || String(text || "").toLowerCase().includes(logQuery); }
 function stepText(s, notes) {
   return [s.said, s.error, s.review, s.check_line, ...s.files.map(f => f[0]),
-          ...(s.asks || []).flatMap(a => [a.why, a.question, a.answer]), ...notes.map(e => e.text)].join(" ");
+          ...(s.asks || []).flatMap(a => [a.why, a.question, a.answer, a.query, a.used]), ...notes.map(e => e.text)].join(" ");
 }
 function problem(s) {
   return s.outcome === "undone" || s.check_ok === 0 || !!s.error || String(s.review || "").startsWith("found");
@@ -1247,24 +1250,38 @@ function projectLog(p, d) {
   return out;
 }
 
+// a web lookup a work step made, with only what it went on to use (mind/worker.py _lookups)
+function lookupBox(a, withWho) {
+  const box = el("div", "asked lookup"), dl = el("dl");
+  if (withWho !== false) box.append(el("div", "who", `Looked up · ${a.tool === "read_page" ? "read a page" : a.tool}`));
+  dl.append(el("dt", "", a.tool === "read_page" ? "Page" : "Searched"), el("dd", "", a.query || "(none given)"),
+            el("dt", "", "Used"), a.used ? el("dd", "ans used", a.used)
+              : el("dd", "dim", a.ok ? "nothing it copied or quoted afterwards (an idea taken and rewritten doesn't show)"
+                                     : "it got nothing back"));
+  box.append(dl);
+  return box;
+}
+
 function asksView(d) {
-  const out = [el("div", "lgnote", "Every question sent to a bigger model, from chat or a work step, newest first (agent/asks.jsonl)."),
+  const out = [el("div", "lgnote", "Every question sent to a bigger model, from chat or a work step, and every web lookup a work step made, newest first."),
                toolbar(false)];
   if (!d) return [...out, el("div", "hint", "Loading...")];
   if (d.missing) return [...out, el("div", "hint", d.missing)];
-  const list = d.asks.filter(a => matches([a.why, a.question, a.answer, a.provider, a.model, a.job].join(" ")));
+  const list = d.asks.filter(a => matches([a.why, a.question, a.answer, a.provider, a.model, a.job, a.query, a.used].join(" ")));
   const ul = el("ul", "chg lgline");
   for (const a of list) {
     const li = el("li", a.ok ? "" : "undone"), top = el("div", "top");
-    top.append(el("b", "", a.provider), a.at, el("span", "", `${a.model} · ${a.seconds}s`));
+    if (a.kind === "lookup") top.append(el("b", "", "Lookup"), a.at, el("span", "", a.tool));
+    else top.append(el("b", "", a.provider), a.at, el("span", "", `${a.model} · ${a.seconds}s`));
     if (a.project) {
       const pr = LIST && [...LIST.projects, ...LIST.dropped].find(p => p.id === a.project);
       const go = el("button", "linkish", pr ? pr.title : `project #${a.project}`); go.type = "button";
       go.onclick = () => openLogs(a.project);
       top.append(go);
     } else if (a.job) top.append(el("span", "", a.job));
-    top.append(el("span", "", a.who));
+    if (a.who) top.append(el("span", "", a.who));
     li.append(top);
+    if (a.kind === "lookup") { li.append(lookupBox(a, false)); ul.append(li); continue; }
     const box = el("div", "asked"), dl = el("dl");
     dl.append(el("dt", "", "Why"), el("dd", "", a.why || "(no reason given)"),
               el("dt", "", "Asked"), el("dd", "", a.question),

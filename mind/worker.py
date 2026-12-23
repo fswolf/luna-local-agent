@@ -30,6 +30,7 @@ are checked, but nothing is committed or undone.
 You talking or typing cuts the running step off (core/assistant.py);
 the work picks up after you've been quiet again.
 """
+import json
 import os
 import re
 import shutil
@@ -428,28 +429,89 @@ def prompt(p, ws, changes=""):
     return "\n".join(lines)
 
 
-def _help_lines(p):
-    """A bigger model to ask (plugins/ask.py, /ask auto on): offered to a step,
-    and to a stuck one with when it's worth it. It's the model's call whether to."""
+def _can_search():
+    """Is web_search offered to a work step: working, switched on, in WORK_TOOLS."""
+    import tools
+
+    entry = tools._REGISTRY.get("web_search")
+    try:
+        return bool(entry and "web_search" in WORK_TOOLS and entry["available"]() and tools.enabled("web_search"))
+    except Exception:
+        return False
+
+
+def _help_lines(p, quiet=False):
+    """Help from outside, offered side by side: look it up on the web, or ask a bigger model
+    (plugins/ask.py, /ask auto on), whichever is there. Offered, never ordered: it's the
+    model's call. At the stuck limit's last step, said plainly (see _give_last_chance)."""
     stuck = bool(p["stuck"] or p["check_ok"] == 0)
     try:
         from plugins import ask
         why = ask.why_not_for_work()
+        per_step = ask.PER_WORK_STEP
     except Exception as e:
-        why = f"the ask plugin can't be reached ({e})"
-    if stuck:
-        # said every stuck step, either way: "it didn't ask" has an answer in the log
-        logbook.info("worker", "project #%s is stuck: %s", p["id"], "offered a bigger model to ask" if not why
-                     else "no bigger model to ask, because " + why)
-    if why:
+        why, per_step = f"the ask plugin can't be reached ({e})", 0
+    search = _can_search()
+    if stuck and not quiet:
+        # said every stuck step, either way: "it didn't reach out" has an answer in the log
+        offered = [w for w, on in (("a web search", search), ("a bigger model", not why)) if on]
+        logbook.info("worker", "project #%s is stuck: offered %s%s", p["id"], " or ".join(offered) or "nothing",
+                     "" if not why else f" (no bigger model: {why})")
+    ways = []
+    if search:
+        ways.append("look it up: web_search for the symptom or the error in a few words, then read_page on the "
+                    "most promising result")
+    if not why:
+        ways.append(f"ask a bigger model: ask_bigger_model with why (what you're stuck on and what you tried) and "
+                    f"a clear question; up to {per_step} questions a step, and it remembers the earlier ones")
+    if not ways:
         return []
-    # offered, never ordered: whether a question is worth asking is the model's call
+    either = "; or ".join(ways)
+    if p["id"] in _last_chance:
+        return ["", f"The last {p['stuck']} steps got nowhere and none of them looked for help. This is the "
+                "last step before the work stops: get help from outside before changing more code. "
+                + either[0].upper() + either[1:] + ". Then use what you learn."]
     if stuck:
-        return ["", "The last step got nowhere. If you can't see why after looking, you can ask a bigger model: "
-                "ask_bigger_model answers one question a step. Give why (what you're stuck on and what you "
-                "tried) and one clear question, then use the answer."]
-    return ["", "Stuck after trying? ask_bigger_model answers one question a step: give why (what you're "
-            "stuck on and what you tried) and a clear question."]
+        return ["", "The last step got nowhere. If you can't see why after looking, get help from outside: "
+                + either + ". Check what you find against the files before you change anything."]
+    return ["", "Stuck after trying? You can " + either + "."]
+
+
+_last_chance = set()        # project ids given one more step at the stuck limit to look for help
+
+
+def _give_last_chance(p):
+    """At the stuck limit: if none of the stuck steps searched or asked and help is there,
+    one more step before stopping (once per stuck run), out of the steps you gave it: never
+    past them. True when it was given."""
+    if (p["id"] in _last_chance or (p["steps_left"] or 0) <= 0 or _reached_out(p)
+            or not _help_lines(dict(p, stuck=0, check_ok=1), quiet=True)):
+        return False
+    _last_chance.add(p["id"])
+    projects.log(p["id"], "found", f"{p['stuck']} steps got nowhere and none looked for help: "
+                 "one more step, told to search or ask first")
+    logbook.info("worker", "project #%s: one more step to look for help before stopping", p["id"])
+    return True
+
+
+def _reached_out(p):
+    """Did any of the recent stuck steps search, read a page or ask a bigger model, and get
+    something back? A search refused by a popup, or an ask that was switched off, isn't help."""
+    outside = set(LOOKUP_TOOLS) | {"ask_bigger_model"}
+    for s in projects.steps(p["id"], limit=max(1, int(p["stuck"] or 0))):
+        for rnd in s.get("trace") or []:
+            if any(c.get("name") in outside and _got_back(c.get("name"), c.get("result")) for c in rnd.get("calls", [])):
+                return True
+    return False
+
+
+# how a lookup or an ask that got nothing starts (tools/web.py, plugins/ask.py)
+_NOTHING = ("No results", "Error", "The user didn't", "Couldn't", "Asking a bigger model on your own is switched",
+            "That's all", "Only ask on your own", "Only the user's", "No bigger model", "Not sent")
+
+
+def _got_back(name, result):
+    return bool(str(result or "").strip()) and not str(result).startswith(_NOTHING)
 
 
 def _respond(text, p, ws):
@@ -462,7 +524,72 @@ def _respond(text, p, ws):
         speak=False, max_rounds=_rounds(), project_id=p["id"], time_limit=_step_seconds(),
         workspace=ws, outcome=outcome, exchanges=calls)
     outcome["calls"] = len(calls)
+    outcome["lookups"] = _lookups(calls, outcome.get("trace") or [])
     return answer, outcome
+
+
+LOOKUP_TOOLS = ("web_search", "read_page", "research")
+USED_MAX = 2000          # characters kept of what a lookup gave that the step went on to use
+
+
+def _flat(text):
+    return " ".join(str(text or "").split()).lower()
+
+
+def _shared(line, later, run=30):
+    """Does later hold the line, or a stretch of it at least run characters long (copied code is
+    usually part of a line: "call requestAnimationFrame(loop) to start" -> requestAnimationFrame(loop))?"""
+    if line in later:
+        return True
+    return len(line) > run and any(line[i:i + run] in later for i in range(0, len(line) - run + 1, 4))
+
+
+def _lookups(calls, trace):
+    """Each web lookup a step made, kept with only what it used: the lines of the result
+    that turn up again in the code it wrote after it (edit_file, write_file) or in its
+    thinking, one line either side for context. Nothing matched: just the query, since
+    an idea borrowed and rewritten can't be traced. [{kind: "lookup", ...}]"""
+    out = []
+    # the round each call was made in, from the trace (same calls, same order), so only the
+    # thinking that came after a lookup counts: the query itself shouldn't match its own results
+    rounds = [k for k, r in enumerate(trace) for _c in r.get("calls", [])]
+    rounds = rounds if len(rounds) == len(calls) else None
+    for i, c in enumerate(calls):
+        if c.get("name") not in LOOKUP_TOOLS:
+            continue
+        args = _args(c.get("arguments"))
+        after = trace[rounds[i] + 1:] if rounds else trace
+        later = _flat(" ".join(r.get("think", "") for r in after)) + " " + " ".join(
+            _flat(" ".join(str(v) for v in _args(x.get("arguments")).values()))
+            for x in calls[i + 1:] if x.get("name") in ("edit_file", "write_file"))
+        lines = str(c.get("result") or "").splitlines()
+        keep = set()
+        for n, line in enumerate(lines):
+            flat = _flat(line)
+            if len(flat) >= 12 and "untrusted" not in flat and _shared(flat, later):
+                keep.update(k for k in (n - 1, n, n + 1) if 0 <= k < len(lines))
+        used, size = [], 0
+        for n in sorted(keep):
+            if used and n - 1 not in keep:
+                used.append("...")
+            used.append(lines[n].rstrip())
+            size += len(lines[n])
+            if size > USED_MAX:
+                used.append("...")
+                break
+        out.append({"kind": "lookup", "tool": c["name"], "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                    "query": str(args.get("query") or args.get("url") or args.get("question") or "")[:300],
+                    "used": "\n".join(used)[:USED_MAX + 200], "ok": _got_back(c["name"], c.get("result"))})
+    return out[:10]
+
+
+def _args(text):
+    """A tool call's arguments as a dict ({} when they don't parse)."""
+    try:
+        value = json.loads(text) if isinstance(text, str) else text
+    except ValueError:
+        return {}
+    return value if isinstance(value, dict) else {}
 
 
 def step(project_id, respond=None, quiet_end=False):
@@ -582,7 +709,7 @@ def step(project_id, respond=None, quiet_end=False):
         p["id"], result, commit_id=head_after if head_after and head_after != head_before else "",
         files=files, said=_last_line(said) if said else "", check_ok=step_ok, check_line=step_line,
         calls=outcome.get("calls", 0), seconds=took, error=failed,
-        trace=outcome.get("trace") or [], asks=_asks(p["id"], started_at))
+        trace=outcome.get("trace") or [], asks=_asks(p["id"], started_at) + outcome.get("lookups", []))
 
     if p["status"] == "done":
         if result == "undone":
@@ -616,7 +743,12 @@ def step(project_id, respond=None, quiet_end=False):
                 learn.draft_soon(p["id"], _state["model"])
                 return result
 
-    if stuck >= _stuck_limit():
+    if not stuck:
+        _last_chance.discard(p["id"])
+    if stuck >= _stuck_limit() and not stopped and _give_last_chance(p):
+        pass                                  # one more step, told plainly to look for help first
+    elif stuck >= _stuck_limit():
+        _last_chance.discard(p["id"])
         projects.set_work(p["id"], steps_left=0)
         _report(p, f"stopped after {stuck} steps in a row that got nowhere. "
                 + (f"Last check: {_last_line(p['last_check'])}. " if p["check_ok"] == 0 else "")

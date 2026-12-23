@@ -358,13 +358,18 @@ minutes), the worker (`mind/worker.py`) runs one step at a time:
    then runs now, or something outside the folder changed), so its changes
    are kept and the next step is shown the failure. Already failing: the
    change is kept to build on. A step that changed no files is never undone.
-   Each step that counts as stuck writes to the log whether it was told to
-   ask a bigger model first, or why not (`/ask auto` off, no key, the day's
-   questions used up).
+   A stuck step is offered help from outside, both ways side by side and
+   neither ordered: look it up (`web_search`, then `read_page` on the best
+   result) or, when [asking](ask.md) is set up, ask a bigger model (up to
+   three questions a step). The log says which it was offered, and why the
+   ask wasn't there when it wasn't.
 5. **It stops** when the project is marked done with the check passing
    (done with the check failing is put back to active), after
    `self.work_stuck` (3) steps in a row that changed nothing or broke the
-   check, or when its steps run out. The reason shows on screen and in
+   check, or when its steps run out. If none of those stuck steps searched
+   or asked, help is there and it has steps left, it gets one more step first, told plainly that
+   it's the last before the work stops and to look for help before changing
+   more code. The reason shows on screen and in
    the hello when you're back.
 
 Typing or talking cuts the running step off; you come first. The work
@@ -535,16 +540,19 @@ notes. A note of your own goes in at the top, and **Wrong** on a note keeps
 it but never shows it on a turn again (**Right** puts it back).
 
 **Asks** has every question sent to a bigger model, from chat or from a
-work step, newest first: who asked and why, the question and the answer, and
-the project it came from, which opens that project's log.
+work step, and every web lookup a work step made, newest first: who asked and
+why, the question and the answer, and the project it came from, which opens
+that project's log. A lookup keeps the search or the page, and only what the
+step went on to use: the lines of the result that turn up again in the code
+it wrote afterwards or in what it thought after reading it. An idea it took and rewrote in its own
+words can't be traced, so that one shows the search alone.
 
 Under each step, **How it was worked out** opens the step a round at a
 time: what the model was thinking (when it thinks), what it said, each tool
 it called with its arguments, and what came back, then the answer it ended
 on. A question it put to a bigger model (`/ask auto on`, see
 [Asking a bigger model](ask.md)) shows in the step too: why it asked, what
-it asked and the answer. A stuck step, the one after a step that got
-nowhere or with the check failing, is reminded it can ask (never ordered to). `/projects changes <n>` prints the same in the terminal; the
+it asked and the answer, and so does a web lookup, with what it used. `/projects changes <n>` prints the same in the terminal; the
 Logs tab shows all a project keeps (its last 300 steps), the terminal 100.
 
 ### Sizing it to the model

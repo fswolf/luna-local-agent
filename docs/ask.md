@@ -39,13 +39,17 @@ is for when something needs explaining or reasoning through, or searching didn't
 - Every time, the whole of it shows in the chat (why, the question, the answer), and the
   reply says a question went out.
 
-**In a project's work steps.** A background step may ask too, the same way:
-once a step, inside `auto_daily`. Every step is told it can, and when the
-step before got nowhere or the check is failing, the step is reminded that
-asking is an option if it can't see why after looking. It's never ordered
-to: whether a question is worth asking is left to the model. The work log
-says each time a stuck step was offered the ask, or why it wasn't (plugin
-off, `/ask auto` off, no key, the daily limit used). What it asked, why and the answer are kept with that step, on the
+**In a project's work steps.** A background step may ask too: up to three
+questions a step, a question and two follow-ups, and the follow-ups carry
+the earlier questions and answers so the bigger model sees one conversation.
+A step's conversation counts once toward `auto_daily`; every question counts
+toward `daily_cap`. Each answer comes back with a reminder to check it
+against the files before acting on it. Asking sits next to a web search as
+the two ways out when a step gets stuck (see
+[projects](projects.md#background-work)), offered equally and never ordered:
+whether to is the model's call. The work log says each time a stuck step was
+offered them, or why the ask wasn't there (plugin off, `/ask auto` off, no
+key, the daily limit used). What it asked, why and the answer are kept with that step, on the
 Projects page's Logs tab, which also lists every question asked, from chat
 or a work step, under **Asks**.
 

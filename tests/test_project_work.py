@@ -326,19 +326,28 @@ class Steps(_Temp):
             self.assertEqual(turns._routing_query("hi", None), "hi")
         self.assertEqual(turns._routing_query("hi", worker.WORK_TOOLS), "hi")     # a guest's chat turn still routes
 
-    def test_a_stuck_step_is_told_to_ask(self):
+    def test_a_stuck_step_is_offered_both_ways_out(self):
         from plugins import ask
         p = projects.get(self.pid)
-        with mock.patch.object(ask, "why_not_for_work", return_value=""):
+        with mock.patch.object(ask, "why_not_for_work", return_value=""), \
+                mock.patch.object(worker, "_can_search", return_value=True):
             told = worker.prompt(dict(p, stuck=1), self.ws)
-            self.assertIn("you can ask a bigger model", told)                 # offered, never ordered
-            self.assertNotIn("Ask for help first", told)
+            self.assertIn("get help from outside: look it up: web_search", told)     # offered, never ordered
+            self.assertIn("or ask a bigger model: ask_bigger_model", told)
+            self.assertIn("up to 3 questions a step", told)
+            self.assertNotIn("last step before the work stops", told)
             self.assertIn("Stuck after trying?", worker.prompt(dict(p, stuck=0, check_ok=1), self.ws))
         said = []
         with mock.patch.object(ask, "why_not_for_work", return_value="/ask auto is off"), \
+                mock.patch.object(worker, "_can_search", return_value=True), \
                 mock.patch.object(worker.logbook, "info", lambda tag, msg, *a: said.append(msg % a)):
-            self.assertNotIn("ask_bigger_model", worker.prompt(dict(p, stuck=1), self.ws))
-        self.assertTrue(any("no bigger model to ask, because /ask auto is off" in m for m in said), said)
+            told = worker.prompt(dict(p, stuck=1), self.ws)
+        self.assertNotIn("ask_bigger_model", told)                                  # no ask set up: search only
+        self.assertIn("web_search", told)
+        self.assertTrue(any("offered a web search (no bigger model: /ask auto is off)" in m for m in said), said)
+        with mock.patch.object(ask, "why_not_for_work", return_value="off"), \
+                mock.patch.object(worker, "_can_search", return_value=False):
+            self.assertNotIn("help from outside", worker.prompt(dict(p, stuck=1), self.ws))   # neither: nothing said
 
     def test_a_done_step_gets_its_review(self):
         from mind import review
@@ -348,11 +357,80 @@ class Steps(_Temp):
         self.assertEqual(projects.steps(self.pid)[0]["review"], "found: left a console.log in game.js")
 
     def test_steps_that_get_nowhere_stop_the_work(self):
-        with mock.patch.object(config, "SELF_WORK_STUCK", 2):
+        with mock.patch.object(config, "SELF_WORK_STUCK", 2), mock.patch.object(worker, "_can_search", return_value=False):
             self.assertEqual(self._step(lambda ws: None, log=False), "nothing")
             self.assertEqual(self._step(lambda ws: None, log=False), "nothing")
         self.assertEqual(projects.get(self.pid)["steps_left"], 0)
         self.assertEqual(self._step(lambda ws: None), "stopped")
+
+    def test_at_the_stuck_limit_one_more_step_to_look_for_help(self):
+        # none of the stuck steps searched or asked, and search is there: one more step, told plainly
+        with mock.patch.object(config, "SELF_WORK_STUCK", 2), mock.patch.object(worker, "_can_search", return_value=True):
+            projects.set_work(self.pid, steps_left=3)
+            self._step(lambda ws: None, log=False)
+            self._step(lambda ws: None, log=False)
+            p = projects.get(self.pid)
+            self.assertEqual(p["steps_left"], 1)                       # out of the steps it was given
+            self.assertIn("one more step, told to search or ask first", projects.entries(self.pid)[-1]["text"])
+            self.assertIn("This is the last step before the work stops", worker.prompt(p, self.ws))
+            self._step(lambda ws: None, log=False)                     # it gets nowhere again: now it stops
+            self.assertEqual(projects.get(self.pid)["steps_left"], 0)
+            self.assertNotIn(self.pid, worker._last_chance)
+
+    def test_never_past_the_steps_you_gave_it(self):
+        with mock.patch.object(config, "SELF_WORK_STUCK", 2), mock.patch.object(worker, "_can_search", return_value=True):
+            projects.set_work(self.pid, steps_left=2)
+            self._step(lambda ws: None, log=False)
+            self._step(lambda ws: None, log=False)
+        self.assertEqual(projects.get(self.pid)["steps_left"], 0)
+
+    def test_no_extra_step_when_it_already_looked(self):
+        steps = [{"trace": [{"calls": [{"name": "web_search", "result": "1. MDN: requestAnimationFrame"}]}]}]
+        with mock.patch.object(projects, "steps", return_value=steps):
+            self.assertTrue(worker._reached_out(dict(projects.get(self.pid), stuck=2)))
+        # a lookup that got nothing (refused by the popup, a page that wouldn't load, an ask switched off)
+        for result in ("The user didn't allow that - nothing was sent.", "Couldn't read https://x: 404.",
+                       "Asking a bigger model on your own is switched off. Work with what you have."):
+            steps = [{"trace": [{"calls": [{"name": "read_page", "result": result}]}]}]
+            with mock.patch.object(projects, "steps", return_value=steps):
+                self.assertFalse(worker._reached_out(dict(projects.get(self.pid), stuck=2)), result)
+
+    def test_lookups_show_in_the_asks_view(self):
+        from web import projects_web
+        projects.add_step(self.pid, "kept", asks=[{"kind": "lookup", "tool": "web_search", "query": "nan accumulator",
+                                                   "used": "", "ok": True, "at": "2026-12-23T02:00:00"}])
+        found = [a for a in projects_web.history("asks")["asks"] if a.get("kind") == "lookup"]
+        self.assertEqual((found[0]["query"], found[0]["project"]), ("nan accumulator", self.pid))
+        step = projects_web.history(self.pid)["steps"][0]
+        self.assertEqual(step["asks"][0]["kind"], "lookup")
+
+    def test_a_lookup_isnt_matched_by_its_own_query_or_json_quoting(self):
+        query = "requestAnimationFrame first frame timestamp undefined"
+        calls = [{"name": "web_search", "arguments": json.dumps({"query": query}),
+                  "result": "1. Why is requestAnimationFrame first frame timestamp undefined? - a forum"},
+                 {"name": "read_page", "arguments": '{"url": "https://x.org"}',
+                  "result": 'Start it with requestAnimationFrame(loop) and log("started here ok")'},
+                 {"name": "edit_file", "arguments": json.dumps(
+                     {"replace": 'requestAnimationFrame(loop) and log("started here ok")'}), "result": "ok"}]
+        trace = [{"think": f"let me search for {query}", "calls": [calls[0]]},
+                 {"think": "", "calls": [calls[1]]}, {"think": "", "calls": [calls[2]]}]
+        out = worker._lookups(calls, trace)
+        self.assertEqual(out[0]["used"], "")                 # the thought before it was the query, not use
+        self.assertIn('log("started here ok")', out[1]["used"])   # quotes in the edit's JSON still match
+        bad = worker._lookups([{"name": "read_page", "arguments": "{}", "result": "Couldn't read x: 404"}], [])
+        self.assertFalse(bad[0]["ok"])
+
+    def test_a_lookup_keeps_only_what_was_used(self):
+        page = "Intro text nobody needs\nCall requestAnimationFrame(loop) to start the loop\nmore filler here\nfooter"
+        calls = [{"name": "read_page", "arguments": '{"url": "https://example.org/raf"}', "result": page},
+                 {"name": "edit_file", "arguments": '{"replace": "requestAnimationFrame(loop) to start the loop"}',
+                  "result": "ok"},
+                 {"name": "web_search", "arguments": '{"query": "nan accumulator"}', "result": "1. something else"}]
+        out = worker._lookups(calls, [{"think": "", "calls": []}])
+        self.assertEqual(out[0]["query"], "https://example.org/raf")
+        self.assertIn("Call requestAnimationFrame(loop) to start the loop", out[0]["used"])
+        self.assertNotIn("footer", out[0]["used"].replace("more filler here", ""))
+        self.assertEqual((out[1]["query"], out[1]["used"]), ("nan accumulator", ""))
 
     def test_done_only_counts_with_the_check_passing(self):
         self._step(self._write("notes.txt"), done=True)

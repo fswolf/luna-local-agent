@@ -34,7 +34,20 @@ def _step(s):
             "asks": [_ask(a) for a in s["asks"] if isinstance(a, dict)]}
 
 
-def _ask(a):
+def _lookups_everywhere(n):
+    """The web lookups work steps made, every project, newest first (they're kept with the step)."""
+    from mind import projects
+
+    out = [_ask(a, pid) for pid, a in projects.lookups(n)]
+    return sorted(out, key=lambda a: a["ts"], reverse=True)[:n]
+
+
+def _ask(a, project=None):
+    if a.get("kind") == "lookup":
+        # a web lookup a work step made, kept with only what it went on to use (mind/worker.py _lookups)
+        return {"kind": "lookup", "tool": a.get("tool", ""), "query": a.get("query", ""), "used": a.get("used", ""),
+                "ok": bool(a.get("ok")), "at": str(a.get("at", ""))[:16].replace("T", " "), "ts": str(a.get("at", "")),
+                "project": a.get("project", project)}
     return {"provider": _label(a.get("provider")), "model": a.get("model", ""), "seconds": a.get("seconds", 0),
             "why": a.get("why", ""), "question": a.get("question", ""), "answer": a.get("answer", ""),
             "ok": bool(a.get("ok")), "at": str(a.get("at", ""))[:16].replace("T", " "), "ts": str(a.get("at", "")),
@@ -84,7 +97,12 @@ def history(project_id=None):
             asks = ask.recent(ASKS_SHOWN)
         except Exception:
             asks = []
-        return {"asks": [_ask(a) for a in reversed(asks)]}
+        try:
+            found = _lookups_everywhere(ASKS_SHOWN)
+        except Exception:
+            found = []
+        both = [_ask(a) for a in reversed(asks)] + found
+        return {"asks": sorted(both, key=lambda a: a["ts"], reverse=True)}
     from mind import projects
 
     p = projects.get(project_id)

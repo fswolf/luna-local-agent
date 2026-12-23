@@ -99,7 +99,9 @@ as yours, like what you type: it doesn't make the turn ask. The popup says why.
 Allow-all, write *allow* and Discord's auto-approve step aside for the
 rest of that turn too, and so does auto-approve for commands. A
 scheduled job reading or writing inside its own `job_write_dirs` is
-left alone, since nobody is there to ask. The next turn starts clean.
+left alone, since nobody is there to ask, and so is a project's work step
+in its own folder (its reads there don't make a later search ask either,
+[web](web.md#your-files-and-the-web-in-one-turn)). The next turn starts clean.
 
 `edit_file` works by exact match: the model reads the file, quotes the
 passage to change, and it has to appear exactly once, the same

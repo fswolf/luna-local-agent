@@ -565,7 +565,7 @@ def _ask_read(action, full):
     tainted = _tainted_read(full)
 
     if (_mode("read") != "ask" or _in_workspace(full)) and not tainted:
-        turnctx.current().read_local = True
+        _note_local(full)
 
         return True
 
@@ -585,9 +585,18 @@ def _ask_read(action, full):
         ))
 
     if ok:
-        turnctx.current().read_local = True
+        _note_local(full)
 
     return ok
+
+
+def _note_local(full):
+    """The turn has read one of your files, so a later search or page fetch asks first (tools/web.py
+    _may_send): outside text could otherwise send what was read out in a URL. A project's work turn
+    reading its own workspace doesn't count: that's the project's code, and searching about it is
+    how a stuck step finds an answer with nobody at the desk to say yes."""
+    if not _in_workspace(full):
+        turnctx.current().read_local = True
 
 
 @tool(
