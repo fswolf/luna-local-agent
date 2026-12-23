@@ -83,7 +83,7 @@ background work the folder, the check, how many steps, **Work on it** and
 now, steps left, the last check passing or failing with its output, and
 the git branch. Its **Logs** tab has each project's history at full width
 ([below](#what-each-step-changed)): add to its log and mark a note wrong
-there; a card's **Logs** button opens it on that project.
+there; pick the project from the list at the top of that tab.
 
 The memory page's **Projects** tab (`/memory/#projects`) does the
 same for the log, and a little more: each project's whole log, a note of
@@ -517,8 +517,7 @@ watch the first few steps.
 Every background step is written down. The Projects page's **Logs** tab
 shows them, project by project: pick one from the list at the top (every
 project with a history, and **Asks**, below), and its history fills the page,
-newest first. A card's **Logs** button opens it on that project, and
-`#logs/<n>` on the page's address goes straight there.
+newest first. `#logs/<n>` on the page's address goes straight there.
 
 Each step is a dot: green when it was committed, amber when it was kept with
 the check failing, red when it was undone, grey when it changed no files and

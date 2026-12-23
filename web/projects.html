@@ -781,13 +781,7 @@ function card(p) {
     panel.replaceChildren(...(tabOpen[p.id] ? [({work, allowed, edit})[tabOpen[p.id]](p)] : []));
     panel.hidden = !tabOpen[p.id];
   };
-  // its history (work steps, notes, asks) is on the Logs tab, at full width
-  const lg = el("button", "tab", "Logs");
-  lg.title = "its work steps and everything written down, on the Logs tab";
-  if (p.n_steps || p.n_log) lg.append(el("span", "n", [p.n_steps && `${p.n_steps} step${p.n_steps === 1 ? "" : "s"}`,
-                                                      p.n_log && `${p.n_log} note${p.n_log === 1 ? "" : "s"}`].filter(Boolean).join(" · ")));
-  lg.onclick = () => openLogs(p.id);
-  tabs.append(lg);
+  // its history (work steps, notes, asks): the Logs tab at the top of the page, not a button here
   for (const [name, label, n] of defs) {
     const b = el("button", "tab", label); b.dataset.tab = name;
     if (n != null) b.append(el("span", "n", n));
