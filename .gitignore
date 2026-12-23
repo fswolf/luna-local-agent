@@ -150,12 +150,13 @@ discord.json
 .DS_Store
 
 # Portrait models you add (often large, always someone else's licence),
-# Live2D's core, and Blender's backup files. The Sigewinne Live2D model
-# and Luna's own models (portrait/models/luna/)
+# Live2D's core, and Blender's backup files. The Sigewinne Live2D model,
+# Luna's own models (portrait/models/luna/) and Sora (portrait/models/sora/)
 # ship with the repo.
 portrait/models/*/
 !portrait/models/sigewinne/
 !portrait/models/luna/
+!portrait/models/sora/
 portrait/vendor/live2dcubismcore.min.js
 *.blend1
 

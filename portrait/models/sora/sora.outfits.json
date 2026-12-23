@@ -1,0 +1,57 @@
+{
+ "pieces": {
+  "Tops_01": "top",
+  "Underwear_Bra": "bra",
+  "Underwear_Panties": "panties",
+  "Socks": "socks"
+ },
+ "covers": {
+  "top": [
+   "bra",
+   "panties"
+  ]
+ },
+ "keep": [
+  "socks"
+ ],
+ "default_name": "white",
+ "sets": {
+  "midnight": {
+   "bra": "sets/midnight-bra.png",
+   "panties": "sets/midnight-panties.png",
+   "socks": "sets/midnight-socks.png"
+  },
+  "sakura": {
+   "bra": "sets/sakura-bra.png",
+   "panties": "sets/sakura-panties.png"
+  },
+  "mint": {
+   "bra": "sets/mint-bra.png",
+   "panties": "sets/mint-panties.png"
+  },
+  "lavender": {
+   "bra": "sets/lavender-bra.png",
+   "panties": "sets/lavender-panties.png"
+  },
+  "cream": {
+   "bra": "sets/cream-bra.png",
+   "panties": "sets/cream-panties.png",
+   "socks": "sets/cream-socks.png"
+  },
+  "espresso": {
+   "bra": "sets/espresso-bra.png",
+   "panties": "sets/espresso-panties.png",
+   "socks": "sets/espresso-socks.png"
+  },
+  "cherry": {
+   "bra": "sets/cherry-bra.png",
+   "panties": "sets/cherry-panties.png",
+   "socks": "sets/cherry-socks.png"
+  },
+  "ocean": {
+   "bra": "sets/ocean-bra.png",
+   "panties": "sets/ocean-panties.png",
+   "socks": "sets/ocean-socks.png"
+  }
+ }
+}
