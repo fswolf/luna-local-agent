@@ -52,7 +52,7 @@ LOG_RECENT = 8             # log entries in the prompt
 
 WORK_TOOLS = ["list_files", "search_files", "read_file", "write_file", "edit_file", "run_command",
               "update_project", "project_notes", "update_plan", "code_outline", "find_definition",
-              "find_references", "check_code", "web_search", "read_page", "get_datetime", "calculate",
+              "find_references", "check_code", "try_page", "web_search", "read_page", "get_datetime", "calculate",
               "ask_bigger_model"]
 
 _state = {"model": None, "thread": None, "stop": threading.Event(), "step_end": None,
@@ -285,8 +285,7 @@ def _check(p, ws):
     if not p["check_cmd"]:
         return None, ""
 
-    code, out, status = workspace.run(workspace.check_command(p["check_cmd"]), ws,
-                                      timeout=_check_timeout(), limit=3000)
+    code, out, status = workspace.run_check(p["check_cmd"], ws, timeout=_check_timeout(), limit=3000)
     return code == 0, f"({status})\n{out}".strip()
 
 
@@ -321,6 +320,36 @@ def _show(ws):
     return ws.replace(os.path.expanduser("~"), "~", 1)
 
 
+def _seeing_line():
+    """What a step is told about looking at its work: with try_page, only what it returned counts."""
+    from tools import page
+
+    if page.ready()[0]:
+        return ("You can't see the screen. try_page is the only way you can open a page or play a game: "
+                "never write that you looked at, played or visually checked something unless try_page "
+                "showed it this step.")
+    return ("You can't open a browser, see the screen or play anything. Never write that you looked at, "
+            "played or visually checked something: the check command is how the work is tested.")
+
+
+def _page_line(p, ws):
+    """What a step is told about testing pages in a real browser ('' without one)."""
+    from tools import page
+
+    if not page.ready()[0]:
+        return ""
+    line = (" For a web page or game, test what you changed in a real browser with try_page: do steps "
+            "(hold a key, click), read values before and after, and look at the screenshots. Files that "
+            "pass a syntax check can still not work.")
+    if p["check_cmd"] and os.path.isfile(os.path.join(ws, page.PAGES_FILE)):
+        line += (f" The page tests in {page.PAGES_FILE} also run in a real browser as part of the check "
+                 "(each one: page, steps, expect).")
+    elif p["check_cmd"]:
+        line += (f" You can add page tests to {page.PAGES_FILE} and they run with the check, e.g. "
+                 '[{"page": "game.html", "steps": ["hold ArrowRight 1000"], "expect": ["player.x > 60"]}].')
+    return line
+
+
 def prompt(p, ws, changes=""):
     """The whole of what a work step is told. Plain words: it has to work
     on whatever model is loaded."""
@@ -335,6 +364,7 @@ def prompt(p, ws, changes=""):
                       "after it, your step is undone.")
     else:
         check_line = "There is no check command, so test your change yourself if you can."
+    check_line += _page_line(p, ws)
 
     log = [e for e in projects.entries(p["id"]) if e["kind"] not in ("wrong", "next")][-LOG_RECENT:]
     lines = [
@@ -375,8 +405,7 @@ def prompt(p, ws, changes=""):
         lines += ["", "Changed since the work started:", changes]
     lines += [
         "",
-        "You can't open a browser, see the screen or play anything. Never write that you looked at, "
-        "played or visually checked something: the check command is how the work is tested.",
+        _seeing_line(),
         "",
         "Do ONE small step toward the goal, then stop:",
         "1. Look before you change anything: search_files, list_files, read_file. Don't guess "

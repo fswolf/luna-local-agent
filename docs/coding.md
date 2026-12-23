@@ -60,6 +60,7 @@ tools give it a map instead:
 | `find_definition` | Where a name is defined |
 | `find_references` | Every place a name is used |
 | `check_code` | The errors in a file, before anything runs |
+| `try_page` | What a web page or game actually does when it runs (below) |
 
 With a language server installed (pyright, typescript-language-server,
 rust-analyzer, gopls, clangd and others), the answers come from the
@@ -69,6 +70,35 @@ every file a coding turn writes comes back with the errors the server now
 sees in it, so a mistake is caught in the same step. Without one, the
 tools fall back to Python's parser, ctags or patterns, and say so.
 [The list of servers](projects.md#finding-the-way-around-code).
+
+### Trying a page for real
+
+A web page or game can pass every syntax check and still not work: a
+game whose loop never starts doesn't throw an error, it just sits there.
+`try_page` opens a page from the project in a headless browser, does a
+few steps, and says what happened:
+
+```
+try_page  page: game.html
+          steps: ["hold ArrowRight 1000", "press Space"]
+          watch: ["player.x", "score"]
+          expect: ["player.x > 60"]
+```
+
+It answers with the errors thrown, console errors, files that didn't
+load, each watched value before and after the steps, whether each expect
+held, and a before/after screenshot side by side, which the model sees
+the same way it sees `look_at_screen` (when the model can take images).
+Steps are `hold <key> <ms>`, `press <key>`, `click <#id or x,y>`,
+`type <text>` and `wait <ms>`. A page can be a file in the project or
+`http://localhost:<port>/` from a dev server. Nothing outside the
+machine is loaded: every other request is blocked and listed.
+
+It's an optional extra: run the installer again and pick **browser**
+(Python's playwright and its headless Chromium, about 150 MB, the same
+on Linux, Windows and macOS). Without it `try_page` isn't offered, and
+the tools pane says how to add it. A project can also keep page tests
+that run with its check: [Page tests](projects.md#page-tests).
 
 ## 4. A plan you can see
 

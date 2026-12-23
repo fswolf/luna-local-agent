@@ -12,7 +12,7 @@ without asking first - system packages show the exact command and wait.
     --backend X          lmstudio (default), llama, or skip
     --voice X            install (default), url:http://host:port, or skip
     --gpu X              auto (default), cpu, cuda, rocm - for the voice server
-    --extras a,b         wakeword, mcp, portrait, live2d, embeddings, reranker, chat, camera, voices  (or "all")
+    --extras a,b         wakeword, mcp, portrait, live2d, embeddings, reranker, chat, camera, voices, browser  (or "all")
     --model X            auto (default: picked for your GPU's memory), skip, or a size: 4b, 9b-q4, 9b, 27b...
     --no-system          don't install system packages, just say which are missing
     --prebuilt           with --backend llama: llama.cpp's ready-made release (Vulkan, or Metal
@@ -74,6 +74,8 @@ EXTRAS = {
     "satellites": (["aioesphomeapi"], "EXPERIMENTAL: ESPHome voice satellites (Satellite1, Voice PE) as relay "
                                       "stations"),
     "mesh": (["meshtastic"], "Meshtastic mesh radios: read, search and send mesh messages"),
+    "browser": (["playwright"], "test web pages and games in a headless browser while coding (try_page): "
+                                "about 150 MB. Without it: syntax checks only, nothing actually runs the page"),
     "gameboy": (["mcp", "pyboy", "pillow"], "Game Boy games you have, played from the screen (Pokemon Red and "
                                             "Blue read as text)"),
 }
@@ -1185,7 +1187,19 @@ def model(state):
 # ---------------------------------------------------------------------------
 # 6. Extras that aren't pip packages
 # ---------------------------------------------------------------------------
-def extras_files(extras):
+def extras_files(extras, py=None):
+    if "browser" in extras and py:
+        step("Headless browser (try_page)")
+        # only the headless build where this playwright has one (smaller); else the full Chromium
+        got = (run([py, "-m", "playwright", "install", "chromium", "--only-shell"])
+               or run([py, "-m", "playwright", "install", "chromium"]))
+        if got:
+            got = subprocess.run([py, os.path.join(ROOT, "tools", "page_runner.py"), "--probe"],
+                                 capture_output=True, text=True).returncode == 0
+        (ok if got else warn)("ready" if got else "installed, but it didn't start - on Linux it may need "
+                                                  "system libraries: " + f"{py} -m playwright install-deps chromium"
+                                                  " (asks for sudo)")
+        note("headless browser", got, "" if got else "try_page stays off until the browser starts")
     if "live2d" in extras:
         step("Live2D runtime")
         dest = os.path.join(ROOT, "portrait", "viewer", "vendor", "live2dcubismcore.min.js")
@@ -1519,7 +1533,7 @@ def main():
         state["extras"] = extras
     model(state)
     save_state(state)
-    extras_files(extras)
+    extras_files(extras, py)
     if py:
         launchers(state)
     save_state(state)

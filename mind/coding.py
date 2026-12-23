@@ -300,8 +300,7 @@ def final_check(room=True):
             s["checks"] = CHECKS + 1                  # said no: not asked again this turn
             continue
         try:
-            code, out, status = workspace.run(workspace.check_command(p["check_cmd"]), s["ws"],
-                                              timeout=CHECK_SECONDS, limit=3000)
+            code, out, status = workspace.run_check(p["check_cmd"], s["ws"], timeout=CHECK_SECONDS, limit=3000)
         except Exception as e:
             logbook.warn("coding", "check for project #%s didn't run: %s", pid, e)
             continue

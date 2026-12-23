@@ -161,6 +161,25 @@ def check_command(check):
     return name
 
 
+def run_check(check, ws, timeout=300, limit=3000):
+    """(exit code, output, status) for a project's check: its command, then
+    its page tests in a real browser when it has any (tests/pages.json,
+    tools/page.py). Either failing fails the check."""
+    code, out, status = run(check_command(check), ws, timeout=timeout, limit=limit)
+    try:
+        from tools import page
+
+        passed, text = page.run_tests(ws)
+    except Exception as e:
+        passed, text = False, f"page tests didn't run: {e}"
+    if text:
+        out = f"{out}\n{text}".strip()[-max(limit, 6000):]
+    if passed is False:
+        status = f"{status}; page tests failed" if code == 0 else status
+        code = code if code else 1
+    return code, out, status
+
+
 def check_missing(check):
     """Why a project's check can't run here, or ''."""
     if str(check or "").strip().lower() in BUILT_IN and not shutil.which("node"):

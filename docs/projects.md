@@ -418,10 +418,32 @@ folder it:
   a function that doesn't exist.
 
 It can't see what's drawn, so it won't notice a game that runs but
-looks wrong. It catches what crashes, which is what a blank page or a
-frozen game usually is. The step is told how to run it itself, and that
-it can't open a browser, so it doesn't claim it looked. It needs node
-(`sudo dnf install nodejs`).
+looks wrong. It catches what crashes, which is what a blank page usually
+is. It needs node (`sudo dnf install nodejs`).
+
+### Page tests
+
+What crashes isn't everything: a game whose loop never starts throws
+nothing and just sits there. With the **browser** extra installed
+([try_page](coding.md#trying-a-page-for-real)), a project can keep page
+tests in `tests/pages.json`, and they run in a real headless browser
+after the check command, whatever the check is:
+
+```json
+[
+  {"page": "game.html", "steps": ["hold ArrowRight 1000"], "expect": ["player.x > 60"]},
+  {"page": "index.html"}
+]
+```
+
+A page passes when nothing is thrown, no console error shows, every
+file it links loads, every step runs and every expect is true; a page
+with only `"page"` just has to load cleanly. A failure fails the check,
+with what went wrong. Requests off the machine are blocked and listed,
+but don't fail it. A work step is told it can add tests here, and to use
+`try_page` itself; without the extra, the tests are skipped with a note
+saying how to add it, and the step is told it can't open a browser, so
+it doesn't claim it looked.
 
 ### The workspace
 

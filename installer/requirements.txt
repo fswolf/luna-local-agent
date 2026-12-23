@@ -32,3 +32,5 @@ pillow>=10; sys_platform != "linux"              # pystray's icon
 #                      (always there on Windows and macOS: the tray icon needs it)
 #   websocket-client   the pomf.tv chat plugin
 #   meshtastic         the Meshtastic mesh radio plugin
+#   playwright         try_page: test web pages in a headless browser
+#                      (then: python -m playwright install chromium --only-shell)
