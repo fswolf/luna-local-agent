@@ -281,11 +281,11 @@ h2{margin:36px 0 14px;font-size:12.5px;color:var(--dim)}
 #lg-main{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px 20px}
 .lgnote{color:var(--faint);font-size:13px;margin:-4px 0 12px}
 .chg .checks .pill{white-space:normal;max-width:100%;overflow-wrap:anywhere;line-height:1.4;padding:4px 12px;border-radius:12px}
-.chg .found{margin-top:10px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--warn) 35%,var(--line));border-radius:10px;
+.chg .reviewed{margin-top:10px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--warn) 35%,var(--line));border-radius:10px;
   background:color-mix(in srgb,var(--warn) 5%,var(--t-bg))}
-.chg .found .who{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--warn);margin-bottom:6px}
-.chg .found ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5}
-.chg .found li{margin:3px 0;overflow-wrap:anywhere}
+.chg .reviewed .who{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--warn);margin-bottom:6px}
+.chg .reviewed ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5}
+.chg .reviewed li{margin:3px 0;overflow-wrap:anywhere}
 .lgbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .lgbar input{flex:1;min-width:160px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -936,7 +936,7 @@ function stepItem(s, p, notes) {
     if (checks.children.length) li.append(checks);
     if (s.review && s.review !== "fine") {
       // what a second look found (mind/review.py), one finding a line; the record keeps 600 characters
-      const box = el("div", "found"), ul = el("ul"), text = s.review.replace(/^found:\s*/, "");
+      const box = el("div", "reviewed"), ul = el("ul"), text = s.review.replace(/^found:\s*/, "");
       box.append(el("div", "who", "Review found"));
       // findings are joined with "; " and each starts with its file ("game.js: ..."), so a "; " inside one stays put
       for (const f of text.split(/;\s+(?=[\w./-]+\.\w+:\s)/).filter(Boolean)) ul.append(el("li", "", f));
