@@ -34,9 +34,13 @@ button{font:inherit;cursor:pointer}
 input[type=text],input[type=number],textarea,select{background:var(--field);border:1px solid var(--line);color:var(--text);border-radius:8px;
   padding:9px 12px;font:inherit;font-size:13.5px;width:100%;min-width:0;transition:border-color .12s}
 input[type=number]{width:84px}
-/* text boxes grow with what's in them (no drag handle), up to a point, then scroll */
-textarea{resize:none;field-sizing:content;min-height:86px;max-height:420px;overflow-y:auto;line-height:1.5;padding:10px 12px}
-textarea.short{min-height:62px}
+/* text boxes grow with what's in them, and the corner drags them bigger still */
+textarea{resize:vertical;field-sizing:content;min-height:150px;overflow-y:auto;line-height:1.5;padding:10px 12px}
+textarea.short{min-height:96px}
+textarea::-webkit-resizer{background:linear-gradient(135deg,transparent 0 52%,var(--faint) 52% 58%,transparent 58% 70%,
+  var(--faint) 70% 76%,transparent 76%);border-bottom-right-radius:8px}
+textarea:hover::-webkit-resizer,textarea:focus::-webkit-resizer{background:linear-gradient(135deg,transparent 0 52%,var(--accent) 52% 58%,
+  transparent 58% 70%,var(--accent) 70% 76%,transparent 76%)}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--t-accent) 13%,transparent)}
 input::placeholder,textarea::placeholder{color:var(--faint)}
 input.mono{font-family:ui-monospace,"Cascadia Code",monospace;font-size:12.5px}
@@ -329,7 +333,7 @@ h2{margin:36px 0 14px;font-size:12.5px;color:var(--dim)}
   </div>
   <div class="field">
     <label for="n-role">Role <small>optional</small></label>
-    <textarea id="n-role" rows="2" placeholder="a game designer who cares how the jumps feel, keeps the art cute and purple, and makes small playable changes"></textarea>
+    <textarea id="n-role" class="short" rows="2" placeholder="a game designer who cares how the jumps feel, keeps the art cute and purple, and makes small playable changes"></textarea>
     <span class="hint">Who to be while working on it, on top of the agent's usual personality. Example: a game designer who cares how jumps feel and keeps the art cute.</span>
   </div>
   <div class="sub">
@@ -1014,9 +1018,10 @@ function droppedRow(p) {
   return box;
 }
 
-// text boxes grow with their text: CSS field-sizing where the browser has it, this where it doesn't
+// text boxes grow with their text: CSS field-sizing where the browser has it, this where it doesn't.
+// Only ever taller: a box dragged bigger by its corner stays that size.
 if (!CSS.supports("field-sizing", "content")) {
-  const grow = t => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 420) + "px"; };
+  const grow = t => { if (t.scrollHeight > t.clientHeight) t.style.height = (t.scrollHeight + 2) + "px"; };
   document.addEventListener("input", e => e.target.tagName === "TEXTAREA" && grow(e.target));
   new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes)
     if (n.nodeType === 1) (n.tagName === "TEXTAREA" ? [n] : n.querySelectorAll("textarea")).forEach(grow); })
