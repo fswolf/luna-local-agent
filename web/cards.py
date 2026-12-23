@@ -46,6 +46,7 @@ _IMAGE_SIGS = (PNG_SIG, b"\xff\xd8\xff", b"RIFF")
 
 # Everything a card may set, and nothing else.
 LOOK = ("portrait.background", "portrait.frame", "portrait.match_light",
+        "portrait.room_shadow", "portrait.room_shadow_darkness",
         "portrait.hologram.enabled", "portrait.hologram.tint", "portrait.hologram.mix",
         "portrait.hologram.intensity", "portrait.hologram.glitch", "portrait.hologram.base",
         "portrait.lights.enabled", "portrait.lights.color", "portrait.lights.brightness",

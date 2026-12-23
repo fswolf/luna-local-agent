@@ -602,6 +602,8 @@
         "scene": "2d",
         "background": "",
         "match_light": 0.6,
+        "room_shadow": true,
+        "room_shadow_darkness": 0.35,
         "jiggle": 0.3,
         "touch_talk": true,
         "touch_talk_cooldown": 12,

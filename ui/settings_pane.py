@@ -492,6 +492,14 @@ def _after(path, value):
             from web import livefeed
 
             livefeed.emit("match_light", value=value)
+        elif path in ("portrait.room_shadow", "portrait.room_shadow_darkness"):
+            import config
+            from web import livefeed
+
+            # both, whichever changed: the page keeps one state for the shadow
+
+            livefeed.emit("room_shadow", on=bool(getattr(config, "PORTRAIT_ROOM_SHADOW", True)),
+                          darkness=float(getattr(config, "PORTRAIT_ROOM_SHADOW_DARKNESS", 0.35)))
         elif path in ("portrait.sounds", "portrait.sound_volume"):
             from web import livefeed
 

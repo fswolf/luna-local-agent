@@ -228,6 +228,8 @@ SCHEMA = {
     "portrait.background": ("text", "Behind the avatar: default (dark gradient), none (see-through), seasonal (changes with the date and time), a colour like #1a1025, or a picture from portrait/backgrounds/"),
     "portrait.jiggle": ("float", "How much the avatar's bust moves with it (0 = the model's own stiff springs, 0.3 = soft, 1 = very loose)"),
     "portrait.match_light": ("float", "How much the avatar's lighting matches the background (0 = its own white and pink, 1 = the room's colours)"),
+    "portrait.room_shadow": ("bool", "In the 3D room, the avatar casts a soft shadow on the floor at its feet"),
+    "portrait.room_shadow_darkness": ("float", "How dark that shadow is (0 = none, 1 = black)"),
     "portrait.live2d": ("dict", "Live2D only: which expression goes with which mood, and which parameters are the ears"),
     "portrait.touch_talk": ("bool", "When you touch the avatar, Luna also says a short line out loud"),
     "portrait.touch_talk_cooldown": ("float", "Least time between spoken touch lines (seconds)"),

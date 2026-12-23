@@ -367,6 +367,8 @@ SETTINGS = {
     "portrait.background":        ("PORTRAIT_BACKGROUND",          True),
     "portrait.scene":             ("PORTRAIT_SCENE",               True),
     "portrait.match_light":       ("PORTRAIT_MATCH_LIGHT",         True),
+    "portrait.room_shadow":       ("PORTRAIT_ROOM_SHADOW",         True),
+    "portrait.room_shadow_darkness": ("PORTRAIT_ROOM_SHADOW_DARKNESS", True),
     "portrait.jiggle":            ("PORTRAIT_JIGGLE",              True),
     "portrait.touch_talk":        ("PORTRAIT_TOUCH_TALK",          True),
     "portrait.coffee.enabled":    ("PORTRAIT_COFFEE",              True),
@@ -535,7 +537,7 @@ def _typed(path, raw):
         except ValueError:
             raise ValueError(f"{path} is a number from 0 to 2 - {raw!r} isn't one") from None
 
-    if path in ("portrait.match_light", "portrait.jiggle"):
+    if path in ("portrait.match_light", "portrait.jiggle", "portrait.room_shadow_darkness"):
         try:
             return max(0.0, min(1.0, float(text)))
         except ValueError:

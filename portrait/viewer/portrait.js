@@ -112,6 +112,8 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserv
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;                  // only the 3D room has a light that casts one (room.js)
+renderer.shadowMap.type = THREE.PCFShadowMap;      // soft edges from the light's shadow.radius (room.js)
 renderer.setClearColor(0x000000, fanView ? 1 : 0);
 document.body.appendChild(renderer.domElement);
 
@@ -133,7 +135,7 @@ const emotes = createEmotes(THREE, scene);   // hearts, sweat drop... beside her
 // The 3D room (room.js, portrait.scene "3d"): she stands in portrait/room/room.glb and the
 // background setting rests. See-through (OBS) and the fan page get her alone.
 const room = cfg.room && !fanView && params.get('bg') !== 'transparent'
-  ? createRoom({ THREE, GLTFLoader, info: cfg.room }) : null;
+  ? createRoom({ THREE, GLTFLoader, info: cfg.room, stage: scene, shadow: cfg.room_shadow }) : null;
 const ROOM_PITCH = 0.13;   // radians: the room's usual view looks down on her a little (about 7.5 degrees)
 async function setScene(value) {
   const on = room ? await room.want(value === '3d') : false;
@@ -229,6 +231,7 @@ async function load(url) {
 
   model.scene.traverse(o => {
     o.frustumCulled = false;
+    if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; }   // her shadow on the room's floor (room.js); none on herself
     // Painted with vertex colours (some generated and hand-made models are):
     // MToon ignores them unless asked to use them.
     if (o.isMesh && o.geometry?.attributes?.color) {
@@ -428,6 +431,9 @@ function handle(ev) {
       break;
     case 'match_light': // /settings: how much her lights take on the room's colours
       if (!params.has('matchlight')) ambient.set(ev.value);
+      break;
+    case 'room_shadow': // /settings: her shadow on the 3D room's floor, on or off and how dark
+      room?.shadow({ on: ev.on, darkness: ev.darkness });
       break;
     case 'stage': {
       const next = stageOf(ev.status);
@@ -1672,7 +1678,7 @@ function animate() {
     finally { renderer.autoClear = true; }           // never left off: frames would pile up on each other
   }
   else renderer.render(scene, camera);
-  if (fan && vrm) fan.update(performance.now());   // the fan shows her alone (the room has its own scene)
+  if (fan && vrm) { room?.shown(false); fan.update(performance.now()); }   // the fan shows her alone: no floor shadow either
 }
 
 // ---------------------------------------------------------------------------

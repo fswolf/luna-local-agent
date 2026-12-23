@@ -58,6 +58,12 @@ try:
     PORTRAIT_MATCH_LIGHT = max(0.0, min(1.0, float(_portrait_cfg.get("match_light", 0.6))))
 except (TypeError, ValueError):
     PORTRAIT_MATCH_LIGHT = 0.6
+# Her shadow on the floor in the 3D room (portrait/viewer/room.js), and how dark it is.
+PORTRAIT_ROOM_SHADOW = bool(_portrait_cfg.get("room_shadow", True))
+try:
+    PORTRAIT_ROOM_SHADOW_DARKNESS = max(0.0, min(1.0, float(_portrait_cfg.get("room_shadow_darkness", 0.35))))
+except (TypeError, ValueError):
+    PORTRAIT_ROOM_SHADOW_DARKNESS = 0.35
 if PORTRAIT_FRAME not in FRAMES + ("face",):
     PORTRAIT_FRAME = "bust"
 # Live2D only: which expression is which (portrait/add_live2d.py fills it

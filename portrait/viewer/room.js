@@ -24,6 +24,13 @@
 // set of lights can't suit both. Its lights are the ones it was always lit by (her
 // old studio light, plus its lamp); hers in the room are set in ambient.js.
 //
+// Her shadow on the floor grounds her in it: a floor that shows only shadow, in her
+// scene (stage) just above the floor and the rug, and a light that only casts it
+// (it adds no light), high up and a little behind her on the lamp's side, so a short
+// shadow falls just in front of her feet and to the left, where it's seen.
+// portrait.room_shadow turns it off and portrait.room_shadow_darkness sets how dark it
+// is, both live (the room_shadow event, portrait.js).
+//
 // The camera can end up outside the room (full body from far back, or turned to
 // look at her from behind): a wall (with its door) or the ceiling between it and her is left out
 // while it's there, so the room opens up like a cutaway instead of blocking the view.
@@ -34,7 +41,10 @@ const PICTURE_MINUTES = 15;
 const SHELL_GAP = 0.15;        // metres: a wall the camera is this close to (or in) is left out
 const RELIST_MINUTES = 5;   // how often the folders are looked at again
 
-export function createRoom({ THREE, GLTFLoader, info }) {
+const SHADOW_AT = [0.35, 3.0, -0.9];   // metres from where she stands: high, a little behind her, the lamp's side
+const SHADOW_FLOOR = 0.015;            // just above the floor (0) and the rug (1.3 cm)
+
+export function createRoom({ THREE, GLTFLoader, info, stage, shadow = {} }) {
   const loader = new GLTFLoader();
   const group = new THREE.Group();
   group.name = 'room';
@@ -48,6 +58,29 @@ export function createRoom({ THREE, GLTFLoader, info }) {
   const rim = new THREE.DirectionalLight(0xd070ff, 1.4);
   rim.position.set(0.8, 0.6, -1.2);
   scene.add(key, rim);
+  // her shadow (in her scene: stage): a light that only casts it, and a floor that only shows it
+  const caster = new THREE.DirectionalLight(0xffffff, 0);
+  caster.position.set(...SHADOW_AT);
+  caster.castShadow = true;
+  caster.shadow.mapSize.set(1024, 1024);
+  Object.assign(caster.shadow.camera, { left: -1.2, right: 1.2, top: 1.2, bottom: -1.2, near: 0.1, far: 6 });
+  caster.shadow.radius = 8;
+  caster.shadow.bias = -0.0005;
+  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(6, 6),
+                                 new THREE.ShadowMaterial({ depthWrite: false }));
+  catcher.rotation.x = -Math.PI / 2;
+  catcher.position.y = SHADOW_FLOOR;
+  catcher.frustumCulled = false;
+  catcher.receiveShadow = true;
+  caster.visible = catcher.visible = false;
+  // portrait.room_shadow and portrait.room_shadow_darkness: on or off, and how dark
+  let shadowOn = true;
+  function setShadow({ on, darkness } = {}) {
+    if (on !== undefined) shadowOn = !!on;
+    if (typeof darkness === 'number') catcher.material.opacity = Math.max(0, Math.min(1, darkness));
+  }
+  setShadow({ on: shadow.on ?? true, darkness: shadow.darkness ?? 0.35 });
+  stage?.add(caster, caster.target, catcher);
   const texLoader = new THREE.TextureLoader();
   let loading = null, glass = null, poster = null, picIndex = -1, picFile = '', windowFile = '', listed = Date.now();
   let wanted = false, ready = false, roomRoot = null, decor = null, decorFile = '', decorLoading = false;
@@ -159,7 +192,11 @@ export function createRoom({ THREE, GLTFLoader, info }) {
       return wanted && ready;
     },
     get wanted() { return wanted && ready; },
-    shown(v) { group.visible = !!v && wanted && ready; },
+    shown(v) {
+      group.visible = !!v && wanted && ready;
+      caster.visible = catcher.visible = group.visible && shadowOn && catcher.material.opacity > 0;   // no shadow pass when it's off
+    },
+    shadow: setShadow,
     // draw the room (clearing the frame); she's drawn after it without a clear, so its
     // depth still hides her behind what's in front of her. false when it isn't showing.
     draw(renderer, camera) {

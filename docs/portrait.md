@@ -122,6 +122,16 @@ The avatar stands on its `spot_stand` node. When the camera is outside the room 
 body from far back, or turned to look at her from behind), the wall in the way is left
 out, like a cutaway.
 
+**Light and shadow.** The room and the avatar are lit separately: the room by the light
+it was made under, the avatar by a dimmer, warmer light that comes from the lamp's side,
+with a faint cool light from the window. (The room's materials and the avatar's toon
+material answer light very differently, so one set of lights made the avatar glow.) The
+avatar also casts a soft shadow on the floor just in front of its feet, so it stands in
+the room instead of in front of it. `/settings`, Portrait: **room_shadow** turns the
+shadow off and on, and **room_shadow_darkness** sets how dark it is (0 to 1, 0.35 by
+default). Both change an open portrait straight away. The shadow costs one extra quick
+pass over the avatar each frame, and nothing at all when it's off or outside the room.
+
 **Looking around.** Drag (mouse or finger) to turn the view a little either way and up or
 down; the wheel or a two-finger pinch comes closer, up to about a bust shot of her face. A
 double-click or double-tap goes back to the usual view, and so does a minute of leaving it

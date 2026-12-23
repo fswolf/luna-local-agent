@@ -211,6 +211,8 @@ def portrait_config(preview=None):
             "scene": str(getattr(config, "PORTRAIT_SCENE", "2d") or "2d"),
             "room": config.room(),
             "match_light": float(getattr(config, "PORTRAIT_MATCH_LIGHT", 0.6)),
+            "room_shadow": {"on": bool(getattr(config, "PORTRAIT_ROOM_SHADOW", True)),
+                            "darkness": float(getattr(config, "PORTRAIT_ROOM_SHADOW_DARKNESS", 0.35))},
             "jiggle": float(getattr(config, "PORTRAIT_JIGGLE", 0.3)),
             "seasonal": config.seasonal_backgrounds(),
             "fan": dict(getattr(config, "PORTRAIT_FAN", {}) or {},
