@@ -248,6 +248,54 @@ h2{margin:36px 0 14px;font-size:12.5px;color:var(--dim)}
 .recipe .acts{margin-top:12px}
 .note{margin:0 0 14px}
 #rc-list{margin-top:20px}
+
+/* the Logs tab: whose history in a dropdown at the top, the history itself at full width */
+.lghead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
+/* the project list: drawn by the page, so it looks like the rest of it (a <select>'s list is the system's) */
+.pick{position:relative;flex:1;min-width:260px;max-width:560px}
+.pickbtn{width:100%;display:flex;align-items:center;gap:10px;background:var(--field);border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;color:var(--text);font:inherit;font-size:15px;font-weight:500;cursor:pointer;text-align:left;transition:border-color .12s}
+.pickbtn:hover,.pick.open .pickbtn{border-color:var(--accent)}
+.pickbtn:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--t-accent) 18%,transparent)}
+.pickbtn .cur{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickbtn .c{color:var(--faint);font-size:13px;font-weight:400;white-space:nowrap;margin-left:auto}
+.pickbtn svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--dim);stroke-width:2;transition:transform .15s}
+.pick.open .pickbtn svg{transform:rotate(180deg)}
+.pickmenu{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;background:var(--panel2);border:1px solid var(--line);
+  border-radius:12px;box-shadow:0 14px 36px rgba(0,0,0,.5);padding:6px;max-height:min(60vh,520px);overflow-y:auto}
+.pickmenu .grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);padding:12px 10px 4px}
+.pickmenu .grp:first-child{padding-top:4px}
+.pickmenu .opt{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--text)}
+.pickmenu .opt .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickmenu .opt .c{margin-left:auto;color:var(--faint);font-size:12.5px;white-space:nowrap}
+.pickmenu .opt.act{background:color-mix(in srgb,var(--t-accent) 15%,transparent)}
+.pickmenu .opt.cur .t{color:var(--accent)}
+.pickmenu .opt.cur::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none;margin-left:-2px}
+.pickmenu .opt .busy{color:var(--ok);font-size:12px}
+#lg-pills{display:flex;gap:8px;flex-wrap:wrap}
+#lg-open{margin-left:auto}
+#lg-main{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px 20px}
+.lgnote{color:var(--faint);font-size:13px;margin:-4px 0 12px}
+.chg .checks .pill{white-space:normal;max-width:100%;overflow-wrap:anywhere;line-height:1.4;padding:4px 12px;border-radius:12px}
+.chg .found{margin-top:10px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--warn) 35%,var(--line));border-radius:10px;
+  background:color-mix(in srgb,var(--warn) 5%,var(--t-bg))}
+.chg .found .who{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--warn);margin-bottom:6px}
+.chg .found ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.5}
+.chg .found li{margin:3px 0;overflow-wrap:anywhere}
+.lgbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.lgbar input{flex:1;min-width:160px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:none;border:0;border-right:1px solid var(--line);color:var(--dim);font:inherit;font-size:13px;padding:6px 12px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:color-mix(in srgb,var(--t-accent) 18%,transparent);color:var(--text)}
+#lg-main .add{margin:0 0 16px}
+.lgcount{margin:0 0 10px}
+.lgline>li{padding-bottom:20px}
+.lgline>li.alone::before{width:6px;height:6px;left:-6px;top:10px;border-color:var(--t-c-5d5180)}
+.lgline>li.alone .log li{padding:4px 0}
+.log.within{margin-top:10px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--t-accent) 3%,var(--t-bg))}
+.log.within li.head{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);padding:4px 0 0;border-bottom:0}
+.linkish{background:none;border:0;padding:0;font:inherit;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 </style></head>
 <body>
 <main>
@@ -255,6 +303,7 @@ h2{margin:36px 0 14px;font-size:12.5px;color:var(--dim)}
   <button class="pagetab" data-page="projects">Projects<span class="n" id="n-projects"></span></button>
   <button class="pagetab" data-page="recipes">Recipes<span class="n" id="n-recipes"></span></button>
   <button class="pagetab" data-page="jobs">Jobs<span class="n" id="n-jobs"></span></button>
+  <button class="pagetab" data-page="logs">Logs</button>
 </nav>
 
 <div id="pg-projects">
@@ -354,6 +403,21 @@ h2{margin:36px 0 14px;font-size:12.5px;color:var(--dim)}
 </div>
 <div id="jb-notes"></div>
 <div id="jb-list"></div>
+</div>
+
+<div id="pg-logs" hidden>
+<div class="lghead">
+  <div class="pick" id="lg-pick">
+    <button type="button" class="pickbtn" id="lg-btn" aria-haspopup="listbox" aria-expanded="false">
+      <span class="cur" id="lg-cur"></span><span class="c" id="lg-curc"></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="pickmenu" id="lg-menu" role="listbox" hidden></div>
+  </div>
+  <span id="lg-pills"></span>
+  <button class="b" id="lg-open" hidden>Open project</button>
+</div>
+<section id="lg-main"></section>
 </div>
 </main>
 
@@ -480,18 +544,20 @@ $("n-go").onclick = async () => {
   if (out.ok) { for (const id of ["n-title", "n-goal", "n-role", "n-folder", "n-check"]) $(id).value = ""; newPanel(false); }
 };
 
-// --- the page's tabs: Projects | Recipes | Jobs (#recipes, #jobs open those) ---
-const PAGES = ["projects", "recipes", "jobs"];
+// --- the page's tabs: Projects | Recipes | Jobs | Logs (#recipes, #jobs, #logs, #logs/4 open those) ---
+const PAGES = ["projects", "recipes", "jobs", "logs"];
 function page(name) {
-  name = PAGES.includes(name) ? name : "projects";
-  for (const b of document.querySelectorAll(".pagetab")) b.classList.toggle("on", b.dataset.page === name);
-  for (const p of PAGES) $("pg-" + p).hidden = name !== p;
-  const hash = name === "projects" ? "" : name;
+  let [top, which] = String(name || "").split("/");
+  top = PAGES.includes(top) ? top : "projects";
+  if (top === "logs" && which) logSel = which === "asks" ? "asks" : +which || logSel;
+  for (const b of document.querySelectorAll(".pagetab")) b.classList.toggle("on", b.dataset.page === top);
+  for (const p of PAGES) $("pg-" + p).hidden = top !== p;
+  const hash = top === "projects" ? "" : top === "logs" && logSel ? `logs/${logSel}` : top;
   if (location.hash.slice(1) !== hash) history.replaceState(null, "", hash ? "#" + hash : location.pathname);
+  if (top === "logs") renderLogs();
 }
 for (const b of document.querySelectorAll(".pagetab")) b.onclick = () => page(b.dataset.page);
 window.addEventListener("hashchange", () => page(location.hash.slice(1)));
-page(location.hash.slice(1));
 
 // --- recipes --------------------------------------------------------------------
 function rcNew(on) {
@@ -704,15 +770,21 @@ function card(p) {
   }
   // tabs: work, log, edit; one open at a time, none at first
   const tabs = el("div", "tabs"), panel = el("div", "panel");
-  const defs = [...(p.steps.length ? [["changes", "Changes", p.steps.length]] : []),
-                ...(p.game ? [] : [["work", "Background work"]]), ...(p.folder && !p.game ? [["allowed", "Allowed"]] : []),
-                ["log", "Log", p.log.length], ["edit", "Edit"]];
+  const defs = [...(p.game ? [] : [["work", "Background work"]]), ...(p.folder && !p.game ? [["allowed", "Allowed"]] : []),
+                ["edit", "Edit"]];
   const show = name => {
     tabOpen[p.id] = tabOpen[p.id] === name ? null : name;
     for (const b of tabs.children) b.dataset.tab && b.classList.toggle("on", b.dataset.tab === tabOpen[p.id]);
-    panel.replaceChildren(...(tabOpen[p.id] ? [({changes, work, allowed, log, edit})[tabOpen[p.id]](p)] : []));
+    panel.replaceChildren(...(tabOpen[p.id] ? [({work, allowed, edit})[tabOpen[p.id]](p)] : []));
     panel.hidden = !tabOpen[p.id];
   };
+  // its history (work steps, notes, asks) is on the Logs tab, at full width
+  const lg = el("button", "tab", "Logs");
+  lg.title = "its work steps and everything written down, on the Logs tab";
+  if (p.n_steps || p.n_log) lg.append(el("span", "n", [p.n_steps && `${p.n_steps} step${p.n_steps === 1 ? "" : "s"}`,
+                                                      p.n_log && `${p.n_log} note${p.n_log === 1 ? "" : "s"}`].filter(Boolean).join(" · ")));
+  lg.onclick = () => openLogs(p.id);
+  tabs.append(lg);
   for (const [name, label, n] of defs) {
     const b = el("button", "tab", label); b.dataset.tab = name;
     if (n != null) b.append(el("span", "n", n));
@@ -782,13 +854,22 @@ function work(p) {
   return w;
 }
 
-// Its work steps, newest first (mind/projects.py steps, written by mind/worker.py step).
-const OUTCOME = {committed: ["on", "committed"], kept: ["warn", "kept, check failing"],
-                 undone: ["bad", "undone"], nothing: ["", "changed nothing"]};
-function changes(p) {
-  const ul = el("ul", "chg");
-  for (const s of p.steps) {
-    const li = el("li", s.outcome), top = el("div", "top"), [cls, label] = OUTCOME[s.outcome] || ["", s.outcome];
+// One work step (mind/projects.py steps, written by mind/worker.py step), and the notes
+// written while it ran. "kept" is a step that wasn't committed: with the check failing,
+// or with no file changes at all (it only wrote notes).
+const OUTCOME = {committed: ["on", "committed"], undone: ["bad", "undone"], nothing: ["", "changed nothing"]};
+function outcome(s) {
+  if (s.outcome !== "kept") return OUTCOME[s.outcome] || ["", s.outcome];
+  return s.check_ok === 0 ? ["warn", "kept, check failing"] : ["", s.files.length ? "kept, not committed" : "notes only"];
+}
+const openDetails = new Set();   // "How it was worked out" and file lists left open, kept across refreshes
+function keepOpen(det, key) {
+  det.open = openDetails.has(key);
+  det.ontoggle = () => det.open ? openDetails.add(key) : openDetails.delete(key);
+  return det;
+}
+function stepItem(s, p, notes) {
+    const li = el("li", s.outcome), top = el("div", "top"), [cls, label] = outcome(s);
     top.append(el("b", "", "Step " + s.n), s.at.slice(-5), pill(cls, label));
     top.append(el("span", "hash", s.commit ? s.commit.slice(0, 7) : s.outcome === "undone" ? "rolled back" : "no commit"));
     const more = [];
@@ -805,7 +886,7 @@ function changes(p) {
       bar.append(a, d);
       stat.append(`+${s.added} −${s.removed} in ${n} file${n === 1 ? "" : "s"}`, bar);
       li.append(stat);
-      const det = el("details"), files = el("ul", "files");
+      const det = keepOpen(el("details"), `${p.id}-${s.n}-files`), files = el("ul", "files");
       det.append(el("summary", "", `${n} file${n === 1 ? "" : "s"}`));
       for (const [path, add, del] of s.files) {
         const f = el("li");
@@ -827,7 +908,7 @@ function changes(p) {
       li.append(box);
     }
     if ((s.trace || []).length) {
-      const det = el("details"), ol = el("ol", "trace"), n = s.trace.length;
+      const det = keepOpen(el("details"), `${p.id}-${s.n}-trace`), ol = el("ol", "trace"), n = s.trace.length;
       det.append(el("summary", "", `How it was worked out (${n} round${n === 1 ? "" : "s"})`));
       s.trace.forEach((r, i) => {
         const item = el("li");
@@ -847,37 +928,35 @@ function changes(p) {
     if (s.check_ok != null)
       checks.append(pill(s.check_ok ? "on" : "bad", (s.check_ok ? "check passed" : "check failed") + (s.check_line && !s.check_ok ? ": " + s.check_line : ""),
                          s.check_line || p.check));
-    if (s.review) checks.append(pill(s.review === "fine" ? "on" : "warn", "review: " + s.review, s.review));
+    if (s.review === "fine") checks.append(pill("on", "review: fine"));
     if (checks.children.length) li.append(checks);
-    ul.append(li);
-  }
-  const w = el("div");
-  w.append(ul);
-  if (p.steps.length >= 30) w.append(el("div", "hint", "The latest 30. /projects changes " + p.id + " in the terminal has more."));
-  return w;
+    if (s.review && s.review !== "fine") {
+      // what a second look found (mind/review.py), one finding a line; the record keeps 600 characters
+      const box = el("div", "found"), ul = el("ul"), text = s.review.replace(/^found:\s*/, "");
+      box.append(el("div", "who", "Review found"));
+      // findings are joined with "; " and each starts with its file ("game.js: ..."), so a "; " inside one stays put
+      for (const f of text.split(/;\s+(?=[\w./-]+\.\w+:\s)/).filter(Boolean)) ul.append(el("li", "", f));
+      if (s.review.length >= 600) ul.lastChild?.append("…");
+      box.append(ul);
+      li.append(box);
+    }
+    if (notes && notes.length) {
+      const ul = el("ul", "log within");
+      ul.append(el("li", "head", "Written down during this step"));
+      for (const e of notes) ul.append(logRow(e));
+      li.append(ul);
+    }
+    return li;
 }
 
-function log(p) {
-  const w = el("div"), ul = el("ul", "log");
-  for (const e of p.log.slice().reverse()) {
-    const li = el("li", e.kind === "wrong" ? "wrong" : ""), k = el("span", "kind " + e.kind, e.kind === "next" ? "next step" : e.kind);
-    k.append(el("span", "when", e.at));
-    li.append(k, el("span", "text", e.text));
-    const x = e.kind === "wrong" ? btn("Right", "x", () => act({action: "right", entry: e.id}), "put it back")
-                                 : btn("Wrong", "x", () => act({action: "wrong", entry: e.id}), "it's wrong: keep it, but never show it on a turn again");
-    li.append(x);
-    ul.append(li);
-  }
-  if (!p.log.length) w.append(el("div", "hint", "Nothing recorded yet."));
-  else w.append(ul);
-  if (p.log.length >= 40) w.append(el("div", "hint", "The latest 40. /projects show " + p.id + " in the terminal has them all."));
-  const add = el("div", "add"), kind = el("select"), text = field("", "", "add to the log");
-  for (const k of ["found", "tried", "decided", "note", "next"]) kind.append(new Option(k === "next" ? "next step" : k, k));
-  const go = btn("Add", "go", () => text.value.trim() && act({action: "note", id: p.id, kind: kind.value, text: text.value}));
-  text.onkeydown = e => { if (e.key === "Enter") go.click(); };
-  add.append(kind, text, go);
-  w.append(add);
-  return w;
+// One log entry, with Wrong (kept, never shown on a turn again) or Right to put it back.
+function logRow(e) {
+  const li = el("li", e.kind === "wrong" ? "wrong" : ""), k = el("span", "kind " + e.kind, e.kind === "next" ? "next step" : e.kind);
+  k.append(el("span", "when", e.at));
+  li.append(k, el("span", "text", e.text));
+  li.append(e.kind === "wrong" ? btn("Right", "x", () => act({action: "right", entry: e.id}), "put it back")
+                               : btn("Wrong", "x", () => act({action: "wrong", entry: e.id}), "it's wrong: keep it, but never show it on a turn again"));
+  return li;
 }
 
 function edit(p) {
@@ -944,6 +1023,263 @@ if (!CSS.supports("field-sizing", "content")) {
     .observe(document.body, {childList: true, subtree: true});
 }
 
+// --- logs -------------------------------------------------------------------------
+// The list at the top: every project with a history, and Asks. Below, at full width, the
+// one picked, newest first. Its history is fetched when it's shown (action history), not
+// with every refresh of the list.
+let LIST = null, logSel = null, logFilter = "all", logQuery = "", logData = {}, logSeen = {}, drawn = null;
+const LOG_FILTERS = [["all", "All"], ["steps", "Steps"], ["notes", "Notes"], ["asks", "Asks"], ["problems", "Problems"]];
+
+function openLogs(id) { logSel = id; page(`logs/${id}`); }
+
+function logProjects() {
+  if (!LIST) return [];
+  const all = [...LIST.projects, ...LIST.dropped.map(p => ({...p, dropped: true}))];
+  return all.filter(p => p.n_steps || p.n_log || p.id === logSel);
+}
+
+// The project list at the top of the Logs tab: a button and a menu the page draws itself.
+// A refresh never rebuilds it while it's open; it catches up when it closes.
+const picker = {open: false, items: [], act: -1, sig: "", pending: null};
+function pickClose(focus) {
+  picker.open = false;
+  $("lg-pick").classList.remove("open");
+  $("lg-menu").hidden = true;
+  $("lg-btn").setAttribute("aria-expanded", "false");
+  if (focus) $("lg-btn").focus();
+  if (picker.pending) { const p = picker.pending; picker.pending = null; pickFill(...p); }
+}
+function pickOpen() {
+  picker.open = true;
+  $("lg-pick").classList.add("open");
+  $("lg-menu").hidden = false;
+  $("lg-btn").setAttribute("aria-expanded", "true");
+  pickActive(Math.max(0, picker.items.findIndex(i => i.key === logSel)), true);
+}
+function pickActive(i, scroll) {
+  picker.act = i;
+  picker.items.forEach((it, n) => it.el.classList.toggle("act", n === i));
+  if (scroll && picker.items[i]) picker.items[i].el.scrollIntoView({block: "nearest"});
+}
+function pickChoose(key) {
+  pickClose(true);
+  if (key === logSel) return;
+  logSel = key; logFilter = "all";
+  page(`logs/${key}`);
+}
+// rows: [[group title or "", [[key, title, counts, busy], ...]], ...]
+function pickFill(rows, sig) {
+  if (picker.open) { picker.pending = [rows, sig]; return; }
+  picker.sig = sig;
+  const menu = $("lg-menu"), parts = [];
+  picker.items = [];
+  for (const [title, opts] of rows) {
+    if (!opts.length) continue;
+    if (title) parts.push(el("div", "grp", title));
+    for (const [key, t, c, busy] of opts) {
+      const o = el("div", "opt");
+      o.setAttribute("role", "option");
+      o.append(el("span", "t", t));
+      if (busy) o.append(el("span", "busy", "● working"));
+      o.append(el("span", "c", c));
+      const n = picker.items.length;
+      o.onmouseenter = () => pickActive(n);
+      o.onmousedown = e => e.preventDefault();          // keep the focus on the button
+      o.onclick = () => pickChoose(key);
+      picker.items.push({key, el: o, t, c});
+      parts.push(o);
+    }
+  }
+  menu.replaceChildren(...parts);
+  pickShow();
+}
+// the button shows what's picked; the menu marks it
+function pickShow() {
+  const cur = picker.items.find(i => i.key === logSel);
+  $("lg-cur").textContent = cur ? cur.t : "";
+  $("lg-curc").textContent = cur ? cur.c : "";
+  for (const i of picker.items) { i.el.classList.toggle("cur", i.key === logSel); i.el.setAttribute("aria-selected", i.key === logSel); }
+}
+$("lg-btn").onclick = () => picker.open ? pickClose() : pickOpen();
+$("lg-btn").onkeydown = e => {
+  const n = picker.items.length;
+  if (!picker.open && ["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); pickOpen(); return; }
+  if (!picker.open) return;
+  if (e.key === "ArrowDown") { e.preventDefault(); pickActive((picker.act + 1) % n, true); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); pickActive((picker.act - 1 + n) % n, true); }
+  else if (e.key === "Home") { e.preventDefault(); pickActive(0, true); }
+  else if (e.key === "End") { e.preventDefault(); pickActive(n - 1, true); }
+  else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (picker.items[picker.act]) pickChoose(picker.items[picker.act].key); }
+  else if (e.key === "Escape" || e.key === "Tab") { if (e.key === "Escape") e.preventDefault(); pickClose(e.key === "Escape"); }
+};
+document.addEventListener("mousedown", e => { if (picker.open && !$("lg-pick").contains(e.target)) pickClose(); });
+
+function renderLogs() {
+  const rows = logProjects();
+  if (!LIST) { $("lg-main").replaceChildren(el("div", "hint", "Loading...")); return; }
+  if (logSel == null || (logSel !== "asks" && !rows.some(p => p.id === logSel))) logSel = rows[0]?.id ?? "asks";
+  const groups = [["Your projects", rows.filter(p => !p.game && !p.dropped && p.status === "active")],
+                  ["Her games", rows.filter(p => p.game && !p.dropped && p.status === "active")],
+                  ["Paused and done", rows.filter(p => !p.dropped && p.status !== "active")],
+                  ["Dropped", rows.filter(p => p.dropped)]];
+  const counts = p => [p.n_steps && `${p.n_steps} step${p.n_steps === 1 ? "" : "s"}`,
+                       p.n_log && `${p.n_log} note${p.n_log === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+  const list = [["", [["asks", "Asks", "every question to a bigger model", false]]],
+                ...groups.map(([t, ps]) => [t, ps.map(p => [p.id, `${p.title}  #${p.id}`, counts(p), p.running])])];
+  const sig = JSON.stringify(list);
+  if (sig !== picker.sig) pickFill(list, sig);
+  pickShow();
+  // the picked project's state, and a way back to its card
+  const p = logSel === "asks" ? null : rows.find(r => r.id === logSel);
+  $("lg-pills").replaceChildren(...(p ? [pill(...state(p)), ...(p.folder ? [pill(...checkPill(p))] : [])] : []));
+  const open = $("lg-open");
+  open.hidden = !p;
+  open.onclick = () => { if (!p) return; openCards.add(p.id); page("projects");
+    setTimeout(() => document.querySelector(`.card[data-id="${p.id}"]`)?.scrollIntoView({block: "start"}), 50); };
+  fetchLog(logSel);
+  if (drawn !== logSel) drawLog();      // a new pick; otherwise only when its history changes (fetchLog)
+}
+
+// the picked one's history: fetched when shown and on each refresh while shown; drawn again only when it changed
+async function fetchLog(key) {
+  let out;
+  try { out = await send({action: "history", id: key === "asks" ? "asks" : key}); } catch (e) { return; }
+  if (!out || !out.ok) { logData[key] = {missing: out?.message || "can't be read"}; }
+  else {
+    const text = JSON.stringify(out);
+    if (logSeen[key] === text) return;
+    logSeen[key] = text;
+    logData[key] = out;
+  }
+  if (key === logSel && !$("pg-logs").hidden) drawLog();
+}
+
+function matches(text) { return !logQuery || String(text || "").toLowerCase().includes(logQuery); }
+function stepText(s, notes) {
+  return [s.said, s.error, s.review, s.check_line, ...s.files.map(f => f[0]),
+          ...(s.asks || []).flatMap(a => [a.why, a.question, a.answer]), ...notes.map(e => e.text)].join(" ");
+}
+function problem(s) {
+  return s.outcome === "undone" || s.check_ok === 0 || !!s.error || String(s.review || "").startsWith("found");
+}
+
+function toolbar(withFilters) {
+  const bar = el("div", "lgbar");
+  if (withFilters) {
+    const f = el("div", "seg");
+    for (const [k, label] of LOG_FILTERS) {
+      const b = el("button", logFilter === k ? "on" : "", label); b.type = "button";
+      b.onclick = () => { logFilter = k; drawLog(); };
+      f.append(b);
+    }
+    bar.append(f);
+  }
+  const q = field(logQuery, "", "search");
+  q.oninput = () => { logQuery = q.value.trim().toLowerCase(); drawLog(true); };
+  bar.append(q);
+  return bar;
+}
+
+function drawLog(keepFocus) {
+  const main = $("lg-main"), key = logSel, d = logData[key];
+  const focused = keepFocus && document.activeElement?.closest?.(".lgbar") ? document.activeElement : null;
+  const at = focused ? [focused.selectionStart, focused.selectionEnd] : null;
+  const parts = [];
+  drawn = key;
+  if (key === "asks") parts.push(...asksView(d));
+  else parts.push(...projectLog(LIST && [...LIST.projects, ...LIST.dropped].find(p => p.id === key), d));
+  main.replaceChildren(...parts);
+  if (focused) { const q = main.querySelector(".lgbar input"); q.focus(); q.setSelectionRange(...at); }
+}
+
+function projectLog(p, d) {
+  if (!p) return [el("div", "hint", "No such project.")];
+  const out = [toolbar(true)];
+  // a note of your own, like the old Log tab
+  const add = el("div", "add"), kind = el("select"), text = field("", "", "add to its log");
+  for (const k of ["found", "tried", "decided", "note", "next"]) kind.append(new Option(k === "next" ? "next step" : k, k));
+  const go = btn("Add", "go", async () => {
+    if (!text.value.trim()) return;
+    await act({action: "note", id: p.id, kind: kind.value, text: text.value});
+    fetchLog(p.id);
+  });
+  text.onkeydown = e => { if (e.key === "Enter") go.click(); };
+  add.append(kind, text, go);
+  out.push(add);
+  if (!d) return [...out, el("div", "hint", "Loading...")];
+  if (d.missing) return [...out, el("div", "hint", d.missing)];
+
+  // the notes written while a step ran go with it; the rest (chat, yours) stand on their own
+  const t = s => Date.parse(String(s).replace(" ", "T")) || 0;
+  const steps = d.steps.slice().sort((a, b) => t(b.ts) - t(a.ts));
+  const notes = d.log.slice().sort((a, b) => t(b.ts) - t(a.ts));
+  const within = new Map(steps.map(s => [s, []])), alone = [];
+  for (const e of notes) {
+    const te = t(e.ts);
+    const s = steps.find(s => te <= t(s.ts) + 2000 && te >= t(s.ts) - ((s.seconds || 0) + 15) * 1000);
+    (s ? within.get(s) : alone).push(e);
+  }
+  let rows = [...steps.map(s => ({t: t(s.ts), step: s})), ...alone.map(e => ({t: t(e.ts), note: e}))].sort((a, b) => b.t - a.t);
+  const f = logFilter;
+  if (f === "notes") rows = notes.map(e => ({t: t(e.ts), note: e}));
+  rows = rows.filter(r => {
+    if (r.step) {
+      const n = within.get(r.step);
+      if (f === "steps" || f === "all") return matches(stepText(r.step, n));
+      if (f === "asks") return (r.step.asks || []).length && matches(stepText(r.step, n));
+      if (f === "problems") return problem(r.step) && matches(stepText(r.step, n));
+      return false;
+    }
+    if (f === "steps" || f === "asks" || f === "problems") return false;
+    return matches(r.note.text) || matches(r.note.kind);
+  });
+  const ul = el("ul", "chg lgline");
+  for (const r of rows) {
+    if (r.step) {
+      // its notes: all of them, or with a search that the step itself doesn't match, the ones that do
+      const n = within.get(r.step), own = !logQuery || matches(stepText(r.step, []));
+      ul.append(stepItem(r.step, p, f === "steps" ? [] : own ? n : n.filter(e => matches(e.text))));
+    }
+    else { const li = el("li", "alone"), l = el("ul", "log"); l.append(logRow(r.note)); li.append(l); ul.append(li); }
+  }
+  const counts = el("div", "hint lgcount", `${rows.length} shown · ${steps.length} step${steps.length === 1 ? "" : "s"}, ` +
+                    `${notes.length} note${notes.length === 1 ? "" : "s"} in all`);
+  out.push(counts);
+  out.push(rows.length ? ul : el("div", "empty", logQuery || f !== "all" ? "Nothing matches." : "Nothing recorded yet."));
+  return out;
+}
+
+function asksView(d) {
+  const out = [el("div", "lgnote", "Every question sent to a bigger model, from chat or a work step, newest first (agent/asks.jsonl)."),
+               toolbar(false)];
+  if (!d) return [...out, el("div", "hint", "Loading...")];
+  if (d.missing) return [...out, el("div", "hint", d.missing)];
+  const list = d.asks.filter(a => matches([a.why, a.question, a.answer, a.provider, a.model, a.job].join(" ")));
+  const ul = el("ul", "chg lgline");
+  for (const a of list) {
+    const li = el("li", a.ok ? "" : "undone"), top = el("div", "top");
+    top.append(el("b", "", a.provider), a.at, el("span", "", `${a.model} · ${a.seconds}s`));
+    if (a.project) {
+      const pr = LIST && [...LIST.projects, ...LIST.dropped].find(p => p.id === a.project);
+      const go = el("button", "linkish", pr ? pr.title : `project #${a.project}`); go.type = "button";
+      go.onclick = () => openLogs(a.project);
+      top.append(go);
+    } else if (a.job) top.append(el("span", "", a.job));
+    top.append(el("span", "", a.who));
+    li.append(top);
+    const box = el("div", "asked"), dl = el("dl");
+    dl.append(el("dt", "", "Why"), el("dd", "", a.why || "(no reason given)"),
+              el("dt", "", "Asked"), el("dd", "", a.question),
+              el("dt", "", a.ok ? "Answer" : "Failed"), el("dd", "ans", a.answer));
+    box.append(dl);
+    li.append(box);
+    ul.append(li);
+  }
+  out.push(el("div", "hint lgcount", `${list.length} shown · ${d.asks.length} in all`));
+  out.push(list.length ? ul : el("div", "empty", logQuery ? "Nothing matches." : "Nothing asked yet. /ask, or /ask auto on to let work steps ask when they're stuck."));
+  return out;
+}
+
 let DEFAULT_STEPS = 20, seen = "", dirty = false;
 // typing in a box marks the page dirty: the 3-second refresh leaves it alone until you act
 document.addEventListener("input", e => { if (e.target.closest("#list, #pg-recipes")) dirty = true; });
@@ -980,8 +1316,11 @@ async function load(force) {
   $("n-projects").textContent = data.projects.length ? `(${data.projects.length})` : "";
   renderRecipes(data.recipes);
   renderJobs(data.jobs);
+  LIST = data;
+  if (!$("pg-logs").hidden) renderLogs();
 }
 
+page(location.hash.slice(1));
 load(true);
 // kept current while it's open: a step finishing, a check failing, the log growing
 setInterval(() => { if (!document.hidden) load(); }, 3000);

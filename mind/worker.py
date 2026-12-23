@@ -532,7 +532,7 @@ def step(project_id, respond=None, quiet_end=False):
     result = "kept"
     stuck = p["stuck"]
     said = _said(p, logged_before) or answer
-    # what the step changed, read before it's committed or undone (its Changes tab)
+    # what the step changed, read before it's committed or undone (the Logs tab)
     files = _changed(ws, head_before) if branch and dirty else []
     step_ok, step_line = ok, (_last_line(out) if ok is not None else "")
 

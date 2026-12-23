@@ -18,22 +18,27 @@ import shutil
 
 NAME = "projects"
 KEY = secrets.token_urlsafe(24)       # this run's; a POST without it is refused
-LOG_SHOWN = 40                         # log entries sent per project
-STEPS_SHOWN = 30                       # work steps sent per project (its Changes tab)
+HISTORY_STEPS = 300                    # work steps a project's history sends (all that are kept)
+ASKS_SHOWN = 500                       # questions to a bigger model the Asks history sends (all that are kept)
 
 
 def _entry(e):
-    return {"id": e["id"], "at": e["at"][:16].replace("T", " "), "kind": e["kind"], "text": e["text"]}
+    return {"id": e["id"], "at": e["at"][:16].replace("T", " "), "ts": e["at"], "kind": e["kind"], "text": e["text"]}
 
 
 def _step(s):
-    return {"n": s["n"], "at": s["at"][:16].replace("T", " "), "outcome": s["outcome"], "commit": s["commit"],
+    return {"n": s["n"], "at": s["at"][:16].replace("T", " "), "ts": s["at"], "outcome": s["outcome"], "commit": s["commit"],
             "files": s["files"], "added": s["added"], "removed": s["removed"], "said": s["said"],
             "check_ok": s["check_ok"], "check_line": s["check_line"], "review": s["review"],
             "calls": s["calls"], "seconds": s["seconds"], "error": s["error"], "trace": s["trace"],
-            "asks": [{"provider": _label(a.get("provider")), "model": a.get("model", ""), "seconds": a.get("seconds", 0),
-                      "why": a.get("why", ""), "question": a.get("question", ""), "answer": a.get("answer", ""),
-                      "ok": bool(a.get("ok"))} for a in s["asks"] if isinstance(a, dict)]}
+            "asks": [_ask(a) for a in s["asks"] if isinstance(a, dict)]}
+
+
+def _ask(a):
+    return {"provider": _label(a.get("provider")), "model": a.get("model", ""), "seconds": a.get("seconds", 0),
+            "why": a.get("why", ""), "question": a.get("question", ""), "answer": a.get("answer", ""),
+            "ok": bool(a.get("ok")), "at": str(a.get("at", ""))[:16].replace("T", " "), "ts": str(a.get("at", "")),
+            "who": a.get("who", ""), "job": a.get("job", ""), "project": a.get("project")}
 
 
 def _label(provider):
@@ -60,13 +65,33 @@ def _project(p, running):
         "role": p["role"], "steps_left": p["steps_left"], "stuck": p["stuck"], "branch": p["branch"],
         "working": p["status"] == "active" and bool(folder) and p["steps_left"] > 0,
         "running": running == p["id"],
-        "log": [_entry(e) for e in projects.entries(p["id"])[-LOG_SHOWN:]],
+        "n_log": len(projects.entries(p["id"])),
         "plan": plan._parse(p.get("plan")),
         "allow": allow.rules(p),
         "recipe": _draft(p),
         "ongoing": bool(p["ongoing"]),
-        "steps": [_step(s) for s in projects.steps(p["id"], STEPS_SHOWN)],
+        "n_steps": len(projects.steps(p["id"], HISTORY_STEPS)),
     }
+
+
+def history(project_id=None):
+    """The Logs tab's record of one project (its work steps and every log entry), or with
+    no project, every question sent to a bigger model. Asked for when it's shown, not
+    sent with every refresh of the list."""
+    if project_id in (None, "", "asks"):
+        try:
+            from plugins import ask
+            asks = ask.recent(ASKS_SHOWN)
+        except Exception:
+            asks = []
+        return {"asks": [_ask(a) for a in reversed(asks)]}
+    from mind import projects
+
+    p = projects.get(project_id)
+    if not p:
+        return None
+    return {"id": p["id"], "steps": [_step(s) for s in projects.steps(p["id"], HISTORY_STEPS)],
+            "log": [_entry(e) for e in projects.entries(p["id"])]}
 
 
 def _draft(p):
@@ -156,6 +181,10 @@ def _act(data):
 
     if action == "dirs":
         return True, folders(data.get("path"))
+
+    if action == "history":                            # the Logs tab
+        h = history(data.get("id"))
+        return (True, h) if h is not None else (False, "no such project")
 
     if action == "job_cancel":                         # the Jobs tab
         from plugins import cron

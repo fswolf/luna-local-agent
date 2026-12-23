@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS entries (
     text       TEXT NOT NULL,
     was        TEXT              -- a note marked wrong: what it was before, for undo
 );
-CREATE TABLE IF NOT EXISTS steps (            -- each background work step: its card's Changes tab
+CREATE TABLE IF NOT EXISTS steps (            -- each background work step: the Projects page's Logs tab
     id         INTEGER PRIMARY KEY,
     project_id INTEGER NOT NULL,
     n          INTEGER NOT NULL,              -- step 1, 2, 3... of this project
@@ -335,7 +335,7 @@ def _json(value, limit):
 
 def add_step(project_id, outcome, commit_id="", files=(), said="", check_ok=None, check_line="",
              review="", calls=0, seconds=0.0, error="", trace=(), asks=()):
-    """One work step, for its Changes tab. files: [(path, added, removed)];
+    """One work step, for the Projects page's Logs tab. files: [(path, added, removed)];
     added or removed is None for a binary file. trace: how it was worked out
     (llm/rounds.py trace); asks: what it asked a bigger model (plugins/ask.py
     entries). Returns the step's id."""

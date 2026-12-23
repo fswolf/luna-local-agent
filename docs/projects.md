@@ -77,11 +77,13 @@ files.
 
 **The Projects page** (the menu's *Projects*, under the live monitor, or
 *Projects* in the terminal's pages pane) does all of this with buttons:
-start a project, edit it, add to its log, mark a note wrong, pause,
-finish, drop and restore, and for background work the folder, the check,
-how many steps, **Work on it** and **Stop**. It shows how the work is going
-as it happens: working on a step now, steps left, the last check passing
-or failing with its output, and the git branch.
+start a project, edit it, pause, finish, drop and restore, and for
+background work the folder, the check, how many steps, **Work on it** and
+**Stop**. It shows how the work is going as it happens: working on a step
+now, steps left, the last check passing or failing with its output, and
+the git branch. Its **Logs** tab has each project's history at full width
+([below](#what-each-step-changed)): add to its log and mark a note wrong
+there; a card's **Logs** button opens it on that project.
 
 The memory page's **Projects** tab (`/memory/#projects`) does the
 same for the log, and a little more: each project's whole log, a note of
@@ -503,14 +505,30 @@ watch the first few steps.
 
 ### What each step changed
 
-Every background step is written down, and the project's card shows them
-on its **Changes** tab, newest first: one dot per step, green when it was
-committed, amber when it was kept with the check failing, red when it was
-undone. Each step shows what it says it did, its commit, `+added −removed
+Every background step is written down. The Projects page's **Logs** tab
+shows them, project by project: pick one from the list at the top (every
+project with a history, and **Asks**, below), and its history fills the page,
+newest first. A card's **Logs** button opens it on that project, and
+`#logs/<n>` on the page's address goes straight there.
+
+Each step is a dot: green when it was committed, amber when it was kept with
+the check failing, red when it was undone, grey when it changed no files and
+only wrote notes. It shows what it says it did, its commit, `+added −removed
 in n files` with the files listed underneath, how many tool calls it made
 and how long it took, the check after it, and the review when a second look
 ran. A step that was undone still shows what it had changed before it was
-put back.
+put back. The notes the model wrote while the step ran (tried, found,
+decided) are with it, under **Written down during this step**; notes from a
+chat turn or your own stand on their own between the steps. **All**,
+**Steps**, **Notes**, **Asks** and **Problems** (undone, check failed, a
+review that found something, an error) narrow it down, and the search box
+looks through what the steps said, their files, checks, reviews, asks and
+notes. A note of your own goes in at the top, and **Wrong** on a note keeps
+it but never shows it on a turn again (**Right** puts it back).
+
+**Asks** has every question sent to a bigger model, from chat or from a
+work step, newest first: who asked and why, the question and the answer, and
+the project it came from, which opens that project's log.
 
 Under each step, **How it was worked out** opens the step a round at a
 time: what the model was thinking (when it thinks), what it said, each tool
@@ -518,8 +536,8 @@ it called with its arguments, and what came back, then the answer it ended
 on. A question it put to a bigger model (`/ask auto on`, see
 [Asking a bigger model](ask.md)) shows in the step too: why it asked, what
 it asked and the answer. A stuck step, the one after a step that got
-nowhere or with the check failing, is told to ask first. `/projects changes <n>` prints the same in the terminal; the card
-shows the latest 30, the terminal 100, and each project keeps its last 300.
+nowhere or with the check failing, is told to ask first. `/projects changes <n>` prints the same in the terminal; the
+Logs tab shows all a project keeps (its last 300 steps), the terminal 100.
 
 ### Sizing it to the model
 

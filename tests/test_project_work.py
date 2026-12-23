@@ -256,14 +256,20 @@ class Steps(_Temp):
         self.assertEqual(undone["files"], [["index.html", 0, 2]])
         self.assertEqual((last["outcome"], last["files"]), ("nothing", []))
 
-    def test_the_steps_on_its_card_and_in_the_terminal(self):
+    def test_the_steps_on_the_logs_tab_and_in_the_terminal(self):
         from commands import memory
         from web import projects_web
 
         self._step(self._write("index.html", "<canvas>\n"))
         row = next(r for r in projects_web.listing()["projects"] if r["id"] == self.pid)
-        step = row["steps"][0]
+        self.assertEqual(row["n_steps"], 1)                    # the card: counts, its Logs button
+        self.assertNotIn("steps", row)                         # not sent with every refresh
+        ok, h = projects_web._act({"action": "history", "id": self.pid})
+        self.assertTrue(ok)
+        step = h["steps"][0]
         self.assertEqual((step["n"], step["outcome"], step["added"], step["files"]), (1, "committed", 1, [["index.html", 1, 0]]))
+        self.assertTrue(step["ts"].startswith(step["at"][:10]))   # the full time, to put its notes with it
+        self.assertEqual(row["n_log"], len(h["log"]))
         out = memory._changes(projects.get(self.pid), projects.steps(self.pid))
         self.assertIn("step 1", out)
         self.assertIn("committed", out)
@@ -293,6 +299,23 @@ class Steps(_Temp):
         out = memory._changes(projects.get(self.pid), projects.steps(self.pid))
         self.assertIn("asked claude (m): why?", out)
         self.assertIn("why: the check keeps failing", out)
+
+    def test_the_logs_tab_history(self):
+        from plugins import ask
+        from web import projects_web
+
+        projects.log(self.pid, "found", "a note")
+        ok, h = projects_web._act({"action": "history", "id": self.pid})
+        self.assertEqual([e["text"] for e in h["log"]][-1], "a note")
+        self.assertEqual(projects_web._act({"action": "history", "id": 99999}), (False, "no such project"))
+        asked = [{"at": "2026-12-22T18:02:30", "provider": "claude", "model": "m", "question": "first?", "answer": "a",
+                  "ok": True, "seconds": 1.0, "project": self.pid},
+                 {"at": "2026-12-22T19:10:00", "provider": "claude", "model": "m", "question": "second?", "answer": "b",
+                  "ok": True, "seconds": 1.0, "project": None}]
+        with mock.patch.object(ask, "recent", return_value=asked):
+            ok, h = projects_web._act({"action": "history", "id": "asks"})
+        self.assertEqual([a["question"] for a in h["asks"]], ["second?", "first?"])     # newest first
+        self.assertEqual(h["asks"][1]["project"], self.pid)
 
     def test_a_stuck_step_is_told_to_ask(self):
         from plugins import ask

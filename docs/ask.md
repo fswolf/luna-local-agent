@@ -44,7 +44,8 @@ once a step, inside `auto_daily`. A small model rarely asks on its own, so
 when the step before got nowhere or the check is failing, the step is told
 to ask first thing, with why it's stuck. That counts as having tried
 already. What it asked, why and the answer are kept with that step, on the
-project's Changes tab.
+Projects page's Logs tab, which also lists every question asked, from chat
+or a work step, under **Asks**.
 
 `/ask auto off` puts it back to only when you ask.
 
