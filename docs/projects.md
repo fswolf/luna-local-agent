@@ -265,7 +265,16 @@ change clearly breaks.
 - **In background work**, when a step marks the project done and the
   check passes, the whole of the work since it started is reviewed against
   the goal. Problems found keep it active, go in its log, and become its
-  next step.
+  next step. When it says done again, the review is shown what it found
+  last time and what the model said about it since. Findings it only
+  repeats don't hold the work back a second time: it's marked done and a
+  note in its log says what the review still thinks, for you to check.
+
+A change too big for the review to read whole (`mind/review.py`,
+12000 characters) is cut between files, or between a big file's hunks,
+never mid-line, and the review is told which files it isn't shown and
+that they're complete: a diff cut mid-tag reads to a smaller model as a
+broken file.
 
 A turn with no checkpoint (no git) isn't reviewed: there's no diff to read.
 `self.work_review` false turns it off.

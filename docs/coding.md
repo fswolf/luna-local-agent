@@ -125,8 +125,12 @@ looks for what a good reviewer catches:
 In the chat, what it finds goes back to the turn once, to fix or to
 explain why it's fine. In background work, a project that says it's done
 stays active until the problems are dealt with: they go in its log and
-the first one becomes the next step. Here it caught a skipped test that
-let "done" pass the check:
+the first one becomes the next step. The next review sees what it found
+and what the model said about it since, so an answered point isn't raised
+again for nothing; if it repeats the same findings anyway, the work is
+done and the disagreement goes in the log for you to judge, instead of
+looping until the steps run out. Here it caught a skipped test that let
+"done" pass the check:
 
 ![The site game log: found, marked done but a second look at the whole change found the level 3 exit test skipped with it.skip and a console.log left in update(). Below it the earlier entries: level 3 and the double jump, the decision to keep jump(), and a step undone because renaming jump broke the check](https://luna.imbored.me/assets/images/coding-log.png)
 

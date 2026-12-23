@@ -15,23 +15,32 @@ It answers OK, or a short list of problems. A problem found goes back to
 the turn (once) or the project's log, to fix or to explain why it's
 fine. It's a chore request: no tools, nothing remembered, a few hundred
 tokens out. self.work_review false turns it off.
+
+A diff too big to read whole is cut between files (or between a big
+file's hunks), never mid-line, and the review is told by name what it
+isn't shown: a smaller model reads a diff cut mid-tag as a broken file.
+A review that runs again after the model answered an earlier one is shown
+that exchange (earlier=), so it can drop what was answered.
 """
+import difflib
 import re
 
 import config
 from core import logbook
 
 DIFF_MAX = 12000           # characters of diff a review reads
+GIT_LIMIT = 400000         # characters of diff read from git, before it's fitted to DIFF_MAX
 MAX_ISSUES = 6
+SAME = 0.6                 # how alike two findings are to count as the same one again
 
 _PROMPT = """You review a change to code. Read what was asked and the change, nothing else.
 
 What was asked:
 {request}
 
-The change (a git diff{cut}):
+The change (a git diff):
 {diff}
-
+{cut}{earlier}
 Look for these problems only:
 - cheating: a test deleted, skipped or weakened, a check turned off, a result hard-coded to pass
 - missed: part of what was asked that the change doesn't do
@@ -59,6 +68,62 @@ def _ask(model, prompt):
     return str(data["choices"][0]["message"]["content"] or "")
 
 
+def _files(diff):
+    """The diff split per file: [(path, text)]."""
+    parts = re.split(r"(?m)^(?=diff --git )", diff)
+    out = []
+    for part in parts:
+        if not part.strip():
+            continue
+        m = re.match(r"diff --git a/(.*?) b/(.*)", part)
+        out.append((m.group(2) if m else "", part))
+    return out
+
+
+def fit(diff, budget=DIFF_MAX):
+    """(text, note): as much of the diff as fits in budget, cut only between
+    files or a file's hunks, and a note naming what's left out ('' when
+    it's all there)."""
+    if len(diff) <= budget:
+        return diff, ""
+    shown, whole_out, part_out = [], [], []
+    room = budget
+    for path, text in _files(diff):
+        if len(text) <= room:
+            shown.append(text)
+            room -= len(text)
+            continue
+        hunks = re.split(r"(?m)^(?=@@ )", text)
+        head, kept = hunks[0], []
+        if len(head) < room:
+            room -= len(head)
+            for h in hunks[1:]:
+                if len(h) > room:
+                    break
+                kept.append(h)
+                room -= len(h)
+        if kept:
+            shown.append(head + "".join(kept) + "[the rest of this file's change is not shown]\n")
+            part_out.append(path)
+        else:
+            whole_out.append(path)
+    notes = []
+    if part_out:
+        notes.append("Only the start of the change to " + ", ".join(part_out) + " is shown.")
+    if whole_out:
+        notes.append("Not shown at all (too big to fit): " + ", ".join(whole_out) + ".")
+    notes.append("The change was cut to fit, between whole lines; the files themselves are complete. "
+                 "Don't report a file as cut off or broken because its diff stops, and don't judge what isn't shown.")
+    return "".join(shown), " ".join(notes)
+
+
+def repeats(issues, earlier):
+    """The findings in issues that say again what one in earlier said."""
+    earlier = [" ".join(str(e).lower().split()) for e in earlier or () if str(e).strip()]
+    return [i for i in issues
+            if any(difflib.SequenceMatcher(None, " ".join(i.lower().split()), e).ratio() >= SAME for e in earlier)]
+
+
 def parse(answer):
     """(passed, [problems]) from a review's answer. Anything that isn't a
     clean OK and has no '- ' lines counts as passed: an unreadable review
@@ -69,16 +134,26 @@ def parse(answer):
     return not issues, issues
 
 
-def review(request, diff, model):
+def review(request, diff, model, earlier=(), answered=""):
     """(passed, [problems]) for a diff against what was asked. Passed when
-    reviews are off, the diff is empty, or the request fails (logged)."""
+    reviews are off, the diff is empty, or the request fails (logged).
+
+    earlier: what a review of this same work found last time; answered:
+    what the model that made the change said about it since. Both go in
+    the prompt, so a point that was answered isn't raised again unless
+    the change really still has it."""
     diff = str(diff or "").strip()
     if not enabled() or not diff or not str(request or "").strip():
         return True, []
-    cut = ""
-    if len(diff) > DIFF_MAX:
-        diff, cut = diff[:DIFF_MAX], f", cut to its first {DIFF_MAX} characters"
-    prompt = _PROMPT.format(request=" ".join(str(request).split())[:1500], diff=diff, cut=cut)
+    diff, cut = fit(diff)
+    told = ""
+    if earlier:
+        told = ("\nAn earlier review of this work found:\n" + "\n".join(f"- {e}" for e in earlier)
+                + "\nWhat the one who made the change said about it since:\n"
+                + (" ".join(str(answered).split())[:1500] or "(nothing)")
+                + "\nRaise one of those again only if the change above still clearly has the problem.\n")
+    prompt = _PROMPT.format(request=" ".join(str(request).split())[:1500], diff=diff,
+                            cut=(cut + "\n") if cut else "", earlier=told)
     try:
         answer = _ask(model, prompt)
     except Exception as e:

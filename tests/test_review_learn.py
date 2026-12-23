@@ -46,8 +46,41 @@ class Verdict(unittest.TestCase):
         sent = []
         with mock.patch.object(review, "_ask", side_effect=lambda m, p: sent.append(p) or "OK"):
             review.review("fix it", "x" * (review.DIFF_MAX * 2), "m")
-        self.assertIn("cut to its first", sent[0])
+        self.assertIn("cut to fit", sent[0])
         self.assertLess(len(sent[0]), review.DIFF_MAX + 3000)
+
+    @staticmethod
+    def file_diff(path, hunks, size=3000):
+        return (f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n"
+                + "".join(f"@@ -{i},3 +{i},3 @@\n" + "".join(f"+line {i}.{j} <div style=\"position:absolute\">\n"
+                                                           for j in range(size // 40)) for i in range(hunks)))
+
+    def test_cut_between_files_and_hunks_never_mid_line(self):
+        diff = self.file_diff("a.js", 1) + self.file_diff("game.html", 5) + self.file_diff("z.css", 2)
+        text, note = review.fit(diff, 9000)
+        self.assertLessEqual(len(text), 9000 + 60)
+        for line in text.splitlines():                 # every line whole
+            self.assertTrue(line.endswith(">") or line.startswith(("diff", "---", "+++", "@@", "[the rest")), line)
+        self.assertIn("[the rest of this file's change is not shown]", text)
+        self.assertIn("Only the start of the change to game.html", note)
+        self.assertIn("Not shown at all (too big to fit): z.css", note)
+        self.assertIn("Don't report a file as cut off", note)
+        self.assertEqual(review.fit("small", 9000), ("small", ""))
+
+    def test_an_earlier_review_and_its_answer_are_shown(self):
+        sent = []
+        with mock.patch.object(review, "_ask", side_effect=lambda m, p: sent.append(p) or "OK"):
+            review.review("fix it", "+x", "m", earlier=["game.html: cut off mid-tag"],
+                          answered="checked game.html, it's complete")
+        self.assertIn("An earlier review of this work found:\n- game.html: cut off mid-tag", sent[0])
+        self.assertIn("checked game.html, it's complete", sent[0])
+
+    def test_repeats(self):
+        earlier = ["game.html: The change cuts off mid-HTML tag, leaving the file syntactically broken."]
+        same = "game.html: The change cuts off mid-HTML (`<div`), leaving the file syntactically incomplete and broken."
+        new = "game.js: a console.log was left in update()"
+        self.assertEqual(review.repeats([same, new], earlier), [same])
+        self.assertEqual(review.repeats([new], []), [])
 
 
 @unittest.skipUnless(GIT, "needs git")
@@ -327,6 +360,40 @@ class InBackgroundWork(unittest.TestCase):
         self.assertEqual(p["status"], "active")
         self.assertIn("debug line", p["next"])
         learn.draft_soon.assert_not_called()
+
+    def test_a_repeated_finding_after_an_answer_doesnt_loop(self):
+        said = "- game.html: The change cuts off mid-HTML tag, leaving the file syntactically broken."
+        def done(ws, p):
+            with open(os.path.join(ws, "ok.txt"), "a") as f:
+                f.write("more fine\n")
+            projects.set_status(p["id"], "done")
+        with mock.patch.object(review, "_ask", return_value=said):
+            self.step(done)                                                 # first time: held back
+        self.assertEqual(projects.get(self.pid)["status"], "active")
+        sent = []
+        def answer(ws, p):
+            projects.log(p["id"], "found", "game.html is complete, the parser reads it whole")
+            done(ws, p)
+        with mock.patch.object(review, "_ask", side_effect=lambda m, prompt: sent.append(prompt) or said):
+            self.step(answer)                                               # same finding after the answer
+        self.assertIn("An earlier review of this work found", sent[0])
+        self.assertIn("the parser reads it whole", sent[0])
+        p = projects.get(self.pid)
+        self.assertEqual(p["status"], "done")
+        self.assertTrue(any("repeated what it found before" in e["text"] for e in projects.entries(self.pid)))
+
+    def test_a_new_finding_still_holds_it_back(self):
+        def done(ws, p):
+            with open(os.path.join(ws, "ok.txt"), "a") as f:
+                f.write("more fine\n")
+            projects.set_status(p["id"], "done")
+        with mock.patch.object(review, "_ask", return_value="- ok.txt: a debug line was left in"):
+            self.step(done)
+        with mock.patch.object(review, "_ask", return_value="- ok.txt: the poem has no title"):
+            self.step(done)
+        p = projects.get(self.pid)
+        self.assertEqual(p["status"], "active")
+        self.assertIn("no title", p["next"])
 
     def test_done_when_the_review_passes(self):
         def done(ws, p):

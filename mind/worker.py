@@ -633,12 +633,36 @@ def _review_done(p, ws, branch):
     if not branch or not review.enabled():
         return []
     ok, diff = _git(ws, f"diff --no-color --no-ext-diff --no-textconv {_work_base(ws, branch)} HEAD",
-                    limit=review.DIFF_MAX + 2000)
+                    limit=review.GIT_LIMIT)
     if not ok:
         return []
     goal = p["goal"] or p["title"]
-    passed, issues = review.review(f"{p['title']}: {goal}", diff, _state["model"] or "")
-    return [] if passed else issues
+    earlier, answered = _last_review(p)
+    passed, issues = review.review(f"{p['title']}: {goal}", diff, _state["model"] or "",
+                                   earlier=earlier, answered=answered)
+    if passed:
+        return []
+    again = review.repeats(issues, earlier)
+    if again and len(again) == len(issues):
+        # the same findings, after the model answered them: you judge it, the steps don't loop on it
+        projects.log(p["id"], "note", "the second look repeated what it found before, after it was "
+                     "answered; done anyway, check it yourself: " + "; ".join(issues))
+        return []
+    return [i for i in issues if i not in again] or issues
+
+
+def _last_review(p):
+    """([what the last review of this work found], what the model said since) -
+    ([], '') when the last review passed or there's none."""
+    found = next((s for s in projects.steps(p["id"], 20) if s.get("review")), None)
+    if not found or not str(found["review"]).startswith("found: "):
+        return [], ""
+    earlier = [i.strip() for i in found["review"][len("found: "):].split("; ") if i.strip()]
+    since = [e for e in projects.entries(p["id"], 30)
+             if e["at"] >= found["at"] and e["kind"] in ("tried", "found", "decided")
+             and not e["text"].startswith("marked done, but")]
+    said = [s["said"] for s in projects.steps(p["id"], 20) if s["at"] > found["at"] and s.get("said")]
+    return earlier, " ".join([e["text"] for e in since] + said)
 
 
 def _work_base(ws, branch):

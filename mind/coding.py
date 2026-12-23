@@ -387,7 +387,7 @@ def change_since(ws, sha):
     now = _snapshot(ws, gitdir, "for a review") if gitdir else ""
     if not now:
         return ""
-    ok, diff = _git(ws, f"diff --no-color --no-ext-diff --no-textconv {shlex.quote(sha)} {now}", limit=review.DIFF_MAX + 2000)
+    ok, diff = _git(ws, f"diff --no-color --no-ext-diff --no-textconv {shlex.quote(sha)} {now}", limit=review.GIT_LIMIT)
     return diff if ok else ""
 
 
