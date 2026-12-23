@@ -14,6 +14,7 @@ from mind import webpage
 from mind import websearch
 
 from . import tool
+from .files import denial
 
 
 def _may_send(action, where):
@@ -103,7 +104,7 @@ def _web_search(query):
     if mine:
         return mine
     if not _may_send("search the web for", str(query)):
-        return _NOT_ALLOWED
+        return denial(_NOT_ALLOWED)
 
     results = websearch.search(query)
 
@@ -151,7 +152,7 @@ def _web_search(query):
 )
 def _read_page(url, looking_for=None):
     if not _may_send("open", str(url)):
-        return _NOT_ALLOWED
+        return denial(_NOT_ALLOWED)
 
     text, detail = webpage.fetch(url, looking_for=looking_for)
 
@@ -199,7 +200,7 @@ def _research(question):
     if mine:
         return mine
     if not _may_send("research", str(question)):
-        return _NOT_ALLOWED
+        return denial(_NOT_ALLOWED)
 
     want = max(1, int(config.RESEARCH_PAGES))
     results = websearch.search(question, max_results=want + 3)

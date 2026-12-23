@@ -225,7 +225,8 @@ def _try_page(page, steps=None, watch=None, expect=None):
     except Refused as e:
         return f"Can't open that page: {e}."
     if full and not _ask_read("open", full):
-        return "The user didn't allow it - the page wasn't opened."
+        from .files import denial
+        return denial("The user didn't allow it - the page wasn't opened.")
     from senses import vision
 
     see = not vision._model_is_blind()

@@ -569,7 +569,8 @@ def _run_command(command, folder="~", why="", background=False):
     if not allowed:
         logbook.info("shell", "denied: %s", command[:300])
 
-        return "The user didn't approve that command - it did not run. Don't retry it."
+        from .files import denial
+        return denial("The user didn't approve that command - it did not run. Don't retry it.")
 
     logbook.info("shell", "running in %s: %s", cwd, command[:300])
 

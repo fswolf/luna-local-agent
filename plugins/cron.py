@@ -382,8 +382,10 @@ def _fire(job):
                  if job.get("script") and ran else "End with a short report.)"))
 
     try:
+        # the job's own prompt is yours; a script's output in it could be anything (a page it fetched)
         answer = assistant.respond_to_job(prompt, _model, job["name"], _tools(),
-                                          speak=job["speak"], clock=True)
+                                          speak=job["speak"], clock=True,
+                                          outside="the job's script output" if job.get("script") and ran else False)
         outcome = prefix + " ".join((answer or "(no reply)").split())[:120]
         logbook.info(NAME, "%s done: %s", job["name"], outcome)
         lines = [ln.strip() for ln in str(answer or "").splitlines() if ln.strip()]

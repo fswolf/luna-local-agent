@@ -93,7 +93,7 @@ def _start(full, what):
     if full == files.HOME:
         return None, "That's the whole home folder - pick the folder the code is in."
     if not files._ask_read(what, full):
-        return None, "The user didn't allow that - not read. Don't retry."
+        return None, files.denial("The user didn't allow that - not read. Don't retry.")
     return full, None
 
 

@@ -386,7 +386,9 @@ def prompt(p, ws, changes=""):
         lines += [f"Your role on this project: {p['role']}",
                   "Work, decide and write your notes the way that role would. You're still yourself."]
     lines += [
-        f"Folder: {_show(ws)} (the file tools and run_command work here without asking)",
+        f"Folder: {_show(ws)} (the file tools and run_command work here without asking; a relative path "
+        "like tests/pages.json means this folder. Nothing outside it can be read or changed while you "
+        "work alone: that's refused, with nobody to ask)",
         check_line,
     ]
     if p["check_ok"] == 0 and p["last_check"]:
@@ -509,7 +511,7 @@ def _reached_out(p):
 
 
 # how a lookup or an ask that got nothing starts (tools/web.py, plugins/ask.py)
-_NOTHING = ("No results", "Error", "The user didn't", "Couldn't", "Asking a bigger model on your own is switched",
+_NOTHING = ("No results", "Error", "The user didn't", "Couldn't", "Refused", "Asking a bigger model on your own is switched",
             "That's all", "Only ask on your own", "Only the user's", "No bigger model", "Not sent")
 
 
@@ -525,7 +527,8 @@ def _respond(text, p, ws):
     answer = assistant.respond_to_job(
         text, _state["model"] or "", job=f"project #{p['id']}", tools_allowed=WORK_TOOLS,
         speak=False, max_rounds=_rounds(), project_id=p["id"], time_limit=_step_seconds(),
-        workspace=ws, outcome=outcome, exchanges=calls)
+        workspace=ws, outcome=outcome, exchanges=calls,
+        outside=False)                       # the step prompt is the project's own: notes, goal, its check
     outcome["calls"] = len(calls)
     outcome["lookups"] = _lookups(calls, outcome.get("trace") or [])
     return answer, outcome

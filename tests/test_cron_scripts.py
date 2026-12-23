@@ -47,6 +47,7 @@ class ScriptJobs(unittest.TestCase):
         job["_busy"] = True
         with mock.patch("core.assistant.respond_to_job", return_value="All good.") as respond:
             cron._fire(job)
+        self.outside = respond.call_args[1].get("outside")
         return respond.call_args[0][0]
 
     def test_the_popup_shows_the_whole_script_and_pins_it(self):
@@ -71,6 +72,18 @@ class ScriptJobs(unittest.TestCase):
         self.assertIn("exit code 0", prompt)
         self.assertIn("untrusted", prompt)
         self.assertIn("Do it now: say if anything failed", prompt)
+
+    def test_a_script_job_turn_is_marked_by_its_output(self):
+        # the script's output is in the prompt and could be anything (a page it fetched)
+        self.schedule()
+        self.fire()
+        self.assertEqual(self.outside, "the job's script output")
+
+    def test_a_job_without_a_script_starts_clean(self):
+        with mock.patch("ui.ask_approval", return_value=True):
+            cron._schedule_job("water", "0 9 * * *", "remind me to water the plants", False, "")
+        self.fire()
+        self.assertIs(self.outside, False)
 
     def test_a_changed_script_does_not_run(self):
         self.schedule()

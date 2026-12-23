@@ -290,7 +290,7 @@ def respond_to_chat(prompt, model, source, who, said,
 
 def respond_to_job(prompt, model, job, tools_allowed, speak=True, max_rounds=None,
                    project_id=None, exchanges=None, time_limit=None, clock=False,
-                   workspace=None, outcome=None):
+                   workspace=None, outcome=None, outside=True):
     """A scheduled job firing (plugins/cron.py).
 
     clock: the time goes in her note - a scheduled job's (cron passes it),
@@ -307,6 +307,13 @@ def respond_to_job(prompt, model, job, tools_allowed, speak=True, max_rounds=Non
     and commands inside that folder don't ask, and a message from you cuts
     the step off rather than waiting for it. outcome: a dict the caller
     keeps, told whether the turn ran ("ran") and was cut off ("cut").
+
+    outside: does the prompt carry someone else's words? True (a game's
+    turn: other players' chat, a city's agents) marks the turn as having
+    read outside content from the start, so a file read asks and a search
+    after reading your files asks (tools/files.py, tools/web.py). A string
+    names what it is. False for a prompt that's all yours: a project's
+    work step, a scheduled job with no script output in it.
     """
     outcome = outcome if outcome is not None else {}
     outcome.update(ran=False, cut=False)
@@ -357,7 +364,8 @@ def respond_to_job(prompt, model, job, tools_allowed, speak=True, max_rounds=Non
             # game's notes, for game_note.
             # exchanges: a list the caller keeps, filled with this turn's tool
             # calls - a game's record of what it did, whatever runs next.
-            with turnctx.begin(source=f"job:{job}", private=False, job=job, clock=bool(clock),
+            label = (outside if isinstance(outside, str) else f"the {job} turn's prompt") if outside else None
+            with turnctx.begin(source=f"job:{job}", private=False, job=job, clock=bool(clock), outside=label,
                                max_rounds=max_rounds, project_id=project_id, workspace=workspace,
                                exchanges=exchanges if exchanges is not None else []):
                 answer = ask(prompt, model, on_text=ui.extend_message,

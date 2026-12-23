@@ -470,8 +470,13 @@ it doesn't claim it looked.
 ### The workspace
 
 Inside the project's folder, file changes and commands don't ask: nobody
-is there to answer. Everything outside it asks as usual (and with nobody
-there, that's a no).
+is there to answer. Outside it, nothing happens: reading or changing a file
+there, a command that can't run boxed in to the folder, a web search after
+something outside was read. Nothing pops up either, since nobody is there
+to answer it. It's refused on the spot, the step is told why and what to
+do instead ("it's outside your project folder; work with the files inside
+it"), and the log says what was refused. A relative path in a step
+(`tests/pages.json`) means the project's folder.
 
 - The folder has to be under `~`, not `~` itself, not overlapping the
   harness's own folder, and not `~/.config`, `~/.local`, `~/bin` or the

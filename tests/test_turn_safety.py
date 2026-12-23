@@ -96,11 +96,10 @@ class Taint(unittest.TestCase):
             self.assertFalse(turnctx.current().read_local)
             turnctx.current().seen = "web_search"
             self.assertTrue(web._may_send("read the page", "https://example.org"))
-            with mock.patch.object(config, "FILES_READ", "allow", create=True), \
-                    mock.patch.object(files, "_mode", return_value="allow"), \
-                    mock.patch("ui.ask_approval", return_value=True):
-                self.assertTrue(files._ask_read("read", other))        # anywhere else: counts, as before
-            self.assertTrue(turnctx.current().read_local)
+            with mock.patch.object(files, "_mode", return_value="allow"):
+                self.assertFalse(files._ask_read("read", other))       # anywhere else: refused in a work step
+            self.assertFalse(turnctx.current().read_local)
+            self.assertIn("outside your project folder", turnctx.current().refused)
 
     def test_search_says_it_is_for_code_too(self):
         desc = tools._REGISTRY["web_search"]["spec"]["function"]["description"]
@@ -319,3 +318,175 @@ class EveryGuardReadsTheTurn(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class JobTurnsStartClean(unittest.TestCase):
+    """A job turn isn't stream chat (2026-12-23: every project step and scheduled job was marked
+    "this turn has read outside content (stream chat)" from its first token, so any read outside
+    its folder popped an approval nobody was there to answer)."""
+
+    def _ask(self, **begin):
+        with turnctx.begin(**begin) as turn, \
+                mock.patch("llm.turns._generate", lambda *x: "ok"), \
+                mock.patch("tools.specs", lambda *x, **k: []), mock.patch("tools.begin_turn"), \
+                mock.patch("llm.turns.turn_prompt", lambda *x, **k: ("SYSTEM", "")), \
+                mock.patch("llm.turns._tool_rounds", lambda payload, *x: "ok"):
+            import llm
+            llm.ask("a prompt", "fake", context=[], tools_allowed=[], remember=False)
+            return turn.seen
+
+    def test_your_own_job_starts_clean(self):
+        self.assertIsNone(self._ask(source="job:project #4", job="project #4"))
+
+    def test_a_game_or_script_job_starts_marked_with_what_it_is(self):
+        self.assertEqual(self._ask(source="job:minecraft", job="minecraft", outside="the minecraft turn's prompt"),
+                         "the minecraft turn's prompt")
+
+    def test_stream_chat_still_starts_marked(self):
+        self.assertEqual(self._ask(source="pomf"), "stream chat")
+
+    def test_who_says_their_prompt_is_their_own(self):
+        from core import assistant
+        got = []
+        def fake_ask(*a, **k):
+            got.append(turnctx.current().outside)
+            return "ok"
+        with mock.patch.object(assistant, "ask", fake_ask), mock.patch.object(assistant, "_hold"), \
+                mock.patch.object(assistant, "_gone", return_value=None), \
+                mock.patch.object(assistant.ui, "replace_message", create=True), \
+                mock.patch.object(assistant.ui, "end_message", create=True), \
+                mock.patch.object(assistant.ui, "extend_message", create=True):
+            assistant.respond_to_job("p", "m", "project #4", [], speak=False, outside=False)
+            assistant.respond_to_job("p", "m", "minecraft", [], speak=False)
+            assistant.respond_to_job("p", "m", "backup", [], speak=False, outside="the job's script output")
+        self.assertEqual(got, [None, "the minecraft turn's prompt", "the job's script output"])
+
+
+class RelativePathsInAWorkStep(unittest.TestCase):
+    """2026-12-23: a step asked for tests/pages.json and got ~/ai-voice/tests/pages.json (Luna's own
+    folder, where it was started), then went searching ~/ai-voice/tests."""
+
+    def setUp(self):
+        import tempfile, shutil
+        self.ws = tempfile.mkdtemp(dir=HOME)
+        self.addCleanup(shutil.rmtree, self.ws, True)
+        os.makedirs(os.path.join(self.ws, "tests"))
+
+    def test_relative_means_the_project_folder(self):
+        with turnctx.begin(job="project #4", workspace=self.ws):
+            self.assertEqual(files.resolve("tests/pages.json"), os.path.join(os.path.realpath(self.ws), "tests", "pages.json"))
+            self.assertEqual(files.resolve("."), os.path.realpath(self.ws))
+            self.assertEqual(files.resolve("~/notes.txt"), os.path.join(HOME, "notes.txt"))       # ~ is still home
+            self.assertEqual(files.resolve(os.path.join(HOME, "x")), os.path.join(HOME, "x"))    # absolute stays
+
+    def test_out_of_a_work_step_nothing_changes(self):
+        # from the folder Luna runs in, as before
+        here = os.getcwd()
+        os.chdir(self.ws)
+        self.addCleanup(os.chdir, here)
+        with turnctx.begin(source="typed"):
+            self.assertEqual(files.resolve("tests/pages.json"), os.path.join(os.path.realpath(self.ws), "tests", "pages.json"))
+        with turnctx.begin(source="job:backup", job="backup"):                 # a job without a workspace too
+            self.assertEqual(files.resolve("notes.txt"), os.path.join(os.path.realpath(self.ws), "notes.txt"))
+
+    def test_the_deny_list_still_has_its_say(self):
+        with turnctx.begin(job="project #4", workspace=self.ws):
+            with self.assertRaises(files.Refused):
+                files.resolve("../.ssh/id_ed25519")
+            with self.assertRaises(files.Refused):
+                files.resolve(".env")
+
+    def test_the_tools_use_it(self):
+        open(os.path.join(self.ws, "tests", "pages.json"), "w").write("[]")
+        with turnctx.begin(job="project #4", workspace=self.ws):
+            self.assertIn("[]", tools.call("read_file", json.dumps({"path": "tests/pages.json"})))
+
+
+class NoPopupsInBackgroundWork(unittest.TestCase):
+    """2026-12-23: a work step's read outside its folder put up a popup ("search ~/ai-voice/tests")
+    nobody was there to answer; it waited 25 seconds and counted as a no. Now it's refused at once,
+    the model is told why, and nobody is asked."""
+
+    def setUp(self):
+        import tempfile, shutil
+        self.ws = tempfile.mkdtemp(dir=HOME)
+        self.other = tempfile.mkdtemp(dir=HOME)
+        for d in (self.ws, self.other):
+            self.addCleanup(shutil.rmtree, d, True)
+        open(os.path.join(self.ws, "game.js"), "w").write("loop();")
+        open(os.path.join(self.other, "notes.txt"), "w").write("private")
+        self.popups = []
+        import ui
+        self.real = ui.ask_approval
+        p = mock.patch("ui.approval.view")
+        self.view = p.start()
+        self.addCleanup(p.stop)
+        self.view.app = object()                      # an app is running: a popup would really go up
+        class Tripwire:
+            def __enter__(self):
+                raise AssertionError("a popup went up")
+            def __exit__(self, *a):
+                return False
+        q = mock.patch("ui.approval._approval_lock", Tripwire())
+        q.start()
+        self.addCleanup(q.stop)
+
+    def step(self):
+        return turnctx.begin(source="job:project #4", job="project #4", workspace=self.ws)
+
+    def test_a_read_outside_the_folder_is_refused_with_why(self):
+        with self.step(), mock.patch.object(files, "_mode", return_value="ask"):
+            out = tools.call("read_file", json.dumps({"path": os.path.join(self.other, "notes.txt")}))
+        self.assertTrue(out.startswith("Refused, nobody here to say yes"), out)
+        self.assertIn("outside your project folder", out)
+        self.assertNotIn("The user didn't allow", out)
+
+    def test_a_read_outside_is_refused_even_with_read_on_allow(self):
+        with self.step(), mock.patch.object(files, "_mode", return_value="allow"):
+            out = tools.call("read_file", json.dumps({"path": os.path.join(self.other, "notes.txt")}))
+            self.assertFalse(turnctx.current().read_local)
+        self.assertIn("outside your project folder", out)
+        self.assertNotIn("private", out)
+
+    def test_its_own_git_folder_can_still_be_read(self):
+        os.makedirs(os.path.join(self.ws, ".git"))
+        open(os.path.join(self.ws, ".git", "HEAD"), "w").write("ref: refs/heads/work")
+        with self.step():
+            self.assertIn("refs/heads/work", tools.call("read_file", json.dumps({"path": ".git/HEAD"})))
+
+    def test_a_write_outside_the_folder_is_refused_with_why(self):
+        with self.step():
+            out = tools.call("write_file", json.dumps({"path": os.path.join(self.other, "x.txt"), "content": "x"}))
+        self.assertIn("outside your project folder", out)
+        self.assertFalse(os.path.exists(os.path.join(self.other, "x.txt")))
+
+    def test_inside_the_folder_nothing_changes(self):
+        with self.step(), mock.patch.object(files, "_mode", return_value="ask"):
+            self.assertIn("loop();", tools.call("read_file", json.dumps({"path": "game.js"})))
+            tools.call("write_file", json.dumps({"path": "new.js", "content": "x"}))
+        self.assertTrue(os.path.exists(os.path.join(self.ws, "new.js")))
+
+    def test_a_command_that_would_ask_is_refused(self):
+        with self.step():
+            out = tools.call("run_command", json.dumps({"command": "ls", "folder": self.other}))
+        self.assertIn("Refused, nobody here to say yes", out)
+        self.assertIn("A command runs on its own only inside", out)
+
+    def test_no_mood_hit_for_a_no_nobody_gave(self):
+        from mind import mood
+        with self.step(), mock.patch.object(mood, "note_denied") as noted:
+            tools.call("write_file", json.dumps({"path": os.path.join(self.other, "x.txt"), "content": "x"}))
+        noted.assert_not_called()
+
+    def test_outside_a_work_step_it_still_asks(self):
+        import ui
+        with turnctx.begin(source="typed"), self.assertRaisesRegex(AssertionError, "a popup went up"):
+            ui.ask_approval("read ~/notes.txt", ["x"])          # the popup really goes up
+
+    def test_a_search_that_would_ask_is_refused(self):
+        with self.step():
+            turnctx.current().read_local = True                   # a localhost page it opened, say
+            turnctx.current().seen = "web_search"
+            out = tools.call("web_search", json.dumps({"query": "requestAnimationFrame timestamp"}))
+        self.assertIn("Refused, nobody here to say yes", out)
+        self.assertIn("going out to the web needs a yes", out)

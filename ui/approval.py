@@ -43,6 +43,13 @@ def ask_approval(title, body, note="", timeout=300, allow_all=None):
     yes - and the caller decides what "all" switches on.
     """
 
+    # A project's work step: nobody at the desk, so no popup - refused at once, and why
+    # goes back to the model (mind/workspace.py refuse_unasked)
+    from mind import workspace
+
+    if workspace.refuse_unasked(title):
+        return False
+
     if view.app is None:
         return False
 

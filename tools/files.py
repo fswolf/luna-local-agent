@@ -112,8 +112,21 @@ class Refused(Exception):
 # ---------------------------------------------------------------------------
 # Policy
 # ---------------------------------------------------------------------------
+def _relative_to():
+    """Where a relative path starts: a work step's project folder, else the folder Luna runs in."""
+    from mind import workspace
+
+    return workspace.current() or os.getcwd()
+
+
 def resolve(path):
     """Expand ~ and relative pieces; refuse anything the policy forbids.
+
+    A relative path is from the project's folder in a project's work step
+    (tests/pages.json there is that project's); anywhere else it's from
+    the folder Luna runs in, as it always was. A step asking for
+    tests/pages.json used to get ~/ai-voice/tests/pages.json and went
+    searching Luna's own code.
 
     Returns the absolute path. Raises Refused with a reason a model can
     relay to the user without inventing one.
@@ -123,7 +136,7 @@ def resolve(path):
     if not raw:
         raise Refused("no path given")
 
-    full = os.path.realpath(os.path.expanduser(raw))
+    full = os.path.realpath(os.path.join(_relative_to(), os.path.expanduser(raw)))
 
     if full != HOME and not full.startswith(HOME + os.sep):
         raise Refused(f"{raw} is outside your home folder ({HOME}) - "
@@ -171,7 +184,20 @@ def _is_text(data):
 # ---------------------------------------------------------------------------
 # Approval - the popup lives in ui.py; this is the request shape
 # ---------------------------------------------------------------------------
+def denial(text):
+    """What a tool says when its question got a no: the work step's own reason when there was
+    nobody to ask (mind/workspace.py refuse_unasked), else text ("the user didn't allow...")."""
+    turn = turnctx.current()
+    why = turn.refused
+    if why:
+        turn.refused = None
+        return why
+    return text
+
+
 def _note_denied():
+    if turnctx.current().refused:
+        return                  # nobody said no: a work step's would-ask, refused (mood stays out of it)
     try:
         from mind import mood
 
@@ -561,6 +587,14 @@ def _ask_read(action, full):
     has already taken in outside content. No diff to show, just what and
     where; allow-all doesn't cover reads."""
     import ui
+    from mind import workspace
+
+    # a project's work step reads its own folder and nothing else, whatever Read is set to:
+    # nobody is watching what it opens (refused with why, not asked: mind/workspace.py)
+    ws = workspace.current()
+    if ws and not workspace.inside(full, ws):
+        workspace.refuse_unasked(f"{action} {_display(full)}")
+        return False
 
     tainted = _tainted_read(full)
 
@@ -626,7 +660,7 @@ def _list_files(path):
             "" if os.path.exists(full) else " - it doesn't exist")
 
     if not _ask_read("list", full):
-        return "The user didn't allow that - not listed. Don't retry."
+        return denial("The user didn't allow that - not listed. Don't retry.")
 
     try:
         names = sorted(os.listdir(full), key=str.lower)
@@ -740,7 +774,7 @@ def _search_files(text, path, files="", regex=False):
     if full == HOME:
         return "That's the whole home folder - pick the folder the files are in."
     if not _ask_read("search", full):
-        return "The user didn't allow that - not searched. Don't retry."
+        return denial("The user didn't allow that - not searched. Don't retry.")
 
     literal = str(regex).lower() not in ("true", "1", "yes")
     glob = str(files or "").strip()
@@ -801,7 +835,7 @@ def _read_file(path, part=""):
 
     if full.lower().endswith(documents.READS):
         if not _ask_read("read", full):
-            return "The user didn't allow that - not read. Don't retry."
+            return denial("The user didn't allow that - not read. Don't retry.")
         try:
             text = documents.read(full, part)
         except documents.Failed as e:
@@ -832,7 +866,7 @@ def _read_file(path, part=""):
         return f"{_display(full)} is binary, not text"
 
     if not _ask_read("read", full):
-        return "The user didn't allow that - not read. Don't retry."
+        return denial("The user didn't allow that - not read. Don't retry.")
 
     text = data.decode("utf-8", errors="replace")
 
@@ -952,7 +986,7 @@ def _write_file(path, content, executable=False):
     if not _ask(action, full, body, note=", ".join(notes)):
         _note_denied()
 
-        return f"Denied by the user - {_display(full)} was not written. Do not retry."
+        return denial(f"Denied by the user - {_display(full)} was not written. Do not retry.")
 
     try:
         os.makedirs(parent, exist_ok=True)
@@ -1128,7 +1162,7 @@ def _edit_file(path, find, replace):
     if not _ask("edit", full, body, note=f"{changed} line{'s' if changed != 1 else ''} change"):
         _note_denied()
 
-        return f"Denied by the user - {_display(full)} was not changed. Do not retry."
+        return denial(f"Denied by the user - {_display(full)} was not changed. Do not retry.")
 
     try:
         _save(full, new)

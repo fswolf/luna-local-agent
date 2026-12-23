@@ -16,6 +16,10 @@ workspace:
 Without bubblewrap (macOS, Windows, a Linux without it) commands in the
 workspace ask like any other; file changes there still don't.
 
+"Asks", in a work step, means refused on the spot (refuse_unasked): nobody
+is at the desk, so a popup would only wait out its timeout and count as a
+no. The model is told why and what to do instead, and the log says so.
+
 A workspace has to be a folder strictly under ~, not overlapping Luna's
 own folder (a project that can rewrite the harness can switch this
 check off) and not one of the folders where a file is code that runs
@@ -240,3 +244,33 @@ def run(command, ws, timeout=120, limit=4000, cwd=None):
     else:
         env = dict(os.environ, HOME=HOME, TERM="dumb", PAGER="cat", GIT_PAGER="cat", GIT_TERMINAL_PROMPT="0")
     return shell.execute(argv, cwd or ws, timeout, limit, env)
+
+
+REFUSED = "Refused, nobody here to say yes (background work)"
+
+
+def refuse_unasked(title):
+    """In a project's work step, what would ask (ui.ask_approval: a read or a change outside the
+    folder, a command that can't run boxed in, a search after reading your files) is refused on
+    the spot instead of putting up a popup nobody answers. Returns the reason, kept on the turn
+    for the tool to hand the model (tools/files.py denial), or '' outside a work step."""
+    ws = current()
+    if not ws:
+        return ""
+    from core import turnctx
+
+    what = " ".join(str(title or "").split())[:160]
+    shown = ws.replace(os.path.expanduser("~"), "~", 1)
+    if what.startswith("run "):
+        how = (f"a command runs on its own only inside {shown}, in the foreground and without sudo, "
+               "boxed in with bubblewrap; run it there, or do without it")
+    elif what.startswith(("search the web", "research")) or "://" in what:
+        how = ("this step read files outside its folder, so going out to the web needs a yes; "
+               "search before reading anything outside the folder, or go without")
+    else:
+        how = f"it's outside your project folder ({shown}); work with the files inside it"
+    reason = f"{REFUSED}: {what}. {how[0].upper() + how[1:]}. Don't retry it."
+    turnctx.current().refused = reason
+    logbook.info("worker", "%s: refused without asking (nobody to say yes): %s", turnctx.current().job, what)
+    return reason
+

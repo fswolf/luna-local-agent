@@ -336,8 +336,17 @@ def _ask(text, model, on_text=None, on_sentence=None,
     turn = turnctx.current()
     turn.private = context is None
     # A fresh turn starts clean. A stream-chat turn starts marked: its
-    # words are a stranger's from the first token.
-    turn.seen = "stream chat" if context is not None else None
+    # words are a stranger's from the first token. A job turn also comes
+    # with a context (an empty one), but it isn't stream chat: it starts
+    # marked only when its prompt carries someone else's words (a game's
+    # chat, a script's output; respond_to_job's outside), and clean when
+    # it's yours (a project's work step, a scheduled job's own prompt).
+    if context is None:
+        turn.seen = None
+    elif turn.job:
+        turn.seen = turn.outside
+    else:
+        turn.seen = "stream chat"
     turn.read_local = False
     turn.lessons = []
     turn.skills = []

@@ -40,6 +40,9 @@ class Turn:
     remote: Optional[str] = None       # a remote plugin's turn ("discord")
     approver: Optional[Callable] = None  # who answers permission questions for it
     seen: Optional[str] = None         # the first outside content this turn took in
+    refused: Optional[str] = None      # why a work step's last would-ask was refused (mind/workspace.py)
+    outside: Optional[str] = None      # a job turn whose prompt carries someone else's words (a game's
+                                       # chat, a script's output): what it is, so the turn starts seen
     read_local: bool = False           # set once she has read one of his files
     lessons: list = field(default_factory=list)  # lesson ids shown, credited after
     skills: list = field(default_factory=list)   # skill ids shown, credited after

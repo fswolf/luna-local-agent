@@ -95,7 +95,11 @@ Once a turn has read something someone else wrote (a web page, search
 results, research, an MCP tool's output such as Minecraft chat, or a
 document you attach, like a PDF or a text file), file reads ask first,
 even with read set to *allow*. A picture you attach (a screenshot) counts
-as yours, like what you type: it doesn't make the turn ask. The popup says why.
+as yours, like what you type: it doesn't make the turn ask. The popup says why. A turn
+from stream chat starts out that way, since its words are a stranger's. So
+does a game's turn (other players' chat, a city's agents) and a scheduled
+job whose script output is in its prompt. A project's work step and a
+scheduled job with no script start clean, like your own turns.
 Allow-all, write *allow* and Discord's auto-approve step aside for the
 rest of that turn too, and so does auto-approve for commands. A
 scheduled job reading or writing inside its own `job_write_dirs` is

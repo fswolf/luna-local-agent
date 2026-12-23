@@ -437,6 +437,13 @@ class Steps(_Temp):
             with mock.patch.object(projects, "steps", return_value=steps):
                 self.assertFalse(worker._reached_out(dict(projects.get(self.pid), stuck=2)), result)
 
+    def test_a_work_step_isnt_a_stranger_s_turn(self):
+        from core import assistant
+        got = {}
+        with mock.patch.object(assistant, "respond_to_job", lambda *a, **k: got.update(k) or ""):
+            worker._respond("step prompt", projects.get(self.pid), self.ws)
+        self.assertIs(got["outside"], False)
+
     def test_lookups_show_in_the_asks_view(self):
         from web import projects_web
         projects.add_step(self.pid, "kept", asks=[{"kind": "lookup", "tool": "web_search", "query": "nan accumulator",
