@@ -55,6 +55,7 @@ _DENY_DIRS = (
     # passwords, keyrings, wallets
     ".local/share/keyrings", ".password-store", ".config/keepassxc",
     ".config/Exodus", ".electrum", ".bitcoin", ".ethereum",
+    "Nano",                      # the Nano (XNO) node: wallets.ldb
     # browsers, mail and chat apps: cookies are logins
     ".mozilla", ".thunderbird", ".config/google-chrome", ".config/chromium",
     ".config/BraveSoftware", ".config/microsoft-edge", ".config/vivaldi", ".config/opera",
@@ -68,10 +69,12 @@ _DENY_DIRS = (
     "Library/Application Support/Google/Chrome", "Library/Application Support/BraveSoftware",
     "Library/Application Support/Firefox", "Library/Application Support/discord",
     "Library/Application Support/Signal", "Library/Application Support/Exodus",
+    "Library/Nano",
     # Windows
     "AppData/Roaming/Mozilla", "AppData/Local/Google/Chrome", "AppData/Local/BraveSoftware",
     "AppData/Local/Microsoft/Edge", "AppData/Roaming/discord", "AppData/Roaming/Signal",
     "AppData/Roaming/Exodus", "AppData/Roaming/Microsoft/Credentials",
+    "AppData/Local/Nano",
     "AppData/Local/Microsoft/Credentials", "AppData/Roaming/Microsoft/Protect",
 )
 _DENY_PATHS = (".cargo/credentials", ".cargo/credentials.toml")
