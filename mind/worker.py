@@ -33,6 +33,7 @@ the work picks up after you've been quiet again.
 import json
 import os
 import re
+import shlex
 import shutil
 import threading
 import time
@@ -365,7 +366,9 @@ def prompt(p, ws, changes=""):
                 "clicks, and reports every error with its file and line)") if run != check else ""
         check_line = (f"Check command: {run}{what} ({state}). Run it yourself with run_command to see "
                       "what fails. It also runs after your step. If it passed before your step and fails "
-                      "after it because of your changes, your step is undone.")
+                      "after it because of your changes, your step is undone. A test you add that fails "
+                      "because the code has the bug it tests for is kept (the tests that were there still "
+                      "have to pass): fix the code next, don't loosen the test.")
     else:
         check_line = "There is no check command, so test your change yourself if you can."
     check_line += _page_line(p, ws)
@@ -676,6 +679,14 @@ def step(project_id, respond=None, quiet_end=False):
     if not dirty and not logged:
         result = "nothing"
         stuck += 0 if cut else 1
+    elif ok is False and before_ok == 1 and branch and dirty and _caught_by_new_tests(p, ws, files):
+        # the tests that were there still pass with the step's code; only its new or changed tests
+        # fail: a test that caught a bug, which is the point of writing one. Kept, with the bug next.
+        projects.log(p["id"], "found", "the step's new test fails while the tests that were there still pass: "
+                     "it caught a bug in the code. Next, fix the code; don't loosen the test to make it pass: "
+                     + _last_line(out))
+        projects.set_next(p["id"], "make the new failing test pass by fixing the code: " + _last_line(out)[:200])
+        _commit(ws, p, said, "a new test that fails: the bug it found is next")
     elif ok is False and before_ok == 1 and branch and dirty and _broke_it(p, ws):
         # the check passes without the step's changes and fails with them: they're gone (_broke_it)
         projects.log(p["id"], "tried", "step undone: the check passed before it and failed after it: "
@@ -759,6 +770,43 @@ def step(project_id, respond=None, quiet_end=False):
         _report(p, f"its work steps ran out ({state}). /projects work {p['id']} gives it more.")
 
     return result
+
+
+# what counts as a test file: a tests/ or test/ folder, test_x.py, x_test.go, x.test.js, x.spec.ts...
+_TEST_FILE = re.compile(r"(^|/)(tests?|__tests__|spec)/|(^|/)test_[^/]+$|_test\.[^/]+$|\.(test|spec)\.[^/]+$", re.I)
+
+
+def _test_files(p, files):
+    """The step's changed files that are tests, not the check's own script: a step that breaks
+    the script that runs the tests broke the check, it didn't find a bug."""
+    words = set(str(p["check_cmd"] or "").replace("/", " / ").split()) | set(str(p["check_cmd"] or "").split())
+    return [f for f, _a, _r in files if _TEST_FILE.search(f) and f not in words and os.path.basename(f) not in words]
+
+
+def _caught_by_new_tests(p, ws, files):
+    """Does the step's code still pass the tests that were there, so the check fails only on the
+    tests it added or changed? Then the new test caught a real bug and the step is kept, test and
+    all (undoing it would throw away both the test and whatever the step fixed). Its test files go
+    back to how they were (git stash) for one run of the check, then come back."""
+    tests = _test_files(p, files)
+    if not tests:
+        return False
+    paths = " ".join(shlex.quote(t) for t in tests)
+    stashed, _ = _git(ws, f"add -A -- {paths}", f"stash push -q -m luna-new-tests -- {paths}")
+    if not stashed:
+        return False
+    old_ok, _old_out = _check(p, ws)
+    popped, why = _git(ws, "stash pop -q")
+    if not popped:
+        # the check touched a test file: take the step's versions straight from the stash
+        popped, why = _git(ws, f"checkout -q stash@{{0}} -- {paths}", "stash drop -q")
+        if not popped:
+            logbook.warn("worker", "project #%s: couldn't put the step's tests back (%s); judged as before",
+                         p["id"], _last_line(why))
+            return False
+    logbook.info("worker", "project #%s: with its old tests the check %s", p["id"],
+                 "passes, so the step's new test caught a bug" if old_ok else "fails too")
+    return bool(old_ok)
 
 
 def _broke_it(p, ws):

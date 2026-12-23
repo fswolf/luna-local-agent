@@ -233,6 +233,48 @@ class Steps(_Temp):
         self.assertIn("a game with three levels", self.last_prompt)
         self.assertIn("Check command: test -f index.html", self.last_prompt)
 
+    def _new_test_setup(self):
+        # a check script that reads test cases: every file named in tests/cases.txt must exist
+        os.makedirs(os.path.join(self.ws, "tests"), exist_ok=True)
+        with open(os.path.join(self.ws, "tests", "run.sh"), "w") as f:
+            f.write('while read -r n; do [ -z "$n" ] || test -f "$n" || { echo "missing $n"; exit 1; }; done < tests/cases.txt\n')
+        projects.set_work(self.pid, check_cmd="sh tests/run.sh")
+        def base(ws):
+            open(os.path.join(ws, "tests", "cases.txt"), "w").write("index.html\n")
+            open(os.path.join(ws, "index.html"), "w").write("<canvas>")
+        self.assertEqual(self._step(base), "committed")
+
+    def test_a_new_test_that_catches_a_bug_is_kept_with_the_fix(self):
+        # step 32 that night: it fixed movement and added a hold-left test; the test failed and the
+        # whole step, fix included, was undone. A test that fails for the right reason is kept.
+        self._new_test_setup()
+        def fix_and_test(ws):
+            open(os.path.join(ws, "index.html"), "w").write("<canvas id=game>")      # the fix
+            open(os.path.join(ws, "tests", "cases.txt"), "a").write("levels.js\n")  # a test for what's missing
+        self.assertEqual(self._step(fix_and_test), "kept")
+        self.assertEqual(open(os.path.join(self.ws, "index.html")).read(), "<canvas id=game>")
+        self.assertIn("levels.js", open(os.path.join(self.ws, "tests", "cases.txt")).read())
+        p = projects.get(self.pid)
+        self.assertEqual(p["check_ok"], 0)
+        self.assertIn("caught a bug in the code", projects.entries(self.pid)[-1]["text"])
+        self.assertIn("make the new failing test pass", p["next"])
+        self.assertEqual(self._git("status", "--porcelain"), "")                      # committed, stash empty
+        self.assertEqual(self._git("stash", "list"), "")
+
+    def test_breaking_the_old_tests_is_still_undone_new_test_or_not(self):
+        self._new_test_setup()
+        def break_and_test(ws):
+            os.remove(os.path.join(ws, "index.html"))                                   # breaks an old test
+            open(os.path.join(ws, "tests", "cases.txt"), "a").write("levels.js\n")
+        self.assertEqual(self._step(break_and_test), "undone")
+        self.assertTrue(os.path.exists(os.path.join(self.ws, "index.html")))
+
+    def test_breaking_the_check_script_itself_isnt_a_found_bug(self):
+        self._new_test_setup()
+        def break_script(ws):
+            open(os.path.join(ws, "tests", "run.sh"), "w").write("exit 1\n")
+        self.assertEqual(self._step(break_script), "undone")
+
     def test_a_step_that_breaks_the_check_is_undone(self):
         self._step(self._write("index.html", "<canvas>"))
         self.assertEqual(self._step(lambda ws: os.remove(os.path.join(ws, "index.html"))), "undone")

@@ -358,6 +358,12 @@ minutes), the worker (`mind/worker.py`) runs one step at a time:
    then runs now, or something outside the folder changed), so its changes
    are kept and the next step is shown the failure. Already failing: the
    change is kept to build on. A step that changed no files is never undone.
+   A step that adds or changes tests (a `tests/` folder, `test_*.py`,
+   `*.test.js`, `tests/pages.json`...) and fails only on those is kept too:
+   the check runs once more with the tests as they were, and if those still
+   pass, the new test caught a real bug. The fix that came with it stays, the
+   failing test becomes the next step, and the log says so. Breaking a test
+   that was already there, or the check's own script, is still undone.
    A stuck step is offered help from outside, both ways side by side and
    neither ordered: look it up (`web_search`, then `read_page` on the best
    result) or, when [asking](ask.md) is set up, ask a bigger model (up to
