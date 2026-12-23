@@ -244,6 +244,32 @@ class Steps(_Temp):
             open(os.path.join(ws, "index.html"), "w").write("<canvas>")
         self.assertEqual(self._step(base), "committed")
 
+    def _traced_step(self, trace, log=False):
+        def respond(text, p, ws):
+            if log:
+                projects.log(p["id"], "tried", "wrote its own note")
+            return "", {"ran": True, "cut": False, "trace": trace}
+        return worker.step(self.pid, respond=respond)
+
+    def test_a_step_cut_off_before_its_notes_leaves_its_last_thought(self):
+        # 2026-12-22: a step's last thought was the accumulator, it ran out of rounds, and the
+        # next step started over and chased something else
+        long = "reading the loop again. " * 30 + "the accumulator starts as NaN because loop() gets no timestamp"
+        trace = [{"think": "first I'll read game.js", "calls": [{"name": "read_file", "args": '{"path": "~/site/game.js"}'}]},
+                 {"think": long, "calls": [{"name": "try_page", "args": '{"page": "game.html", "steps": ["hold Arr'}]}]
+        self._traced_step(trace)
+        note = projects.entries(self.pid)[-1]
+        self.assertEqual(note["kind"], "tried")
+        self.assertTrue(note["text"].startswith("Ended before writing notes. Last thought: \u2026"), note["text"])
+        self.assertIn("no timestamp", note["text"])                      # the end of the thought, where it got to
+        self.assertIn("read_file(~/site/game.js), try_page(game.html)", note["text"])   # even from cut-off JSON
+        self.assertLessEqual(len(note["text"]), projects.MAX_ENTRY)
+        self.assertIn("no timestamp", worker.prompt(projects.get(self.pid), self.ws))   # and the next step sees it
+
+    def test_a_step_that_wrote_its_own_notes_gets_nothing_added(self):
+        self._traced_step([{"think": "done", "calls": []}], log=True)
+        self.assertNotIn("Ended before writing notes", " ".join(e["text"] for e in projects.entries(self.pid)))
+
     def test_a_new_test_that_catches_a_bug_is_kept_with_the_fix(self):
         # step 32 that night: it fixed movement and added a hold-left test; the test failed and the
         # whole step, fix included, was undone. A test that fails for the right reason is kept.
@@ -294,6 +320,60 @@ class Steps(_Temp):
         self.assertTrue(os.path.exists(os.path.join(self.ws, "index.html")))
         self.assertIn("step undone", projects.entries(self.pid)[-1]["text"])
         self.assertEqual(projects.get(self.pid)["check_ok"], 1)
+
+    def test_your_next_step_comes_before_its_own_plan(self):
+        # 2026-12-23: its old plan (test the jumps) kept winning over "fix movement first"
+        from mind import plan
+        plan.update(self.pid, steps=["test the jumps", "split game.js"])
+        projects.edit(self.pid, next_step="fix movement first")
+        p = projects.get(self.pid)
+        self.assertEqual(p["next_by"], "you")
+        told = worker.prompt(p, self.ws)
+        self.assertIn("Do this first (the user set it, and it comes before your plan): fix movement first", told)
+        self.assertNotIn("Planned next step", told)
+        self.assertIn("Your plan comes after the step above", told)
+        projects.edit(self.pid, title="the game, renamed")          # saving the form again: still yours
+        self.assertEqual(projects.get(self.pid)["next_by"], "you")
+        projects.set_next(self.pid, "test the jumps")              # its own update_project: back to normal
+        p = projects.get(self.pid)
+        self.assertEqual(p["next_by"], "")
+        told = worker.prompt(p, self.ws)
+        self.assertIn("Planned next step: test the jumps", told)
+        self.assertNotIn("Do this first", told)
+
+    def test_a_next_step_from_the_harness_comes_first_too(self):
+        projects.set_next(self.pid, "make the new failing test pass", by="harness")
+        told = worker.prompt(projects.get(self.pid), self.ws)
+        self.assertIn("Do this first (the check or a review found it", told)
+        projects.set_next(self.pid, "")
+        self.assertEqual(projects.get(self.pid)["next_by"], "")
+
+    def test_the_step_after_an_undone_one_sees_what_it_changed(self):
+        self._step(self._write("index.html", "<canvas>"))
+        def breaks(ws):
+            os.remove(os.path.join(ws, "index.html"))
+            open(os.path.join(ws, "game.js"), "w").write("function loop() {}\nloop();\n")
+        self.assertEqual(self._step(breaks), "undone")
+        p = projects.get(self.pid)
+        self.assertIn("deleted file mode", p["undone"])                 # what it did, as a diff
+        self.assertIn("+loop();", p["undone"])                          # new files too
+        told = worker.prompt(p, self.ws)
+        self.assertIn("The last step was undone", told)
+        self.assertIn("don't put it back as it was", told)
+        self.assertIn("+loop();", told)
+        self._step(self._write("notes.txt"))                            # the next step: shown once, then gone
+        self.assertEqual(projects.get(self.pid)["undone"], "")
+        self.assertNotIn("The last step was undone", worker.prompt(projects.get(self.pid), self.ws))
+
+    def test_a_long_undone_change_is_cut_to_fit(self):
+        self._step(self._write("index.html", "<canvas>"))
+        def breaks(ws):
+            os.remove(os.path.join(ws, "index.html"))
+            open(os.path.join(ws, "big.js"), "w").write("\n".join(f"line {i} " + "x" * 60 for i in range(400)))
+        self._step(breaks)
+        undone = projects.get(self.pid)["undone"]
+        self.assertLessEqual(len(undone), projects.UNDONE_MAX)
+        self.assertIn("(the rest of the change was cut)", undone)
 
     def test_each_step_is_written_down_for_its_changes_tab(self):
         self.assertEqual(self._step(self._write("index.html", "<canvas>\n<p>\n")), "committed")

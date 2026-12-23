@@ -67,7 +67,9 @@ CREATE TABLE IF NOT EXISTS projects (
     plan       TEXT NOT NULL DEFAULT '',     -- its checklist, JSON (mind/plan.py)
     allow      TEXT NOT NULL DEFAULT '',     -- what the chat may do there without asking, JSON (mind/allow.py)
     recipe     TEXT NOT NULL DEFAULT '',     -- a recipe drafted from it when done, waiting for you, JSON (mind/learn.py)
-    ongoing    INTEGER NOT NULL DEFAULT 0    -- kept open: the agent's done finishes a piece, not the project (finish_piece)
+    ongoing    INTEGER NOT NULL DEFAULT 0,   -- kept open: the agent's done finishes a piece, not the project (finish_piece)
+    undone     TEXT NOT NULL DEFAULT '',     -- the last step's undone change and why, for the step after (mind/worker.py)
+    next_by    TEXT NOT NULL DEFAULT ''      -- who set the next step: 'you', 'harness', or '' (the agent itself)
 );
 CREATE TABLE IF NOT EXISTS entries (
     id         INTEGER PRIMARY KEY,
@@ -108,7 +110,8 @@ _WORK_COLS = (("workspace", "TEXT NOT NULL DEFAULT ''"), ("check_cmd", "TEXT NOT
               ("branch", "TEXT NOT NULL DEFAULT ''"), ("check_ok", "INTEGER"),
               ("last_check", "TEXT NOT NULL DEFAULT ''"), ("role", "TEXT NOT NULL DEFAULT ''"),
               ("plan", "TEXT NOT NULL DEFAULT ''"), ("allow", "TEXT NOT NULL DEFAULT ''"),
-              ("recipe", "TEXT NOT NULL DEFAULT ''"), ("ongoing", "INTEGER NOT NULL DEFAULT 0"))
+              ("recipe", "TEXT NOT NULL DEFAULT ''"), ("ongoing", "INTEGER NOT NULL DEFAULT 0"),
+              ("undone", "TEXT NOT NULL DEFAULT ''"), ("next_by", "TEXT NOT NULL DEFAULT ''"))
 
 
 def _migrate(conn):
@@ -173,7 +176,7 @@ def enabled():
 
 # ---------------------------------------------------------------------------
 _NAMES = ("id", "created", "updated", "title", "goal", "status", "next", "retired",
-          "workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role", "plan", "allow", "recipe", "ongoing")
+          "workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role", "plan", "allow", "recipe", "ongoing", "undone", "next_by")
 _COLS = ", ".join(_NAMES)
 
 
@@ -262,9 +265,17 @@ def log(project_id, kind, text):
     _touch(project_id)
 
 
-def set_next(project_id, text):
-    _run(lambda c: c.execute("UPDATE projects SET next=?, updated=? WHERE id=?",
-                             (_text(text, MAX_NEXT), _now(), int(project_id))))
+NEXT_BY = ("you", "harness")    # a next step set by someone other than the agent comes before its own plan
+
+
+def set_next(project_id, text, by=""):
+    """The project's next step. by: who set it, "you" (the page, a command), "harness" (the
+    worker: a test to fix, what a review found) or "" (the agent's own update_project). A step
+    does one set by you or the harness before its own plan (mind/worker.py prompt)."""
+    by = by if by in NEXT_BY else ""
+    _run(lambda c: c.execute("UPDATE projects SET next=?, next_by=?, updated=? WHERE id=?",
+                             (_text(text, MAX_NEXT), by if str(text or "").strip() else "", _now(),
+                              int(project_id))))
 
 
 def mark_wrong(entry_id):
@@ -306,8 +317,10 @@ def edit(project_id, title=None, goal=None, next_step=None):
                 else f'"{title}" is the name a game uses for its own log')
     goal = p["goal"] if goal is None else _text(goal, MAX_GOAL)
     next_step = p["next"] if next_step is None else _text(next_step, MAX_NEXT)
-    ok = _run(lambda c: c.execute("UPDATE projects SET title=?, goal=?, next=?, updated=? WHERE id=?",
-                                  (title, goal, next_step, _now(), int(project_id))).rowcount, 0)
+    # the Edit form sends the next step with every save: it's yours only when you changed it
+    next_by = ("you" if next_step else "") if next_step != p["next"] else p.get("next_by", "")
+    ok = _run(lambda c: c.execute("UPDATE projects SET title=?, goal=?, next=?, next_by=?, updated=? WHERE id=?",
+                                  (title, goal, next_step, next_by, _now(), int(project_id))).rowcount, 0)
     return "" if ok else "no such project"
 
 
@@ -429,8 +442,9 @@ def restore(project_id):
 
 
 _WORK_FIELDS = {"workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role", "plan",
-                "allow", "recipe", "ongoing"}
+                "allow", "recipe", "ongoing", "undone"}
 MAX_ROLE = 600          # characters: a few lines, not a second persona
+UNDONE_MAX = 3000       # characters of an undone step's change kept for the next step
 
 
 def set_work(project_id, **fields):
@@ -445,6 +459,8 @@ def set_work(project_id, **fields):
         fields["check_cmd"] = " ".join(str(fields["check_cmd"] or "").split("\n")).strip()[:500]
     if "last_check" in fields:
         fields["last_check"] = str(fields["last_check"] or "")[-2000:]
+    if "undone" in fields:
+        fields["undone"] = str(fields["undone"] or "")[:UNDONE_MAX]
     if "steps_left" in fields:
         fields["steps_left"] = max(0, int(fields["steps_left"] or 0))
     if "role" in fields:

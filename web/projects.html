@@ -902,8 +902,9 @@ function stepItem(s, p, notes) {
       const box = el("div", "asked"), dl = el("dl");
       box.append(el("div", "who", `Asked ${a.provider} · ${a.model} · ${a.seconds}s`));
       dl.append(el("dt", "", "Why"), el("dd", "", a.why || "(no reason given)"),
-                el("dt", "", "Asked"), el("dd", "", a.question),
-                el("dt", "", a.ok ? "Answer" : "Failed"), el("dd", "ans", a.answer));
+                el("dt", "", "Asked"), el("dd", "", a.question));
+      if (a.code) dl.append(el("dt", "", "Code sent"), el("dd", "ans used", a.code));
+      dl.append(el("dt", "", a.ok ? "Answer" : "Failed"), el("dd", "ans", a.answer));
       box.append(dl);
       li.append(box);
     }
@@ -1158,7 +1159,7 @@ async function fetchLog(key) {
 function matches(text) { return !logQuery || String(text || "").toLowerCase().includes(logQuery); }
 function stepText(s, notes) {
   return [s.said, s.error, s.review, s.check_line, ...s.files.map(f => f[0]),
-          ...(s.asks || []).flatMap(a => [a.why, a.question, a.answer, a.query, a.used]), ...notes.map(e => e.text)].join(" ");
+          ...(s.asks || []).flatMap(a => [a.why, a.question, a.code, a.answer, a.query, a.used]), ...notes.map(e => e.text)].join(" ");
 }
 function problem(s) {
   return s.outcome === "undone" || s.check_ok === 0 || !!s.error || String(s.review || "").startsWith("found");
@@ -1267,7 +1268,7 @@ function asksView(d) {
                toolbar(false)];
   if (!d) return [...out, el("div", "hint", "Loading...")];
   if (d.missing) return [...out, el("div", "hint", d.missing)];
-  const list = d.asks.filter(a => matches([a.why, a.question, a.answer, a.provider, a.model, a.job, a.query, a.used].join(" ")));
+  const list = d.asks.filter(a => matches([a.why, a.question, a.code, a.answer, a.provider, a.model, a.job, a.query, a.used].join(" ")));
   const ul = el("ul", "chg lgline");
   for (const a of list) {
     const li = el("li", a.ok ? "" : "undone"), top = el("div", "top");
@@ -1284,8 +1285,9 @@ function asksView(d) {
     if (a.kind === "lookup") { li.append(lookupBox(a, false)); ul.append(li); continue; }
     const box = el("div", "asked"), dl = el("dl");
     dl.append(el("dt", "", "Why"), el("dd", "", a.why || "(no reason given)"),
-              el("dt", "", "Asked"), el("dd", "", a.question),
-              el("dt", "", a.ok ? "Answer" : "Failed"), el("dd", "ans", a.answer));
+              el("dt", "", "Asked"), el("dd", "", a.question));
+    if (a.code) dl.append(el("dt", "", "Code sent"), el("dd", "ans used", a.code));
+    dl.append(el("dt", "", a.ok ? "Answer" : "Failed"), el("dd", "ans", a.answer));
     box.append(dl);
     li.append(box);
     ul.append(li);

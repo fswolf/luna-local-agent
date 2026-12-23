@@ -49,7 +49,8 @@ def _ask(a, project=None):
                 "ok": bool(a.get("ok")), "at": str(a.get("at", ""))[:16].replace("T", " "), "ts": str(a.get("at", "")),
                 "project": a.get("project", project)}
     return {"provider": _label(a.get("provider")), "model": a.get("model", ""), "seconds": a.get("seconds", 0),
-            "why": a.get("why", ""), "question": a.get("question", ""), "answer": a.get("answer", ""),
+            "why": a.get("why", ""), "question": a.get("question", ""), "code": a.get("code", ""),
+            "answer": a.get("answer", ""),
             "ok": bool(a.get("ok")), "at": str(a.get("at", ""))[:16].replace("T", " "), "ts": str(a.get("at", "")),
             "who": a.get("who", ""), "job": a.get("job", ""), "project": a.get("project")}
 
@@ -264,7 +265,7 @@ def _act(data):
             return False, "nothing to add"
         projects.log(pid, kind, text("text"))
         if kind == "next":
-            projects.set_next(pid, text("text"))
+            projects.set_next(pid, text("text"), by="you")
         return True, "added"
     if action == "unplan":
         projects.set_next(pid, "")

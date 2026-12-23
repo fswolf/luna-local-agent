@@ -180,7 +180,7 @@ def _projects_apply(action, body):
             raise ValueError("no such project")
         kind = text("kind")
         if kind == "next":                       # her next step is the project's, not a log line
-            projects.set_next(pid, text("text"))
+            projects.set_next(pid, text("text"), by="you")
         else:
             projects.log(pid, kind, text("text"))
         ok = True

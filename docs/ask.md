@@ -44,7 +44,14 @@ questions a step, a question and two follow-ups, and the follow-ups carry
 the earlier questions and answers so the bigger model sees one conversation.
 A step's conversation counts once toward `auto_daily`; every question counts
 toward `daily_cap`. Each answer comes back with a reminder to check it
-against the files before acting on it. Asking sits next to a web search as
+against the files before acting on it. A work step can also give `code`,
+the file and lines the bigger model should see (`assets/js/game.js:380-430`,
+several comma-separated): the real lines are read from the project's folder
+and sent with the question, up to 200 lines a file and about 6,000
+characters in all, so the code it sees is the code that's there, not the
+model's memory of it. Only a work step attaches code; in your own
+conversation only the question goes, as before. The Asks view and the chat
+show which lines were sent. Asking sits next to a web search as
 the two ways out when a step gets stuck (see
 [projects](projects.md#background-work)), offered equally and never ordered:
 whether to is the model's call. The work log says each time a stuck step was

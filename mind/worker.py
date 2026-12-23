@@ -393,22 +393,38 @@ def prompt(p, ws, changes=""):
     ]
     if p["check_ok"] == 0 and p["last_check"]:
         lines += ["", "Last check output (the end of it):", p["last_check"][-1200:]]
+    if p.get("undone"):
+        why, _, change = p["undone"].partition("\n")
+        lines += ["", f"The last step was undone: the check passed before it and failed after it ({why}). "
+                      "Its change is gone from the files. This is what it was, so you can see what broke the check "
+                      "and do it differently (don't put it back as it was):", change or "(no diff kept)"]
     lines += _help_lines(p)
     from . import coding
 
     lines += [""] + coding.notes_lines(ws)
     lines += ["", "Notes so far, oldest first:"]
     lines += [f"  {e['kind']}: {e['text']}" for e in log] or ["  (none yet: this is the first step)"]
-    if p["next"]:
+    # a next step the user or the harness set comes before the agent's own plan: on 2026-12-23
+    # its old plan (test the jumps) kept winning over the user's "fix movement first"
+    first = p["next"] if p["next"] and p.get("next_by") in projects.NEXT_BY else ""
+    if first:
+        who = "the user set it" if p["next_by"] == "you" else "the check or a review found it"
+        lines += ["", f"Do this first ({who}, and it comes before your plan): {first}"]
+    elif p["next"]:
         lines += ["", f"Planned next step: {p['next']}"]
     steps = plan.get(p["id"])
-    if steps:
+    if steps and first:
+        lines += ["", "The project's " + plan.for_prompt(steps),
+                  "Your plan comes after the step above. If that step changes what's needed, rewrite the plan "
+                  "with update_plan (steps); tick a plan step off with update_plan (done) when it's finished."]
+    elif steps:
         lines += ["", "The project's " + plan.for_prompt(steps),
                   "Work on the next unfinished step. Tick it off with update_plan (done) when it's finished; "
                   "rewrite the steps with update_plan if they turn out wrong."]
     else:
         lines += ["", "There's no plan yet. If the goal needs more than a couple of steps, write them first "
-                      "with update_plan (steps), short and in order, then start on step 1."]
+                      "with update_plan (steps), short and in order, then start"
+                  + (" with the step above." if first else " on step 1.")]
     lines += ["", "Files in the folder:", _tree(ws)]
     if changes:
         lines += ["", "Changed since the work started:", changes]
@@ -467,8 +483,10 @@ def _help_lines(p, quiet=False):
         ways.append("look it up: web_search for the symptom or the error in a few words, then read_page on the "
                     "most promising result")
     if not why:
-        ways.append(f"ask a bigger model: ask_bigger_model with why (what you're stuck on and what you tried) and "
-                    f"a clear question; up to {per_step} questions a step, and it remembers the earlier ones")
+        ways.append(f"ask a bigger model: ask_bigger_model with why (what you're stuck on and what you tried), "
+                    f"a clear question, and code with the file and lines it should see (assets/js/game.js:380-430: "
+                    f"the real lines are attached, so don't paste code); up to {per_step} questions a step, and it "
+                    f"remembers the earlier ones")
     if not ways:
         return []
     either = "; or ".join(ways)
@@ -672,11 +690,15 @@ def step(project_id, respond=None, quiet_end=False):
     logged = len(projects.entries(p["id"])) > logged_before
 
     ok, out = _check(p, ws)
-    result = "kept"
+    result, undone_why = "kept", ""
     stuck = p["stuck"]
     said = _said(p, logged_before) or answer
+    if not logged and outcome.get("trace"):
+        _carry_over(p, outcome["trace"])        # cut off (round limit, time) before it wrote anything down
     # what the step changed, read before it's committed or undone (the Logs tab)
     files = _changed(ws, head_before) if branch and dirty else []
+    # the change itself, while it's still there: if it's undone, the next step is shown what it was
+    change = _diff(ws, head_before) if ok is False and before_ok == 1 and branch and dirty else ""
     step_ok, step_line = ok, (_last_line(out) if ok is not None else "")
 
     if not dirty and not logged:
@@ -691,13 +713,14 @@ def step(project_id, respond=None, quiet_end=False):
         if broken:
             projects.log(p["id"], "found", "the step's new page test can never pass as written, so it's the test "
                          "that needs fixing, not the code: " + "; ".join(broken)[:300])
-            projects.set_next(p["id"], "fix the page test that can't run as written: " + broken[0][:200])
+            projects.set_next(p["id"], "fix the page test that can't run as written: " + broken[0][:200], by="harness")
             _commit(ws, p, said, "a new page test that can't run as written: fixing it is next")
         else:
             projects.log(p["id"], "found", "the step's new test fails while the tests that were there still "
                          "pass: it caught a bug in the code. Next, fix the code; don't loosen the test to make it "
                          "pass: " + _last_line(out))
-            projects.set_next(p["id"], "make the new failing test pass by fixing the code: " + _last_line(out)[:200])
+            projects.set_next(p["id"], "make the new failing test pass by fixing the code: " + _last_line(out)[:200],
+                              by="harness")
             _commit(ws, p, said, "a new test that fails: the bug it found is next")
     elif ok is False and before_ok == 1 and branch and dirty and _broke_it(p, ws):
         # the check passes without the step's changes and fails with them: they're gone (_broke_it)
@@ -705,6 +728,7 @@ def step(project_id, respond=None, quiet_end=False):
                      + _last_line(out))
         # what it tried, into AGENTS.md, so no later step or chat turn tries it again (mind/learn.py)
         learn.note_mistake(ws, _last_line(said) if said else "a step", _last_line(out))
+        undone_why = _last_line(out)
         ok, result = True, "undone"
         out = projects.get(p["id"])["last_check"]     # the check as it stands without the step (_broke_it)
         stuck += 0 if cut else 1
@@ -722,7 +746,9 @@ def step(project_id, respond=None, quiet_end=False):
         stuck = stuck + 1 if failed else 0
 
     left = p["steps_left"] - (0 if cut and result == "nothing" else 1)
-    fields = {"steps_left": max(0, left), "stuck": stuck}
+    fields = {"steps_left": max(0, left), "stuck": stuck,
+              # shown to the next step only (prompt), then gone
+              "undone": f"{undone_why}\n{change}".strip() if result == "undone" else ""}
     if ok is not None:
         fields.update(check_ok=int(bool(ok)), last_check=out)
     projects.set_work(p["id"], **fields)
@@ -751,7 +777,7 @@ def step(project_id, respond=None, quiet_end=False):
                 projects.set_status(p["id"], "active")
                 projects.log(p["id"], "found", "marked done, but a second look at the whole change found: "
                              + "; ".join(issues)[:280])
-                projects.set_next(p["id"], "deal with what the review found: " + issues[0][:200])
+                projects.set_next(p["id"], "deal with what the review found: " + issues[0][:200], by="harness")
             elif p["ongoing"]:
                 # kept open (its card's Keep open): a piece of work is finished, not the project
                 what = _last_line(said) if said else ""
@@ -979,6 +1005,51 @@ def _first_commit(ws):
 def _last_line(text):
     lines = [ln.strip() for ln in str(text or "").splitlines() if ln.strip()]
     return lines[-1][:200] if lines else "(no output)"
+
+
+UNDONE_DIFF = 2500        # characters of an undone step's diff shown to the next step
+
+
+def _diff(ws, since):
+    """The step's change as a short diff (new files included: _changed marked them), cut to fit."""
+    ok, out = _git(ws, f"diff -U1 {since}" if since else "diff -U1 HEAD", limit=UNDONE_DIFF + 2000)
+    out = out.strip() if ok else ""
+    if len(out) > UNDONE_DIFF:
+        out = out[:UNDONE_DIFF].rsplit("\n", 1)[0] + "\n... (the rest of the change was cut)"
+    return out
+
+
+def _carry_over(p, trace):
+    """A step that ended without writing notes (it ran out of tool rounds or time, usually) leaves
+    the next one nothing to go on, so it starts over: on 2026-12-22 a step's last thought was "the
+    accumulator..." and the next step re-read the whole file and chased something else. Its last
+    thought and the last things it did go into the log for the next step (projects.MAX_ENTRY long)."""
+    thoughts = [" ".join(str(r.get("think") or "").split()) for r in trace]
+    thoughts = [t for t in thoughts if t]
+    calls = [c for r in trace for c in r.get("calls", [])][-3:]
+    did = ", ".join(f"{c.get('name')}({_target(c.get('args'))})" for c in calls)
+    if not thoughts and not did:
+        return
+    head = "Ended before writing notes."
+    tail = f" Last did: {did}." if did else ""
+    room = projects.MAX_ENTRY - len(head) - len(tail) - len(" Last thought: \u2026")
+    thought = ""
+    if thoughts and room > 40:
+        last = thoughts[-1]
+        thought = " Last thought: " + (last if len(last) <= room else "\u2026" + last[-room:].split(" ", 1)[-1])
+    projects.log(p["id"], "tried", (head + thought + tail)[:projects.MAX_ENTRY])
+    logbook.info("worker", "project #%s: the step wrote no notes; its last thought is carried over", p["id"])
+
+
+def _target(args):
+    """What a call was about, in a few characters: its path, page, query or command."""
+    a = _args(args)
+    for key in ("path", "page", "query", "command", "name", "url", "question"):
+        if a.get(key):
+            return str(a[key]).replace(os.path.expanduser("~"), "~")[:40]
+    # the trace keeps the first 600 characters of a call's arguments: cut mid-JSON, look for the field
+    m = re.search(r'"(?:path|page|query|command|name|url|question)"\s*:\s*"([^"]{1,80})', str(args or ""))
+    return m.group(1).replace(os.path.expanduser("~"), "~")[:40] if m else ""
 
 
 def _said(p, since):

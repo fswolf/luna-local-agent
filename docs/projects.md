@@ -346,7 +346,15 @@ minutes), the worker (`mind/worker.py`) runs one step at a time:
 2. **One turn** with the file tools, `search_files`, `run_command` and
    `update_project`, up to `self.work_rounds` tool rounds. The step is
    told to read before it changes anything, keep what already works, and
-   log what it tried and the next step.
+   log what it tried and the next step. A next step you set (the Edit form,
+   a "next" note on the Logs tab), or one the harness set (a failing test to
+   fix, what a review found), comes before its own plan: the step is told to
+   do it first and rewrite the plan if it no longer fits. Once the step sets
+   its own next step, its plan leads again. A step that ends without writing anything
+   down (out of tool rounds or time, usually) gets a note written for it:
+   the end of its last thought and the last few things it did ("Ended
+   before writing notes. Last thought: ... Last did: read_file(game.js)"),
+   so the next step picks up where it got to instead of starting over.
 3. **The check runs.** Any command that exits 0 when the work is still
    fine: tests, a build, `node --check game.js`, `python -m py_compile
    *.py`.
@@ -356,7 +364,10 @@ minutes), the worker (`mind/worker.py`) runs one step at a time:
    the log says why, so the next step sees it. If it still fails, the step
    didn't break it (the last pass was stale: a page test that was skipped
    then runs now, or something outside the folder changed), so its changes
-   are kept and the next step is shown the failure. Already failing: the
+   are kept and the next step is shown the failure. When a step is undone, the next
+   step is shown what its change was (the diff, cut to a few thousand
+   characters) and why the check failed, so it can do it differently
+   instead of trying the same thing again; after that step it's dropped. Already failing: the
    change is kept to build on. A step that changed no files is never undone.
    A step that adds or changes tests (a `tests/` folder, `test_*.py`,
    `*.test.js`, `tests/pages.json`...) and fails only on those is kept too:

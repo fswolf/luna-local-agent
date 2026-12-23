@@ -90,6 +90,9 @@ SYSTEM = ("You're answering a question from a small AI assistant running on some
 ASK_WINDOW = 180            # seconds your "ask Claude" stays good for
 PER_MESSAGE = 2             # questions per message of yours (a follow-up, at most)
 PER_WORK_STEP = 3           # a project's work step: a question and two follow-ups, one conversation
+CODE_MAX = 6000             # characters of a project's code a work step's question carries (ask_bigger_model code)
+CODE_LINES = 200            # lines from one file at most
+CODE_PIECES = 4             # file:lines pieces in one question
 MAX_QUESTION = 1000
 # Claude's room to think and answer. Current Claude models think by default and
 # the thinking counts toward max_tokens: at 600, a question worth thinking about
@@ -224,12 +227,12 @@ def _log_file():
     return os.path.join(config.AGENT_DIR, "asks.jsonl")
 
 
-def _record(provider, question, answer, ok, seconds, why="", who=""):
+def _record(provider, question, answer, ok, seconds, why="", who="", code=""):
     """One question sent, written down (asks.jsonl). Returns the entry."""
     turn = turnctx.current()
     entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "provider": provider, "model": _model(provider),
              "who": who or "asked directly", "why": " ".join(str(why or "").split())[:500],
-             "question": question, "answer": answer, "ok": bool(ok), "seconds": round(seconds, 1),
+             "question": question, "code": code, "answer": answer, "ok": bool(ok), "seconds": round(seconds, 1),
              "source": turn.source or "", "job": turn.job or "", "project": turn.project_id}
     path = _log_file()
     try:
@@ -278,9 +281,13 @@ def _shown(entry, full=True):
     answer = entry.get("answer") or ""
     if not full and len(answer) > 400:
         answer = answer[:397] + "..."
+    code = entry.get("code") or ""
+    files = [l[4:].split(", lines")[0] + ", lines" + l.split(", lines")[1].split(" of ")[0]
+             for l in code.splitlines() if l.startswith("--- ") and ", lines" in l]
     return "\n".join([head, f"  why: {entry.get('why') or '(no reason given)'}",
-                      f"  asked: {entry.get('question', '')}",
-                      f"  {'answer' if entry.get('ok') else 'failed'}: {answer}"])
+                      f"  asked: {entry.get('question', '')}"]
+                     + ([f"  code sent: {'; '.join(files)}"] if files else [])
+                     + [f"  {'answer' if entry.get('ok') else 'failed'}: {answer}"])
 
 
 def _show(entry):
@@ -291,7 +298,7 @@ def _show(entry):
         pass
 
 
-def ask(provider, question, why="", who="", earlier=()):
+def ask(provider, question, why="", who="", earlier=(), code=""):
     """(ok, text): the answer, or why not. A question actually sent is
     written down (asks.jsonl), answered or not."""
     _sent.entry = None
@@ -306,14 +313,14 @@ def ask(provider, question, why="", who="", earlier=()):
         return False, f"that's all {settings()['daily_cap']} questions for today"
     started = time.time()
     try:
-        answer = _call(provider, question, earlier)
+        answer = _call(provider, question + (f"\n\nThe code, attached from the project's files as they are now:\n{code}" if code else ""), earlier)
     except Exception as e:
         logbook.warn("ask", "%s: %s", provider, e)
-        _record(provider, question, str(e), False, time.time() - started, why, who)
+        _record(provider, question, str(e), False, time.time() - started, why, who, code)
         return False, f"{PROVIDERS[provider]['label']} didn't answer ({e})"
     logbook.info("ask", "%s (%s) answered in %.1fs: %s", provider, _model(provider), time.time() - started,
                  question[:120])
-    _record(provider, question, answer, True, time.time() - started, why, who)
+    _record(provider, question, answer, True, time.time() - started, why, who, code)
     return True, answer
 
 
@@ -407,11 +414,55 @@ def why_not_for_work():
     return ""
 
 
-def _run(question="", why="", **_ignored):
+def _attach(spec):
+    """(text, why not) for a work step's code field: "assets/js/game.js:380-430", several
+    comma-separated, read from the project's own folder as it is now, so what the bigger model
+    sees is the real code, not the model's memory of it (on 2026-12-23 a step "pasted" a loop()
+    and key handlers that weren't in the file, then chased the difference). Only inside the
+    project's folder, the file tools' deny list applies, CODE_LINES a file, CODE_MAX in all."""
+    from mind import workspace
+    from tools import files
+
+    ws = workspace.current()
+    if not ws:
+        return "", "code is only attached in a project's work step"
+    parts, size = [], 0
+    pieces = [x.strip() for x in str(spec or "").split(",") if x.strip()]
+    for piece in pieces[:CODE_PIECES]:
+        m = re.fullmatch(r"(.+?)(?::(\d+)(?:\s*-\s*(\d+))?)?", piece)
+        path, first, last = m.group(1).strip(), m.group(2), m.group(3)
+        try:
+            full = files.resolve(path)
+        except files.Refused as e:
+            return "", f"{path}: {e}"
+        if not workspace.inside(full, ws) or not os.path.isfile(full):
+            return "", f"{path} isn't a file in the project's folder"
+        with open(full, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+        a = max(1, int(first)) if first else 1
+        b = min(len(lines), int(last) if last else (a if first else len(lines)))
+        if a > len(lines) or b < a:
+            return "", f"{path} has {len(lines)} lines - there's no line {a}"
+        b = min(b, a + CODE_LINES - 1)
+        shown = os.path.relpath(full, ws)
+        text = f"--- {shown}, lines {a}-{b} of {len(lines)} ---\n" + "\n".join(
+            f"{n:>5}  {lines[n - 1]}" for n in range(a, b + 1))
+        if size + len(text) > CODE_MAX:
+            text = text[:max(0, CODE_MAX - size)].rsplit("\n", 1)[0] + "\n... (cut: too much code for one question)"
+            parts.append(text)
+            break
+        parts.append(text)
+        size += len(text)
+    if len(pieces) > CODE_PIECES:
+        parts.append(f"... (only the first {CODE_PIECES} of {len(pieces)} were attached)")
+    return "\n".join(parts), ""
+
+
+def _run(question="", why="", code="", **_ignored):
     reason = why
     why = _why_not()
     if why == AUTO:
-        return _run_alone(question, reason)
+        return _run_alone(question, reason, code)
     if why:
         return why
     with _lock:
@@ -424,8 +475,10 @@ def _run(question="", why="", **_ignored):
     label = PROVIDERS[provider]["label"]
     if not ok:
         return f"Couldn't ask {label}: {text}. Tell the user you're stuck."
+    # your own conversation sends only the question: code is attached in a project's work step alone
+    note = " The code field was left out: only a project's work step attaches code." if code else ""
     return (f"{label} answered:\n{text}\n\n(Tell the user what {label} said, in your own words and "
-            f"your own voice, and that you asked {label}.)")
+            f"your own voice, and that you asked {label}.{note})")
 
 
 def _show_last():
@@ -436,7 +489,7 @@ def _show_last():
         _show(entry)
 
 
-def _run_alone(question, why=""):
+def _run_alone(question, why="", code=""):
     """She's stuck and asks on her own (/ask auto on). It shows on your screen first."""
     provider = settings()["provider"]
     if provider not in PROVIDERS or not _key(provider):
@@ -444,6 +497,12 @@ def _run_alone(question, why=""):
     label = PROVIDERS[provider]["label"]
     turn = turnctx.current()
     work = bool(turn.job and turn.workspace)
+    attached = ""
+    if work and str(code or "").strip():
+        attached, bad = _attach(code)
+        if bad:   # before anything is spent: fix the field and ask again
+            return (f"Nothing was sent: the code field didn't work ({bad}). Give it as file:lines inside the "
+                    "project, like assets/js/game.js:380-430, or leave it out.")
     before = getattr(turn, "asked_alone", 0) if turnctx.active() else 0
     earlier = list(getattr(turn, "ask_thread", ())) if work else []
     if turnctx.active():
@@ -454,13 +513,15 @@ def _run_alone(question, why=""):
     logbook.info("ask", "asked %s on her own%s: %s", provider, " (a follow-up)" if earlier else "",
                  " ".join(str(question or "").split())[:300])
     ok, text = ask(provider, question, why=why, who="on its own, stuck" + (", a follow-up" if earlier else ""),
-                   earlier=earlier)
+                   earlier=earlier, code=attached)
     _show_last()
     if not ok:
         return f"Couldn't ask {label}: {text}. Tell the user you're stuck."
     if work:
         if turnctx.active():
-            turn.ask_thread = earlier + [(str(question)[:MAX_QUESTION], text)]
+            sent = str(question)[:MAX_QUESTION] + (f"\n\nThe code, attached from the project's files as they are now:\n{attached}"
+                                                   if attached else "")
+            turn.ask_thread = earlier + [(sent, text)]
         left = PER_WORK_STEP - before - 1
         return (f"{label} answered:\n{text}\n\n(It may be wrong: check what it says against the files, "
                 f"or with try_page, before you change anything because of it. "
@@ -494,7 +555,11 @@ def _register_tool():
         "No personal details. Tell the user the answer in your own words.",
         {"question": {"type": "string", "description": "Complete on its own."},
          "why": {"type": "string", "description": "Why you're asking: what you need to know, and what you "
-                                                  "already tried. One sentence."}},
+                                                  "already tried. One sentence."},
+         "code": {"type": "string", "description": "In a project's work step only: the code to show it, as "
+                                                   "file:lines, like assets/js/game.js:380-430 (several, "
+                                                   "comma-separated). The real lines are read from the file and "
+                                                   "attached for you, so don't paste code into the question."}},
         required=("question",), run=_run, group="Ask a bigger model",
         available=running, why=lambda: "the ask plugin is off - /ask on", outside=True,
     )

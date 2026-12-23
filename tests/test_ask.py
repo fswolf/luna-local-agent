@@ -480,3 +480,82 @@ class Wording(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CodeFromTheProject(unittest.TestCase):
+    """A work step's question carries the real lines, read from the project's files (2026-12-23:
+    a step "pasted" a loop() and key handlers that weren't in game.js, then chased the difference)."""
+
+    def setUp(self):
+        import tempfile, shutil
+        import ui
+        self.ws = tempfile.mkdtemp(dir=os.path.expanduser("~"))
+        self.addCleanup(shutil.rmtree, self.ws, True)
+        os.makedirs(os.path.join(self.ws, "assets", "js"))
+        with open(os.path.join(self.ws, "assets", "js", "game.js"), "w") as f:
+            f.write("\n".join(f"line {n}" for n in range(1, 436)) + "\n")
+        self.sent, self.shown = [], []
+        self.auto = {"provider": "claude", "models": {}, "daily_cap": 30, "max_tokens": 600,
+                     "auto": True, "auto_daily": 5}
+        for p in (mock.patch.object(ask, "_call", lambda prov, q, earlier=(): self.sent.append((q, list(earlier)))
+                                    or "pass a timestamp"),
+                  mock.patch.object(ask, "_key", lambda p: "k" if p == "claude" else ""),
+                  mock.patch.object(ask, "_lewd", lambda: False),
+                  mock.patch.object(ask, "settings", lambda: self.auto),
+                  mock.patch.object(ask, "_stuck", lambda turn: True),
+                  mock.patch.object(ui, "add_message", lambda who, text: self.shown.append(text))):
+            p.start()
+            self.addCleanup(p.stop)
+        ask._used.update(day="", count=0)
+        ask._alone.update(day="", count=0)
+        ask.on_user_text("")
+        ask.start()
+        self.addCleanup(ask.stop)
+
+    def work(self, *calls):
+        out = []
+        with turnctx.begin(source="job:project #4", private=False, job="project #4", workspace=self.ws, project_id=4):
+            for q, code in calls:
+                out.append(ask._run(q, why="stuck on the loop", code=code))
+        return out
+
+    def test_the_real_lines_go_with_the_question(self):
+        out = self.work(("why is accumulator NaN?", "assets/js/game.js:380-382"))[0]
+        q = self.sent[0][0]
+        self.assertTrue(q.startswith("why is accumulator NaN?"))
+        self.assertIn("--- assets/js/game.js, lines 380-382 of 435 ---", q)
+        self.assertIn("  381  line 381", q)
+        self.assertNotIn("line 383", q)
+        self.assertIn("pass a timestamp", out)
+        entry = ask.recent(1)[0]
+        self.assertEqual(entry["question"], "why is accumulator NaN?")          # what it asked, apart
+        self.assertIn("line 380", entry["code"])                                # and the code that went
+        self.assertIn("code sent: assets/js/game.js, lines 380-382", self.shown[-1])
+
+    def test_a_follow_up_remembers_the_code(self):
+        self.work(("why NaN?", "assets/js/game.js:380-381"), ("and the fix?", ""))
+        earlier_q = self.sent[1][1][0][0]
+        self.assertIn("line 380", earlier_q)
+
+    def test_a_bad_code_field_sends_nothing(self):
+        for spec in ("nope.js:1-5", "../../etc/passwd", "assets/js/game.js:900-910"):
+            out = self.work(("q", spec))[0]
+            self.assertTrue(out.startswith("Nothing was sent"), (spec, out))
+        self.assertEqual(self.sent, [])
+
+    def test_too_much_is_cut_to_fit(self):
+        self.work(("q", "assets/js/game.js"))
+        q = self.sent[0][0]
+        self.assertIn("lines 1-200 of 435", q)                                  # CODE_LINES a file
+        self.assertLessEqual(len(q), ask.MAX_QUESTION + ask.CODE_MAX + 200)
+
+    def test_more_pieces_than_fit_says_so(self):
+        self.work(("q", ",".join(f"assets/js/game.js:{n}" for n in range(1, 7))))
+        self.assertIn("only the first 4 of 6 were attached", self.sent[0][0])
+
+    def test_your_own_conversation_never_sends_code(self):
+        ask.on_user_text("ask claude about this")
+        with turnctx.begin(source="typed"):
+            out = ask._run("what does loop() do?", code="assets/js/game.js:1-5")
+        self.assertNotIn("line 1", self.sent[0][0])
+        self.assertIn("only a project's work step attaches code", out)
