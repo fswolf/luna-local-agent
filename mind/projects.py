@@ -41,6 +41,8 @@ DB_FILE = os.path.join(config.AGENT_DIR, "projects.db")
 
 KINDS = ("tried", "found", "decided", "next", "note", "finished")
 MAX_ENTRY = 300
+MAX_GOAL = 2000         # characters: a goal with a "Done when" list
+MAX_NEXT = 1000
 
 _lock = threading.Lock()
 
@@ -155,6 +157,16 @@ def _clean(text, limit=MAX_ENTRY):
     return " ".join(str(text or "").split())[:limit]
 
 
+def _text(text, limit):
+    """A goal or next step: line breaks kept (a numbered "Done when" stays a
+    list), spaces within a line and runs of blank lines tidied."""
+    lines = [" ".join(line.split()) for line in str(text or "").splitlines()]
+    out = "\n".join(lines)
+    while "\n\n\n" in out:
+        out = out.replace("\n\n\n", "\n\n")
+    return out.strip()[:limit]
+
+
 def enabled():
     return bool(getattr(config, "SELF_PROJECTS", True))
 
@@ -223,7 +235,7 @@ def find(ref):
 def start(title, goal=""):
     """(id, created) - an active project with the same title is reused."""
     title = _clean(title, 100)
-    goal = _clean(goal)
+    goal = _text(goal, MAX_GOAL)
     same = next((p for p in projects() if p["title"].lower() == title.lower()), None)
 
     if same:
@@ -252,7 +264,7 @@ def log(project_id, kind, text):
 
 def set_next(project_id, text):
     _run(lambda c: c.execute("UPDATE projects SET next=?, updated=? WHERE id=?",
-                             (_clean(text), _now(), int(project_id))))
+                             (_text(text, MAX_NEXT), _now(), int(project_id))))
 
 
 def mark_wrong(entry_id):
@@ -292,8 +304,8 @@ def edit(project_id, title=None, goal=None, next_step=None):
     if title.lower() != p["title"].lower() and (is_game(p["title"]) or is_game(title)):
         return ("a game's project keeps its name: her games find their log by it" if is_game(p["title"])
                 else f'"{title}" is the name a game uses for its own log')
-    goal = p["goal"] if goal is None else _clean(goal)
-    next_step = p["next"] if next_step is None else _clean(next_step)
+    goal = p["goal"] if goal is None else _text(goal, MAX_GOAL)
+    next_step = p["next"] if next_step is None else _text(next_step, MAX_NEXT)
     ok = _run(lambda c: c.execute("UPDATE projects SET title=?, goal=?, next=?, updated=? WHERE id=?",
                                   (title, goal, next_step, _now(), int(project_id))).rowcount, 0)
     return "" if ok else "no such project"

@@ -7,13 +7,28 @@
 // extra memory, nothing extra per frame.
 //
 // A colour background lights her in that colour; her own gradient, see-through
-// (OBS), the fans and the 3D room (room.js, which has lights of its own) keep her own light.
+// (OBS) and the fans keep her own light.
+//
+// The 3D room (room.js) gets lights of its own (ROOM below): her own light is a
+// bright studio light, made for standing in front of a picture, and in a dim room
+// at night it made her look pasted in. In the room the fill is low, the key light
+// is warm and comes from the lamp's side, and the back light is cool and faint,
+// from the window's side. The room's own lamp (a point light) lights only the
+// room, which has a scene of its own: the key light stands in for it on her.
 
 const SIZE = 48;
+// the room's light on her: colours, strengths, and where the key and back light come from
+const ROOM = { sky: 0xf2d2e2, ground: 0x4a2c24, hemi: 0.9, key: 0xffd0a6, keyI: 1.2, keyAt: [0.9, 1.0, 1.1],
+               rim: 0xa9b6ff, rimI: 0.5, rimAt: [-1.0, 0.8, -1.1] };
 
 export function createAmbient({ THREE, hemi, key, rim, amount = 0.6 }) {
   const own = { sky: hemi.color.clone(), ground: hemi.groundColor.clone(), key: key.color.clone(), rim: rim.color.clone(),
-                hemi: hemi.intensity, keyI: key.intensity, rimI: rim.intensity };
+                hemi: hemi.intensity, keyI: key.intensity, rimI: rim.intensity,
+                keyAt: key.position.clone(), rimAt: rim.position.clone() };
+  const inRoom = { sky: new THREE.Color(ROOM.sky), ground: new THREE.Color(ROOM.ground), key: new THREE.Color(ROOM.key),
+                   rim: new THREE.Color(ROOM.rim), hemi: ROOM.hemi, keyI: ROOM.keyI, rimI: ROOM.rimI,
+                   keyAt: new THREE.Vector3(...ROOM.keyAt), rimAt: new THREE.Vector3(...ROOM.rimAt) };
+  let room3d = false;
   let room = null, seen = '', run = 0;
   let mix = Math.max(0, Math.min(1, +amount || 0));
 
@@ -58,10 +73,13 @@ export function createAmbient({ THREE, hemi, key, rim, amount = 0.6 }) {
     const want = room && mix > 0 ? room : null;
     const lerp = (a, b) => (want ? a.clone().lerp(b, mix) : a.clone());
     const dim = want ? 1 + mix * (Math.max(0.82, Math.min(1.08, 0.78 + want.bright * 0.6)) - 1) : 1;
-    const to = { sky: lerp(own.sky, want?.sky), ground: lerp(own.ground, want?.ground), key: lerp(own.key, want?.key),
-                 rim: lerp(own.rim, want?.rim), hemi: own.hemi * dim, keyI: own.keyI * dim, rimI: own.rimI };
+    const to = room3d ? inRoom : {
+      sky: lerp(own.sky, want?.sky), ground: lerp(own.ground, want?.ground), key: lerp(own.key, want?.key),
+      rim: lerp(own.rim, want?.rim), hemi: own.hemi * dim, keyI: own.keyI * dim, rimI: own.rimI,
+      keyAt: own.keyAt, rimAt: own.rimAt };
     const from = { sky: hemi.color.clone(), ground: hemi.groundColor.clone(), key: key.color.clone(), rim: rim.color.clone(),
-                   hemi: hemi.intensity, keyI: key.intensity, rimI: rim.intensity };
+                   hemi: hemi.intensity, keyI: key.intensity, rimI: rim.intensity,
+                   keyAt: key.position.clone(), rimAt: rim.position.clone() };
     const me = ++run, t0 = performance.now(), dur = 1500;
     const step = now => {
       if (me !== run) return;
@@ -71,6 +89,7 @@ export function createAmbient({ THREE, hemi, key, rim, amount = 0.6 }) {
       hemi.intensity = from.hemi + (to.hemi - from.hemi) * e;
       key.intensity = from.keyI + (to.keyI - from.keyI) * e;
       rim.intensity = from.rimI + (to.rimI - from.rimI) * e;
+      key.position.copy(from.keyAt).lerp(to.keyAt, e); rim.position.copy(from.rimAt).lerp(to.rimAt, e);
       if (t < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -82,8 +101,10 @@ export function createAmbient({ THREE, hemi, key, rim, amount = 0.6 }) {
     const off = !b.classList.contains('custom-bg') || b.classList.contains('clear') ||
                 b.classList.contains('transparent') || b.classList.contains('fan') || b.classList.contains('room3d');
     const now = off ? '' : bg;
-    if (now === seen) return;
+    const inside = b.classList.contains('room3d');
+    if (now === seen && inside === room3d) return;
     seen = now;
+    room3d = inside;
     if (!now) room = null;
     else if (b.classList.contains('solid')) room = solid(now);
     else if (/^url\(/.test(now)) {

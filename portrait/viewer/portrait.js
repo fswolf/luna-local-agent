@@ -133,7 +133,7 @@ const emotes = createEmotes(THREE, scene);   // hearts, sweat drop... beside her
 // The 3D room (room.js, portrait.scene "3d"): she stands in portrait/room/room.glb and the
 // background setting rests. See-through (OBS) and the fan page get her alone.
 const room = cfg.room && !fanView && params.get('bg') !== 'transparent'
-  ? createRoom({ THREE, GLTFLoader, scene, info: cfg.room }) : null;
+  ? createRoom({ THREE, GLTFLoader, info: cfg.room }) : null;
 const ROOM_PITCH = 0.13;   // radians: the room's usual view looks down on her a little (about 7.5 degrees)
 async function setScene(value) {
   const on = room ? await room.want(value === '3d') : false;
@@ -1666,8 +1666,13 @@ function animate() {
     holo.set('rim', Math.min(1.3, Math.max(0.4, base.rim / Math.sqrt(orbit.zoom))));   // the viewer's zoom too
     holo.render(scene, camera);
   }
+  else if (room?.draw(renderer, camera)) {          // the room in its own light, then her in hers (room.js)
+    renderer.autoClear = false;
+    try { renderer.render(scene, camera); }
+    finally { renderer.autoClear = true; }           // never left off: frames would pile up on each other
+  }
   else renderer.render(scene, camera);
-  if (fan && vrm) { room?.shown(false); fan.update(performance.now()); }   // the fan shows her alone
+  if (fan && vrm) fan.update(performance.now());   // the fan shows her alone (the room has its own scene)
 }
 
 // ---------------------------------------------------------------------------

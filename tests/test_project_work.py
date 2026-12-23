@@ -535,3 +535,25 @@ class Page(_Temp):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LongGoals(_Temp):
+    """A goal with a "Done when" list keeps its lines and isn't cut at a log entry's length."""
+    GOAL = ("The platformer feels good to play. Done when:\n1. It runs the same on every monitor: the update "
+            "runs at a fixed 60 steps a second using a time accumulator, and draws once per frame.\n\n\n\n"
+            "2. Jumps are forgiving: a jump pressed up to 0.1s before landing still happens, and you can "
+            "still jump 0.1s after running off a ledge.\n3. tests/pages.json has a page test that holds "
+            "ArrowRight and expects player.x to grow, and it passes with the check.")
+
+    def test_kept_whole_with_its_lines(self):
+        pid, _ = projects.start("site", self.GOAL)
+        goal = projects.get(pid)["goal"]
+        self.assertGreater(len(goal), projects.MAX_ENTRY)
+        self.assertTrue(goal.endswith("passes with the check."))
+        self.assertIn("Done when:\n1. It runs", goal)
+        self.assertNotIn("\n\n\n", goal)                     # runs of blank lines tidied
+        projects.edit(pid, goal="a  b\n  c   ", next_step="first\nsecond")
+        p = projects.get(pid)
+        self.assertEqual((p["goal"], p["next"]), ("a b\nc", "first\nsecond"))
+        projects.set_next(pid, "x" * 5000)
+        self.assertEqual(len(projects.get(pid)["next"]), projects.MAX_NEXT)

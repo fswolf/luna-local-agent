@@ -9,6 +9,7 @@
   "lavender": {"bra": "sets/lavender-bra.png", "panties": "sets/lavender-panties.png"},
   "cream": {"bra": "sets/cream-bra.png", "panties": "sets/cream-panties.png", "socks": "sets/cream-socks.png"},
   "espresso": {"bra": "sets/espresso-bra.png", "panties": "sets/espresso-panties.png", "socks": "sets/espresso-socks.png"},
-  "cherry": {"bra": "sets/cherry-bra.png", "panties": "sets/cherry-panties.png", "socks": "sets/cherry-socks.png"}
+  "cherry": {"bra": "sets/cherry-bra.png", "panties": "sets/cherry-panties.png", "socks": "sets/cherry-socks.png"},
+  "ocean": {"bra": "sets/ocean-bra.png", "panties": "sets/ocean-panties.png", "socks": "sets/ocean-socks.png"}
  }
 }

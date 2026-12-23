@@ -32,14 +32,16 @@ button{font:inherit;cursor:pointer}
 
 /* fields */
 input[type=text],input[type=number],textarea,select{background:var(--field);border:1px solid var(--line);color:var(--text);border-radius:8px;
-  padding:8px 10px;font:inherit;font-size:13.5px;width:100%;min-width:0;transition:border-color .12s}
+  padding:9px 12px;font:inherit;font-size:13.5px;width:100%;min-width:0;transition:border-color .12s}
 input[type=number]{width:84px}
-textarea{resize:vertical;min-height:76px;line-height:1.45}
+/* text boxes grow with what's in them (no drag handle), up to a point, then scroll */
+textarea{resize:none;field-sizing:content;min-height:86px;max-height:420px;overflow-y:auto;line-height:1.5;padding:10px 12px}
+textarea.short{min-height:62px}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--t-accent) 13%,transparent)}
 input::placeholder,textarea::placeholder{color:var(--faint)}
 input.mono{font-family:ui-monospace,"Cascadia Code",monospace;font-size:12.5px}
-.field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
-.field>label{font-size:12.5px;color:var(--text);font-weight:500}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:20px}
+.field>label{font-size:13px;color:var(--text);font-weight:500}
 .field>label small{color:var(--faint);font-weight:400;margin-left:6px}
 .hint{font-size:12px;color:var(--faint)}
 .with{display:flex;gap:6px}.with>input{flex:1}
@@ -72,7 +74,7 @@ h2 .count{color:var(--faint);font-weight:400;letter-spacing:0;margin-left:-2px}
 .card .head .id{color:var(--faint);font-size:12px}
 .card .gist{grid-column:2/-1;color:var(--dim);font-size:13.5px;line-height:1.45;overflow:hidden;display:-webkit-box;
   -webkit-line-clamp:2;-webkit-box-orient:vertical}
-.card.open .gist{-webkit-line-clamp:unset;color:var(--text)}
+.card.open .gist{-webkit-line-clamp:unset;color:var(--text);white-space:pre-line}
 .card .body{padding:0 16px 14px 44px}
 .acts{margin-left:auto;display:flex;gap:6px;align-items:center;padding-bottom:5px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:6px 0;transition:border-color .2s}
@@ -95,7 +97,9 @@ h2 .count{color:var(--faint);font-weight:400;letter-spacing:0;margin-left:-2px}
 .goal .k,.nextstep .k{color:var(--faint);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;display:block;margin-bottom:1px}
 .nextstep{margin:2px 0 0;font-size:13.5px;color:var(--text);overflow-wrap:anywhere;padding:8px 10px;background:color-mix(in srgb,var(--t-accent2) 4%,var(--t-bg));border-left:3px solid var(--accent);
   border-radius:0 8px 8px 0;display:flex;gap:10px;align-items:flex-start}
-.nextstep>div{flex:1}
+.nextstep>div{flex:1;white-space:pre-line}
+.editform{padding:6px 2px 0}
+.editform .actions{margin-top:0}
 label.check{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:4px 0 14px;cursor:pointer}
 label.check input{width:16px;height:16px;accent-color:var(--accent)}
 label.check.keep{margin:0 6px 0 0;font-size:13px;color:var(--dim);white-space:nowrap}
@@ -277,7 +281,7 @@ h2{margin:36px 0 14px;font-size:12.5px;color:var(--dim)}
   <div class="field">
     <label for="n-role">Role <small>optional</small></label>
     <textarea id="n-role" rows="2" placeholder="a game designer who cares how the jumps feel, keeps the art cute and purple, and makes small playable changes"></textarea>
-    <span class="hint">Who to be while working on it. She stays herself, with this hat on. Example: a game designer who cares how jumps feel and keeps the art cute.</span>
+    <span class="hint">Who to be while working on it, on top of the agent's usual personality. Example: a game designer who cares how jumps feel and keeps the art cute.</span>
   </div>
   <div class="sub">
     <p class="t">Background work <small>optional: for work on files</small></p>
@@ -877,14 +881,15 @@ function log(p) {
 }
 
 function edit(p) {
-  const w = el("div");
-  const t = field(p.title), g = el("textarea"), r = el("textarea"), nx = el("textarea");
-  r.value = p.role || ""; r.rows = 2; r.placeholder = "a game designer who cares how the jumps feel";
-  g.value = p.goal; g.rows = 3; nx.value = p.next; nx.rows = 2; nx.style.minHeight = "52px";
+  const w = el("div", "editform");
+  const t = field(p.title), g = el("textarea"), r = el("textarea", "short"), nx = el("textarea", "short");
+  r.value = p.role || ""; r.placeholder = "a game designer who cares how the jumps feel";
+  g.value = p.goal; nx.value = p.next;
+  g.placeholder = "What it should do. Done when: 1. ... 2. ...";
   if (p.game) { t.disabled = true; t.title = "a game finds its log by this name"; }
   const rows = [["Name", t, p.game ? "A game's project keeps its name: the game finds its log by it." : ""],
                 ["Goal", g, "What done looks like."],
-                ["Role", r, "Who to be while working on it. She stays herself, with this hat on."],
+                ["Role", r, "Who to be while working on it, on top of the agent's usual personality."],
                 ["Next step", nx, ""]];
   if (p.game) rows.splice(2, 1);         // her games play in chat, not in work steps: a role does nothing there
   for (const [label, input, hint] of rows) {
@@ -928,6 +933,15 @@ function droppedRow(p) {
   top.append(side);
   box.append(top);
   return box;
+}
+
+// text boxes grow with their text: CSS field-sizing where the browser has it, this where it doesn't
+if (!CSS.supports("field-sizing", "content")) {
+  const grow = t => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 420) + "px"; };
+  document.addEventListener("input", e => e.target.tagName === "TEXTAREA" && grow(e.target));
+  new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes)
+    if (n.nodeType === 1) (n.tagName === "TEXTAREA" ? [n] : n.querySelectorAll("textarea")).forEach(grow); })
+    .observe(document.body, {childList: true, subtree: true});
 }
 
 let DEFAULT_STEPS = 20, seen = "", dirty = false;

@@ -18,6 +18,12 @@
 //
 // Never in a hologram, on a fan or see-through (OBS): those get her alone.
 //
+// The room has a scene and lights of its own, drawn before her each frame (draw()),
+// so the hologram and the fan, which draw only her scene, never show it:
+// the room's materials and her toon material answer light very differently, so one
+// set of lights can't suit both. Its lights are the ones it was always lit by (her
+// old studio light, plus its lamp); hers in the room are set in ambient.js.
+//
 // The camera can end up outside the room (full body from far back, or turned to
 // look at her from behind): a wall (with its door) or the ceiling between it and her is left out
 // while it's there, so the room opens up like a cutaway instead of blocking the view.
@@ -28,12 +34,20 @@ const PICTURE_MINUTES = 15;
 const SHELL_GAP = 0.15;        // metres: a wall the camera is this close to (or in) is left out
 const RELIST_MINUTES = 5;   // how often the folders are looked at again
 
-export function createRoom({ THREE, GLTFLoader, scene, info }) {
+export function createRoom({ THREE, GLTFLoader, info }) {
   const loader = new GLTFLoader();
   const group = new THREE.Group();
   group.name = 'room';
   group.visible = false;
+  const scene = new THREE.Scene();
   scene.add(group);
+  // the room's own light: what it was made and looked at under
+  scene.add(new THREE.HemisphereLight(0xf3e6ff, 0x2a1838, 1.35));
+  const key = new THREE.DirectionalLight(0xfff4f8, 1.6);
+  key.position.set(-0.6, 1.2, 1.4);
+  const rim = new THREE.DirectionalLight(0xd070ff, 1.4);
+  rim.position.set(0.8, 0.6, -1.2);
+  scene.add(key, rim);
   const texLoader = new THREE.TextureLoader();
   let loading = null, glass = null, poster = null, picIndex = -1, picFile = '', windowFile = '', listed = Date.now();
   let wanted = false, ready = false, roomRoot = null, decor = null, decorFile = '', decorLoading = false;
@@ -146,6 +160,13 @@ export function createRoom({ THREE, GLTFLoader, scene, info }) {
     },
     get wanted() { return wanted && ready; },
     shown(v) { group.visible = !!v && wanted && ready; },
+    // draw the room (clearing the frame); she's drawn after it without a clear, so its
+    // depth still hides her behind what's in front of her. false when it isn't showing.
+    draw(renderer, camera) {
+      if (!group.visible) return false;
+      renderer.render(scene, camera);
+      return true;
+    },
     // each frame while it shows: leave out what's between the camera and the room
     update(camera) {
       if (!group.visible) return;
