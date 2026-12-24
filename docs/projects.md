@@ -352,7 +352,9 @@ minutes), the worker (`mind/worker.py`) runs one step at a time:
    do it first and rewrite the plan if it no longer fits. Once the step sets
    its own next step, its plan leads again. A step that ends without writing anything
    down (out of tool rounds or time, usually) gets a note written for it:
-   the end of its last thought and the last few things it did ("Ended
+   the end of its last thought that led to a tool call (a final round with
+   no call is where a small model drifts off topic, so it's left out) and
+   the last few things it did ("Ended
    before writing notes. Last thought: ... Last did: read_file(game.js)"),
    so the next step picks up where it got to instead of starting over.
 3. **The check runs.** Any command that exits 0 when the work is still

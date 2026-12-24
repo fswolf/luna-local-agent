@@ -1023,8 +1023,13 @@ def _carry_over(p, trace):
     """A step that ended without writing notes (it ran out of tool rounds or time, usually) leaves
     the next one nothing to go on, so it starts over: on 2026-12-22 a step's last thought was "the
     accumulator..." and the next step re-read the whole file and chased something else. Its last
-    thought and the last things it did go into the log for the next step (projects.MAX_ENTRY long)."""
-    thoughts = [" ".join(str(r.get("think") or "").split()) for r in trace]
+    thought and the last things it did go into the log for the next step (projects.MAX_ENTRY long).
+
+    Only a thought that led to a tool call counts: those are tied to what the step was doing. The
+    last round, with no call, is where a small model drifts: on 2026-12-23 a FreeTime step that had
+    fixed and tested a shell script ended on a made-up React question ("why isn't my component
+    updating?"), and that's what got carried over."""
+    thoughts = [" ".join(str(r.get("think") or "").split()) for r in trace if r.get("calls")]
     thoughts = [t for t in thoughts if t]
     calls = [c for r in trace for c in r.get("calls", [])][-3:]
     did = ", ".join(f"{c.get('name')}({_target(c.get('args'))})" for c in calls)

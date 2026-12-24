@@ -266,6 +266,23 @@ class Steps(_Temp):
         self.assertLessEqual(len(note["text"]), projects.MAX_ENTRY)
         self.assertIn("no timestamp", worker.prompt(projects.get(self.pid), self.ws))   # and the next step sees it
 
+    def test_a_drifting_last_round_isnt_carried_over(self):
+        # 2026-12-23: seven good rounds on a shell script, then a final round about a React bug nobody had
+        trace = [{"think": "Let me test a couple more, then I'll update the project.",
+                  "calls": [{"name": "run_command", "args": '{"command": "./luna_cats.sh play 3"}'}]},
+                 {"think": "I need to figure out why a React component isn't updating with useEffect.", "calls": []}]
+        self._traced_step(trace)
+        note = projects.entries(self.pid)[-1]["text"]
+        self.assertIn("Last thought: Let me test a couple more", note)
+        self.assertNotIn("React", note)
+        self.assertIn("run_command(./luna_cats.sh play 3)", note)
+
+    def test_no_thought_with_a_call_leaves_just_what_it_did(self):
+        self._traced_step([{"think": "", "calls": [{"name": "read_file", "args": '{"path": "a.js"}'}]},
+                           {"think": "a stray thought at the end", "calls": []}])
+        note = projects.entries(self.pid)[-1]["text"]
+        self.assertEqual(note, "Ended before writing notes. Last did: read_file(a.js).")
+
     def test_a_step_that_wrote_its_own_notes_gets_nothing_added(self):
         self._traced_step([{"think": "done", "calls": []}], log=True)
         self.assertNotIn("Ended before writing notes", " ".join(e["text"] for e in projects.entries(self.pid)))
