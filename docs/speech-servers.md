@@ -12,8 +12,8 @@ Setting up the protocols themselves is in [Install](install.md#using-a-different
 
 | Server | Speed (CPU) | Weight | Languages | Voice cloning | Verdict |
 |---|---|---|---|---|---|
-| **Kokoro** (kokoro-reader) | fastest | lightest (fine on 4 cores) | English good, others weak | no | the default |
-| **Pocket TTS** (Kyutai) | about as fast as Kokoro | light, but uses every core it's given | English, French, German, Portuguese, Italian, Spanish | yes, but fussy about the clip | a good second choice, especially for other languages |
+| **Kokoro** (kokoro-reader) | fast | lightest (full speed on 6 threads) | English good, others weak | no | the default |
+| **Pocket TTS** (Kyutai) | same as Kokoro | needs about 15 threads to match Kokoro on 6 | English, French, German, Portuguese, Italian, Spanish | yes, but fussy about the clip | a good second choice, especially for other languages |
 | **Chatterbox** (full model) | far too slow | heavy | English | yes, good even from a short clip | not usable for live replies |
 | **Qwen3-TTS** | far too slow | heavy | several | yes | not usable for live replies |
 | **Chatterbox Nano** | not tested yet | small (about 110M) | English | yes | still to test |
@@ -55,7 +55,8 @@ curl -s http://SERVER:PORT/v1/voices
 ## Kokoro
 
 The default, and still the lightest option by a wide margin. It runs
-comfortably on four CPU cores, starts speaking almost at once, and its
+at full speed on 6 CPU threads (more doesn't make it faster), starts
+speaking almost at once, and its
 voices are well liked. Its weakness is languages: it has voices for
 several, but anything other than English sounds noticeably worse. See
 [Install](install.md) for setting it up.
@@ -66,11 +67,12 @@ several, but anything other than English sounds noticeably worse. See
 (about 100M parameters) speech model, built to run on the CPU. Tried side
 by side with Kokoro:
 
-- **Speed:** about the same. Speech starts by the time the reply has
+- **Speed:** the same as Kokoro. Speech starts by the time the reply has
   finished streaming.
-- **Weight:** heavier than Kokoro. It spreads each sentence across all the
-  cores it's allowed, but didn't bog the server down; it was fine as a
-  background service while streaming.
+- **Weight:** heavier than Kokoro. Kokoro limited to 6 threads and Pocket
+  TTS using all 15 generated at the same speed, so it takes roughly two and
+  a half times the CPU for the same result. It still didn't bog the server
+  down; it was fine as a background service while streaming.
 - **Pronunciation:** better than Kokoro.
 - **Voices:** eight built in (alba, azelma, cosette, eponine and fantine
   are female; javert, jean and marius are male). They're well made, but
@@ -125,8 +127,10 @@ whichever one you want.
 
 The image documents `POCKET_TTS_TORCH_THREADS` for the number of threads
 (4 by default), but in testing it still spread across every core. To be
-sure, cap the container itself: add `--cpus=4` to `docker run`, or to
-**Extra Parameters** on Unraid.
+sure, cap the container itself: add `--cpus=6` (or any number) to
+`docker run`, or to **Extra Parameters** on Unraid. Fewer cores leaves more
+for everything else, but unlike Kokoro it slows down: its speed above was
+with all 15 threads.
 
 ### Cloning a voice
 
