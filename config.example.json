@@ -62,7 +62,7 @@
     },
     "mood": {
         "enabled": true,
-        "warmth": 0.45,
+        "warmth": 0.2,
         "recovery": 0.25,
         "voice": true,
         "affection": true,

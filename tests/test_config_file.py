@@ -42,6 +42,28 @@ class TheExample(unittest.TestCase):
         self.assertEqual([k for k in SCHEMA if k not in have and k not in LEFT_OUT], [])
         self.assertEqual([k for k in LEFT_OUT if k in have], [])
 
+    def test_each_changed_default_is_the_example_s_and_the_code_s(self):
+        # a CHANGED entry moves installs to a new default: the example (new installs) and the
+        # built-in fallback have to say the same, or the three would disagree
+        import json as _json
+        import re
+        from core import config_file as cf
+        with open(cf.EXAMPLE, encoding="utf-8") as f:
+            example = _json.load(f)
+        # where each one's built-in fallback is written: (file, the line that sets it)
+        code = {"mood.warmth": ("config/moods.py", r'MOOD_WARMTH = number\(_mood_cfg, "warmth", ([\d.]+)\)')}
+        for _id, path, _old, new, _force in cf.CHANGED:
+            node = example
+            for part in path.split("."):
+                node = node[part]
+            self.assertEqual(node, new, path)
+            if path in code:
+                name, pattern = code[path]
+                with open(os.path.join(cf.ROOT, name), encoding="utf-8") as f:
+                    found = re.search(pattern, f.read())
+                self.assertIsNotNone(found, name)
+                self.assertEqual(float(found.group(1)), new, path)
+
     def test_whole_blocks_are_the_schemas(self):
         self.assertEqual(config_file.WHOLE, {k for k, v in SCHEMA.items() if v[0] == "dict"})
 

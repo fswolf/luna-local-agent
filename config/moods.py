@@ -9,14 +9,17 @@ from .base import flag, number, setting
 # from free signals (clock, session length, errors, barge-ins), plus one
 # small model call after your turn (mood.affection). The names, lines,
 # faces and voices of the moods themselves are in agent/moods.json.
-#   "mood": { "enabled": true, "intensity": 1, "warmth": 0.45, "recovery": 0.25 }
+#   "mood": { "enabled": true, "intensity": 1, "warmth": 0.2, "recovery": 0.25 }
 _mood_cfg = setting("mood", {})
 MOOD_ENABLED = flag(_mood_cfg.get("enabled", True))
 # Where warmth settles when nothing is pushing it - the resting state
 # she drifts back to.
-# 0.45 rather than 0.40: the label bands break at 0.35, and resting a
-# hair above an edge made the header flicker between two moods.
-MOOD_WARMTH = number(_mood_cfg, "warmth", 0.45)
+# 0.2: the middle of the calm row (tired / calm / focused, between the
+# label edges at -0.20 and 0.35), so with nothing going on she settles
+# there and a good stretch of conversation lifts her to happy. At 0.45
+# (before 2026-12-24) she rested in the happy row and never left it.
+# Not on an edge: resting a hair above one made the header flicker.
+MOOD_WARMTH = number(_mood_cfg, "warmth", 0.2)
 # How hard each turn pulls both dials home. 0 = moods never fade,
 # 1 = nothing persists past a single turn.
 MOOD_RECOVERY = number(_mood_cfg, "recovery", 0.25)

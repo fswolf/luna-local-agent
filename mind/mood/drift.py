@@ -44,7 +44,7 @@ def _energy_baseline(now=None):
 def _warmth_baseline():
     """mood.warmth, pulled toward plain neutral as intensity drops: at 0
     she rests calm, not happy - the flat end has no fondness to show."""
-    home = float(getattr(config, "MOOD_WARMTH", 0.45))
+    home = float(getattr(config, "MOOD_WARMTH", 0.2))
 
     return 0.1 + (home - 0.1) * min(1.0, _intensity())
 

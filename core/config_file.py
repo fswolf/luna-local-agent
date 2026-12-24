@@ -48,6 +48,8 @@ WAIT_FOR = {"plugins.adventure": ("plugins.zork", "plugins.starcross")}
 # force False: changed only where it's still the old default. True: changed
 # whatever it is - for a default that was wrong or unsafe, not for tuning.
 CHANGED = [
+    # resting in the happy row, she never drifted back to tired / calm / focused
+    ("2026-12-24 warmth", "mood.warmth", 0.45, 0.2, False),
 ]
 
 NOTES = []          # what this start changed, for the screen once it's up (main.py)

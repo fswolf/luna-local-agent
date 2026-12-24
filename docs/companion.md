@@ -198,8 +198,10 @@ From that, for every turn and for time's settling alike:
   its resting point.
 - Intensity scales the whole target.
 
-**Warmth** rests at `mood.warmth` (**0.45**, just warm). As intensity
-drops toward 0 the resting point slides toward plain calm (0.1).
+**Warmth** rests at `mood.warmth` (**0.2**, the middle of the calm row:
+tired, calm or focused, depending on her energy). Good conversation lifts
+her into happy and warmer, and with nothing going on she settles back. As
+intensity drops toward 0 the resting point slides toward plain calm (0.1).
 
 ### Drift
 
@@ -954,7 +956,7 @@ engine as everything else, so what you see is what plays. Details in
 
 ```json
 "mood": {
-    "enabled": true, "intensity": 1, "warmth": 0.45, "recovery": 0.25,
+    "enabled": true, "intensity": 1, "warmth": 0.2, "recovery": 0.25,
     "prompt": true, "voice": true, "face": true, "gestures": true,
     "emotes": true, "affection": true,
     "walk_away": true, "walk_away_after": 3, "walk_away_minutes": 10
@@ -971,7 +973,7 @@ engine as everything else, so what you see is what plays. Details in
 |---|---|---|
 | `mood.enabled` | true | The whole mood system |
 | `mood.intensity` | 1 | 0 almost flat (rests calm, nothing moves it), 1 as designed, 2 very visibly emotional |
-| `mood.warmth` | 0.45 | Where warmth rests |
+| `mood.warmth` | 0.2 | Where warmth rests (the calm row; 0.35 and up is the happy row) |
 | `mood.recovery` | 0.25 | How hard each turn pulls the values home (0 = moods never fade, 1 = nothing lasts a turn) |
 | `mood.hurt` | 2 | How hard an insult lands, 0 to 4. 1 is the old gentle slide; at 2 the second insult starts a grudge |
 | `mood.forgive` | 0.5 | How fast warmth climbs back up from below its resting value, 0.05 to 1. 1 is the old quick bounce back |

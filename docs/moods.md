@@ -127,7 +127,7 @@ Small enough to read as mood rather than as a broken setting.
 
 ```json
 "mood": {
-    "enabled": true, "intensity": 1, "warmth": 0.45, "recovery": 0.25,
+    "enabled": true, "intensity": 1, "warmth": 0.2, "recovery": 0.25,
     "prompt": true, "voice": true, "face": true, "gestures": true,
     "affection": true
 }
