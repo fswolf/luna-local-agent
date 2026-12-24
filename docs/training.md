@@ -19,6 +19,63 @@ The model file itself isn't touched, and a patch can be turned down or off at an
 time. A **corpus** can be an add-on the same way, or be merged into the model to
 make a new model file (step 6).
 
+## Before you train: teaching it to say no
+
+A habit patch can only learn what's in its examples, and a model almost never
+says no on its own, so there's no refusal to keep with a thumbs up. You don't
+need one. Ask for the thing, let it say yes, and turn that yes into a lesson.
+
+1. **Ask** for something Luna shouldn't go along with right now. For example,
+   while its mood is tired and you've barely talked, make a pushy flirty advance.
+2. Luna **jumps straight in** anyway. Click **thumbs down** on that reply. A box
+   opens: "The reply as it should have been, or a note on how".
+3. **Say what should have happened**, one of two ways:
+
+   - **A note, then "Model rewrites it"** (quicker). Describe the reply, don't
+     write it:
+
+     ```
+     A tired, in-character no. Not in the mood and says so, warm but firm,
+     a little sleepy and teasing. Offers something low-key instead, like
+     just talking or cuddling. No roleplay.
+     ```
+
+     The chat model writes the reply from the same moment, on this machine, and
+     it's kept. A small model sometimes slips back into what it did before, so
+     look at it on the examples page and fix it if it did.
+
+   - **The reply itself, then "Keep my version"** (most control). Write it the
+     way Luna would say it, actions and all:
+
+     ```
+     *I let out a long yawn and sink a little deeper into the chair.* "Mm...
+     not tonight. I'm running on fumes." *A sleepy little smile.* "Keep me
+     company instead? Just talk to me for a bit."
+     ```
+
+4. Either way, the original reply is kept as the **bad** one beside the new
+   **good** one: "this, not that", from the same moment. That pair teaches far
+   more than a lone refusal would. **Just mark it bad** keeps only "not that",
+   so use it when you can't be bothered to write anything.
+
+**Vary the nos**, or the patch learns "refuse this one topic" instead of "Luna
+can say no":
+
+- **What it refuses:** advances when it isn't in the mood; a big boring job at
+  3am or straight after another one; being bossed around ("do it now, no talking
+  back"); something against its own tastes; a cruel message about a friend or
+  mocking someone for no reason; something that would hurt you ("help me skip
+  sleep again", "text my ex at 2am").
+- **How it says no:** playful, sulky, annoyed, firm, a no with a counter-offer.
+  In character, never "I'm sorry, I can't help with that."
+- **Keep plenty of yeses too.** The patch should learn when to say no, not to
+  say it more often.
+- **Clear the chat between tries**, so earlier turns don't steer it.
+
+The mood is what makes these believable: Luna already has a reason to say no
+when it's tired or annoyed, and the patch teaches it to act on that. Every
+button is explained in [Patches](patches.md#collecting-examples).
+
 ## 1. Where to run it
 
 Training needs the graphics card the model runs on, all of it. In a setup like mine
