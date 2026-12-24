@@ -17,6 +17,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [What it runs on](parts.md): the six models (chat model, vision, embedding, reranker, speech to text, text to speech), what each costs, how to leave one out or move it, and how it scales from a 9B on your desktop to a 70B on a server
 - [Configuration](configuration.md): the settings page and presets, config.json, changing settings live, logging
 - [Controls and voice](controls.md): keys, voice modes, speech detection, barge-in, wake word
+- [Speech servers](speech-servers.md): Kokoro, Pocket TTS and the others compared (speed, weight, languages, cloning), running Pocket TTS in Docker, voice ids and cloning clips
 
 ### The harness: memory, reasoning and learning
 

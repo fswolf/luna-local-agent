@@ -615,9 +615,10 @@ the other one. On the settings page it's **tts.provider**.
 
 - **The address** can be written with or without the `/v1` on the end.
   "This computer" on the setup page means port 8880, Kokoro-FastAPI's usual one.
-- **The voice** is `voice`, by its name on that server, as with any speech
-  server. `/voice` lists the server's voices when it offers a list (Kokoro-FastAPI
-  does); otherwise `/voice <name>` sets one by name.
+- **The voice** is `voice`, by its **id** on that server, written exactly as
+  the server lists it (capitals count: `Luna2` is not `luna2`). `/voice` lists
+  the server's voices when it offers a list (Kokoro-FastAPI and Pocket TTS do);
+  otherwise `/voice <id>` sets one.
 - **The model** is `tts.openai.model`, `tts-1` by default, which most local
   servers accept or ignore. Set it when the server's docs name another.
 - **A key** only when the server wants one (OpenAI's own does; one at home
@@ -634,6 +635,10 @@ Kokoro's own markup and isn't sent, since another engine would read it out.
 The launcher doesn't start the bundled kokoro-reader while this protocol is
 picked. With a server on another machine, or OpenAI's, each sentence to be
 spoken is sent there. `/set tts.provider kokoro` switches back.
+
+[Speech servers](speech-servers.md) compares the servers that have been tried
+(Kokoro, Pocket TTS, Chatterbox, Qwen3-TTS) and walks through running Pocket
+TTS in Docker, its languages and voice cloning.
 
 ## Or ElevenLabs
 
