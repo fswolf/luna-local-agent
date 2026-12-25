@@ -76,7 +76,9 @@ def _pick(want, sets):
     },
     required=("wear",),
     available=_has_clothes,
-    plans=r"\b(put on|change into|switch to|slip into|wear)\b.{0,30}\b(set|underwear|outfit|clothes|bra|panties|nightgown|nightie|pajamas|pyjamas)\b",
+    # Never a second pass for it: the portrait already changed her from his words,
+    # and sent back, she wrote her whole reply out again and both were kept (2026-12-25)
+    follow=False,
 )
 def _change_outfit(wear):
     from life import clothes

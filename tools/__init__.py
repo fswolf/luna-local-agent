@@ -31,7 +31,7 @@ import config
 _REGISTRY = {}
 
 
-def tool(name, description, properties, required=(), available=None, why=None, plans=None):
+def tool(name, description, properties, required=(), available=None, why=None, plans=None, follow=True):
     """Register a function as a callable tool.
 
     `plans` is a pattern for how her thinking says she'll use it, in plain
@@ -40,6 +40,11 @@ def tool(name, description, properties, required=(), available=None, why=None, p
     the job (llm/second_look.py _planned_step). Without it, only the tool's
     own name counts (_planned_not_called).
 
+    `follow` False: never sent back for (either way): a tool whose job is
+    already done elsewhere when it's asked for, where a second pass only has
+    her write her reply out again (change_outfit: the portrait changes her
+    from his own words).
+
     `available` is checked each turn - a tool whose dependencies aren't
     installed is simply not offered.
     """
@@ -47,6 +52,7 @@ def tool(name, description, properties, required=(), available=None, why=None, p
         _REGISTRY[name] = {
             "run": fn,
             "plans": re.compile(plans, re.IGNORECASE) if plans else None,
+            "follow": bool(follow),
             "available": available or (lambda: True),
             "why": why or (lambda: ""),
             "spec": {
@@ -65,6 +71,12 @@ def tool(name, description, properties, required=(), available=None, why=None, p
         return fn
 
     return decorator
+
+
+def followed(name):
+    """Whether a missed call to it sends her back (tool(follow=)): True for a
+    name not registered here (an MCP tool), as before."""
+    return (_REGISTRY.get(name) or {}).get("follow", True)
 
 
 def plans_for(name):

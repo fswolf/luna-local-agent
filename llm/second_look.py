@@ -135,9 +135,11 @@ def _planned_not_called(thinking, answer, offered, called):
     about the tool ("I can use city__realiti_look"), not a scene in place of it."""
     if called:
         return ""
+    import tools
+
     plan = "\n".join(str(t.get("text") or "") for t in thinking or () if isinstance(t, dict)).lower()
     said = str(answer or "").lower()
-    for name in sorted(offered or ()):
+    for name in sorted(n for n in offered or () if tools.followed(n)):
         word = re.compile(rf"(?<![\w]){re.escape(name.lower())}(?![\w])")
         if word.search(plan) and not word.search(said):
             return name
@@ -148,11 +150,6 @@ def _planned_not_called(thinking, answer, offered, called):
 # - and not deciding against one ("no need to read it again").
 _DECIDES = re.compile(r"\b(?:let me|let's|i'll|i will|i need to|i should|i'm going to|i must|i have to|"
                       r"i want to|first|then|next|now)\b")
-# ...or saying what she was asked for, the step itself ("he's asking me to put on my
-# ocean set"): asked, and nothing called, is the same stall. 2026-12-25: asked for
-# the ocean set three times, her thinking said so each time and she only described it.
-_ASKED = re.compile(r"\b(?:wants?\s+me\s+to|asking\s+me\s+to|asked\s+me\s+to|asks\s+me\s+to|"
-                    r"told\s+me\s+to|tells\s+me\s+to|would\s+like\s+me\s+to)\b")
 _DECIDES_NOT = re.compile(r"\b(?:no need|don't need|do not need|not|shouldn't|won't|wouldn't|"
                           r"instead of|rather than|without)\b")
 
@@ -169,11 +166,13 @@ def _planned_step(thinking, offered, called):
     plan = "\n".join(str(t.get("text") or "") for t in thinking or () if isinstance(t, dict))
     found = []
     for name in offered or ():
+        if not tools.followed(name):
+            continue
         pattern = tools.plans_for(name)
         for hit in (pattern.finditer(plan) if pattern else ()):
             # the clause it's in, from its last sentence or clause break
             lead = re.split(r"[.!?\n;]", plan[:hit.start()])[-1].lower()
-            if (_DECIDES.search(lead) or _ASKED.search(lead)) and not _DECIDES_NOT.search(lead):
+            if _DECIDES.search(lead) and not _DECIDES_NOT.search(lead):
                 found.append((hit.start(), hit.group(0)))
                 break
     return min(found)[1] if found else ""
