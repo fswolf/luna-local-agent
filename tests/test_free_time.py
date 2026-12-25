@@ -408,6 +408,49 @@ class Doing(Base):
             freetime.spend("m")
             emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="", off=[], show=True)
 
+    def test_todays_reasons_get_her_the_nightie(self):
+        """2026-12-25, 08:31 to 14:31: every reason was the matching nightie, and every time
+        she got her everyday clothes ("nightie" matched nothing, the example answer said
+        "clothes", and an answer it couldn't read kept what she had on)."""
+        from life import clothes
+        from web import livefeed
+
+        reasons = [
+            "Those matching nighties are calling my name, and I want to show off the new set while I'm feeling this good about nothing.",
+            "because I want to properly try on that matching nightie set and feel how sweet it looks against my skin.",
+            "matching nighties are calling my name and I need to properly style my new freedom.",
+            "I'll try on the matching nightie sets you gave me instead of just leaving them on the bed.",
+            "matching nightie and cherry set, just because they're new and I want to feel cozy",
+            "matching nighties are calling my name and I'm not saying no",
+            "The matching nightie and panties are too cute to resist, and I need a change of clothes after all that thinking about my wardrobe.",
+        ]
+        with mock.patch.object(clothes, "_open", return_value=True), \
+                mock.patch.object(clothes, "_in_the_mood", return_value=False), \
+                mock.patch.object(clothes, "_tame", return_value=False), \
+                mock.patch.object(freetime, "_night_dress", return_value=False), \
+                mock.patch.object(livefeed, "emit") as emit:
+            for why in reasons:
+                self.outfits("clothes", set_="cherry")
+                emit.reset_mock()
+                # asked only when the reason doesn't settle it; then she says "nightie", her word
+                self.replies = [f"wear - {why}", "the nightie, cherry"]
+                entry = freetime.spend("m")
+                emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="", off=[], show=True)
+                self.assertTrue(entry["title"].startswith("nightgown"), why)
+                # and no example answer with a real look in it, if she was asked
+                if len(self.asked) and "What you can wear" in self.asked[-1]:
+                    self.assertNotIn('like "', self.asked[-1])
+            # an answer she can't mean anything by: a rest, nothing kept or sent
+            self.outfits("clothes", set_="cherry")
+            emit.reset_mock()
+            self.replies = ["wear - feeling like a change", "hmm, something cute"]
+            self.assertEqual(freetime.spend("m")["what"], "rest")
+            emit.assert_not_called()
+            # a look turned down in her reason isn't the pick: she's asked
+            self.replies = ["wear - tired of the nightie, back to my clothes", "clothes, ocean"]
+            freetime.spend("m")
+            emit.assert_called_once_with("outfit", set="ocean", show=True)
+
     def test_nightgown_hours(self):
         with mock.patch("config.PORTRAIT_DOZING_FROM", 22, create=True), \
                 mock.patch("config.PORTRAIT_DOZING_TO", 6, create=True):
