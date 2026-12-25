@@ -29,15 +29,32 @@ def _tame():
     return clothes._tame()
 
 
+def _spaced(text):
+    """ words with single spaces, padded: "night-sky" and "Night sky" meet """
+    return " " + " ".join(str(text).lower().replace("-", " ").replace("_", " ").split()) + " "
+
+
+def _pick(want, sets):
+    """The set named in what was asked: "the blue set", "Blue", "night sky
+    one". Whole words only, and the longest name wins, so "light blue"
+    isn't taken for "blue"."""
+    if want in sets:
+        return want
+    spoken = _spaced(want)
+    named = [s for s in sets if _spaced(s) in spoken]
+    return max(named, key=len) if named else None
+
+
 @tool(
     "change_outfit",
     "Change what you have on in your portrait when the user asks: put on one of your underwear sets "
-    "by name, or get dressed again. Only the sets listed in your situation exist; there are no others.",
+    "by name, or get dressed again. Not sure which sets you have? Call it with wear 'list'; a name "
+    "that isn't one of them answers with the list too.",
     {
         "wear": {
             "type": "string",
-            "description": "The name of an underwear set to put on (like 'blue'), or 'dressed' to put "
-                           "your clothes back on.",
+            "description": "The name of an underwear set to put on (like 'blue'), 'dressed' to put "
+                           "your clothes back on, or 'list' for the sets you have.",
         },
     },
     required=("wear",),
@@ -51,7 +68,9 @@ def _change_outfit(wear):
     on, sets, got = _now()
 
     if want in ("dressed", "clothes", "your clothes", "dress"):
-        if got.get("wearing") in ("", "dressed", "none"):
+        if got.get("wearing") == "none":
+            return "This model's clothes don't come off, so there's nothing to put back on."
+        if got.get("wearing") in ("", "dressed"):
             return "You're already dressed."
         clothes.dress_up()
         return "Done: your clothes are back on."
@@ -60,10 +79,10 @@ def _change_outfit(wear):
         return ("This model has no underwear sets to change between. Tell the user; don't pretend you "
                 "changed.")
 
-    # "the blue set", "blue one", "Blue": the set named in what was asked
-    spoken = " " + " ".join(want.replace("-", " ").replace("_", " ").split()) + " "
-    name = next((s for s in sets if s == want), None) or next(
-        (s for s in sets if " " + " ".join(s.replace("-", " ").replace("_", " ").split()) + " " in spoken), None)
+    if want in ("", "list", "sets", "which"):
+        return f"Your underwear sets: {', '.join(sets)}." + (f" You have the {on} set on." if on else "")
+
+    name = _pick(want, sets)
     if not name:
         return (f"There's no {wear!r} set. Your sets: {', '.join(sets)}. Ask which one they mean, "
                 "or pick from these; don't pretend you changed.")
@@ -76,6 +95,9 @@ def _change_outfit(wear):
         return f"You already have the {name} set on."
 
     clothes.wear_set(name, put_on=True)
-    seen = got.get("wearing") in ("underwear", "bare", "partly")
-    return (f"Done: you're in the {name} set now" + (", and it shows." if seen else
-            ". Your clothes are on over it, so it doesn't show unless they come off."))
+    wearing = got.get("wearing")
+    if wearing in ("underwear", "bare"):
+        return f"Done: you're in the {name} set now, and it shows."
+    if wearing == "partly":
+        return f"Done: you're in the {name} set now; whether it shows depends on what's still on over it."
+    return f"Done: you're in the {name} set now. Your clothes are on over it, so it doesn't show unless they come off."

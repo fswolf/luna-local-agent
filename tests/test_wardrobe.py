@@ -42,6 +42,26 @@ class ChangeOutfit(unittest.TestCase):
         self.w._change_outfit("the night sky one")
         self.assertEqual(self.worn, [("night-sky", True)])
 
+    def test_longest_name_wins(self):
+        self.state["sets"] = ["white", "blue", "light-blue"]
+        self.w._change_outfit("the light blue set")
+        self.assertEqual(self.worn, [("light-blue", True)])
+
+    def test_list(self):
+        said = self.w._change_outfit("list")
+        self.assertIn("white, blue, mint", said)
+        self.assertIn("white set on", said)
+        self.assertEqual(self.worn, [])
+
+    def test_partly_undressed_is_honest(self):
+        self.state.update(wearing="partly", off=["top"])
+        self.assertIn("depends on", self.w._change_outfit("blue"))
+
+    def test_clothes_that_dont_come_off(self):
+        self.state["wearing"] = "none"
+        self.assertIn("don't come off", self.w._change_outfit("dressed"))
+        self.assertEqual(self.dressed, [])
+
     def test_already_on(self):
         self.assertIn("already", self.w._change_outfit("white"))
         self.assertEqual(self.worn, [])
@@ -75,6 +95,9 @@ class ChangeOutfit(unittest.TestCase):
         self.assertIn("change_outfit", tools._REGISTRY)
         self.assertEqual(tools.group_of("change_outfit"), "Wardrobe")
         self.assertNotIn("change_outfit", config.CHAT_TOOLS)
+        # through the registry, the way a turn calls it, not the function directly
+        tools._REGISTRY["change_outfit"]["run"](wear="blue")
+        self.assertEqual(self.worn, [("blue", True)])
 
 
 if __name__ == "__main__":
