@@ -236,7 +236,7 @@ def handle(text):
         setting = str(getattr(config, "PORTRAIT_CLOTHES", "gestures") or "gestures").lower()
         ui.add_message("system", f"Her clothes from the conversation: {clothes.mode()}"
                        + (" (following gestures)" if setting == "gestures" else "")
-                       + " (tags: she picks / keywords: your words and her actions / off: /outfit only).")
+                       + " (keywords: the change_outfit tool / tags: that and [tags] / off: /outfit only).")
         return True
 
     if text == "/portrait frame" or text.startswith("/portrait frame "):

@@ -569,7 +569,7 @@ def _look_now(looks):
     return next((w for w, _, o, off in looks if (o, sorted(off)) == now), "")
 
 
-# her own words for an outfit (clothes_talk.js ALIAS): "the matching nightie" is the nightgown.
+# her own words for an outfit: "the matching nightie" is the nightgown.
 # 2026-12-25: seven free times running she wanted "the matching nightie" and got her
 # everyday clothes, because "nightie" matched nothing here
 _ALIAS = {"nightie": "nightgown", "nighty": "nightgown", "nighties": "nightgown", "negligee": "nightgown",

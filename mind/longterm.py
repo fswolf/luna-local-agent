@@ -297,6 +297,10 @@ def _by_words(facts, query, limit):
 # set_reminder takes one: the model is good at repeating what was said
 # and bad at bookkeeping.
 # ---------------------------------------------------------------------------
+# Words (stemmed) that only point at a fact: "that thing about the bakery" is about the bakery
+_POINTING = {"thing", "stuff", "fact", "forget"}
+
+
 def _about(text):
     """What a fact or a description is about, as stemmed words, with nobody's
     name in it: the same words recall searches on (mind/recall.py), so
@@ -305,20 +309,19 @@ def _about(text):
     table, and matched "Ryan's Unraid dashboard is at ..." on that alone."""
     from mind import recall
 
-    return recall._words(recall.topic(text))
-
-
-def _enough(terms, shared):
-    """A fuzzy match has to share most of what the description is about:
-    at least half its words (rounded up), names not counted. One shared
-    word out of three is a guess, and forget_fact deletes on a match."""
-    return len(shared) >= max(1, (len(terms) + 1) // 2)
+    return recall._words(recall.topic(text)) - _POINTING
 
 
 def find_fact(phrase):
-    """Best match for a loose description. Returns (index, fact) or
-    (None, candidates) when it's too close to call, and (None, []) when
-    nothing shares enough with it to be what was meant."""
+    """The fact a loose description means: (index, fact) when it's sure,
+    (None, candidates) to ask about when it isn't, (None, []) when no fact
+    shares a word with it.
+
+    Sure means one fact has more of the description's words than any other,
+    and more than half of them. forget_fact deletes on it, and update_fact
+    and the extractor replace on it, so a guess is asked about: "my server
+    color" shares only "server" with two facts, and "my server" fits both
+    of them equally (2026-12-25: it picked one, for being the shorter)."""
     facts = get_facts()
 
     if not facts:
@@ -351,26 +354,18 @@ def find_fact(phrase):
     if not terms:
         return None, [fact for _index, fact in contains]
 
-    keyed = [(index, fact, _about(fact)) for index, fact in enumerate(facts)]
-    scored = sorted(
-        (
-            (len(terms & words) / (1 + len(terms ^ words)), index, fact)
-            for index, fact, words in keyed
-            if _enough(terms, terms & words)
-        ),
-        reverse=True,
-    )
+    shared = [(len(terms & _about(fact)), index, fact) for index, fact in enumerate(facts)]
+    most = max(n for n, _index, _fact in shared)
 
-    best = [entry for entry in scored if entry[0] > 0]
-
-    if not best:
+    if not most:
         return None, []
 
-    # Clearly ahead of the runner-up, or it's a guess not worth making.
-    if len(best) == 1 or best[0][0] >= best[1][0] * 1.5:
-        return best[0][1], best[0][2]
+    best = [(index, fact) for n, index, fact in shared if n == most]
 
-    return None, [fact for _score, _index, fact in best[:4]]
+    if len(best) == 1 and most * 2 > len(terms):
+        return best[0]
+
+    return None, [fact for _index, fact in best[:4]]
 
 
 def forget_fact(phrase):

@@ -1,23 +1,25 @@
 """What she's wearing on her portrait, as the page reports it, and how the
 conversation changes it.
 
-The portrait does the dressing and undressing (portrait/viewer/outfits.js,
-clothes_talk.js): /outfit, a plain request from you, her own *slips her
-top off*, or a clothes tag she writes. After every change the page posts
-what's on and off to /portrait/outfit, so this side remembers it: for
+Nothing anyone says changes them by itself: in a conversation it's the
+model's own choice, made by calling change_outfit (tools/wardrobe.py),
+which can do all of what it was asked, some of it, or none. /outfit, the
+pose studio and free time (mind/freetime.py) are the other ways. The page
+does the dressing (portrait/viewer/outfits.js) and posts what's on and off
+to /portrait/outfit after every change, so this side remembers it: for
 /outfit with nothing after it, for one situation line (so she knows what
 she has on), and for the tags she's offered.
 
-portrait.clothes picks how the conversation changes her clothes, the way
+portrait.clothes picks what the conversation can use, the way
 portrait.gestures does for moves:
 
   gestures  whatever portrait.gestures is: tags gets tags, meaning and
             keywords get keywords, off gets off (the default)
-  tags      she picks: [top_off], [undress], [dress]... offered beside the
-            gesture tags, only the ones that fit what she has on now, cut
-            out before anything is shown or spoken. Keywords as a fallback.
-  keywords  only your plain words ("take off your top") and her written
-            actions (*slips her top off*), read on the page
+  tags      change_outfit, and tags she can write: [top_off], [undress],
+            [dress]... offered beside the gesture tags, only the ones that
+            fit what she has on now, cut out before anything is shown or spoken
+  keywords  change_outfit alone (from when words did it; kept so a saved
+            setting still works)
   off       nothing from the conversation; /outfit and the pose studio only
 
 Only a model whose clothes are separate pieces reports anything; the robot
@@ -34,15 +36,22 @@ import config
 
 _lock = threading.Lock()
 _state = {"wearing": "", "off": [], "pieces": [], "set": "", "sets": [], "at": 0.0,
-          "outfit": "", "outfits": [], "not_tame": [], "outfit_pieces": {}}
+          "outfit": "", "outfits": [], "not_tame": [], "outfit_pieces": {}, "colours": {}}
 
 WEARING = ("dressed", "underwear", "bare", "partly", "none")
 # pieces that are underwear (outfits.js UNDER): "underwear" keeps them on, "bare" doesn't
 UNDER = ("bra", "panties")
 
 
+def kind(label):
+    """A piece without its number: "top 2" is a top."""
+    return re.sub(r" \d+$", "", str(label))
+
+
 def _under(label):
-    return re.sub(r" \d+$", "", str(label)) in UNDER
+    return kind(label) in UNDER
+
+
 MODES = ("gestures", "tags", "keywords", "off")
 _LABEL = re.compile(r"^[a-z][a-z0-9 _-]{0,23}$")
 # tags she's offered at most, so clothes never crowd out the gestures
@@ -69,12 +78,14 @@ def wear_set(name, put_on=False):
     to have on). The pieces stay as they are otherwise (/outfit set)."""
     on = [p for p in known()["off"] if _under(p)] if put_on else []
     with _lock:
+        _going["look"] = {}
         _wanted.update(set=str(name), on=on, at=time.time())
     _send(str(name), on, show=put_on)
     if not _open():
         got = known()
         off = [p for p in got["off"] if p not in on]
-        _record_closed(set=str(name), off=off, wearing=_summary(got["pieces"], off) if on else got["wearing"])
+        _record_closed(set=str(name), colours={}, off=off,
+                       wearing=_summary(got["pieces"], off, kept(got)) if on else got["wearing"])
 
 
 def _send(name, on, show=False):
@@ -116,6 +127,7 @@ def wear_outfit(name):
     change on screen; with none open the saved record says so for when it
     opens. The page's list (known()["outfits"]) says which there are."""
     name = str(name)
+    _going["look"] = {}
     try:
         from web import livefeed
 
@@ -126,29 +138,53 @@ def wear_outfit(name):
         _record_closed(outfit=name, off=[], wearing="dressed")
 
 
-def wear_look(outfit, set_="", off=()):
-    """A whole look on her portrait at once, her free time's pick: the outfit,
-    the underwear set under it, and the labels left off of it (the nightgown
-    with nothing under, or just her underwear). One change on the open page
-    (portrait.js changeLook); with none open, the saved record says so, the
-    way wear_set and wear_outfit keep it."""
-    outfit, off = str(outfit), [str(p) for p in off]
+# A look on its way onto an open portrait. The change takes seconds on screen,
+# reported piece by piece; until it's all on, this is what she has on, or a
+# second call in between would go by clothes half off (current()).
+_going = {"look": {}, "at": 0.0}
+GOING = 30.0             # seconds: longer than taking off every piece, one after another
+
+
+def wear_look(outfit, set_="", off=(), colours=None):
+    """Everything she has on, at once: the outfit, the underwear set, the
+    pieces in another set's colours ({"bra": "ocean"}), and the labels of
+    what's off. change_outfit and her free time both dress her this way. An
+    open portrait makes the change on screen (portrait.js changeLook); with
+    none open the saved record says so for when it opens. colours None: as
+    they are, or none with a new set."""
+    got = known()
+    outfit, set_ = str(outfit), str(set_ or "")
+    off = [str(p) for p in off]
+    if colours is None:                     # her free time: it doesn't pick socks, so they stay as they are
+        colours = {} if set_ else got.get("colours") or {}
+        off += [p for p in got["off"] if kind(p) in kept(got) and p not in off]
+    set_ = set_ or got["set"]
+    with _lock:
+        _wanted.update(set="", on=[], at=0.0)          # an earlier pick still on its way: this one instead
     try:
         from web import livefeed
 
-        livefeed.emit("outfit", look=True, outfit=outfit, set=str(set_ or ""), off=off, show=True)
+        livefeed.emit("outfit", look=True, outfit=outfit, set=set_, colours=dict(colours), off=off, show=True)
     except Exception:
         pass
-    if not _open():
-        got = known()
-        outer = set((got.get("outfit_pieces") or {}).get(outfit) or [])
-        mine = [p for ps in (got.get("outfit_pieces") or {}).values() for p in ps]
-        shared = [p for p in got["pieces"] if p not in mine]          # underwear and kept pieces
-        wearing = "dressed" if not off else "underwear" if outer and set(off) == outer else "partly"
-        # the outfit's pieces only when the page has said which they are (an older record
-        # hasn't): a guess would list her everyday clothes as the nightgown's
-        change = {"pieces": sorted(outer) + shared} if outer else {}
-        _record_closed(outfit=outfit, set=str(set_ or got["set"]), off=off, wearing=wearing, **change)
+    outer = (got.get("outfit_pieces") or {}).get(outfit) or []
+    mine = [p for ps in (got.get("outfit_pieces") or {}).values() for p in ps]
+    # the outfit's pieces only when the page has said which they are (an older record hasn't)
+    pieces = list(outer) + [p for p in got["pieces"] if kind(p) not in mine] if outer else got["pieces"]
+    look = {"outfit": outfit, "set": set_, "colours": dict(colours), "off": off, "pieces": pieces,
+            "wearing": _summary(pieces, off, kept(got))}
+    if _open():
+        with _lock:
+            _going.update(look=look, at=time.time())
+    else:
+        _record_closed(**look)
+
+
+def kept(got):
+    """The pieces that only come off by name, like socks (outfits.json
+    "keep"): neither underwear nor any outfit's own."""
+    own = {kind(p) for ps in (got.get("outfit_pieces") or {}).values() for p in ps}
+    return [kind(p) for p in got.get("pieces") or [] if kind(p) not in own and not _under(p)] if own else []
 
 
 def _outfit_pieces(data):
@@ -161,6 +197,13 @@ def _outfit_pieces(data):
         if _LABEL.match(name) and isinstance(labels, list):
             out[name] = _all_labels(labels, cap=16)
     return out
+
+
+def _colours(data):
+    """{piece: set} for the pieces in another set's colours, checked."""
+    items = list(data.items())[:12] if isinstance(data, dict) else []
+    pairs = ((str(k).strip().lower(), str(v).strip().lower()) for k, v in items)
+    return {k: v for k, v in pairs if _LABEL.match(k) and _LABEL.match(v)}
 
 
 def _file():
@@ -199,7 +242,8 @@ def saved(model):
             "pieces": _all_labels(got.get("pieces")), "set": set_ if _LABEL.match(set_) else "",
             "sets": _labels(got.get("sets")), "outfit": outfit if _LABEL.match(outfit) else "",
             "outfits": _labels(got.get("outfits")), "not_tame": _labels(got.get("not_tame")),
-            "outfit_pieces": _outfit_pieces(got.get("outfit_pieces"))}
+            "outfit_pieces": _outfit_pieces(got.get("outfit_pieces")),
+            "colours": _colours(got.get("colours"))}
 
 
 def _save(model, record):
@@ -227,11 +271,24 @@ def restore():
         with _lock:
             _state.update(wearing=got["wearing"], off=got["off"][:8], pieces=got["pieces"],
                           set=got["set"], sets=got["sets"], outfit=got["outfit"], outfits=got["outfits"],
-                          not_tame=got["not_tame"], outfit_pieces=got["outfit_pieces"])
+                          not_tame=got["not_tame"], outfit_pieces=got["outfit_pieces"],
+                          colours=got["colours"])
+
+
+def report(data):
+    """A portrait page's report as it's posted (portrait.js tell), the PC's or
+    a station's: one reading for both. A station's left the outfit out, and
+    the record then said "clothes" with the nightgown's pieces."""
+    if not isinstance(data, dict):
+        return False
+    return note(data.get("wearing"), data.get("off") or [], data.get("pieces"), data.get("set"), data.get("sets"),
+                model=data.get("model"), outfit=data.get("outfit"), outfits=data.get("outfits"),
+                not_tame=data.get("not_tame"), outfit_pieces=data.get("outfit_pieces"),
+                colours=data.get("colours"))
 
 
 def note(wearing, off=(), pieces=None, set_=None, sets=None, model=None, outfit=None, outfits=None,
-         not_tame=None, outfit_pieces=None):
+         not_tame=None, outfit_pieces=None, colours=None):
     """The page's report. wearing: dressed, underwear, bare (underwear off too,
     on a model whose underwear is its own pieces), partly, or none (a model
     without separate clothes). off: the labels of the pieces off.
@@ -240,7 +297,8 @@ def note(wearing, off=(), pieces=None, set_=None, sets=None, model=None, outfit=
     outfit, outfits, not_tame: the whole outfit she's in, the ones the model
     has (the everyday one first) and the ones not for tame mode (outfits.json
     "outfits"; older pages send none, which leaves them as they were).
-    outfit_pieces: each outfit's own labels, {outfit: [labels]}."""
+    outfit_pieces: each outfit's own labels, {outfit: [labels]}. colours: the
+    pieces in another set's colours, {label: set}."""
     wearing = str(wearing or "").strip().lower()
     if wearing not in WEARING:
         return False
@@ -255,8 +313,13 @@ def note(wearing, off=(), pieces=None, set_=None, sets=None, model=None, outfit=
         if outfits is not None:
             now = str(outfit or "").strip().lower()
             _state.update(outfit=now if _LABEL.match(now) else "", outfits=_labels(outfits),
-                          not_tame=_labels(not_tame), outfit_pieces=_outfit_pieces(outfit_pieces))
+                          not_tame=_labels(not_tame), outfit_pieces=_outfit_pieces(outfit_pieces),
+                          colours=_colours(colours))
         now_set, now_sets = _state["set"], list(_state["sets"])
+        look = _going["look"]
+        if look and (look["outfit"], look["set"], look["colours"]) == (_state["outfit"], now_set, _state["colours"]) \
+                and {kind(p) for p in look["off"]} == {kind(p) for p in off}:
+            _going["look"] = {}                          # it's all on
     if _model_ok(model):
         with _lock:
             _save(str(model), {"wearing": wearing, "off": all_off,
@@ -264,27 +327,35 @@ def note(wearing, off=(), pieces=None, set_=None, sets=None, model=None, outfit=
                                "set": _state["set"], "sets": list(_state["sets"]),
                                "outfit": _state["outfit"], "outfits": list(_state["outfits"]),
                                "not_tame": list(_state["not_tame"]),
-                               "outfit_pieces": {k: list(v) for k, v in _state["outfit_pieces"].items()}})
+                               "outfit_pieces": {k: list(v) for k, v in _state["outfit_pieces"].items()},
+                               "colours": dict(_state["colours"])})
     if sets is not None:
         _follow_up(now_set, now_sets, off)
     return True
 
 
 def current():
-    """{'wearing', 'off', 'pieces', 'at'}; wearing is '' before any report."""
+    """{'wearing', 'off', 'pieces', 'at'}; wearing is '' before any report.
+    While a look she chose is still going on, that look (_going)."""
     with _lock:
-        return dict(_state, off=list(_state["off"]), pieces=list(_state["pieces"]), sets=list(_state["sets"]),
+        going = _going["look"] if time.time() - _going["at"] < GOING else {}
+        now = dict(_state, off=list(_state["off"]), pieces=list(_state["pieces"]), sets=list(_state["sets"]),
                     outfits=list(_state["outfits"]), not_tame=list(_state["not_tame"]),
-                    outfit_pieces={k: list(v) for k, v in _state["outfit_pieces"].items()})
+                    outfit_pieces={k: list(v) for k, v in _state["outfit_pieces"].items()},
+                    colours=dict(_state["colours"]))
+        now.update({k: v.copy() if isinstance(v, (list, dict)) else v for k, v in going.items()})
+        return now
 
 
-def _summary(pieces, off):
-    """dressed / underwear / bare / partly, the way the page sums it up."""
-    off = set(off)
+def _summary(pieces, off, keep=()):
+    """dressed / underwear / bare / partly, the way the page sums it up: kept
+    pieces (socks) don't count."""
+    pieces = [p for p in pieces if kind(p) not in keep]
+    off = {p for p in off if kind(p) not in keep}
     if not off:
         return "dressed"
     if pieces and off >= set(pieces):
-        return "bare"
+        return "bare" if any(_under(p) for p in pieces) else "underwear"
     if pieces and off == {p for p in pieces if not _under(p)}:
         return "underwear"
     return "partly"
@@ -314,13 +385,15 @@ def _record_closed(**changes):
         _save(model, got)
         _state.update(wearing=got["wearing"], off=got["off"][:8], pieces=got["pieces"],
                       set=got["set"], sets=got["sets"], outfit=got["outfit"], outfits=got["outfits"],
-                      not_tame=got["not_tame"], outfit_pieces=got["outfit_pieces"])
+                      not_tame=got["not_tame"], outfit_pieces=got["outfit_pieces"],
+                      colours=got["colours"])
     return True
 
 
 def dress_up():
     """Everything back on: the open page dresses, and the saved record says
     dressed for when the portrait next opens."""
+    _going["look"] = {}
     try:
         from web import livefeed
 
@@ -332,11 +405,11 @@ def dress_up():
 
 
 def _open():
-    """A report only counts while a page is listening: closed, it's stale."""
+    """A report only counts while a portrait is listening: closed, it's stale."""
     try:
         from web import livefeed
 
-        return livefeed.watching()
+        return livefeed.portrait_open()
     except Exception:
         return False
 
@@ -364,13 +437,14 @@ def describe():
     outfits = s.get("outfits") or []
     other = s.get("outfit") if outfits and s.get("outfit") and s.get("outfit") != outfits[0] else ""
     clothes = f"your {other}" if other else "your clothes"
+    mixed = "".join(f", {c} {p}" for p, c in s["colours"].items() if p not in {kind(x) for x in s["off"]})
     if s["wearing"] == "underwear":
-        which = f" (the {s['set']} set)" if has_sets else ""
+        which = f" (the {s['set']} set{mixed})" if has_sets else ""
         return f"Wearing: just your underwear{which}, {clothes} {'is' if other else 'are'} off"
     if s["wearing"] == "bare":
         return f"Wearing: nothing, {clothes} and underwear are off"
     # dressed or partly: the set, unless a piece of it is off
-    which = f" (underwear: the {s['set']} set)" if has_sets and not any(_under(p) for p in s["off"]) else ""
+    which = f" (underwear: the {s['set']} set{mixed})" if has_sets and not any(_under(p) for p in s["off"]) else ""
     if s["wearing"] == "partly" and s["off"]:
         return f"Wearing: {clothes}, without your " + _join(s["off"]) + which
     # fully dressed, the set is only worth saying off camera: in tame mode

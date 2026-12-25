@@ -192,11 +192,12 @@ def attach(name):
 
 
 # Tool groups a roleplay turn keeps (llm/session.py roleplay): her toys.
-ROLEPLAY_GROUPS = ("Toys", "Lovense")
+ROLEPLAY_GROUPS = ("Toys", "Lovense", "Wardrobe")
 
 
 def roleplay_names():
-    """The tools a roleplay turn may have: her toys', when they're running."""
+    """The tools a roleplay turn may have: her toys', when they're running, and
+    her clothes, which only change by her calling for it."""
     return [n for n in _REGISTRY if group_of(n) in ROLEPLAY_GROUPS]
 
 

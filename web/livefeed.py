@@ -70,6 +70,7 @@ from web.gaze import (  # noqa: F401  re-exported: livefeed.X keeps working
 )
 
 _subs = set()
+_portraits = set()   # the ones of _subs that are a portrait page, not the live monitor
 _filtered = {}       # queue -> filter: a stream that gets only part of each event (a station's portrait)
 _lock = threading.Lock()
 
@@ -90,6 +91,12 @@ def url():
 
 def watching():
     return bool(_subs or _filtered)
+
+
+def portrait_open():
+    """Is a portrait page listening, here or on a station? watching() is true
+    for the live monitor alone too, which can't show a change of clothes."""
+    return bool(_portraits or _filtered)
 
 
 def last(kind):
@@ -351,11 +358,7 @@ class _Handler(BaseHTTPRequestHandler):
         try:
             from life import clothes
 
-            ok = isinstance(data, dict) and clothes.note(data.get("wearing"), data.get("off") or [],
-                                                         data.get("pieces"), data.get("set"), data.get("sets"),
-                                                         model=data.get("model"), outfit=data.get("outfit"),
-                                                         outfits=data.get("outfits"), not_tame=data.get("not_tame"),
-                                                         outfit_pieces=data.get("outfit_pieces"))
+            ok = clothes.report(data)
         except Exception:
             ok = False
         self.send_response(204 if ok else 400)
@@ -588,6 +591,8 @@ class _Handler(BaseHTTPRequestHandler):
 
             with _lock:
                 _subs.add(q)
+                if self.path.startswith("/portrait/"):
+                    _portraits.add(q)
 
             quiet = 0
             while True:
@@ -607,6 +612,7 @@ class _Handler(BaseHTTPRequestHandler):
         finally:
             with _lock:
                 _subs.discard(q)
+                _portraits.discard(q)
 
     def _gone(self):
         """The page closed its end (a closed tab or window): known within a

@@ -252,10 +252,10 @@ SCHEMA = {
                           "off: none from the conversation",
                           ("tags", "meaning", "keywords", "off")),
     "portrait.gestures_offered": ("int", "In tags mode, how many gestures the model gets to pick from at once (fewer helps small models)"),
-    "portrait.clothes": ("choice", "How the conversation changes the clothes on a human model. gestures: follow the gestures setting "
-                         "(meaning counts as keywords). tags: the model also picks [top_off], [dress] and so on (taking off only "
-                         "in an aroused mood). keywords: your plain words (take off your top) and written actions in the reply "
-                         "(*slips her top off*, *unhooks my bra*) - what works best on a small model. off: /outfit and "
+    "portrait.clothes": ("choice", "How the conversation changes the clothes on a human model. It's always the model's choice: "
+                         "it calls its change_outfit tool, or doesn't. gestures: follow the gestures setting "
+                         "(meaning counts as keywords). tags: it can also write [top_off], [dress] and so on (taking off only "
+                         "in an aroused mood). keywords: the change_outfit tool alone. off: /outfit and "
                          "the pose studio only",
                          ("gestures", "tags", "keywords", "off")),
     "portrait.chat_gestures": ("bool", "Let stream viewers trigger gestures (!hug, hi, lol)"),

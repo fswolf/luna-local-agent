@@ -21,7 +21,8 @@
 //   onChange(fn)      called after any change, with state()
 //   owns(object)      is this mesh part of a piece of clothing (the bum blush skips those)
 //   sets()            the underwear sets: the model's own first, then outfits.json "sets"
-//   wearSet(name)     put one on (its pictures on those pieces); wearing: which one is on
+//   wearSet(name, colours)  put one on (its pictures on those pieces); wearing: which one is on.
+//                     colours: { bra: 'ocean' }, the pieces in another set's pictures
 //   setShows()        whether a change of set would be seen (portrait.js changeSet)
 //   outfits()         the whole outfits: the everyday one first, then outfits.json "outfits"
 //   wearOutfit(name, {off})  change into one (outfit: which one is on), dressed in it but for
@@ -213,7 +214,7 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   const originals = new Map();                     // material -> { map, shade }, the model's own
   const textures = new Map();                      // file -> Promise<Texture>
   const setListeners = [];
-  let wearing = defaultName, asked = 0;
+  let wearing = defaultName, colours = {}, asked = 0;
   const materialsOf = label => [...groups.values()].filter(g => kind(g.label) === label)
     .flatMap(g => g.objects.flatMap(o => [].concat(o.material)));
   const load = f => {
@@ -221,11 +222,13 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
       textures.set(f, new THREE.TextureLoader().loadAsync(dir + f).catch(e => { textures.delete(f); throw e; }));
     return textures.get(f);
   };
-  async function wearSet(name) {
+  async function wearSet(name, own = {}) {
     name = String(name || defaultName);
     if (name !== defaultName && !sets[name]) return false;
     const mine = ++asked;                          // a quicker pick after this one wins
-    const pick = sets[name] || {};
+    own = Object.fromEntries(Object.entries(own || {}).filter(([, s]) => s !== name && (s === defaultName || sets[s])));
+    const pick = { ...(sets[name] || {}) };
+    for (const [label, s] of Object.entries(own)) pick[label] = sets[s]?.[label];
     const labels = new Set(Object.values(sets).flatMap(p => Object.keys(p)));
     const want = [];
     for (const label of labels) for (const m of materialsOf(label)) {
@@ -247,7 +250,7 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
       if ('shadeMultiplyTexture' in m && own.shade) m.shadeMultiplyTexture = t || own.shade;
       m.needsUpdate = true;
     });
-    wearing = name;
+    wearing = name; colours = own;
     // the other sets' pictures leave the GPU (2048² each); picked again, they go back up
     const inUse = new Set(pics.filter(Boolean));
     for (const p of textures.values()) p.then(t => { if (!inUse.has(t) && mine === asked) t.dispose(); }, () => {});
@@ -264,7 +267,8 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   // -- whole outfits: changing into one is getting dressed in it ------------
   // its pieces and the underwear on, the other outfits' pieces off; kept
   // pieces (socks) stay as they were. off: labels left off of it (her free
-  // time's look: the nightgown with nothing under, or just her underwear)
+  // time's look: the nightgown with nothing under, or just her underwear).
+  // exact: off is all that's off, kept pieces too (portrait.js changeLook)
   function wearOutfit(name, opts = {}) {
     name = String(name || defaultOutfit);
     if (name !== defaultOutfit && !outfitDefs[name]) return false;
@@ -272,7 +276,7 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
     let any = name !== outfit;
     outfit = name;
     for (const g of groups.values()) {
-      const on = active(g) && (kept(g) ? g.on : !(leave.has(g.label) || leave.has(kind(g.label))));
+      const on = active(g) && (kept(g) && !opts?.exact ? g.on : !(leave.has(g.label) || leave.has(kind(g.label))));
       if (g.on !== on) { g.on = on; any = true; }
     }
     show();
@@ -291,7 +295,7 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   const clothing = new Set([...groups.values()].flatMap(g => g.objects));
   return { pieces, set, wear, state, onChange: fn => listeners.push(fn), get has() { return groups.size > 0; },
            owns: o => clothing.has(o),
-           sets: setNames, wearSet, setShows, get wearing() { return wearing; }, defaultSet: defaultName,
+           sets: setNames, wearSet, setShows, get wearing() { return wearing; }, get colours() { return { ...colours }; }, defaultSet: defaultName,
            onSet: fn => setListeners.push(fn),
            outfits: outfitNames, wearOutfit, outfitTame, outfitPieces, get outfit() { return outfit; }, defaultOutfit,
            onOutfit: fn => outfitListeners.push(fn) };

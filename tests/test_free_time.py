@@ -326,6 +326,7 @@ class Doing(Base):
     def outfits(self, outfit="nightgown", off=(), wearing="dressed", set_="cherry"):
         from life import clothes
 
+        clothes._going["look"] = {}
         pieces = (["nightgown"] if outfit == "nightgown" else ["top", "tie", "bottoms"]) + ["socks", "bra", "panties"]
         clothes.note(wearing, list(off), pieces, set_, ["white", "cherry", "ocean"], outfit=outfit,
                      outfits=["clothes", "nightgown"], not_tame=["nightgown"],
@@ -360,14 +361,15 @@ class Doing(Base):
             self.outfits("nightgown", set_="cherry")
             self.replies = ["wear - cosy", "nightgown with nothing under it"]
             freetime.spend("m")
-            emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="", off=["bra", "panties"], show=True)
+            emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="cherry", colours={}, off=["bra", "panties"], show=True)
             emit.reset_mock()
             # just her underwear, in another set
             self.replies = ["wear - lazy morning", "underwear-only, ocean"]
             freetime.spend("m")
-            emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="ocean", off=["nightgown"], show=True)
+            emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="ocean", colours={}, off=["nightgown"], show=True)
             emit.reset_mock()
             # what she has on already: kept, nothing sent
+            self.outfits("nightgown", set_="cherry")
             self.replies = ["wear - comfy", "nightgown, cherry"]
             entry = freetime.spend("m")
             self.assertEqual(entry["note"], "kept it on")
@@ -406,7 +408,7 @@ class Doing(Base):
             self.assertNotIn("underwear sets", self.asked[-1])
             self.replies = ["wear - sleepy", "nightgown"]
             freetime.spend("m")
-            emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="", off=[], show=True)
+            emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="default", colours={}, off=[], show=True)
 
     def test_todays_reasons_get_her_the_nightie(self):
         """2026-12-25, 08:31 to 14:31: every reason was the matching nightie, and every time
@@ -435,7 +437,7 @@ class Doing(Base):
                 # asked only when the reason doesn't settle it; then she says "nightie", her word
                 self.replies = [f"wear - {why}", "the nightie, cherry"]
                 entry = freetime.spend("m")
-                emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="", off=[], show=True)
+                emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="cherry", colours={}, off=[], show=True)
                 self.assertTrue(entry["title"].startswith("nightgown"), why)
                 # and no example answer with a real look in it, if she was asked
                 if len(self.asked) and "What you can wear" in self.asked[-1]:

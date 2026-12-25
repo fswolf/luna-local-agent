@@ -1,143 +1,162 @@
-"""change_outfit (tools/wardrobe.py): asked to put on the blue set, she
-said yes and nothing changed, since there was no tool to call."""
+"""change_outfit (tools/wardrobe.py): what she has on changes by her own call and
+nothing else, piece by piece."""
+import os
+import sys
 import unittest
 from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import tests.offline  # noqa: F401,E402
+
+from life import clothes  # noqa: E402
+from tools import wardrobe  # noqa: E402
+from web import livefeed  # noqa: E402
+
+SETS = ["white", "cherry", "ocean", "night-sky"]
+OWN = {"clothes": ["top"], "nightgown": ["nightgown"]}
 
 
 class ChangeOutfit(unittest.TestCase):
     def setUp(self):
-        from life import clothes
-        import tools.wardrobe as w
-        self.clothes, self.w = clothes, w
-        self.state = {"wearing": "dressed", "off": [], "pieces": ["top", "skirt", "bra", "panties"],
-                      "set": "white", "sets": ["white", "blue", "mint"]}
-        self.worn, self.dressed = [], []
-        for name, fn in (("known", lambda: dict(self.state)),
-                         ("wear_set", lambda n, put_on=False: self.worn.append((n, put_on))),
-                         ("dress_up", lambda: self.dressed.append(True)),
-                         ("_tame", lambda: False)):
-            p = mock.patch.object(clothes, name, fn)
+        self.sent, self.open = [], True
+        for p in (mock.patch.dict(clothes._state), mock.patch.dict(clothes._wanted), mock.patch.dict(clothes._going, look={}),
+                  mock.patch.object(clothes, "_tame", lambda: False), mock.patch.object(clothes, "saved", lambda m: None),
+                  mock.patch("config.PORTRAIT_CLOTHES", "keywords", create=True),
+                  mock.patch.object(livefeed, "portrait_open", lambda: self.open),
+                  mock.patch.object(livefeed, "emit", lambda kind, **d: self.sent.append(d))):
             p.start()
             self.addCleanup(p.stop)
 
-    def test_puts_on_a_set_by_name(self):
-        said = self.w._change_outfit("the blue set")
-        self.assertEqual(self.worn, [("blue", True)])
-        self.assertIn("blue set", said)
-        self.assertIn("doesn't show", said)       # dressed: it's under her clothes
+    def on_her(self, outfit="clothes", off=(), set_="cherry", colours=None):
+        clothes._going["look"] = {}
+        clothes.note("partly" if off else "dressed", list(off), OWN[outfit] + ["socks", "bra", "panties"], set_, SETS,
+                     outfit=outfit, outfits=list(OWN), not_tame=["nightgown"], outfit_pieces=OWN, colours=colours or {})
+        self.sent.clear()
 
-    def test_shows_when_undressed(self):
-        self.state["wearing"] = "underwear"
-        self.assertIn("it shows", self.w._change_outfit("Mint"))
+    def call(self, wear="", take_off=""):
+        """(what it says, the look sent: outfit, set, colours, off)"""
+        said = wardrobe._change_outfit(wear, take_off)
+        looks = [(d["outfit"], d["set"], d["colours"], sorted(d["off"])) for d in self.sent]
+        self.assertLessEqual(len(looks), 1)
+        return said, looks[0] if looks else None
 
-    def test_no_such_set(self):
-        said = self.w._change_outfit("red")
-        self.assertEqual(self.worn, [])
-        self.assertIn("white, blue, mint", said)
-        self.assertIn("call change_outfit again", said)     # the close one, picked by her
-        self.assertIn("until it says Done", said)
+    def test_one_piece_at_a_time(self):
+        bare = ("top", "bra", "panties")
+        for wear, look in (("bra", ("clothes", "cherry", {}, ["panties", "top"])),
+                           ("bra, panties", ("clothes", "cherry", {}, ["top"])),
+                           ("bra and panties", ("clothes", "cherry", {}, ["top"])),
+                           ("bra, panties, nightgown", ("nightgown", "cherry", {}, [])),
+                           ("nightgown", ("nightgown", "cherry", {}, ["bra", "panties"])),
+                           ("your dress", ("clothes", "cherry", {}, ["bra", "panties"])),
+                           ("dressed", ("clothes", "cherry", {}, []))):
+            self.on_her(off=bare)
+            self.assertEqual(self.call(wear)[1], look, wear)
 
-    def test_whole_words_only(self):
-        self.state["sets"] = ["white", "red", "night-sky"]
-        self.assertIn("nothing called 'covered'", self.w._change_outfit("covered"))
-        self.w._change_outfit("the night sky one")
-        self.assertEqual(self.worn, [("night-sky", True)])
+    def test_a_piece_in_a_sets_colours(self):
+        for wear, look in (("ocean bra", ("clothes", "cherry", {"bra": "ocean"}, [])),           # the panties stay cherry
+                           ("ocean blue bra", ("clothes", "cherry", {"bra": "ocean"}, [])),
+                           ("the night sky panties", ("clothes", "cherry", {"panties": "night-sky"}, [])),
+                           ("ocean bra and panties", ("clothes", "ocean", {}, [])),              # all of it: the set
+                           ("ocean", ("clothes", "ocean", {}, [])),
+                           ("ocean underwear", ("clothes", "ocean", {}, []))):
+            self.on_her()
+            self.assertEqual(self.call(wear)[1], look, wear)
+        self.on_her(colours={"bra": "ocean"})
+        self.assertEqual(self.call("ocean panties")[1], ("clothes", "ocean", {}, []))
+        self.on_her(colours={"bra": "ocean"})
+        said, look = self.call("cherry bra")
+        self.assertEqual(look, ("clothes", "cherry", {}, []))
+        self.assertIn("cherry bra, cherry panties", said)
 
-    def test_longest_name_wins(self):
-        self.state["sets"] = ["white", "blue", "light-blue"]
-        self.w._change_outfit("the light blue set")
-        self.assertEqual(self.worn, [("light-blue", True)])
+    def test_taking_off(self):
+        for outfit, take_off, off in (("clothes", "dress", ["top"]), ("clothes", "bra", ["bra"]),
+                                      ("clothes", "bra, panties", ["bra", "panties"]),
+                                      ("clothes", "everything", ["bra", "panties", "top"]),       # socks only by name
+                                      ("clothes", "socks", ["socks"]), ("nightgown", "nightgown", ["nightgown"]),
+                                      ("nightgown", "dress", ["nightgown"]), ("nightgown", "underwear", ["bra", "panties"])):
+            self.on_her(outfit)
+            said, look = self.call(take_off=take_off)
+            self.assertEqual(look, (outfit, "cherry", {}, off), take_off)
+            self.assertTrue(said.startswith("Done. You have on: "), said)
 
-    def test_list(self):
-        said = self.w._change_outfit("list")
-        self.assertIn("Nothing has changed yet", said)        # and she's told to call again with the name
-        self.assertIn("call change_outfit again", said)
-        self.assertIn("white, blue, mint", said)
-        self.assertIn("white set on", said)
-        self.assertEqual(self.worn, [])
+    def test_off_and_on_in_one_call(self):
+        self.on_her()
+        self.assertEqual(self.call("nightgown", "everything")[1], ("nightgown", "cherry", {}, ["bra", "panties"]))
+        self.on_her()
+        self.assertEqual(self.call("ocean set", "underwear")[1], ("clothes", "ocean", {}, []))
 
-    def test_partly_undressed_is_honest(self):
-        self.state.update(wearing="partly", off=["top"])
-        self.assertIn("depends on", self.w._change_outfit("blue"))
+    def test_a_call_during_the_change_goes_by_what_she_chose(self):
+        self.on_her()
+        self.call(take_off="bra, panties")
+        clothes.note("partly", ["bra"], OWN["clothes"] + ["socks", "bra", "panties"], "cherry", SETS,     # halfway there
+                     outfit="clothes", outfits=list(OWN), not_tame=["nightgown"], outfit_pieces=OWN)
+        self.sent.clear()
+        self.assertEqual(self.call("nightgown")[1], ("nightgown", "cherry", {}, ["bra", "panties"]))
+        self.on_her("nightgown", ("bra", "panties"))
+        self.assertEqual(clothes._going["look"], {})
 
-    def test_clothes_that_dont_come_off(self):
-        self.state["wearing"] = "none"
-        self.assertIn("don't come off", self.w._change_outfit("dressed"))
-        self.assertEqual(self.dressed, [])
+    def test_a_name_she_doesnt_have(self):
+        self.on_her()
+        said, look = self.call("blue")
+        self.assertIsNone(look)
+        self.assertIn("Nothing has changed", said)
+        self.assertIn("nothing called 'blue'", said)
+        self.assertIn("white, cherry, ocean, night-sky", said)
+        said, look = self.call("nightgown, covered")            # what she does have still goes on
+        self.assertEqual(look[0], "nightgown")
+        self.assertIn("nothing called 'covered'", said)
 
-    def test_already_on(self):
-        self.assertIn("Done: you have the white set on", self.w._change_outfit("white"))
-        self.assertEqual(self.worn, [])                       # nothing sent again
+    def test_nothing_to_change_and_the_list(self):
+        self.on_her()
+        for args in (("cherry",), ("dressed",), ("", "nightgown"), ("list",), ()):
+            said, look = self.call(*args)
+            self.assertIsNone(look, args)
+            self.assertIn("Nothing has changed", said)
+            self.assertIn("You have on: top, socks, cherry bra, cherry panties.", said)
 
-    def test_the_set_shes_in_with_some_of_it_off(self):
-        # asked to take her bra off, a call with the set's name mustn't put it back on
-        self.state.update(wearing="partly", off=["bra"])
-        said = self.w._change_outfit("white")
-        self.assertIn("Nothing changed", said)
-        self.assertIn("your bra is off", said)
-        self.assertEqual(self.worn, [])
-        self.state.update(off=["bra", "panties"])
-        self.assertIn("bra and panties are off", self.w._change_outfit("white"))
-        self.w._change_outfit("blue")                         # another set: that still goes on
-        self.assertEqual(self.worn, [("blue", True)])
+    def test_tame_mode(self):
+        with mock.patch.object(clothes, "_tame", lambda: True):
+            self.on_her()
+            for args in (("nightgown",), ("ocean",), ("ocean bra",), ("", "bra")):
+                self.assertIn("tame mode", self.call(*args)[0])
+            self.assertEqual(self.sent, [])
+            self.on_her(off=("top",))
+            self.assertEqual(self.call("dressed")[1], ("clothes", "cherry", {}, []))      # dressing is always fine
 
-    def test_get_dressed(self):
-        self.state["wearing"] = "underwear"
-        self.assertIn("back on", self.w._change_outfit("dressed"))
-        self.assertEqual(self.dressed, [True])
-        self.state["wearing"] = "dressed"
-        self.assertIn("already dressed", self.w._change_outfit("dressed"))
+    def test_nothing_comes_off_in_front_of_someone_else(self):
+        from core import turnctx
 
-    def test_tame_mode_leaves_underwear_alone(self):
-        with mock.patch.object(self.clothes, "_tame", lambda: True):
-            self.assertIn("tame mode", self.w._change_outfit("blue"))
-            self.assertEqual(self.worn, [])
-            self.state["wearing"] = "underwear"
-            self.assertIn("back on", self.w._change_outfit("dressed"))   # dressing is always fine
+        for turn in (dict(speaker="Sam"), dict(private=False)):
+            self.on_her()
+            with turnctx.begin(**turn):
+                self.assertIsNone(self.call(take_off="bra")[1])
+                self.assertIsNotNone(self.call("ocean")[1])
 
-    def test_outfits(self):
-        self.state.update(outfit="clothes", outfits=["clothes", "nightgown"], not_tame=["nightgown"])
-        worn = []
-        with mock.patch.object(self.clothes, "wear_outfit", worn.append, create=True):
-            self.assertIn("changing into your nightgown", self.w._change_outfit("your nightgown"))
-            self.assertIn("nightgown", self.w._change_outfit("list"))
-            self.assertIn("nightgown for a nightie", self.w._change_outfit("nightie"))   # she picks the close one
-            self.state["outfit"] = "nightgown"
-            self.assertIn("Done: your nightgown is on", self.w._change_outfit("nightgown"))
-            # asked to take it off: the page took it off, and she called this with "nightgown".
-            # It put it straight back on (2026-12-25); now nothing changes
-            self.state.update(wearing="underwear", off=["nightgown"])
-            said = self.w._change_outfit("nightgown")
-            self.assertIn("Nothing changed", said)
-            self.assertIn("your nightgown is off", said)
-            self.assertEqual(self.dressed, [])
-            self.state.update(wearing="dressed", off=[])
-            self.assertIn("back in your everyday clothes", self.w._change_outfit("dressed"))
-            self.state["outfit"] = "clothes"
-            with mock.patch.object(self.clothes, "_tame", lambda: True):
-                self.assertIn("tame mode", self.w._change_outfit("nightgown"))
-        self.assertEqual(worn, ["nightgown", "clothes"])
-        self.state.update(sets=[], set="", pieces=[])
-        self.assertTrue(self.w._has_clothes())             # outfits alone are something to change
+    def test_with_the_portrait_closed_its_saved(self):
+        self.on_her()
+        self.open = False
+        with mock.patch.object(clothes, "_record_closed") as kept:
+            self.call("nightgown", "underwear")
+        self.assertEqual(kept.call_args.kwargs, {
+            "outfit": "nightgown", "set": "cherry", "colours": {}, "off": ["bra", "panties"],
+            "pieces": ["nightgown", "socks", "bra", "panties"], "wearing": "partly"})
 
-    def test_no_sets(self):
-        self.state.update(sets=[], set="")
-        self.assertIn("no outfits or underwear sets", self.w._change_outfit("blue"))
-
-    def test_offered_only_with_clothes(self):
-        self.assertTrue(self.w._has_clothes())
-        self.state.update(sets=[], pieces=[])
-        self.assertFalse(self.w._has_clothes())
-
-    def test_registered_grouped_and_not_for_stream_chat(self):
+    def test_offered(self):
         import config
         import tools
-        self.assertIn("change_outfit", tools._REGISTRY)
+
+        self.on_her()
+        self.assertTrue(wardrobe._has_clothes())
+        with mock.patch("config.PORTRAIT_CLOTHES", "off", create=True):
+            self.assertFalse(wardrobe._has_clothes())
+        clothes.note("none", [], [], "default", ["default"])
+        self.assertFalse(wardrobe._has_clothes())
         self.assertEqual(tools.group_of("change_outfit"), "Wardrobe")
         self.assertNotIn("change_outfit", config.CHAT_TOOLS)
-        # through the registry, the way a turn calls it, not the function directly
-        tools._REGISTRY["change_outfit"]["run"](wear="blue")
-        self.assertEqual(self.worn, [("blue", True)])
+        # the call in the training examples marked before 2026-12-26 still means the same
+        self.on_her()
+        tools._REGISTRY["change_outfit"]["run"](**{"wear": "ocean"})
+        self.assertEqual(self.sent[0]["set"], "ocean")
 
 
 if __name__ == "__main__":

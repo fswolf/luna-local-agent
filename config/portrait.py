@@ -98,9 +98,10 @@ PORTRAIT_GESTURES = str(_portrait_cfg.get("gestures", "keywords"))
 PORTRAIT_CHAT_GESTURES = flag(_portrait_cfg.get("chat_gestures", True))
 PORTRAIT_MEANING_MARGIN = float(_portrait_cfg.get("meaning_margin", 0.04))
 # How the conversation changes her clothes on a model whose clothes come
-# off (life/clothes.py): "gestures" (the default: follows the setting
-# above, tags -> tags, meaning/keywords -> keywords, off -> off), "tags",
-# "keywords", "off".
+# off (life/clothes.py), always by her own choice: "keywords" (her
+# change_outfit tool alone), "tags" (that and [tags] she writes), "off", or
+# "gestures" (the default: follows the setting above, tags -> tags,
+# meaning/keywords -> keywords, off -> off).
 PORTRAIT_CLOTHES = str(_portrait_cfg.get("clothes", "gestures"))
 # tags mode: how many gesture names she's offered at once (fitting her mood)
 PORTRAIT_GESTURES_OFFERED = int(_portrait_cfg.get("gestures_offered", 8))

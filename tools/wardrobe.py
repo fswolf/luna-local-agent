@@ -1,42 +1,36 @@
-"""What she has on, changed when you ask (life/clothes.py). Before this the
-only ways were her own free time and /outfit set: asked to put on the blue
-set, she said yes and nothing happened, since there was nothing to call.
-Taking clothes off still goes the way it always has (portrait.clothes:
-gestures, tags or keywords).
+"""What she has on, piece by piece, by her own choice (life/clothes.py).
 
-Whole outfits (outfits.json "outfits": a nightgown) go the same way as the
-sets: by name, and back into her everyday clothes with "dressed". The page
-reports which there are; the first is the everyday one."""
+In a conversation this tool is the only thing that changes her clothes. The
+portrait page used to do it from the user's words the moment they were sent:
+told "I'm not feeling it right now", he got the shirt off anyway (2026-11-28).
+So she calls this, for all of what she was asked or some of it, or she says no
+and doesn't. A change she only describes doesn't happen, and it's a missed
+call: thumbs down, and the patch learns from it.
+
+A set's name on its own is the whole set; with a piece it's that piece in the
+set's colours. The page reports what there is (outfits.json)."""
+import re
+
 from . import tool
 
 
 def _now():
     from life import clothes
 
-    got = clothes.known()
-    return got.get("set") or "", list(got.get("sets") or []), got
-
-
-def _outfits(got):
-    """The whole outfits the model has, the everyday one first ([] for one)."""
-    names = list(got.get("outfits") or [])
-    return names if len(names) > 1 else []
+    return clothes.known()
 
 
 def _has_clothes():
-    """A portrait model whose outfit can change: underwear sets to pick from,
-    outfits to change into, or separate pieces that come off and go back on."""
+    """A portrait model with something to change, unless the conversation
+    isn't to change it (portrait.clothes off)."""
     try:
-        on, sets, got = _now()
-        return len(sets) > 1 or bool(got.get("pieces")) or bool(_outfits(got))
+        from life import clothes
+
+        got = _now()
+        return clothes.mode() != "off" and got.get("wearing") != "none" and bool(
+            got.get("pieces") or len(got.get("sets") or []) > 1 or len(got.get("outfits") or []) > 1)
     except Exception:
         return False
-
-
-def _tame():
-    from life import clothes
-
-    return clothes._tame()
 
 
 def _and(items):
@@ -46,128 +40,217 @@ def _and(items):
 
 def _spaced(text):
     """ words with single spaces, padded: "night-sky" and "Night sky" meet """
-    return " " + " ".join(str(text).lower().replace("-", " ").replace("_", " ").split()) + " "
+    return " " + " ".join(re.sub(r"[^a-z0-9]+", " ", str(text).lower()).split()) + " "
 
 
-def _pick(want, sets):
-    """The set named in what was asked: "the blue set", "Blue", "night sky
-    one". Whole words only, and the longest name wins, so "light blue"
-    isn't taken for "blue"."""
-    if want in sets:
-        return want
-    spoken = _spaced(want)
-    named = [s for s in sets if _spaced(s) in spoken]
-    return max(named, key=len) if named else None
+def _named(item, names):
+    """The names in what was asked, longest first and each word once, so
+    "light blue" isn't taken for "blue"."""
+    spoken, found = _spaced(item), []
+    for name in sorted({str(n) for n in names}, key=len, reverse=True):
+        if _spaced(name) in spoken:
+            found.append(name)
+            spoken = spoken.replace(_spaced(name), " ", 1)
+    return found
+
+
+def _items(text):
+    return [x for x in re.split(r"\s*(?:[,;&+/]|\band\b)\s*", str(text or "").strip().lower()) if x.strip(" .!'\"")]
+
+
+_ALL = ("everything", "all", "naked", "nude")
+_UNDERWEAR = ("underwear", "undies", "lingerie")
+_CLOTHES = ("dress", "clothes", "outfit")
+
+
+class _Look:
+    """What she has on, while a call changes it."""
+
+    def __init__(self, got):
+        from life.clothes import kept, kind, _under
+
+        self.kind, self.got = kind, got
+        self.per_outfit = {o: [str(p) for p in ps] for o, ps in (got.get("outfit_pieces") or {}).items()}
+        self.pieces = [kind(p) for p in got.get("pieces") or []]
+        self.under = list(dict.fromkeys(p for p in self.pieces if _under(p)))
+        self.keep = kept(got)
+        self.outfits = list(got.get("outfits") or [])
+        self.everyday = self.outfits[0] if self.outfits else ""
+        self.sets = list(got.get("sets") or []) if len(got.get("sets") or []) > 1 else []
+        self.outfit = got.get("outfit") or self.everyday
+        self.set, self.colours = got.get("set") or "", dict(got.get("colours") or {})
+        self.off = {kind(p) for p in got.get("off") or []}
+        # goes with every outfit: the underwear, and kept pieces like socks
+        self.shared = [p for p in dict.fromkeys(self.pieces) if p in self.under or p in self.keep]
+
+    def outer(self, outfit=None):
+        """An outfit's own pieces, over the underwear."""
+        outfit = self.outfit if outfit is None else outfit
+        return self.per_outfit.get(outfit) or [p for p in dict.fromkeys(self.pieces) if p not in self.shared]
+
+    def every_piece(self):
+        return list(dict.fromkeys([p for ps in self.per_outfit.values() for p in ps] + self.pieces))
+
+    def on(self):
+        """[pieces on, outer ones first]"""
+        return [p for p in dict.fromkeys(self.outer() + self.shared) if p not in self.off]
+
+    def state(self):
+        return self.outfit, self.set, self.colours, self.off
+
+    def change_into(self, outfit, only=None):
+        """Into another outfit; the underwear and socks stay as they are. only: just these pieces of it."""
+        if outfit != self.outfit:
+            self.off -= set(self.outer())
+            self.outfit = outfit
+            self.off |= set(self.outer()) - set(only) if only else set()
+
+    def says(self):
+        """What she has on now, in words she can go by."""
+        def named(p):
+            colour = self.colours.get(p) or (self.set if p in self.under and self.sets else "")
+            return f"{colour} {p}".strip()
+        on = self.on()
+        return ("You have on: " + ", ".join(map(named, on)) + "." if on else "You have nothing on.")
+
+
+def _nothing_called(items, look):
+    # The names are whoever made them (ocean, sakura), not what you'd call them:
+    # the model picks the close one, and is told the names to pick from
+    have = [f"Your pieces: {', '.join(look.every_piece())}."] if look.every_piece() else []
+    if len(look.outfits) > 1:
+        have.insert(0, f"Your outfits: {', '.join(look.outfits)}.")
+    if look.sets:
+        have.append(f"Your underwear sets: {', '.join(look.sets)}.")
+    what = f"There's nothing called {_and([repr(x) for x in items])}. " if items else ""
+    return what + " ".join(have)
+
+
+def _put_on(items, look):
+    """Outfits and "dressed" first, single pieces and sets after, so a piece
+    named beside an outfit goes on with it. What it didn't know."""
+    unknown, later, set_ = [], [], ""
+    for item in items:
+        sets, spoken = _named(item, look.sets), _spaced(item)
+        pieces = _named(item, look.every_piece())
+        outfits = [o for o in _named(item, look.outfits) if o != look.everyday or not (pieces or sets)]
+        if any(f" {w} " in spoken for w in _UNDERWEAR):
+            pieces += [p for p in look.under if p not in pieces]
+        if outfits:
+            if outfits[0] == look.everyday:
+                look.change_into(look.everyday)
+                look.off -= set(look.pieces) | set(look.outer())
+            else:
+                look.change_into(outfits[0])
+                look.off -= set(look.outer())
+        elif " dressed " in spoken or (" clothes " in spoken and not pieces):
+            look.change_into(look.everyday)
+            look.off -= set(look.pieces) | set(look.outer())
+        elif not pieces and not sets and any(f" {w} " in spoken for w in _CLOTHES):
+            look.change_into(look.everyday)
+            look.off -= set(look.outer())
+        elif not pieces and not sets:
+            unknown.append(item)
+        if pieces or sets:
+            # "ocean bra and panties": both of them ocean
+            set_ = sets[0] if sets else set_ if all(p in look.under for p in pieces) else ""
+            later.append((pieces, set_))
+    return unknown, later
+
+
+def _put_on_pieces(later, look):
+    for pieces, set_ in later:
+        whole = set_ and (not pieces or set(pieces) >= set(look.under))
+        for p in pieces or look.under:
+            other = next((o for o in look.outfits if o != look.outfit and p in look.per_outfit.get(o, ())), None)
+            if other and p not in look.outer() and p not in look.shared:
+                look.change_into(other, only=[p])             # a piece of another outfit: that one on its own
+            look.off.discard(p)
+            if set_ and not whole:
+                look.colours[p] = set_
+                if set_ == look.set:
+                    del look.colours[p]
+        if whole:
+            look.set, look.colours = set_, {}
+    # each piece of underwear put in the same set, one by one: that's the set
+    under = {look.colours.get(p) for p in look.under}
+    if look.under and len(under) == 1 and None not in under:
+        look.set, look.colours = under.pop(), {}
+
+
+def _take_off(items, look, start):
+    unknown = []
+    for item in items:
+        spoken = _spaced(item)
+        pieces = _named(item, look.every_piece())
+        if any(f" {w} " in spoken for w in _ALL):
+            pieces = [p for p in look.outer(start) + look.shared if p not in look.keep]
+        elif any(f" {w} " in spoken for w in _UNDERWEAR):
+            pieces += look.under
+        elif not pieces and (any(f" {w} " in spoken for w in _CLOTHES) or _named(item, look.outfits)):
+            pieces = look.outer(start)
+        if not pieces:
+            unknown.append(item)
+        look.off |= {p for p in pieces if p in look.outer() or p in look.shared}
+    return unknown
 
 
 @tool(
     "change_outfit",
-    "Change what you have on in your portrait when the user asks: change into one of your outfits (like "
-    "a nightgown) or put on one of your underwear sets, by name, or get dressed in your everyday clothes "
-    "again. When they ask you to put one on, call it with that name straight away: a name you don't have "
-    "answers with the list, so there's no need to look first. It never takes anything off: when they ask you "
-    "to take something off, that happens by itself, so just answer.",
+    "Change what you have on in your portrait, one piece or several at once. Your clothes only change when you "
+    "call this: writing that you put something on or took it off changes nothing. It's your choice: do all of "
+    "what the user asks, only part of it, or say no and don't call it.",
     {
         "wear": {
             "type": "string",
-            "description": "The name of an outfit or underwear set to put on (like 'nightgown' or 'blue'), "
-                           "'dressed' to put your everyday clothes back on, or 'list' for what you have.",
+            "description": "What to put on, with commas between: a piece ('bra'), several ('bra, panties, nightgown'), "
+                           "an underwear set by its name for all of it, the set's name and a piece for just that piece, "
+                           "'dressed' for your everyday clothes, or 'list' for what you have.",
+        },
+        "take_off": {
+            "type": "string",
+            "description": "What to take off, with commas between: 'bra', 'bra, panties', or 'everything'.",
         },
     },
-    required=("wear",),
     available=_has_clothes,
-    # Never a second pass for it: the portrait already changed her from his words,
-    # and sent back, she wrote her whole reply out again and both were kept (2026-12-25)
+    # No second pass: sent back, she wrote her whole reply out again and both were kept (2026-12-25)
     follow=False,
 )
-def _change_outfit(wear):
+def _change_outfit(wear="", take_off=""):
+    from core import turnctx
     from life import clothes
 
-    want = str(wear or "").strip().lower()
-    on, sets, got = _now()
-    outfits = _outfits(got)
-    everyday = outfits[0] if outfits else ""
-    in_outfit = got.get("outfit") or everyday
+    wear, take_off = _items(wear), _items(take_off)
+    start, look = _Look(_now()), _Look(_now())
 
-    if want in ("dressed", "clothes", "your clothes", "dress") or (everyday and want == everyday):
-        if got.get("wearing") == "none":
-            return "This model's clothes don't come off, so there's nothing to put back on."
-        if outfits and in_outfit != everyday:
-            clothes.wear_outfit(everyday)
-            return f"Done: you're back in your everyday clothes (out of your {in_outfit})."
-        if got.get("wearing") in ("", "dressed"):
-            return "You're already dressed."
-        clothes.dress_up()
-        return "Done: your clothes are back on."
+    if not take_off and (not wear or wear[0] in ("list", "sets", "which", "outfits")):
+        return (f"{_nothing_called([], look)} {look.says()} Nothing has changed. If you want to put one of these "
+                "on, call change_outfit again now with its name.")
 
-    have = outfits[1:] + (sets if len(sets) > 1 else [])
+    unknown, later = _put_on(wear, look)
+    unknown += _take_off(take_off, look, start.outfit)
+    _put_on_pieces(later, look)
 
-    def listing():
-        parts = []
-        if outfits:
-            parts.append(f"Your outfits: {', '.join(outfits)} (you have your {in_outfit} on).")
-        if len(sets) > 1:
-            parts.append(f"Your underwear sets: {', '.join(sets)}." + (f" You have the {on} set on." if on else ""))
-        return " ".join(parts)
+    # Undressing is for the user alone, and never while tame mode is on (streaming)
+    bared = [p for p in start.on() if p in look.off]
+    if clothes._tame() and (bared or look.outfit in (look.got.get("not_tame") or [])
+                            or (look.set, look.colours) != (start.set, start.colours)):
+        return ("Not while tame mode is on (streaming): only everyday clothes, and nothing comes off. "
+                "Nothing has changed. Tell the user you'll change later.")
+    turn = turnctx.current()
+    if bared and (turn.speaker or not turn.private):
+        return "Nothing has changed: you don't take clothes off when anyone but the user is there."
 
-    if not have:
-        return ("This model has no outfits or underwear sets to change between. Tell the user; don't pretend "
-                "you changed.")
+    again = (f" {_nothing_called(unknown, look)} If one of these clearly fits what they asked for (a colour, or "
+             "another word for it), call change_outfit again with that name now. If none fits, ask which they mean."
+             if unknown else "")
+    if look.state() == start.state():
+        return (f"Nothing has changed. {look.says()}" + again).strip()
 
-    if want in ("", "list", "sets", "which", "outfits"):
-        # a list changes nothing: asked for the nightgown, she looked first, got this and
-        # said she'd put it on without ever calling again (2026-12-25)
-        return (listing() + " Nothing has changed yet. If they asked you to put one of these on, call "
-                "change_outfit again now with its name. Don't say you changed until it says Done.")
-
-    name = _pick(want, have)
-    if not name:
-        # The names are whoever made them (ocean, sakura), not what you'd call
-        # them: "the blue set" is ocean, "your nightie" the nightgown. The model picks the close one.
-        return (f"There's nothing called {wear!r}. {listing()} If one of these clearly fits what they asked "
-                "for (a colour or a feel: ocean for blue, cherry for red; nightgown for a nightie), call "
-                "change_outfit again with that one now. Only if none fits, or two fit equally, ask which they "
-                "mean. Don't say you changed until it says Done.")
-
-    if name in outfits:
-        if _tame() and name in (got.get("not_tame") or []):
-            return (f"Not while tame mode is on (streaming): your {name} stays off camera. Tell the user "
-                    "you'll change later.")
-        if name == in_outfit:
-            if got.get("wearing") in ("", "dressed"):
-                # on: maybe from before, maybe the portrait just changed her from his own words
-                # (portrait.js wearFromYou). Either way it's on now; "already" had her say she hadn't changed
-                return f"Done: your {name} is on."
-            # In it, with something off. Not put back on here: asked to take the nightgown
-            # off, the page took it off and she called this with "nightgown", which put it
-            # straight back on (2026-12-25). Putting it back on when he asks happens on the
-            # page from his words, like taking it off does.
-            off = [p for p in got.get("off") or [] if not clothes._under(p)] or list(got.get("off") or [])
-            return (f"Nothing changed. You're in your {name} outfit, and your {_and(off) if off else name} "
-                    "is off right now. This tool doesn't take clothes off or put them back on: that happens "
-                    "by itself when they ask. Just answer them.")
-        clothes.wear_outfit(name)
-        return f"Done: you're changing into your {name}."
-
-    if _tame():
-        return ("Not while tame mode is on (streaming): underwear stays off the table. Tell the user "
-                "you'll change later.")
-
-    off_under = [p for p in got.get("off") or [] if clothes._under(p)]
-    if name == on and not off_under:
-        return f"Done: you have the {name} set on."
-    if name == on:
-        # the set she's in, with some of it off: the same as the nightgown above. Asked to take
-        # the bra off, a call with the set's name mustn't put it back on; asked to put it back
-        # on, the page does that from his words (portrait.js wearFromYou)
-        return (f"Nothing changed. You have the {name} set, and your {_and(off_under)} "
-                f"{'is' if len(off_under) == 1 else 'are'} off right now. This tool doesn't take clothes off "
-                "or put them back on: that happens by itself when they ask. Just answer them.")
-
-    clothes.wear_set(name, put_on=True)
-    wearing = got.get("wearing")
-    if wearing in ("underwear", "bare"):
-        return f"Done: you're in the {name} set now, and it shows."
-    if wearing == "partly":
-        return f"Done: you're in the {name} set now; whether it shows depends on what's still on over it."
-    return f"Done: you're in the {name} set now. Your clothes are on over it, so it doesn't show unless they come off."
+    # back to the page's own labels: "top" is "top 1" and "top 2" both
+    labels = list(dict.fromkeys([p for p in look.got.get("pieces") or [] if look.kind(p) in look.outer() + look.shared]
+                                + look.outer() + look.shared))
+    numbered = {look.kind(p) for p in labels if p != look.kind(p)}
+    off = [p for p in labels if look.kind(p) in look.off and not (p in numbered)]
+    clothes.wear_look(look.outfit, look.set, off, look.colours)
+    return f"Done. {look.says()}{again}"

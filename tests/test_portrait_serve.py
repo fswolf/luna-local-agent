@@ -130,6 +130,7 @@ class FilteredStream(unittest.TestCase):
         q = livefeed.subscribe(portrait_only)
         try:
             self.assertTrue(livefeed.watching())
+            self.assertTrue(livefeed.portrait_open())
             livefeed.emit("turn", text="my secret", source="typed", guest=False)
             livefeed.emit("tok", p="t", s="thinking")
             livefeed.emit("mood", warmth=0.2)
@@ -139,6 +140,9 @@ class FilteredStream(unittest.TestCase):
         self.assertEqual([e["t"] for e in got], ["turn", "mood"])
         self.assertNotIn("text", got[0])
         self.assertFalse(livefeed.watching())
+        with mock.patch.object(livefeed, "_subs", {object()}):          # the live monitor alone
+            self.assertTrue(livefeed.watching())
+            self.assertFalse(livefeed.portrait_open())
 
     def test_it_starts_with_where_things_stand(self):
         livefeed.emit("mood", warmth=0.3)

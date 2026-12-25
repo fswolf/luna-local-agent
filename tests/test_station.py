@@ -422,9 +422,10 @@ class Stations(_Server):
         self.assertEqual(self._open("/portrait/gestures/save", b"{}", cookie, "application/json")[0], 404)
         with mock.patch("life.touches.note") as note, mock.patch("life.clothes.note", return_value=True) as worn:
             self.assertEqual(self._open("/portrait/touch", b'{"zone": "head"}', cookie, "application/json")[0], 204)
-            self.assertEqual(self._open("/portrait/outfit", b'{"wearing": "none"}', cookie, "application/json")[0], 204)
+            self.assertEqual(self._open("/portrait/outfit", b'{"wearing": "dressed", "outfit": "nightgown"}', cookie, "application/json")[0], 204)
         note.assert_not_called()
         worn.assert_called_once()
+        self.assertEqual(worn.call_args.kwargs["outfit"], "nightgown")      # it was left out: the record said "clothes"
         # a tablet never casts to the PC's hologram fan
         with mock.patch.object(config, "PORTRAIT_FAN_CAST", True, create=True):
             body = self._open("/portrait/config.json", cookie=cookie)[2]

@@ -143,6 +143,16 @@ def _then_and_now(f):
             f"{'; ' + real if real else ''})")
 
 
+def _could_be(candidates):
+    """find_fact wasn't sure which fact was meant, so nothing was done: what it could be."""
+    listing = "\n".join(f"- {c}" for c in candidates)
+
+    if len(candidates) == 1:
+        return f"Nothing was changed. This is the closest, but it may not be the one:\n{listing}\nAsk the user if it is."
+
+    return f"More than one could be it:\n{listing}\nAsk the user which one."
+
+
 @tool(
     "forget_fact",
     "Delete something remembered about the user, when they say it is "
@@ -165,12 +175,7 @@ def _forget_fact(about):
         return f"Forgotten: {removed}"
 
     if candidates:
-        listing = "\n".join(f"- {c}" for c in candidates)
-
-        return (
-            f"More than one could be it:\n{listing}\nAsk the user which "
-            "one, then call this again with wording closer to theirs."
-        )
+        return f"{_could_be(candidates)} Then call this again with wording closer to theirs."
 
     return f"Nothing remembered matches {about!r}. Nothing was deleted."
 
@@ -196,8 +201,7 @@ def _confirm_fact(about):
         return f"Confirmed: {fact}" if was_unsure else f"Already confirmed: {fact}"
 
     if candidates:
-        listing = "\n".join(f"- {c}" for c in candidates)
-        return f"More than one could be it:\n{listing}\nAsk which one."
+        return f"{_could_be(candidates)} If it's none of these but something new, use remember_fact."
 
     return f"Nothing remembered matches {about!r}. If it's new, use remember_fact."
 
@@ -236,8 +240,7 @@ def _pin_fact(about, pin=True):
         }.get(result, f"Couldn't change: {fact}")
 
     if candidates:
-        listing = "\n".join(f"- {c}" for c in candidates)
-        return f"More than one could be it:\n{listing}\nAsk which one."
+        return _could_be(candidates)
 
     return f"Nothing remembered matches {about!r}. If it's new, save it with remember_fact first."
 
@@ -285,9 +288,7 @@ def _update_fact(about, corrected, since="", mistake=False):
                 + _reminder_offer(changed[1]))
 
     if candidates:
-        listing = "\n".join(f"- {c}" for c in candidates)
-
-        return f"More than one could be it:\n{listing}\nAsk which one."
+        return f"{_could_be(candidates)} If it's none of these but something new, use remember_fact."
 
     why = longterm.why_not(corrected)
     if why:

@@ -282,6 +282,65 @@ class LooseMatches(Base):
         self.assertEqual(self.lt.find_fact("Ryan's server card")[1], "Ryan's server card is an RX 7900 XT")
         self.assertEqual(self.lt.find_fact("btcpay")[1], "Ryan runs BTCPay Server at http://192.168.0.186:49392")
 
+    def test_part_of_a_description_is_asked_about(self):
+        # 2026-12-25: half of two words rounded down to one, so "my server color" picked
+        # the llama.cpp fact, and forget_fact deletes what's picked
+        import tools.memory as tm
+        self.lt.add_fact("Luna's backend server runs on llama.cpp")
+        before = self.store.active_facts()
+        for phrase in ("my server color", "Ryan's favorite server"):
+            index, found = self.lt.find_fact(phrase)
+            self.assertIsNone(index, phrase)
+            self.assertIn("Luna's backend server runs on llama.cpp", found)
+            self.assertIn("Ryan runs BTCPay Server at http://192.168.0.186:49392", found)
+            self.assertIn("More than one could be it", tm._forget_fact(phrase))
+        self.assertIn("may not be the one", tm._forget_fact("dashboard password"))   # one word of two, one fact
+        self.assertEqual(self.store.active_facts(), before)
+
+    def test_facts_that_fit_equally_are_asked_about(self):
+        # every word matches, but more than one fact: the shorter fact isn't the likelier one
+        self.lt.add_fact("Luna's backend server runs on llama.cpp")
+        for phrase in ("server", "my server"):
+            index, found = self.lt.find_fact(phrase)
+            self.assertIsNone(index, phrase)
+            self.assertEqual(len(found), 3, phrase)
+        self.assertEqual(self.lt.find_fact("backend server")[1], "Luna's backend server runs on llama.cpp")
+
+    def test_everything_that_changes_a_fact_asks_first(self):
+        # forget, confirm, pin, update, and the extractor's CONFIRM and REPLACE all pick with find_fact
+        self.lt.add_fact("Luna's backend server runs on llama.cpp")
+        before = self.store.rows()
+        for change in (self.lt.forget_fact, self.lt.confirm_fact, self.lt.pin_fact,
+                       lambda p: self.lt.update_fact(p, "Ryan's server is blue")):
+            done, found = change("my server color")
+            self.assertIsNone(done)
+            self.assertEqual(len(found), 3)
+        self.assertEqual(self.store.rows(), before)
+        with mock.patch.object(self.lt, "_ask_extractor", lambda m, p: "CONFIRM | the server color"):
+            self.lt._extract_fact_sqlite("m", "yes", "a")
+        self.assertEqual(self.store.rows(), before)
+        with mock.patch.object(self.lt, "_ask_extractor", lambda m, p: "REPLACE | the server color | Ryan's rack is blue"):
+            self.lt._extract_fact_sqlite("m", "it's blue now", "a")
+        self.assertLessEqual({r[1] for r in before}, set(self.store.active_facts()))   # none of them retired
+
+    def test_pointing_words_dont_count(self):
+        # docs/memory.md: "that thing about the bakery" is enough
+        self.lt.add_fact("Ryan works at the bakery")
+        for phrase in ("that thing about the bakery", "Forget the bakery thing.", "the bakery fact", "bakery stuff"):
+            self.assertEqual(self.lt.find_fact(phrase)[1], "Ryan works at the bakery", phrase)
+        self.assertEqual(self.lt.find_fact("that thing"), (None, []))
+
+    def test_her_logged_descriptions(self):
+        # what she really called update_fact with
+        scan = ("run bash ~/ai-voice/agent/jobs/site-check.sh --active <domain> with 180s timeout, list all "
+                "HIGH/MED/LOW findings worst-first with exact fix lines, note internal network scans first")
+        scripts = "Ryan stores all Luna scripts in /home/ryan/luna-sandbox/scripts/"
+        self.lt.add_fact(scan)
+        self.lt.add_fact(scripts)
+        self.assertEqual(self.lt.find_fact("site-check.sh security scan recipe")[1], scan)
+        self.assertEqual(self.lt.find_fact("scripts directory path"), (None, [scripts]))   # asked, not "nothing matches"
+        self.assertEqual(self.lt.find_fact("Zork I playthrough notes"), (None, []))
+
     def test_possessive_names_are_names(self):
         from mind import recall
         self.assertEqual(recall._words("how does Ryan's coffee"), recall._words("how does Ryan coffee"))

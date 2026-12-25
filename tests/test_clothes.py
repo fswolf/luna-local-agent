@@ -1,6 +1,6 @@
 """Her clothes on a human model: the page's report (life/clothes.py and
-POST /portrait/outfit), her situation line, /outfit, and the plain-words
-parser (portrait/viewer/clothes_talk.js, run through node when it's there)."""
+POST /portrait/outfit), her situation line, /outfit, and the pieces
+(portrait/viewer/outfits.js, run through node when it's there)."""
 import http.client
 import json
 import os
@@ -21,13 +21,14 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def reset():
-    clothes._state.update(wearing="", off=[], pieces=[], at=0.0, outfit="", outfits=[], not_tame=[], outfit_pieces={})
+    clothes._state.update(wearing="", off=[], pieces=[], at=0.0, outfit="", outfits=[], not_tame=[], outfit_pieces={}, colours={})
+    clothes._going["look"] = {}
 
 
 class Report(unittest.TestCase):
     def setUp(self):
         reset()
-        self.open = mock.patch("web.livefeed.watching", return_value=True)
+        self.open = mock.patch("web.livefeed.portrait_open", return_value=True)
         self.open.start()
 
     def tearDown(self):
@@ -91,7 +92,7 @@ class Report(unittest.TestCase):
 
     def test_closed_portrait_is_stale(self):
         clothes.note("underwear", ["top"])
-        with mock.patch("web.livefeed.watching", return_value=False):
+        with mock.patch("web.livefeed.portrait_open", return_value=False):
             self.assertEqual(clothes.describe(), "")
 
     def test_situation_names_the_set(self):
@@ -140,7 +141,7 @@ class Command(unittest.TestCase):
                      not_tame=["nightgown"])
         try:
             with mock.patch("web.livefeed.emit") as emit, mock.patch("ui.add_message"), \
-                    mock.patch("web.livefeed.watching", return_value=True):
+                    mock.patch("web.livefeed.portrait_open", return_value=True):
                 with mock.patch("mind.mood.tame", return_value=[]):
                     self.assertTrue(portrait.handle("/outfit wear nightgown"))
                     emit.assert_called_with("outfit", outfit="nightgown", show=True)
@@ -283,7 +284,7 @@ class Tags(unittest.TestCase):
         from life import gestures
 
         gestures.new_turn()
-        self.patches = [mock.patch("web.livefeed.watching", return_value=True),
+        self.patches = [mock.patch("web.livefeed.portrait_open", return_value=True),
                         mock.patch("mind.mood.tame", return_value=False),
                         mock.patch.object(gestures, "_three_d", return_value=True),
                         mock.patch.object(gestures, "offered", return_value=["wave", "hug"]),
@@ -487,69 +488,6 @@ CASES_HER = {
 
 
 @unittest.skipUnless(shutil.which("node"), "node isn't installed")
-class Words(unittest.TestCase):
-    def run_js(self, fn, cases):
-        path = os.path.join(HERE, "portrait", "viewer", "clothes_talk.js")
-        script = (f"import(process.argv[1]).then(m => {{ const out = {{}}; "
-                  f"for (const c of JSON.parse(process.argv[2])) out[c] = m.{fn}(c); console.log(JSON.stringify(out)); }});")
-        return json.loads(subprocess.run(["node", "-e", script, "file://" + path, json.dumps(list(cases))],
-                                         capture_output=True, text=True, check=True, timeout=30).stdout)
-
-    def test_you(self):
-        got = self.run_js("clothesAsked", CASES_YOU)
-        for text, want in CASES_YOU.items():
-            self.assertEqual(got[text], want, text)
-
-    def test_her(self):
-        got = self.run_js("clothesActed", CASES_HER)
-        for text, want in CASES_HER.items():
-            self.assertEqual(got[text], want, text)
-
-    def run_with(self, fn, cases, extra):
-        path = os.path.join(HERE, "portrait", "viewer", "clothes_talk.js")
-        script = (f"import(process.argv[1]).then(m => {{ const out = {{}}, x = JSON.parse(process.argv[3]); "
-                  f"for (const c of JSON.parse(process.argv[2])) out[c] = m.{fn}(c, x); console.log(JSON.stringify(out)); }});")
-        return json.loads(subprocess.run(["node", "-e", script, "file://" + path, json.dumps(list(cases)), json.dumps(extra)],
-                                         capture_output=True, text=True, check=True, timeout=30).stdout)
-
-    def test_the_nightgown_and_the_models_own_labels(self):
-        # 2026-12-25: "take off your nightgown" did nothing - "gown" was a whole word, and meant top and bottoms
-        labels = ["nightgown", "bra", "panties", "socks", "jacket"]
-        you = {"take off your nightgown": {"off": ["nightgown"]}, "take off your nightie": {"off": ["nightgown"]},
-               "put your nightgown back on": {"on": ["nightgown"]}, "lose the jacket": {"off": ["jacket"]},
-               "take off your dress": {"off": ["top", "bottoms"]}}     # portrait.js: the nightgown, in it
-        got = self.run_with("clothesAsked", you, labels)
-        for text, want in you.items():
-            self.assertEqual(got[text], want, text)
-        her = {"slips her nightgown off": {"off": ["nightgown"]},
-               "the nightgown slides down to my ankles": {"off": ["nightgown"]},
-               "pulls my nightie up over my head": {"off": ["nightgown"]}}
-        got = self.run_with("clothesActed", her, labels)
-        for text, want in her.items():
-            self.assertEqual(got[text], want, text)
-
-    def test_an_outfit_or_set_by_name(self):
-        names = {"outfits": ["clothes", "nightgown"], "sets": ["white", "cherry", "ocean", "night-sky"]}
-        cases = {"please put on your nightgown": {"outfit": "nightgown"},
-                 "put your nightie on": {"outfit": "nightgown"},
-                 "put on your ocean underwear": {"set": "ocean"},
-                 "wear your ocean blue underwear": {"set": "ocean"},
-                 "put on your ocean blue bra": {"set": "ocean"},          # the whole set: bra and panties go together
-                 "change into the cherry set": {"set": "cherry"},
-                 "switch to the night sky one": {"set": "night-sky"},
-                 "put your clothes back on": {"outfit": "clothes"},
-                 "can you put on your nightgown?": {"outfit": "nightgown"},
-                 "put on your white shirt": None,                         # a white shirt isn't the white set
-                 "are you wearing your nightgown?": None,
-                 "don't put on your nightgown": None,
-                 "put your top back on": None}                            # a piece: clothesAsked's
-        got = self.run_with("wearAsked", cases, names)
-        for text, want in cases.items():
-            self.assertEqual(got[text], want, text)
-
-
-
-@unittest.skipUnless(shutil.which("node"), "node isn't installed")
 class Pieces(unittest.TestCase):
     """portrait/viewer/outfits.js on a stand-in model: underwear (bra, panties)
     stays on for 'underwear' and comes off for 'bare'; a model without it is
@@ -671,7 +609,7 @@ class Outfits(unittest.TestCase):
 
     def setUp(self):
         reset()
-        self.open = mock.patch("web.livefeed.watching", return_value=True)
+        self.open = mock.patch("web.livefeed.portrait_open", return_value=True)
         self.open.start()
 
     def tearDown(self):
@@ -714,14 +652,14 @@ class Saved(unittest.TestCase):
             os.makedirs(os.path.join(d, "agent"))
             os.makedirs(os.path.join(d, "portrait", "models", "x"))
             open(os.path.join(d, "portrait", "models", "x", "x.vrm"), "w").close()
-            with mock.patch.object(config, "BASE_DIR", d), mock.patch("web.livefeed.watching", return_value=True), \
+            with mock.patch.object(config, "BASE_DIR", d), mock.patch("web.livefeed.portrait_open", return_value=True), \
                     mock.patch.object(config, "PORTRAIT_MODEL", "models/x/x.vrm", create=True):
                 self.assertTrue(clothes.note("underwear", ["top", "bottoms"], ["top", "bottoms", "bra"],
                                              "mint", ["mint"], model="models/x/x.vrm"))
                 self.assertEqual(clothes.saved("models/x/x.vrm"),
                                  {"wearing": "underwear", "off": ["top", "bottoms"], "pieces": ["top", "bottoms", "bra"],
                                   "set": "mint", "sets": ["mint"], "outfit": "", "outfits": [], "not_tame": [],
-                                  "outfit_pieces": {}})
+                                  "outfit_pieces": {}, "colours": {}})
                 many = [f"piece {i}" for i in range(10)]
                 clothes.note("partly", many, many + ["bra"], model="models/x/x.vrm")
                 self.assertEqual(clothes.saved("models/x/x.vrm")["off"], many)   # all of them, not the prompt's 8

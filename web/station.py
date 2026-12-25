@@ -1143,9 +1143,7 @@ class _Station(_Base):
                 data = json.loads(body or b"{}")
             except ValueError:
                 data = None
-            ok = isinstance(data, dict) and clothes.note(
-                data.get("wearing"), data.get("off") or [], data.get("pieces"), data.get("set"),
-                data.get("sets"), model=data.get("model"))
+            ok = clothes.report(data)
             return self._send(204 if ok else 400, "")
         if url.path == "/portrait/touch":
             return self._send(204, "")

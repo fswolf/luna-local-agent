@@ -30,7 +30,6 @@ import { createLights } from './lights.js';
 import { createAmbient } from './ambient.js';
 import { createRoom } from './room.js';
 import { turnAsked } from './turns.js';
-import { clothesAsked, clothesActed, wearAsked } from './clothes_talk.js';
 import { createGestures, GESTURES, IDLE, NAMES as GESTURE_NAMES, FAILED as GESTURE_FAILED, KEYWORDS as GESTURE_KEYWORDS, LEGACY_TAGS } from './gestures.js';
 import { bindFaceLayers, blush, drool, tears, updateBlush, updateBrows, updateTears } from './face_layers.js';
 import { bindDebugPanel, debugPanel } from './debug_panel.js';
@@ -471,7 +470,6 @@ function handle(ev) {
     case 'turn':
       twitch(0, 0.6);
       said.text = ''; said.done.clear(); said.tagged = false; said.turned = false; waveBack = false;
-      said.raw = ''; said.clothes.clear();
       // undressing is for you alone: not stream chat, not a guest at the keyboard
       said.private = /^(voice|typed|discord)?$/.test(ev.source || '') && !ev.guest;
       // only you (voice, typed, Discord): chat has its own rules, and a
@@ -480,19 +478,14 @@ function handle(ev) {
       // "take off your top" from ten minutes ago isn't a request now.
       if (/^(voice|typed|discord)?$/.test(ev.source || '') && !(ev.at && ev.at < OPENED - 1)) {
         said.turned = turnFromYou(ev.text || '');      // you asked her to turn: even with gestures off
-        if (said.private && gmode.clothes !== 'off' && !wearFromYou(ev.text || '')) clothes(clothesAsked(ev.text || '', labels()), 'you');
         if (gmode.mode !== 'off') fromYou(ev.text || '');
       }
       break;
     case 'tok':         // her reply as it streams: act out *hugs*, *waves*... (the fallback)
-      if (ev.p === 'a' && ev.s) {
-        said.raw = (said.raw + ev.s).slice(-600);
-        if (gmode.clothes !== 'off') clothesFromHer(said.raw);   // her *slips her top off* (portrait.clothes)
-      }
       if (ev.p === 'a' && ev.s && gmode.mode !== 'off') { said.text = (said.text + ev.s).slice(-400); actOut(said.text); }
       break;
     case 'outfit':      // /outfit in her terminal, or a clothes [tag] she wrote (src: tag)
-      if (ev.look) { changeLook(ev); break; }        // her free time's pick: an outfit, its set and what's left off
+      if (ev.look) { changeLook(ev); break; }        // everything she has on: change_outfit, or her free time's pick
       if (ev.outfit) { changeOutfit(String(ev.outfit), !!ev.show); break; }   // a whole outfit: the nightgown, her clothes
       if (ev.set) {   // /outfit set mint: the same pieces in other pictures; her free time's pick puts them on too
         const on = Array.isArray(ev.on) ? ev.on.map(String) : [];
@@ -823,7 +816,7 @@ function wireOutfits(o) {
       body: JSON.stringify({ model: cfg.model, wearing: o.has ? o.state() : 'none', off: off.map(p => p.label),
                              pieces: o.pieces().map(p => p.label), set: o.wearing, sets: o.sets(),
                              outfit: o.outfit, outfits: o.outfits(), not_tame: o.outfits().filter(n => !o.outfitTame(n)),
-                             outfit_pieces: o.outfitPieces() }) }).catch(() => {});
+                             outfit_pieces: o.outfitPieces(), colours: o.colours }) }).catch(() => {});
   };
   // the underwear set she's in (outfits.json "sets"): kept like the pieces, per model
   const setKey = 'luna.outfitset.' + (cfg.model || '');
@@ -833,7 +826,8 @@ function wireOutfits(o) {
   let was = '';
   try { was = saved ? saved.set : localStorage.getItem(setKey) || ''; } catch (e) {}
   // the set's pictures load first; reported before then, the record would say the old set
-  const loading = was && was !== o.wearing ? o.wearSet(was) : null;
+  const own = saved?.colours || {};
+  const loading = was && (was !== o.wearing || Object.keys(own).length) ? o.wearSet(was, own) : null;
   o.onSet(name => { try { localStorage.setItem(setKey, name); } catch (e) {} tell(); });
   // the whole outfit she's in (the nightgown): kept the same way, and put on before the pieces
   // are, since which pieces there are depends on it
@@ -852,25 +846,17 @@ function wireOutfits(o) {
   if (loading) loading.then(ok => { if (!ok) tell(); }); else tell();   // a set that loads reports through onSet
 }
 
-// Her clothes (outfits.js, on a human model whose clothes come off):
-//   from /outfit, from you in plain words ("take off your top", clothes_talk.js),
-//   from her own *slips her top off*, or a [top_off] tag she wrote (clothes.py);
-//   portrait.clothes picks which of the conversation ones count. Putting things on always works;
-//   taking them off never in tame mode, never for stream chat or a guest,
-//   and not on your word while she's cool with you, holding a grudge or has
-//   walked off - then it's up to her (her own action still counts).
+// Her clothes (outfits.js, on a human model whose clothes come off): from
+//   /outfit, or a [top_off] tag she wrote (clothes.py, tags mode). What she
+//   chooses with change_outfit is a whole look (changeLook). Nothing said in
+//   the conversation changes them on its own: it's up to her.
+//   Putting things on always works; taking them off never in tame mode, and
+//   not from a tag in front of stream chat or a guest.
 function clothes(a, who) {
   if (!a || !outfits?.has) return false;
-  a = { ...a, off: outerFor(a.off), on: outerFor(a.on) };
   const off = a.wear === 'underwear' || a.wear === 'bare' || (Array.isArray(a.off) && a.off.length);
   if (off) {
     if (mind.tame || (who !== 'command' && !said.private)) return false;
-    if (who === 'you' && (mind.row === 'grudge' || warmthBand() === 'cool' || mind.hold)) return false;
-  }
-  // "get dressed" from you, in the nightgown: back into her everyday clothes (change_outfit's "dressed" too)
-  if (a.wear === 'dressed' && who === 'you' && outfits.outfit !== outfits.defaultOutfit) {
-    changeOutfit(outfits.defaultOutfit, true);
-    return true;
   }
   if (a.wear === 'dressed' || [].concat(a.on || []).length) stopUndressing();   // stops what's still coming off
   if (a.wear === 'dressed') return outfits.wear('dressed');
@@ -880,37 +866,6 @@ function clothes(a, who) {
   const pieces = a.wear === 'underwear' ? outfits.pieces().filter(p => p.on && !p.under).map(p => p.label)
     : a.wear === 'bare' ? outfits.pieces().filter(p => p.on).map(p => p.label) : [].concat(a.off || []).map(String);
   if (pieces.length) undress(pieces);
-  return true;
-}
-
-// The labels of what she can have on now, for clothes_talk.js to find by name
-// ("nightgown", or a piece outfits.json calls "jacket")
-const labels = () => (outfits?.has ? outfits.pieces().map(p => p.label) : []);
-// "your dress", "your top" in an outfit without either (the nightgown): what
-// she has on over her underwear, that the word means here
-function outerFor(list) {
-  const asked = [].concat(list || []).map(String);
-  if (!asked.length || !outfits?.has) return asked;
-  const have = new Set(outfits.pieces().map(p => kind(p.label)));
-  const general = asked.filter(p => p === 'top' || p === 'bottoms');
-  if (!general.length || general.some(p => have.has(p))) return asked;
-  const outer = outfits.pieces().filter(p => !p.under && !ORDER.includes(kind(p.label))).map(p => kind(p.label));
-  return [...new Set([...asked.filter(p => !general.includes(p)), ...outer])];
-}
-// You asked for an outfit or a set by its name ("put on your nightgown", "wear
-// the ocean set"): it happens here, from your words, like taking a piece off
-// does, whether or not she also calls change_outfit (that finds it on already).
-// The same rules as the tool: nothing sheer and no underwear change in tame mode.
-function wearFromYou(text) {
-  if (!outfits?.has) return false;
-  const w = wearAsked(text, { outfits: outfits.outfits().length > 1 ? outfits.outfits() : [],
-                              sets: outfits.sets().length > 1 ? outfits.sets() : [] });
-  if (!w) return false;
-  if (w.outfit) {
-    if (!(mind.tame && !outfits.outfitTame(w.outfit))) changeOutfit(w.outfit, true);
-    return true;
-  }
-  if (!mind.tame) changeSet(w.set, outfits.pieces().filter(p => p.under && !p.on).map(p => p.label));
   return true;
 }
 
@@ -995,19 +950,26 @@ function changeOutfit(name, show) {
   changeShown(mine, put);
 }
 
-// A whole look her free time picked (life/clothes.py wear_look): an outfit,
-// the underwear set under it (the nightgown's colour follows the set), and
-// what's left off of it: the nightgown with nothing under, or just her
-// underwear. One change on screen (change_set, turned away) and all of it at
-// its swap, where she can; otherwise at once. Nothing sheer and nothing left
-// off on a stream with lewd off (free time doesn't offer those then either).
+// Everything she has on, as she chose it (life/clothes.py wear_look: change_outfit,
+// her free time): the outfit, the underwear set, the pieces in another set's
+// colours, and what's off. The ways to show it: only taking things off, each
+// piece with its own gesture (undress); a whole set, the bra and panties that
+// show changed one by one (changeSet); anything else one change at its swap,
+// turned away (change_set). Where it wouldn't show, it just changes. Nothing
+// sheer and nothing coming off on a stream with lewd off.
 function changeLook(ev) {
   if (!outfits?.has) return;
   const name = outfits.outfits().includes(String(ev.outfit || '')) ? String(ev.outfit) : outfits.outfit;
   const off = Array.isArray(ev.off) ? ev.off.map(String) : [];
-  const set = ev.set && outfits.sets().includes(String(ev.set)) ? String(ev.set) : '';
+  const set = ev.set && outfits.sets().includes(String(ev.set)) ? String(ev.set) : outfits.wearing;
+  const colours = ev.colours && typeof ev.colours === 'object' ? ev.colours : {};
+  const isOff = p => off.includes(p.label) || off.includes(kind(p.label));
   const allowed = () => !mind.tame || (outfits.outfitTame(name) && !off.length);
   if (!allowed()) return;
+  const same = outfits.outfit === name, now = outfits.pieces();
+  const gone = same ? now.filter(p => p.on && isOff(p)) : [], back = same ? now.filter(p => !p.on && !isOff(p)) : [];
+  const worn = outfits.colours, recoloured = [...new Set([...Object.keys(worn), ...Object.keys(colours)])].filter(l => worn[l] !== colours[l]);
+  const newSet = set !== outfits.wearing;
   stopUndressing();
   // a set change still under way (changeSet) stops here, set and all: cut in by undressing,
   // it would still put its own set on at its next step, maybe after this look's
@@ -1016,10 +978,15 @@ function changeLook(ev) {
   const mine = ++outfitChange.token;
   const put = () => {
     if (mine !== outfitChange.token || !allowed()) return;
-    if (set && set !== outfits.wearing) outfits.wearSet(set);
-    outfits.wearOutfit(name, { off });
+    if (newSet || recoloured.length) outfits.wearSet(set, colours);
+    outfits.wearOutfit(name, { off, exact: true });
   };
-  if (!ev.show || doze.on || !GESTURES.change_set) return put();
+  if (!ev.show || doze.on) return put();
+  if (same && !newSet && !recoloured.length && !back.length) return gone.length ? undress(gone.map(p => p.label)) : undefined;
+  if (same && newSet && !Object.keys(colours).length && !gone.length && back.every(p => p.under)) return changeSet(set, back.map(p => p.label));
+  const shows = !same || gone.length || back.length || newSet && outfits.setShows()
+    || now.some(p => p.shown && recoloured.includes(kind(p.label)));
+  if (!shows || !GESTURES.change_set) return put();
   changeShown(mine, put);
 }
 
@@ -1077,17 +1044,6 @@ function changeSet(name, on) {
   }, wait * 1000);
 }
 
-// Each finished action in her reply so far (*...* or (...)), once a turn
-function clothesFromHer(text) {
-  if (!outfits?.has) return;
-  for (const m of text.matchAll(/\*([^*\n]{3,160})\*|\(([^()\n]{3,160})\)/g)) {
-    const act = (m[1] || m[2]).trim();
-    if (said.clothes.has(act)) continue;
-    said.clothes.add(act);
-    clothes(clothesActed(act, labels()), 'her');
-  }
-}
-
 // You asked her to turn: "turn around", "show me your ass", "turn left",
 // "turn 90", "face me" (turns.js). True if it was a turn.
 function turnFromYou(text) {
@@ -1137,7 +1093,7 @@ function fromChat(ev) {
 }
 
 // She acts out what she writes: *hugs*, *waves*, *jumps*, 🤗, 👋 ...
-const said = { text: '', done: new Set(), tagged: false, turned: false, raw: '', clothes: new Set(), private: true };
+const said = { text: '', done: new Set(), tagged: false, turned: false, private: true };
 const OPENED = Date.now() / 1000;      // when this page opened: older events are a replay of how things stood
 // How her replies set gestures off (gestures.py): tags, meaning, keywords, off;
 // and how the conversation changes her clothes (clothes.py): tags, keywords, off.
