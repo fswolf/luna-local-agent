@@ -150,6 +150,14 @@ class Command(unittest.TestCase):
                 with mock.patch("mind.mood.tame", return_value=["twitch"]):
                     portrait.handle("/outfit wear nightgown")
                     emit.assert_not_called()                  # not on a stream with lewd off
+            # the portrait closed and nothing reported since Luna started: the saved record has the outfits
+            reset()
+            rec = {"wearing": "dressed", "off": [], "pieces": ["top"], "set": "", "sets": [], "outfit": "clothes",
+                   "outfits": ["clothes", "nightgown"], "not_tame": ["nightgown"]}
+            with mock.patch.object(clothes, "saved", return_value=rec), mock.patch("ui.add_message"), \
+                    mock.patch("mind.mood.tame", return_value=[]), mock.patch.object(clothes, "wear_outfit") as wear:
+                portrait.handle("/outfit wear nightgown")
+                wear.assert_called_with("nightgown")
         finally:
             reset()
 
@@ -641,6 +649,9 @@ import(path).then(async m => {
             ["top", "bottoms"]])                                  # back into her clothes, dressed
         self.assertEqual(self.run_js(mats, names, steps, extra),
                          ["dressed", "dressed", "underwear", "dressed", "dressed", "bare", "dressed"])
+        # a default_outfit name the harness couldn't send back ("Day Clothes") is "clothes"
+        self.assertEqual(self.run_js(mats, names, [["wearOutfit", "nightgown"], ["wearOutfit", "clothes"]],
+                                     dict(extra, default_outfit="Day Clothes"), shown=True)[-1], ["top", "bottoms"])
         # an outfit the model has no pieces for isn't offered; without the file's outfits, only the everyday one
         self.assertEqual(self.run_js(mats[:4], {k: v for k, v in names.items() if k != "Nightgown"},
                                      [["wearOutfit", "nightgown"]], extra), ["dressed"])

@@ -29,39 +29,47 @@
   "midnight": {
    "bra": "sets/midnight-bra.png",
    "panties": "sets/midnight-panties.png",
-   "socks": "sets/midnight-socks.png"
+   "socks": "sets/midnight-socks.png",
+   "nightgown": "sets/midnight-nightgown.png"
   },
   "sakura": {
    "bra": "sets/sakura-bra.png",
-   "panties": "sets/sakura-panties.png"
+   "panties": "sets/sakura-panties.png",
+   "nightgown": "sets/sakura-nightgown.png"
   },
   "mint": {
    "bra": "sets/mint-bra.png",
-   "panties": "sets/mint-panties.png"
+   "panties": "sets/mint-panties.png",
+   "nightgown": "sets/mint-nightgown.png"
   },
   "lavender": {
    "bra": "sets/lavender-bra.png",
-   "panties": "sets/lavender-panties.png"
+   "panties": "sets/lavender-panties.png",
+   "nightgown": "sets/lavender-nightgown.png"
   },
   "cream": {
    "bra": "sets/cream-bra.png",
    "panties": "sets/cream-panties.png",
-   "socks": "sets/cream-socks.png"
+   "socks": "sets/cream-socks.png",
+   "nightgown": "sets/cream-nightgown.png"
   },
   "espresso": {
    "bra": "sets/espresso-bra.png",
    "panties": "sets/espresso-panties.png",
-   "socks": "sets/espresso-socks.png"
+   "socks": "sets/espresso-socks.png",
+   "nightgown": "sets/espresso-nightgown.png"
   },
   "cherry": {
    "bra": "sets/cherry-bra.png",
    "panties": "sets/cherry-panties.png",
-   "socks": "sets/cherry-socks.png"
+   "socks": "sets/cherry-socks.png",
+   "nightgown": "sets/cherry-nightgown.png"
   },
   "ocean": {
    "bra": "sets/ocean-bra.png",
    "panties": "sets/ocean-panties.png",
-   "socks": "sets/ocean-socks.png"
+   "socks": "sets/ocean-socks.png",
+   "nightgown": "sets/ocean-nightgown.png"
   }
  }
 }

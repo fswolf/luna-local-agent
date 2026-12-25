@@ -126,7 +126,8 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   const keep = new Set([].concat(Array.isArray(file.keep) ? file.keep : []).map(String));
   const kept = g => keep.has(kind(g.label));
   // whole outfits ("outfits" in outfits.json): which one each piece belongs to
-  const defaultOutfit = String(file.default_outfit || 'clothes');
+  // a name the harness can keep and send back ("Day Clothes" came back lowercased and matched nothing)
+  const defaultOutfit = /^[a-z0-9][a-z0-9_-]{0,23}$/.test(String(file.default_outfit || '')) ? String(file.default_outfit) : 'clothes';
   const outfitDefs = {};                         // name -> { pieces: Set(labels), tame }
   for (const [name, def] of Object.entries(file.outfits && typeof file.outfits === 'object' ? file.outfits : {})) {
     if (!/^[a-z0-9][a-z0-9_-]{0,23}$/.test(name) || name === defaultOutfit) continue;

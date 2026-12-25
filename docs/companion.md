@@ -823,7 +823,7 @@ stream.
 
 **Outfits** are whole changes of clothes in the same model: the everyday
 clothes, and a **nightgown** on both human models (`human.vrm` and `sora.vrm`).
-The nightgown is a sheer lavender slip over the underwear, with its own spring
+The nightgown is a sheer slip over the underwear, in a colour that goes with the underwear set (each set in `outfits.json` has a `nightgown` picture next to its bra and panties, and the default white set's is in the model), with its own spring
 bones so the skirt sways and swings when the avatar moves (colliders on the
 thighs, calves and hips keep it off the legs). Only the outfit being worn
 counts: changing into the nightgown takes the everyday clothes off and puts the

@@ -107,14 +107,15 @@ def handle(text):
             return True
         if words and words[0] == "wear":
             # a whole outfit (outfits.json "outfits"): /outfit wear nightgown, /outfit wear clothes
-            have = clothes.current()["outfits"]
+            got = clothes.known()       # the saved record too: with the portrait closed, it opens in it
+            have = got["outfits"]
             name = words[1].lower() if len(words) > 1 else ""
             if len(have) < 2 or name not in have:
                 ui.add_message("system", f"/outfit wear <outfit>: {', '.join(have)}" if len(have) > 1
                                else "This model has only the one outfit (or the portrait hasn't reported yet).")
                 return True
             from mind import mood
-            if mood.tame() and name in clothes.current()["not_tame"]:
+            if mood.tame() and name in got["not_tame"]:
                 ui.add_message("system", f"Not now: the {name} isn't for tame mode, and she's in it while streaming.")
                 return True
             clothes.wear_outfit(name)
