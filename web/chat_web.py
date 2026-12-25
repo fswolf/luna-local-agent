@@ -376,6 +376,12 @@ DICTATED = {"id": f"{_BOOT}-0", "page": "", "text": None}
 DRAFT = {"id": "", "page": "", "text": ""}
 _dictating = threading.Lock()     # a double click: one check-and-open at a time
 _count = itertools.count(1)
+# The page's own dictation while it runs: a click on the mic (or send) then
+# means "done, keep the words", straight to its Stop. It used to go the
+# HOME way, through her main loop and ptt.toggle, where a click that landed
+# while the mic was still opening, or while the loop was busy, cancelled the
+# dictation instead or waited, and it took a few clicks to end it.
+_mine = {"stop": None}
 
 
 def dictate(page=""):
@@ -398,11 +404,17 @@ def dictate(page=""):
         return "push to talk isn't set up in this Luna"
     mode = ptt.mode()
     with _dictating:
+        mine = _mine["stop"]
+        if mode != "open" and mine is not None:
+            # done: the recording ends and what you said is kept (never a cancel)
+            mine.stop(speaking=False, listening=True)
+            return None
         if mode == "open" or interrupts.busy(kinds=("voice",)):
             return talk()
         # she goes quiet first, or the mic records her instead of you (as ptt does)
         interrupts.stop_all(generating=False, listening=False)
         stop = interrupts.open("voice")       # opened at the click: a second click finds it
+        _mine["stop"] = stop
     page = str(page or "")[:40]
     this = f"{_BOOT}-{next(_count)}"
 
@@ -421,6 +433,9 @@ def dictate(page=""):
             with interrupts.using(stop):
                 text = assistant.dictation(mode, on_draft=draft)
         finally:
+            with _dictating:
+                if _mine["stop"] is stop:
+                    _mine["stop"] = None
             interrupts.close(stop)            # however it ended: an open one reads as "busy" for good
             with ui.changes:
                 DICTATED.update(id=this, page=page, text=text)

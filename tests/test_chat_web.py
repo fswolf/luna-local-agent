@@ -403,6 +403,45 @@ class MicDictates(unittest.TestCase):
         dictation.assert_not_called()
         ui.view.on_hotkey.assert_called_once()
 
+    def test_a_second_click_ends_your_own_dictation_and_keeps_the_words(self):
+        """It went the HOME way before: a click while the mic was still opening,
+        or with her main loop busy, cancelled the dictation or waited."""
+        import threading
+        import ui
+        from core import interrupts
+        recording, ended = threading.Event(), threading.Event()
+
+        def fake(mode, on_draft=None):
+            stop = interrupts.current()
+            recording.set()
+            ended.wait(2) if stop is None else stop.listening.wait(2)
+            ended.set()
+            return "send this please" if stop is not None and stop.listening.is_set() else None
+
+        with mock.patch("core.assistant.dictation", side_effect=fake), mock.patch("ui.set_status"):
+            self.ptt.mode.return_value = "manual"
+            self.assertIsNone(chat_web.dictate("pg1"))
+            self.assertTrue(recording.wait(2))
+            self.assertIsNone(chat_web.dictate("pg1"))          # the second click: done
+            self.assertTrue(ended.wait(2))
+            for _ in range(200):
+                if chat_web.DICTATED["id"] != self.start:
+                    break
+                time.sleep(0.01)
+        ui.view.on_hotkey.assert_not_called()                    # not through HOME
+        self.assertEqual(chat_web.DICTATED["text"], "send this please")
+        self.assertIsNone(chat_web._mine["stop"])                # and the next click starts a new one
+
+    def test_a_click_while_transcribing_doesnt_cancel(self):
+        from core import interrupts
+        stop = interrupts.Stop("voice")
+        with mock.patch.dict(chat_web._mine, {"stop": stop}), mock.patch("core.assistant.dictation") as dictation:
+            self.ptt.mode.return_value = "manual"
+            self.assertIsNone(chat_web.dictate("pg1"))
+        dictation.assert_not_called()
+        self.assertFalse(stop.generating.is_set())               # nothing cancelled
+        self.assertTrue(stop.listening.is_set())
+
     def test_her_answer_to_typing_doesnt_block_dictation(self):
         import ui
         from core import interrupts

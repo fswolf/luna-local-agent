@@ -45,7 +45,9 @@ starts with the conversation as it stands.
 - The mic in the text box dictates: click it and talk, through the mic Luna
   already uses on this PC, and what you said lands in the text box (after
   anything already typed) for you to fix and send. It lights up while it's
-  listening; in manual mode click it again when you're done. Your words show
+  listening; click it again when you're done (one click, in any mode: it ends the
+  recording and keeps what you said), or just press send: the mic stops and the
+  words go out as soon as they're transcribed, nothing to review. Your words show
   in the box as you talk (dimmed, about once a second), and when you stop the
   full transcription replaces them, as accurate as ever (`stt.live_text`; off,
   it all lands at the end). It has no time limit of its own (an hour at most, in

@@ -128,6 +128,9 @@ body.drag #log{outline:2px dashed var(--accent);outline-offset:-8px}
 const BOOT = __BOOT__;
 const $ = s => document.querySelector(s);
 const log = $('#log'), list = $('#list'), typing = $('#typing'), text = $('#text'), send = $('#send'), down = $('#down');
+// mineOpen: this page started a dictation that hasn't landed yet (so send can
+// finish it); sendWhenHeard: send was pressed while it was open
+let micOn = false, voiceMode = '', mineOpen = false, sendWhenHeard = false;
 let offline = false, base = 0, msgs = [], els = [], v = null, e = null, busy = false, stoppable = false, streaming = null, attached = null, askId = null, askEl = null;
 let replay = null;  // her reply being said again (the speaker button), by conversation index
 let rates = {};
@@ -256,6 +259,7 @@ function apply(s) {
   const mic = $('#mic');
   mic.hidden = !s.can_talk;          // no push to talk in this Luna: no button that can't work
   mic.classList.toggle('on', !!s.mic);
+  micOn = !!s.mic; voiceMode = s.voice_mode;
   // the same as HOME in each voice mode (voice/ptt.py)
   mic.title = s.voice_mode === 'open'
     ? (s.mic ? 'hands-free is on - click to turn it off' : 'turn hands-free on (the same as HOME)')
@@ -462,7 +466,7 @@ async function post(path, body, form) {
 
 function buttons() {
   const typed = text.value.trim() || attached;
-  const stopping = stoppable && !typed;
+  const stopping = stoppable && !typed && !mineOpen;      // dictating: send finishes and sends it
   send.classList.toggle('stop', stopping);
   send.textContent = stopping ? '■' : '➤';
   send.title = stopping ? 'stop' : 'send (Enter)';
@@ -474,9 +478,14 @@ function buttons() {
 // was cut off in the same second it started. Stopping is the button, or HOME.
 async function go(fromKey = false) {
   if (send.disabled) return;                       // the last one is still being sent
-  if (send.classList.contains('stop')) { if (!fromKey) post('stop'); return; }
-  // still listening: what's in the box is a draft, and the real words are coming
-  if (draftFor !== null) { toast('still listening - your words land when you stop'); return; }
+  if (send.classList.contains('stop') && !mineOpen && draftFor === null) { if (!fromKey) post('stop'); return; }
+  // Still dictating here: send means "done, and send it", as in Claude's app.
+  // The mic stops, and the words go out the moment they're transcribed
+  // (dictated() below), whatever was typed before them included.
+  if (mineOpen || draftFor !== null) {
+    if (!sendWhenHeard) { sendWhenHeard = true; post('dictate', {page: PAGE}); }
+    return;
+  }
   const words = text.value.trim();
   if (!words && !attached) return;
   if (words.length > BOOT.max) { toast(`keep it under ${BOOT.max} characters`); return; }
@@ -498,7 +507,10 @@ send.onclick = () => go();
 // While you're still talking, the words so far show in the box, dimmed and
 // read-only (stt.live_text), after what you'd typed; the final words replace them.
 const PAGE = Math.random().toString(36).slice(2, 10);
-$('#mic').onclick = () => post('dictate', {page: PAGE});
+$('#mic').onclick = async () => {
+  const starting = !micOn && voiceMode !== 'open';
+  if (await post('dictate', {page: PAGE}) && starting) mineOpen = true;
+};
 let heardId = null, draftFor = null, beforeDraft = '';
 const after = (before, words) => before + (before && !/\s$/.test(before) ? ' ' : '') + words;
 function drafting(d, done) {
@@ -517,12 +529,15 @@ function dictated(d) {
   draftFor = null;
   text.readOnly = false; text.classList.remove('drafting');
   if (first || d.page !== PAGE) return;                       // old, or another page's
+  const sendIt = sendWhenHeard;
+  mineOpen = sendWhenHeard = false;
   if (drafted) text.value = beforeDraft;                      // the draft goes; the final words take its place
   if (d.text === null) { grow(); buttons(); return; }         // stopped
   if (!d.text) { grow(); buttons(); toast("didn't catch anything"); return; }
   text.value = after(text.value, d.text);
   grow(); buttons(); text.focus();
   text.setSelectionRange(text.value.length, text.value.length);
+  if (sendIt) go();                                           // send was pressed while you were talking
 }
 text.addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); go(true); }
