@@ -71,6 +71,19 @@ class PlannedInPlainWords(unittest.TestCase):
                          "I'll answer without reading the file"):
             self.assertEqual(self.plan(thinking), "", thinking)
 
+    def test_what_she_was_asked_for(self):
+        # 2026-12-25: asked for the ocean set three times, her thinking said so, nothing was called
+        offered = {"change_outfit"}
+        for thinking, step in (("Daddy is asking me to put on my ocean blue underwear set. I should respond "
+                                "with that mix of playful affection", "put on my ocean blue underwear set"),
+                               ("The user wants me to put on the ocean blue underwear set.",
+                                "put on the ocean blue underwear set"),
+                               ("The user is asking me to put on their ocean blue bra.", "put on their ocean blue bra")):
+            self.assertEqual(_planned_step([{"text": thinking}], offered, []), step)
+        self.assertEqual(_planned_step([{"text": "He asked me to put on the ocean set"}], offered,
+                                       [{"name": "change_outfit"}]), "")
+        self.assertEqual(_planned_step([{"text": "He's asking me not to put on the ocean set"}], offered, []), "")
+
     def test_only_when_nothing_was_called_and_it_was_offered(self):
         self.assertEqual(self.plan("Let me read both files first", [{"name": "read_file"}]), "")
         self.assertEqual(_planned_step([{"text": "Let me read both files first"}], {"web_search"}, []), "")

@@ -827,8 +827,9 @@ The nightgown is a sheer lavender slip over the underwear, with its own spring
 bones so the skirt sways and swings when the avatar moves (colliders on the
 thighs, calves and hips keep it off the legs). Only the outfit being worn
 counts: changing into the nightgown takes the everyday clothes off and puts the
-nightgown and underwear on, "get dressed" means dressed in the outfit it's in,
-and the underwear sets work the same under either. `outfits.json` names them by
+nightgown and underwear on, pieces put back on are that outfit's (`/outfit dressed`
+dresses it in the outfit it's in), "get dressed" from you puts the everyday clothes
+back on, and the underwear sets work the same under either. `outfits.json` names them by
 label; every other piece that isn't underwear or kept is the everyday outfit
 (`default_outfit`, "clothes" if it isn't set):
 
@@ -850,7 +851,7 @@ while it's on. The Blender file it was made in is
 
 | How | Example |
 |---|---|
-| You ask, in plain words | take off your top, lose the tie, take off your shoes and socks, strip, get dressed, put your shirt back on; on a model with underwear pieces also take off your bra, your panties, your underwear (both), get naked |
+| You ask, in plain words | take off your top, lose the tie, take off your shoes and socks, strip, get dressed, put your shirt back on; on a model with underwear pieces also take off your bra, your panties, your underwear (both), get naked; by name, an outfit or set: put on your nightgown (or nightie), wear the ocean set, change into your cherry underwear, take off your nightgown. A name is acted on by the page itself, so it happens even when the agent only describes it; any piece is found by the label `outfits.json` gives it |
 | Actions in the reply | `*slips her top off*`, `*kicks off her shoes*`, `*pulls her shirt back on*`, `*gets dressed*`, `*slips out of her panties*`, `*gets naked*` in the reply, or in the first person the way roleplay replies are written: `*unhooks my bra*`, `*slips out of my shorts*`, `*pulls my panties back into place*` |
 | A tag from the model (tags mode) | `[top_off]`, `[undress]`, `[top_on]`, `[dress]`, `[bra_off]` |
 | `/outfit` | `/outfit underwear`, `/outfit bare`, `/outfit dressed`, `/outfit off tie`, `/outfit on top`, `/outfit set mint`, `/outfit wear nightgown`; on its own it says what the avatar is wearing |

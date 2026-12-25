@@ -30,7 +30,7 @@ import { createLights } from './lights.js';
 import { createAmbient } from './ambient.js';
 import { createRoom } from './room.js';
 import { turnAsked } from './turns.js';
-import { clothesAsked, clothesActed } from './clothes_talk.js';
+import { clothesAsked, clothesActed, wearAsked } from './clothes_talk.js';
 import { createGestures, GESTURES, IDLE, NAMES as GESTURE_NAMES, FAILED as GESTURE_FAILED, KEYWORDS as GESTURE_KEYWORDS, LEGACY_TAGS } from './gestures.js';
 import { bindFaceLayers, blush, drool, tears, updateBlush, updateBrows, updateTears } from './face_layers.js';
 import { bindDebugPanel, debugPanel } from './debug_panel.js';
@@ -480,7 +480,7 @@ function handle(ev) {
       // "take off your top" from ten minutes ago isn't a request now.
       if (/^(voice|typed|discord)?$/.test(ev.source || '') && !(ev.at && ev.at < OPENED - 1)) {
         said.turned = turnFromYou(ev.text || '');      // you asked her to turn: even with gestures off
-        if (said.private && gmode.clothes !== 'off') clothes(clothesAsked(ev.text || ''), 'you');
+        if (said.private && gmode.clothes !== 'off' && !wearFromYou(ev.text || '')) clothes(clothesAsked(ev.text || '', labels()), 'you');
         if (gmode.mode !== 'off') fromYou(ev.text || '');
       }
       break;
@@ -859,10 +859,16 @@ function wireOutfits(o) {
 //   walked off - then it's up to her (her own action still counts).
 function clothes(a, who) {
   if (!a || !outfits?.has) return false;
+  a = { ...a, off: outerFor(a.off), on: outerFor(a.on) };
   const off = a.wear === 'underwear' || a.wear === 'bare' || (Array.isArray(a.off) && a.off.length);
   if (off) {
     if (mind.tame || (who !== 'command' && !said.private)) return false;
     if (who === 'you' && (mind.row === 'grudge' || warmthBand() === 'cool' || mind.hold)) return false;
+  }
+  // "get dressed" from you, in the nightgown: back into her everyday clothes (change_outfit's "dressed" too)
+  if (a.wear === 'dressed' && who === 'you' && outfits.outfit !== outfits.defaultOutfit) {
+    changeOutfit(outfits.defaultOutfit, true);
+    return true;
   }
   if (a.wear === 'dressed' || [].concat(a.on || []).length) stopUndressing();   // stops what's still coming off
   if (a.wear === 'dressed') return outfits.wear('dressed');
@@ -872,6 +878,37 @@ function clothes(a, who) {
   const pieces = a.wear === 'underwear' ? outfits.pieces().filter(p => p.on && !p.under).map(p => p.label)
     : a.wear === 'bare' ? outfits.pieces().filter(p => p.on).map(p => p.label) : [].concat(a.off || []).map(String);
   if (pieces.length) undress(pieces);
+  return true;
+}
+
+// The labels of what she can have on now, for clothes_talk.js to find by name
+// ("nightgown", or a piece outfits.json calls "jacket")
+const labels = () => (outfits?.has ? outfits.pieces().map(p => p.label) : []);
+// "your dress", "your top" in an outfit without either (the nightgown): what
+// she has on over her underwear, that the word means here
+function outerFor(list) {
+  const asked = [].concat(list || []).map(String);
+  if (!asked.length || !outfits?.has) return asked;
+  const have = new Set(outfits.pieces().map(p => kind(p.label)));
+  const general = asked.filter(p => p === 'top' || p === 'bottoms');
+  if (!general.length || general.some(p => have.has(p))) return asked;
+  const outer = outfits.pieces().filter(p => !p.under && !ORDER.includes(kind(p.label))).map(p => kind(p.label));
+  return [...new Set([...asked.filter(p => !general.includes(p)), ...outer])];
+}
+// You asked for an outfit or a set by its name ("put on your nightgown", "wear
+// the ocean set"): it happens here, from your words, like taking a piece off
+// does, whether or not she also calls change_outfit (that finds it on already).
+// The same rules as the tool: nothing sheer and no underwear change in tame mode.
+function wearFromYou(text) {
+  if (!outfits?.has) return false;
+  const w = wearAsked(text, { outfits: outfits.outfits().length > 1 ? outfits.outfits() : [],
+                              sets: outfits.sets().length > 1 ? outfits.sets() : [] });
+  if (!w) return false;
+  if (w.outfit) {
+    if (!(mind.tame && !outfits.outfitTame(w.outfit))) changeOutfit(w.outfit, true);
+    return true;
+  }
+  if (!mind.tame) changeSet(w.set, outfits.pieces().filter(p => p.under && !p.on).map(p => p.label));
   return true;
 }
 
@@ -1004,7 +1041,7 @@ function clothesFromHer(text) {
     const act = (m[1] || m[2]).trim();
     if (said.clothes.has(act)) continue;
     said.clothes.add(act);
-    clothes(clothesActed(act), 'her');
+    clothes(clothesActed(act, labels()), 'her');
   }
 }
 

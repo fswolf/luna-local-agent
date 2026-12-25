@@ -66,8 +66,8 @@ class ChangeOutfit(unittest.TestCase):
         self.assertEqual(self.dressed, [])
 
     def test_already_on(self):
-        self.assertIn("already", self.w._change_outfit("white"))
-        self.assertEqual(self.worn, [])
+        self.assertIn("Done: you have the white set on", self.w._change_outfit("white"))
+        self.assertEqual(self.worn, [])                       # nothing sent again
 
     def test_get_dressed(self):
         self.state["wearing"] = "underwear"
@@ -91,7 +91,7 @@ class ChangeOutfit(unittest.TestCase):
             self.assertIn("nightgown", self.w._change_outfit("list"))
             self.assertIn("nightgown for a nightie", self.w._change_outfit("nightie"))   # she picks the close one
             self.state["outfit"] = "nightgown"
-            self.assertIn("already have your nightgown on", self.w._change_outfit("nightgown"))
+            self.assertIn("Done: your nightgown is on", self.w._change_outfit("nightgown"))
             self.assertIn("back in your everyday clothes", self.w._change_outfit("dressed"))
             self.state["outfit"] = "clothes"
             with mock.patch.object(self.clothes, "_tame", lambda: True):

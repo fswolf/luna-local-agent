@@ -497,6 +497,48 @@ class Words(unittest.TestCase):
         for text, want in CASES_HER.items():
             self.assertEqual(got[text], want, text)
 
+    def run_with(self, fn, cases, extra):
+        path = os.path.join(HERE, "portrait", "viewer", "clothes_talk.js")
+        script = (f"import(process.argv[1]).then(m => {{ const out = {{}}, x = JSON.parse(process.argv[3]); "
+                  f"for (const c of JSON.parse(process.argv[2])) out[c] = m.{fn}(c, x); console.log(JSON.stringify(out)); }});")
+        return json.loads(subprocess.run(["node", "-e", script, "file://" + path, json.dumps(list(cases)), json.dumps(extra)],
+                                         capture_output=True, text=True, check=True, timeout=30).stdout)
+
+    def test_the_nightgown_and_the_models_own_labels(self):
+        # 2026-12-25: "take off your nightgown" did nothing - "gown" was a whole word, and meant top and bottoms
+        labels = ["nightgown", "bra", "panties", "socks", "jacket"]
+        you = {"take off your nightgown": {"off": ["nightgown"]}, "take off your nightie": {"off": ["nightgown"]},
+               "put your nightgown back on": {"on": ["nightgown"]}, "lose the jacket": {"off": ["jacket"]},
+               "take off your dress": {"off": ["top", "bottoms"]}}     # portrait.js: the nightgown, in it
+        got = self.run_with("clothesAsked", you, labels)
+        for text, want in you.items():
+            self.assertEqual(got[text], want, text)
+        her = {"slips her nightgown off": {"off": ["nightgown"]},
+               "the nightgown slides down to my ankles": {"off": ["nightgown"]},
+               "pulls my nightie up over my head": {"off": ["nightgown"]}}
+        got = self.run_with("clothesActed", her, labels)
+        for text, want in her.items():
+            self.assertEqual(got[text], want, text)
+
+    def test_an_outfit_or_set_by_name(self):
+        names = {"outfits": ["clothes", "nightgown"], "sets": ["white", "cherry", "ocean", "night-sky"]}
+        cases = {"please put on your nightgown": {"outfit": "nightgown"},
+                 "put your nightie on": {"outfit": "nightgown"},
+                 "put on your ocean underwear": {"set": "ocean"},
+                 "wear your ocean blue underwear": {"set": "ocean"},
+                 "put on your ocean blue bra": {"set": "ocean"},          # the whole set: bra and panties go together
+                 "change into the cherry set": {"set": "cherry"},
+                 "switch to the night sky one": {"set": "night-sky"},
+                 "put your clothes back on": {"outfit": "clothes"},
+                 "can you put on your nightgown?": {"outfit": "nightgown"},
+                 "put on your white shirt": None,                         # a white shirt isn't the white set
+                 "are you wearing your nightgown?": None,
+                 "don't put on your nightgown": None,
+                 "put your top back on": None}                            # a piece: clothesAsked's
+        got = self.run_with("wearAsked", cases, names)
+        for text, want in cases.items():
+            self.assertEqual(got[text], want, text)
+
 
 
 @unittest.skipUnless(shutil.which("node"), "node isn't installed")

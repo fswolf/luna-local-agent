@@ -127,7 +127,9 @@ def _change_outfit(wear):
                     "you'll change later.")
         if name == in_outfit:
             if got.get("wearing") in ("", "dressed"):
-                return f"You already have your {name} on."
+                # on: maybe from before, maybe the portrait just changed her from his own words
+                # (portrait.js wearFromYou). Either way it's on now; "already" had her say she hadn't changed
+                return f"Done: your {name} is on."
             clothes.dress_up()                       # in it, but partly out of it: back on
             return f"Done: your {name} is back on."
         clothes.wear_outfit(name)
@@ -138,7 +140,7 @@ def _change_outfit(wear):
                 "you'll change later.")
 
     if name == on and not [p for p in got.get("off") or [] if clothes._under(p)]:
-        return f"You already have the {name} set on."
+        return f"Done: you have the {name} set on."
 
     clothes.wear_set(name, put_on=True)
     wearing = got.get("wearing")

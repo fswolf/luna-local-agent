@@ -14,6 +14,14 @@
 //                                          (a dress is top and bottoms both)
 //                                          'bra', 'panties' ("your shoes and socks" is
 //                                          both; "your underwear" is bra and panties)
+// Both take the model's own piece labels too (outfits.js pieces()): a piece
+// it calls something this list doesn't know (a jacket, a cape) is found by
+// that name.
+//
+// wearAsked(text, {outfits, sets})   asked for an outfit or underwear set by
+//                      its name: "put on your nightgown", "wear the ocean set",
+//                      "change into your cherry underwear" -> { outfit } or { set }
+//
 // "Strip" and "undress" mean down to her underwear; "naked" and "nude" mean
 // everything, which only does more than that on a model whose underwear is
 // its own pieces (outfits.js). The same rules either way (portrait.js clothes()).
@@ -25,14 +33,26 @@ const PIECES = [
   ['bottoms', /\b(?:bottoms|shorts|skirt|pants|trousers|jeans|dress|sundress|gown|frock)\b/],
   ['shoes', /\b(?:shoes|boots|sneakers|heels)\b/],
   ['socks', /\b(?:socks|stockings|tights)\b/],
+  // "gown" above is a whole word, so a nightgown is only this
+  ['nightgown', /\b(?:nightgown|nightie|nighty|negligee|nightdress|night\s+dress)\b/],
   ['bra', /\b(?:bra|bralette|underwear|undies|lingerie)\b/],
   ['panties', /\b(?:panties|knickers|thong|briefs|underwear|undies|lingerie)\b/],
 ];
 const ALL = /\b(?:clothes|outfit|everything|it all|uniform)\b/;
 
+// PIECES, and the model's own labels it doesn't cover, each as a whole word
+function known(labels) {
+  const extra = [...new Set([].concat(labels || []).map(l => String(l).replace(/ \d+$/, '').toLowerCase()))]
+    .filter(l => /^[a-z][a-z0-9 _-]{0,23}$/.test(l) && !PIECES.some(([name]) => name === l))
+    .map(l => [l, new RegExp(String.raw`\b${l.replace(/[-_ ]/g, '[-_ ]')}\b`)]);
+  return extra.length ? [...PIECES, ...extra] : PIECES;
+}
 // every piece named, in order; 'all' for "clothes", "everything"
-function piecesIn(t) {
-  const out = PIECES.filter(([, re]) => re.test(t)).map(([name]) => name);
+// (the model's own label first: its "jacket" is that piece, not her top as well)
+function piecesIn(t, list = PIECES) {
+  const own = list.slice(PIECES.length).filter(([, re]) => re.test(t));
+  for (const [, re] of own) t = t.replace(new RegExp(re.source, 'g'), ' ');
+  const out = [...PIECES.filter(([, re]) => re.test(t)), ...own].map(([name]) => name);
   return out.length ? out : ALL.test(t) ? ['all'] : [];
 }
 const answer = (dir, pieces) =>
@@ -52,16 +72,45 @@ const D = String.raw`(?:(?:your|ur|that|the|this)\s+)?`;
 const OFF_ASK = re(String.raw`\b(?:take|pull|slip|peel|get|kick)\s+${D}(W)\s*off\b|\b(?:take|pull|slip|peel|get|kick)\s+of{1,2}\s+${D}(W)|\b(?:remove|lose|ditch|drop)\s+${D}(W)`);
 const ON_ASK = re(String.raw`\b(?:put|pull|slip|get)\s+${D}(W)\s+(?:back\s+)?on\b|\b(?:put|pull|slip)\s+(?:back\s+)?on\s+${D}(W)`);
 
-export function clothesAsked(text) {
+export function clothesAsked(text, labels) {
   const t = String(text || '').toLowerCase().replace(/[’`]/g, "'");
+  const list = known(labels);
   if (/\b(?:don'?t|do not|never|keep)\b/.test(t)) return null;      // "don't take your top off", "keep your shirt on"
   if (DRESS.test(t)) return { wear: 'dressed' };
   if (NAKED.test(t)) return { wear: 'bare' };
   if (STRIP.test(t)) return { wear: 'underwear' };
   let m = t.match(ON_ASK);
-  if (m) return answer('on', piecesIn(m.slice(1).filter(Boolean).join(' ')));
+  if (m) return answer('on', piecesIn(m.slice(1).filter(Boolean).join(' '), list));
   m = t.match(OFF_ASK);
-  if (m) return answer('off', piecesIn(m.slice(1).filter(Boolean).join(' ')));
+  if (m) return answer('off', piecesIn(m.slice(1).filter(Boolean).join(' '), list));
+  return null;
+}
+
+// An outfit or set by its name ("put on your nightgown", "wear your ocean
+// underwear", "change into the cherry set", "put your nightie on"). A set's
+// name only counts with a word saying it's underwear, or on its own: "put on
+// your white shirt" isn't the white set. Not a question ("are you wearing
+// your nightgown?"), unless it's asking her to ("can you put on...").
+const ALIAS = { nightie: 'nightgown', nighty: 'nightgown', negligee: 'nightgown', nightdress: 'nightgown' };
+const WEAR = /\b(?:put\s+on|wear|change\s+(?:into|to)|switch\s+(?:in)?to|slip\s+into|get\s+into|try\s+on)\s+([^.!?;]{1,60})|\b(?:put|slip|get)\s+([^.!?;]{1,40}?)\s+on\b/;
+const SETWORD = /\b(?:set|underwear|undies|lingerie|bra|panties|ones?|pair)\b/;
+export function wearAsked(text, names = {}) {
+  const t = String(text || '').toLowerCase().replace(/[’`]/g, "'");
+  if (/\b(?:don'?t|do not|never|keep)\b/.test(t)) return null;
+  if (t.includes('?') && !/\b(?:can|could|will|would)\s+you\b|\bplease\b/.test(t)) return null;
+  const m = t.match(WEAR);
+  if (!m) return null;
+  let rest = (m[1] || m[2] || '').trim();
+  for (const [a, n] of Object.entries(ALIAS)) rest = rest.replace(new RegExp(String.raw`\b${a}\b`, 'g'), n);
+  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[-_]/g, '[-_ ]');
+  const pick = list => [].concat(list || []).map(String)
+    .filter(n => new RegExp(String.raw`(?<![a-z0-9])${esc(n.toLowerCase())}(?![a-z0-9])`).test(rest))
+    .sort((a, b) => b.length - a.length)[0];
+  const outfit = pick(names.outfits);
+  if (outfit) return { outfit };
+  const set = pick(names.sets);
+  const bare = rest.replace(/^(?:your|ur|the|my|that|this)\s+/, '').replace(/\s+(?:back|now|please|for me)\b.*$/, '');
+  if (set && (SETWORD.test(rest) || bare === set.toLowerCase())) return { set };
   return null;
 }
 
@@ -90,23 +139,24 @@ const ABOUT_YOU = /\byou\s+(?:undress|get\s+undressed|strip|get\s+naked)\b|\b(?:
 // *starts to take off her top*, *about to slip my bra off*
 const NOT_NOW = /\b(?:doesn'?t|does not|don'?t|do not|won'?t|will not|not yet|keeps?|refuses?|teases?|pretends?|almost|starts?\s+to|starting\s+to|about\s+to|going\s+to|gonna|wants?\s+to|thinks?\s+about)\b/;
 
-export function clothesActed(text) {
+export function clothesActed(text, labels) {
   const t = String(text || '').toLowerCase().replace(/[’`]/g, "'");
+  const list = known(labels);
   if (NOT_NOW.test(t) || ABOUT_YOU.test(t)) return null;
   if (HER_DRESS.test(t)) return { wear: 'dressed' };
   if (HER_NAKED.test(t)) return { wear: 'bare' };
   if (HER_STRIP.test(t)) return { wear: 'underwear' };
   let m = t.match(HER_ON);
-  if (m) return answer('on', piecesIn(m.slice(1).filter(Boolean).join(' ')));
+  if (m) return answer('on', piecesIn(m.slice(1).filter(Boolean).join(' '), list));
   m = t.match(HER_OFF);
   if (m) {
-    const pieces = piecesIn(m.slice(1).filter(Boolean).join(' '));
+    const pieces = piecesIn(m.slice(1).filter(Boolean).join(' '), list);
     if (pieces.length) return answer('off', pieces);
   }
   // the way a longer action says it: the piece named once, then "pull it down over my
   // shoulders", "letting it slide down", "it falls to the floor", "unzips it"
   // (hers: "the dress", "my dress", "her pink dress" - never "your shirt")
-  const named = PIECES.filter(([, r]) => new RegExp(String.raw`\b(?:her|my|the|this)\s+(?:[a-z-]+\s+)?` + r.source.replace(/^\\b/, '')).test(t)).map(([name]) => name);
+  const named = list.filter(([, r]) => new RegExp(String.raw`\b(?:her|my|the|this)\s+(?:[a-z-]+\s+)?` + r.source.replace(/^\\b/, '')).test(t)).map(([name]) => name);
   if (named.length && GONE.test(t)) return { off: named };
   return null;
 }
