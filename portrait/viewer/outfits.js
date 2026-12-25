@@ -23,6 +23,9 @@
 //   sets()            the underwear sets: the model's own first, then outfits.json "sets"
 //   wearSet(name)     put one on (its pictures on those pieces); wearing: which one is on
 //   setShows()        whether a change of set would be seen (portrait.js changeSet)
+//   outfits()         the whole outfits: the everyday one first, then outfits.json "outfits"
+//   wearOutfit(name)  change into one (outfit: which one is on); onOutfit(fn) after a change
+//   outfitTame(name)  whether it can be worn in tame mode (streaming with lewd off)
 //
 // Underwear is a piece labelled bra or panties (<model>.outfits.json names
 // them: a VRoid export paints underwear on the skin, so a model only has
@@ -35,6 +38,17 @@
 // {"top": ["bra"], "bottoms": ["panties"]} unless the file says otherwise (a
 // skirt you can see up: "covers": {"top": ["bra"]}; none: "covers": {}).
 // Hidden that way it's still on: pieces(), state() and the rest say so.
+//
+// Whole outfits: one model can carry more than one change of clothes (her
+// everyday clothes and a nightgown), each its own pieces. outfits.json names
+// the extra ones, by label: {"outfits": {"nightgown": {"pieces": ["nightgown"],
+// "tame": false}}} (or just {"nightgown": ["nightgown"]}). Every other piece
+// that isn't underwear or kept is the everyday outfit, "default_outfit" in the
+// file ("clothes" when it doesn't say). Underwear and kept pieces go with every
+// outfit. Only the outfit she's in counts: the others' pieces are off and
+// hidden, and pieces(), set(), wear() and state() don't see them, so "dressed"
+// means dressed in the outfit she has on. "tame": false: not worn on a stream
+// with lewd off (a sheer nightgown); tame mode puts the everyday one back on.
 
 // Material names that are clothing. Skin, face, eyes and hair never are.
 const CLOTHING = /(_CLOTH|Tops?_|Bottoms?_|Onepiece|Shoes_|Socks_|Accessory_)/i;
@@ -111,6 +125,27 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   // finished (Ryan 2026-12-15). They don't count toward dressed / bare either.
   const keep = new Set([].concat(Array.isArray(file.keep) ? file.keep : []).map(String));
   const kept = g => keep.has(kind(g.label));
+  // whole outfits ("outfits" in outfits.json): which one each piece belongs to
+  const defaultOutfit = String(file.default_outfit || 'clothes');
+  const outfitDefs = {};                         // name -> { pieces: Set(labels), tame }
+  for (const [name, def] of Object.entries(file.outfits && typeof file.outfits === 'object' ? file.outfits : {})) {
+    if (!/^[a-z0-9][a-z0-9_-]{0,23}$/.test(name) || name === defaultOutfit) continue;
+    const list = Array.isArray(def) ? def : def && typeof def === 'object' && Array.isArray(def.pieces) ? def.pieces : [];
+    const labels = new Set(list.map(String));
+    // one the model has no pieces for isn't one she can wear
+    if (![...groups.values()].some(g => !isUnder(g) && !kept(g) && labels.has(kind(g.label)))) continue;
+    outfitDefs[name] = { pieces: labels, tame: !(def && def.tame === false) };
+  }
+  const outfitOf = g => {
+    if (isUnder(g) || kept(g)) return '';        // goes with every outfit
+    for (const [name, d] of Object.entries(outfitDefs)) if (d.pieces.has(kind(g.label))) return name;
+    return defaultOutfit;
+  };
+  let outfit = defaultOutfit;
+  const outfitListeners = [];
+  const active = g => { const o = outfitOf(g); return !o || o === outfit; };
+  const live = () => [...groups.values()].filter(active);
+  for (const g of groups.values()) if (!active(g)) g.on = false;   // she starts in her everyday clothes
   const coveredBy = Object.entries(covers).flatMap(([over, unders]) =>
     [].concat(unders || []).map(under => [String(over), String(under)]));
   const covered = g => isUnder(g) && coveredBy.some(([over, under]) => under === kind(g.label)
@@ -118,12 +153,12 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   // each piece shown as it is: on, and not under something
   function show() {
     for (const g of groups.values()) {
-      const vis = g.on && !covered(g);
+      const vis = g.on && active(g) && !covered(g);
       for (const o of g.objects) if (o.visible !== vis) o.visible = vis;
     }
   }
   function state() {
-    const all = [...groups.values()].filter(g => !kept(g)), under = all.filter(isUnder);
+    const all = live().filter(g => !kept(g)), under = all.filter(isUnder);
     if (!all.length || all.every(isOn)) return 'dressed';
     if (all.every(g => !isOn(g))) return under.length ? 'bare' : 'underwear';
     if (under.length && under.every(isOn) && all.every(g => isUnder(g) || !isOn(g))) return 'underwear';
@@ -135,8 +170,9 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   // every mood update, and that shouldn't post anything
   // id, a label, or a numbered label's name: "top" is "top 1" and "top 2" both
   function set(id, on) {
-    let gs = groups.has(id) ? [groups.get(id)] : [...groups.values()].filter(x => x.label === id);
-    if (!gs.length) gs = [...groups.values()].filter(x => x.label.startsWith(id + ' ') && /^\d+$/.test(x.label.slice(id.length + 1)));
+    // only the outfit she's in: the nightgown doesn't go on over her everyday clothes
+    let gs = groups.has(id) && active(groups.get(id)) ? [groups.get(id)] : live().filter(x => x.label === id);
+    if (!gs.length) gs = live().filter(x => x.label.startsWith(id + ' ') && /^\d+$/.test(x.label.slice(id.length + 1)));
     if (!gs.length) return false;
     let any = false;
     for (const g of gs) if (g.on !== !!on) { g.on = !!on; any = true; }
@@ -148,14 +184,14 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
     if (!['dressed', 'underwear', 'bare'].includes(name)) return false;
     let any = false;
     for (const g of groups.values()) {
-      const on = name === 'dressed' || (name === 'underwear' && isUnder(g)) || (kept(g) && g.on);
+      const on = active(g) && (name === 'dressed' || (name === 'underwear' && isUnder(g)) || (kept(g) && g.on));
       if (g.on !== on) { g.on = on; any = true; }
     }
     show();
     if (any) changed();
     return true;
   }
-  const pieces = () => [...groups.values()].map(g => ({ id: g.id, label: g.label, on: isOn(g), under: isUnder(g), shown: isOn(g) && !covered(g) }));
+  const pieces = () => live().map(g => ({ id: g.id, label: g.label, on: isOn(g), under: isUnder(g), shown: isOn(g) && !covered(g) }));
 
   // -- sets: the same pieces in other textures (outfits.json "sets") ----------
   // {"sets": {"mint": {"bra": "sets/mint-bra.png", "panties": "sets/mint-panties.png"}},
@@ -222,12 +258,36 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
     return [...groups.values()].some(g => isOn(g) && !covered(g) && (labels.has(g.label) || labels.has(kind(g.label))));
   }
 
+  // -- whole outfits: changing into one is getting dressed in it ------------
+  // its pieces and the underwear on, the other outfits' pieces off; kept
+  // pieces (socks) stay as they were
+  function wearOutfit(name) {
+    name = String(name || defaultOutfit);
+    if (name !== defaultOutfit && !outfitDefs[name]) return false;
+    let any = name !== outfit;
+    outfit = name;
+    for (const g of groups.values()) {
+      const on = active(g) && (kept(g) ? g.on : true);
+      if (g.on !== on) { g.on = on; any = true; }
+    }
+    show();
+    if (any) {
+      for (const fn of outfitListeners) { try { fn(name); } catch (e) { console.error(e); } }
+      changed();
+    }
+    return true;
+  }
+  const outfitNames = () => [defaultOutfit, ...Object.keys(outfitDefs)];
+  const outfitTame = name => name === defaultOutfit || !!outfitDefs[name]?.tame;
+
   show();                                          // dressed at the start: nothing poking through
   const clothing = new Set([...groups.values()].flatMap(g => g.objects));
   return { pieces, set, wear, state, onChange: fn => listeners.push(fn), get has() { return groups.size > 0; },
            owns: o => clothing.has(o),
            sets: setNames, wearSet, setShows, get wearing() { return wearing; }, defaultSet: defaultName,
-           onSet: fn => setListeners.push(fn) };
+           onSet: fn => setListeners.push(fn),
+           outfits: outfitNames, wearOutfit, outfitTame, get outfit() { return outfit; }, defaultOutfit,
+           onOutfit: fn => outfitListeners.push(fn) };
 }
 
 // A piece's seams, closed. Some exports leave a piece's UV seams (down the

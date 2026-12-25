@@ -182,8 +182,9 @@ def _set_file(f):
 
 def _outfits_map(data):
     """outfits.json, rebuilt from what it may hold and nothing else: "pieces"
-    {part of a material name: label}, "covers" {label: [labels]}, "default_name"
-    and "sets" {name: {label: picture next to the model}}."""
+    {part of a material name: label}, "covers" {label: [labels]}, "keep" [labels],
+    "outfits" {name: {"pieces": [labels], "tame": bool}}, "default_outfit",
+    "default_name" and "sets" {name: {label: picture next to the model}}."""
     data = data if isinstance(data, dict) else {}
     out = {}
     pieces = {}
@@ -199,6 +200,21 @@ def _outfits_map(data):
             if _label(over):
                 covers[_label(over)] = unders
         out["covers"] = covers
+    keep = [k for k in map(_label, data.get("keep") if isinstance(data.get("keep"), list) else []) if k][:12]
+    if keep:
+        out["keep"] = keep
+    # whole outfits: {name: {"pieces": [labels], "tame": false}} or {name: [labels]}
+    outfits = {}
+    for oname, d in list((data.get("outfits") or {}).items())[:MAX_SETS] if isinstance(data.get("outfits"), dict) else ():
+        labels = d if isinstance(d, list) else d.get("pieces") if isinstance(d, dict) else None
+        labels = [x for x in map(_label, labels if isinstance(labels, list) else []) if x][:12]
+        if _SET_NAME.match(str(oname)) and labels:
+            outfits[str(oname)] = {"pieces": labels, "tame": not (isinstance(d, dict) and d.get("tame") is False)}
+    if outfits:
+        out["outfits"] = outfits
+    oname = str(data.get("default_outfit") or "").strip().lower()
+    if _SET_NAME.match(oname):
+        out["default_outfit"] = oname
     name = str(data.get("default_name") or "").strip().lower()
     if _SET_NAME.match(name):
         out["default_name"] = name

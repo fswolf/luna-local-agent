@@ -26,7 +26,7 @@ You tick what goes on a card when you save it:
 |---|---|---|
 | model | the model file itself, as big as the model (Luna's are 16-22 MB). Untick it for a light card, for someone who has the model already | yes |
 | look | background, framing, light from the room, hologram, and the light strip settings for Luna's robot model (the only model that has strips) | yes |
-| clothes and sets | the model's `<model>.outfits.json` (its pieces, what covers what, its underwear sets) and the sets' pictures | yes |
+| clothes and sets | the model's `<model>.outfits.json` (its pieces, what covers what, what stays on, its outfits and underwear sets) and the sets' pictures | yes |
 | voice | the Kokoro voice and speed | no |
 | your gestures | any you tick, from the ones you made yourself | none |
 

@@ -814,19 +814,46 @@ them). Or just ask: "put on the blue set" or "get dressed again" goes through
 the `change_outfit` tool, which only knows the sets the model really has, says
 so when there's no such set, and leaves the underwear alone in tame mode. The portrait
 stores it per model. Any model can have sets
-this way; Cards don't carry them. The model can also pick one in free
+this way, and Cards carry them ([Cards](cards.md)). The model can also pick one in free
 time ([Learning](learning.md#free-time-what-the-model-picks)), and the
 situation line always says which set is on ("Wearing: your clothes
 (underwear: the mint set)"), so the agent can answer if you ask. In tame mode
 it's left out while the avatar is fully dressed, so it isn't there to bring up on
 stream.
 
+**Outfits** are whole changes of clothes in the same model: the everyday
+clothes, and a **nightgown** on both human models (`human.vrm` and `sora.vrm`).
+The nightgown is a sheer lavender slip over the underwear, with its own spring
+bones so the skirt sways and swings when the avatar moves (colliders on the
+thighs, calves and hips keep it off the legs). Only the outfit being worn
+counts: changing into the nightgown takes the everyday clothes off and puts the
+nightgown and underwear on, "get dressed" means dressed in the outfit it's in,
+and the underwear sets work the same under either. `outfits.json` names them by
+label; every other piece that isn't underwear or kept is the everyday outfit
+(`default_outfit`, "clothes" if it isn't set):
+
+```json
+"pieces": {"Nightgown": "nightgown"},
+"default_outfit": "clothes",
+"outfits": {"nightgown": {"pieces": ["nightgown"], "tame": false}}
+```
+
+`"tame": false` keeps an outfit off a stream with lewd off: tame mode puts the
+everyday clothes back on, and nothing changes into it while tame mode is on.
+Change outfits in the pose studio's Clothes tab (**outfit**), the debug panel,
+`/outfit wear nightgown` (`/outfit wear clothes` to change back), or just ask:
+"put on your nightgown" goes through `change_outfit`, which changes on screen
+(turned away, the same move as a set change), and "get dressed" puts the
+everyday clothes back on. The situation line says "Wearing: your nightgown"
+while it's on. The Blender file it was made in is
+`portrait/source/assets/Nightgown/nightgown.blend`.
+
 | How | Example |
 |---|---|
 | You ask, in plain words | take off your top, lose the tie, take off your shoes and socks, strip, get dressed, put your shirt back on; on a model with underwear pieces also take off your bra, your panties, your underwear (both), get naked |
 | Actions in the reply | `*slips her top off*`, `*kicks off her shoes*`, `*pulls her shirt back on*`, `*gets dressed*`, `*slips out of her panties*`, `*gets naked*` in the reply, or in the first person the way roleplay replies are written: `*unhooks my bra*`, `*slips out of my shorts*`, `*pulls my panties back into place*` |
 | A tag from the model (tags mode) | `[top_off]`, `[undress]`, `[top_on]`, `[dress]`, `[bra_off]` |
-| `/outfit` | `/outfit underwear`, `/outfit bare`, `/outfit dressed`, `/outfit off tie`, `/outfit on top`, `/outfit set mint`; on its own it says what the avatar is wearing |
+| `/outfit` | `/outfit underwear`, `/outfit bare`, `/outfit dressed`, `/outfit off tie`, `/outfit on top`, `/outfit set mint`, `/outfit wear nightgown`; on its own it says what the avatar is wearing |
 | `/blanket` | `/blanket on`, `/blanket off`, or `/blanket` to swap: a plaid blanket round the shoulders that moves with the avatar |
 
 How the conversation changes them is `portrait.clothes`, set with

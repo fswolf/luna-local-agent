@@ -3,7 +3,8 @@
   "Tops_01": "top",
   "Underwear_Bra": "bra",
   "Underwear_Panties": "panties",
-  "Socks": "socks"
+  "Socks": "socks",
+  "Nightgown": "nightgown"
  },
  "covers": {
   "top": [
@@ -14,6 +15,15 @@
  "keep": [
   "socks"
  ],
+ "default_outfit": "clothes",
+ "outfits": {
+  "nightgown": {
+   "pieces": [
+    "nightgown"
+   ],
+   "tame": false
+  }
+ },
  "default_name": "white",
  "sets": {
   "midnight": {

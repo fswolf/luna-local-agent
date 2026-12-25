@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def reset():
-    clothes._state.update(wearing="", off=[], pieces=[], at=0.0)
+    clothes._state.update(wearing="", off=[], pieces=[], at=0.0, outfit="", outfits=[], not_tame=[])
 
 
 class Report(unittest.TestCase):
@@ -132,6 +132,26 @@ class Command(unittest.TestCase):
             emit.reset_mock()
             self.assertTrue(portrait.handle("/outfit sideways"))
             emit.assert_not_called()
+
+    def test_outfit_wear(self):
+        from commands import portrait
+
+        clothes.note("dressed", [], ["top", "bra"], outfit="clothes", outfits=["clothes", "nightgown"],
+                     not_tame=["nightgown"])
+        try:
+            with mock.patch("web.livefeed.emit") as emit, mock.patch("ui.add_message"), \
+                    mock.patch("web.livefeed.watching", return_value=True):
+                with mock.patch("mind.mood.tame", return_value=[]):
+                    self.assertTrue(portrait.handle("/outfit wear nightgown"))
+                    emit.assert_called_with("outfit", outfit="nightgown", show=True)
+                    emit.reset_mock()
+                    portrait.handle("/outfit wear pyjamas")
+                    emit.assert_not_called()
+                with mock.patch("mind.mood.tame", return_value=["twitch"]):
+                    portrait.handle("/outfit wear nightgown")
+                    emit.assert_not_called()                  # not on a stream with lewd off
+        finally:
+            reset()
 
     def test_underwear_sets(self):
         from commands import portrait
@@ -559,9 +579,72 @@ import(path).then(async m => {
                          ["bare", "dressed"])
         self.assertEqual(self.run_js(["Hair_Braid"], {"Bra": "bra"}, [["wear", "bare"]]), ["dressed"])
 
+    def test_whole_outfits(self):
+        # a nightgown in the same model: her everyday clothes or it, never both; underwear goes with either
+        mats = ["N00_010_01_Onepiece_00_CLOTH_01 (Instance)", "N00_010_01_Onepiece_00_CLOTH_02 (Instance)",
+                "N00_090_00_Underwear_Bra_CLOTH", "N00_090_00_Underwear_Panties_CLOTH", "Nightgown"]
+        names = {"CLOTH_01": "top", "CLOTH_02": "bottoms", "Underwear_Bra": "bra", "Underwear_Panties": "panties",
+                 "Nightgown": "nightgown"}
+        extra = {"outfits": {"nightgown": {"pieces": ["nightgown"], "tame": False}}}
+        steps = [["wearOutfit", "nightgown"], ["set", "top", True], ["wear", "underwear"], ["wear", "dressed"],
+                 ["wearOutfit", "pyjamas"], ["wear", "bare"], ["wearOutfit", "clothes"]]
+        self.assertEqual(self.run_js(mats, names, steps, extra, shown=True), [
+            ["top", "bottoms"],                                   # starts in her everyday clothes
+            ["bra", "panties", "nightgown"],                      # changed: the sheer gown shows them
+            ["bra", "panties", "nightgown"],                      # her top doesn't go on over it
+            ["bra", "panties"],
+            ["bra", "panties", "nightgown"],                      # dressed is dressed in the nightgown
+            ["bra", "panties", "nightgown"],                      # no such outfit: nothing changes
+            [],
+            ["top", "bottoms"]])                                  # back into her clothes, dressed
+        self.assertEqual(self.run_js(mats, names, steps, extra),
+                         ["dressed", "dressed", "underwear", "dressed", "dressed", "bare", "dressed"])
+        # an outfit the model has no pieces for isn't offered; without the file's outfits, only the everyday one
+        self.assertEqual(self.run_js(mats[:4], {k: v for k, v in names.items() if k != "Nightgown"},
+                                     [["wearOutfit", "nightgown"]], extra), ["dressed"])
+
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Outfits(unittest.TestCase):
+    """Whole outfits (outfits.json "outfits"): the page reports which she's in,
+    her situation line names it, and the record keeps it."""
+
+    def setUp(self):
+        reset()
+        self.open = mock.patch("web.livefeed.watching", return_value=True)
+        self.open.start()
+
+    def tearDown(self):
+        self.open.stop()
+        reset()
+
+    def test_situation_line_names_the_outfit(self):
+        clothes.note("dressed", [], ["nightgown", "bra", "panties"], outfit="nightgown",
+                     outfits=["clothes", "nightgown"], not_tame=["nightgown"])
+        with mock.patch.object(clothes, "_tame", return_value=False):
+            self.assertEqual(clothes.describe(), "Wearing: your nightgown")
+            clothes.note("underwear", ["nightgown"], ["nightgown", "bra", "panties"], outfit="nightgown",
+                         outfits=["clothes", "nightgown"], not_tame=["nightgown"])
+            self.assertEqual(clothes.describe(), "Wearing: just your underwear, your nightgown is off")
+            clothes.note("dressed", [], ["top", "bra"], outfit="clothes", outfits=["clothes", "nightgown"])
+            self.assertEqual(clothes.describe(), "")                       # everyday clothes: nothing to say
+            clothes.note("underwear", ["top"], ["top", "bra"], outfit="clothes", outfits=["clothes", "nightgown"])
+            self.assertEqual(clothes.describe(), "Wearing: just your underwear, your clothes are off")
+        self.assertEqual(clothes.current()["not_tame"], [])
+
+    def test_an_older_page_leaves_it_as_it_was(self):
+        clothes.note("dressed", [], ["nightgown"], outfit="nightgown", outfits=["clothes", "nightgown"])
+        clothes.note("dressed", [], ["nightgown"])
+        self.assertEqual(clothes.current()["outfit"], "nightgown")
+
+    def test_wear_outfit_tells_the_page(self):
+        sent = []
+        with mock.patch("web.livefeed.emit", lambda kind, **kw: sent.append((kind, kw))):
+            clothes.wear_outfit("nightgown")
+        self.assertEqual(sent, [("outfit", {"outfit": "nightgown", "show": True})])
 
 
 class Saved(unittest.TestCase):
@@ -580,7 +663,7 @@ class Saved(unittest.TestCase):
                                              "mint", ["mint"], model="models/x/x.vrm"))
                 self.assertEqual(clothes.saved("models/x/x.vrm"),
                                  {"wearing": "underwear", "off": ["top", "bottoms"], "pieces": ["top", "bottoms", "bra"],
-                                  "set": "mint", "sets": ["mint"]})
+                                  "set": "mint", "sets": ["mint"], "outfit": "", "outfits": [], "not_tame": []})
                 many = [f"piece {i}" for i in range(10)]
                 clothes.note("partly", many, many + ["bra"], model="models/x/x.vrm")
                 self.assertEqual(clothes.saved("models/x/x.vrm")["off"], many)   # all of them, not the prompt's 8

@@ -235,6 +235,16 @@ class Sets(unittest.TestCase):
         self.assertIn("1 set picture", out["done"])
         self.assertFalse(os.path.exists(os.path.join(self.dir, "escape.png")))
 
+    def test_keep_and_whole_outfits_come_along(self):
+        m = cards._outfits_map({"pieces": {"Nightgown": "nightgown", "Socks": "socks"}, "keep": ["socks", "Bad!"],
+                                "default_outfit": "clothes",
+                                "outfits": {"nightgown": {"pieces": ["nightgown"], "tame": False},
+                                            "summer": ["dress"], "Bad Name": ["x"], "empty": {"pieces": []}}})
+        self.assertEqual(m["keep"], ["socks"])
+        self.assertEqual(m["default_outfit"], "clothes")
+        self.assertEqual(m["outfits"], {"nightgown": {"pieces": ["nightgown"], "tame": False},
+                                        "summer": {"pieces": ["dress"], "tame": True}})
+
     def test_your_own_picture_is_kept(self):
         self.pack()
         mine = os.path.join(self.dir, "portrait", "models", "luna", "sets", "mint-bra.png")

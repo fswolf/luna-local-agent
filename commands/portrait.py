@@ -105,6 +105,21 @@ def handle(text):
         if words and words[0] == "set":
             _outfit_set(words[1].lower() if len(words) > 1 else "")
             return True
+        if words and words[0] == "wear":
+            # a whole outfit (outfits.json "outfits"): /outfit wear nightgown, /outfit wear clothes
+            have = clothes.current()["outfits"]
+            name = words[1].lower() if len(words) > 1 else ""
+            if len(have) < 2 or name not in have:
+                ui.add_message("system", f"/outfit wear <outfit>: {', '.join(have)}" if len(have) > 1
+                               else "This model has only the one outfit (or the portrait hasn't reported yet).")
+                return True
+            from mind import mood
+            if mood.tame() and name in clothes.current()["not_tame"]:
+                ui.add_message("system", f"Not now: the {name} isn't for tame mode, and she's in it while streaming.")
+                return True
+            clothes.wear_outfit(name)
+            ui.add_message("system", f"Changing her into her {name}.")
+            return True
         if not words:
             now = clothes.current()
             said = {"dressed": "dressed", "underwear": "in her underwear", "bare": "wearing nothing",
@@ -112,6 +127,8 @@ def handle(text):
                     "partly": "dressed, without her " + ", ".join(now["off"])}.get(now["wearing"], "not reported yet (is the portrait open?)")
             sets = (f"\n  Underwear set: {now['set']} (/outfit set <name>: {', '.join(now['sets'])})"
                     if len(now["sets"]) > 1 else "")
+            if len(now["outfits"]) > 1:
+                sets += f"\n  Outfit: {now['outfit'] or now['outfits'][0]} (/outfit wear <name>: {', '.join(now['outfits'])})"
             ui.add_message("system", f"She's {said}.\n  /outfit dressed | underwear | bare | off <piece> | on <piece>   "
                            "(pieces: top, tie, bottoms..., and bra, panties on a model whose underwear comes off)" + sets)
             return True

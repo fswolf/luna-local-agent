@@ -1,6 +1,8 @@
 {
- "pieces": {"Underwear_Bra": "bra", "Underwear_Panties": "panties", "Socks": "socks"},
+ "pieces": {"Underwear_Bra": "bra", "Underwear_Panties": "panties", "Socks": "socks", "Nightgown": "nightgown"},
  "keep": ["socks"],
+ "default_outfit": "clothes",
+ "outfits": {"nightgown": {"pieces": ["nightgown"], "tame": false}},
  "default_name": "white",
  "sets": {
   "midnight": {"bra": "sets/midnight-bra.png", "panties": "sets/midnight-panties.png", "socks": "sets/midnight-socks.png"},

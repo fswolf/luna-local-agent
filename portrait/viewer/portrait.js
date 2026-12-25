@@ -492,6 +492,7 @@ function handle(ev) {
       if (ev.p === 'a' && ev.s && gmode.mode !== 'off') { said.text = (said.text + ev.s).slice(-400); actOut(said.text); }
       break;
     case 'outfit':      // /outfit in her terminal, or a clothes [tag] she wrote (src: tag)
+      if (ev.outfit) { changeOutfit(String(ev.outfit), !!ev.show); break; }   // a whole outfit: the nightgown, her clothes
       if (ev.set) {   // /outfit set mint: the same pieces in other pictures; her free time's pick puts them on too
         const on = Array.isArray(ev.on) ? ev.on.map(String) : [];
         if (ev.show) { changeSet(String(ev.set), on); break; }   // her free time's pick: she changes, on screen
@@ -541,7 +542,11 @@ function handle(ev) {
       mind.tags = Array.isArray(ev.tags) ? ev.tags.map(t => String(t).toLowerCase()) : [];
       if (mind.seen) enterMove(tagsBefore, mind.tags);
       mind.seen = true;            // the first mood after loading isn't a change
-      if (mind.tame && outfits?.has) { if (undressPlaying()) stopUndressing(); else undressing.token++; outfits.wear('dressed'); }   // and nothing comes off while it's on
+      if (mind.tame && outfits?.has) {   // and nothing comes off while it's on, and nothing sheer stays on
+        if (undressPlaying()) stopUndressing(); else undressing.token++;
+        if (!outfits.outfitTame(outfits.outfit)) outfits.wearOutfit(outfits.defaultOutfit);
+        outfits.wear('dressed');
+      }
       mind.face = ev.face && typeof ev.face === 'object' ? ev.face : null;
       mind.idle = Array.isArray(ev.idle) ? ev.idle : [];
       // A held pose (walked away: "sulk"). Let go of it when the mood
@@ -815,7 +820,8 @@ function wireOutfits(o) {
     const off = o.pieces().filter(p => !p.on);
     fetch('outfit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: cfg.model, wearing: o.has ? o.state() : 'none', off: off.map(p => p.label),
-                             pieces: o.pieces().map(p => p.label), set: o.wearing, sets: o.sets() }) }).catch(() => {});
+                             pieces: o.pieces().map(p => p.label), set: o.wearing, sets: o.sets(),
+                             outfit: o.outfit, outfits: o.outfits(), not_tame: o.outfits().filter(n => !o.outfitTame(n)) }) }).catch(() => {});
   };
   // the underwear set she's in (outfits.json "sets"): kept like the pieces, per model
   const setKey = 'luna.outfitset.' + (cfg.model || '');
@@ -827,6 +833,13 @@ function wireOutfits(o) {
   // the set's pictures load first; reported before then, the record would say the old set
   const loading = was && was !== o.wearing ? o.wearSet(was) : null;
   o.onSet(name => { try { localStorage.setItem(setKey, name); } catch (e) {} tell(); });
+  // the whole outfit she's in (the nightgown): kept the same way, and put on before the pieces
+  // are, since which pieces there are depends on it
+  const outfitKey = 'luna.outfitname.' + (cfg.model || '');
+  o.onOutfit(name => { try { localStorage.setItem(outfitKey, name); } catch (e) {} });
+  let wasOutfit = '';
+  try { wasOutfit = saved ? saved.outfit || '' : localStorage.getItem(outfitKey) || ''; } catch (e) {}
+  if (o.has && wasOutfit && wasOutfit !== o.outfit && (!mind.tame || o.outfitTame(wasOutfit))) o.wearOutfit(wasOutfit);
   if (o.has && !mind.tame) {
     if (saved) for (const p of o.pieces()) o.set(p.id, !saved.off.includes(p.label.toLowerCase()));
     else try { for (const id of JSON.parse(localStorage.getItem(key) || '[]')) o.set(id, false); } catch (e) {}
@@ -882,7 +895,8 @@ function undressGesture(piece) {
   return '';
 }
 function undress(pieces) {
-  const list = [...new Set(pieces.map(kind))].sort((x, y) => (ORDER.indexOf(x) + 1 || 99) - (ORDER.indexOf(y) + 1 || 99));
+  // a piece ORDER doesn't know (a nightgown, a dress) is an outer layer: it comes off first
+  const list = [...new Set(pieces.map(kind))].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y));
   const token = ++undressing.token, waited = new Set();
   const next = () => {
     if (token !== undressing.token || !outfits || mind.tame) return;   // dressed again, or tame mode came on
@@ -908,6 +922,21 @@ function undress(pieces) {
   };
   next();
 }
+// A whole outfit (outfits.json "outfits": the nightgown, or back into her
+// clothes): change_outfit, or her free time. show: she changes on screen,
+// turned away (change_set), where she can; otherwise it just changes. Never
+// into one that isn't for tame mode while it's on.
+const outfitChange = { token: 0 };
+function changeOutfit(name, show) {
+  if (!outfits?.has || !outfits.outfits().includes(name)) return;
+  if (mind.tame && !outfits.outfitTame(name)) return;
+  stopUndressing();
+  const mine = ++outfitChange.token;
+  const put = () => { if (mine === outfitChange.token && !(mind.tame && !outfits.outfitTame(name))) outfits.wearOutfit(name); };
+  if (!show || outfits.outfit === name || doze.on || !GESTURES.change_set || !gesture('change_set')) return put();
+  setTimeout(put, (+GESTURES.change_set.swap_at || 2) * 1000);
+}
+
 // Her free time picked another underwear set (life/clothes.py wear_set, show):
 // where you'd see it, she puts down what's in her hands, turns her back, takes
 // off the bra and panties that show (change_bra_off, change_panties_off), the

@@ -39,7 +39,7 @@ class ChangeOutfit(unittest.TestCase):
 
     def test_whole_words_only(self):
         self.state["sets"] = ["white", "red", "night-sky"]
-        self.assertIn("no set called 'covered'", self.w._change_outfit("covered"))
+        self.assertIn("nothing called 'covered'", self.w._change_outfit("covered"))
         self.w._change_outfit("the night sky one")
         self.assertEqual(self.worn, [("night-sky", True)])
 
@@ -81,9 +81,26 @@ class ChangeOutfit(unittest.TestCase):
             self.state["wearing"] = "underwear"
             self.assertIn("back on", self.w._change_outfit("dressed"))   # dressing is always fine
 
+    def test_outfits(self):
+        self.state.update(outfit="clothes", outfits=["clothes", "nightgown"], not_tame=["nightgown"])
+        worn = []
+        with mock.patch.object(self.clothes, "wear_outfit", worn.append, create=True):
+            self.assertIn("changing into your nightgown", self.w._change_outfit("your nightgown"))
+            self.assertIn("nightgown", self.w._change_outfit("list"))
+            self.assertIn("nightgown for a nightie", self.w._change_outfit("nightie"))   # she picks the close one
+            self.state["outfit"] = "nightgown"
+            self.assertIn("already have your nightgown on", self.w._change_outfit("nightgown"))
+            self.assertIn("back in your everyday clothes", self.w._change_outfit("dressed"))
+            self.state["outfit"] = "clothes"
+            with mock.patch.object(self.clothes, "_tame", lambda: True):
+                self.assertIn("tame mode", self.w._change_outfit("nightgown"))
+        self.assertEqual(worn, ["nightgown", "clothes"])
+        self.state.update(sets=[], set="", pieces=[])
+        self.assertTrue(self.w._has_clothes())             # outfits alone are something to change
+
     def test_no_sets(self):
         self.state.update(sets=[], set="")
-        self.assertIn("no underwear sets", self.w._change_outfit("blue"))
+        self.assertIn("no outfits or underwear sets", self.w._change_outfit("blue"))
 
     def test_offered_only_with_clothes(self):
         self.assertTrue(self.w._has_clothes())

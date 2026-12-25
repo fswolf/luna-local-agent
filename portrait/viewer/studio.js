@@ -349,6 +349,15 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
       clothesList.append(el('div', { className: 'row' }, el('label', { title: p.id }, box, ' ' + p.label)));
     }
     clothesList.append(el('div', { className: 'dim', textContent: 'wearing: ' + o.state() }));
+    // whole outfits (outfits.json "outfits"), when the model has more than one: only that one's pieces are listed
+    const outfitNames = o.outfits?.() || [];
+    if (outfitNames.length > 1) {
+      const pick = el('select', { title: 'a whole change of clothes: she changes into it dressed' });
+      for (const n of outfitNames) pick.add(new Option(n === o.defaultOutfit ? n + ' (everyday)' : n, n));
+      pick.value = o.outfit;
+      pick.onchange = () => { o.wearOutfit(pick.value); fillClothes(); };
+      clothesList.append(el('div', { className: 'row' }, el('label', {}, 'outfit ', pick)));
+    }
     // the same underwear in other pictures (outfits.json "sets"), when the model has any
     const names = o.sets?.() || [];
     if (names.length > 1) {

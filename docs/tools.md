@@ -55,7 +55,7 @@ blurred here). Click a long one to read all of it.
 | `search_docs` | Your own notes, manuals and PDFs, by meaning, with the file it came from ([Knowledge](knowledge.md)) |
 | `read_manual` | Luna's manual (these docs): what it can do and the exact command or setting for it, so "how do I get you to play chess?" gets `/chess on`. Everyday words find the right page too: "can I talk to you from my phone?" finds [Stations](stations.md) |
 | `make_texture` | New textures for the 3D avatar through ComfyUI, from a template ([Textures](textures.md)) |
-| `change_outfit` | Puts on one of the avatar's underwear sets by name, or gets it dressed again, when you ask; only on a model with sets or clothes that come off ([Companion](companion.md#the-avatars-clothes)) |
+| `change_outfit` | Changes the avatar into one of its outfits (the nightgown) or underwear sets by name, or back into its everyday clothes, when you ask; only on a model with outfits, sets or clothes that come off ([Companion](companion.md#the-avatars-clothes)) |
 | `send_email` | Send or reply as you: **off until you switch it on, then you approve every one** |
 | `read_page` | Open a link and read it, not just the search snippet |
 | `research` | Search, read the top pages at once, keep the parts that answer the question |

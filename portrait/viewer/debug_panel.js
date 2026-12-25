@@ -288,13 +288,29 @@ export function debugPanel() {
       return true;
     };
     set.onchange = () => ctx.outfits?.wearSet(set.value);
+    // whole outfits (outfits.json "outfits": her clothes, a nightgown), when the model has more than one
+    const outfit = document.createElement('select');
+    outfit.title = 'outfit: a whole change of clothes (she changes into it dressed)';
+    outfit.style.display = 'none';
+    const fillOutfits = () => {
+      const o = ctx.outfits, names = o?.outfits?.() || [];
+      if (names.length < 2) return;
+      outfit.textContent = '';
+      for (const n of names) outfit.add(new Option('👗 ' + n, n));
+      outfit.value = o.outfit;
+      outfit.style.display = '';
+      o.onOutfit?.(() => { outfit.value = ctx.outfits.outfit; });
+    };
+    outfit.onchange = () => ctx.outfits?.wearOutfit(outfit.value);
     const wait = setInterval(() => {
-      if (!fillSets()) return;
+      if (!ctx.outfits) return;
+      fillOutfits();
+      if (!fillSets()) { if (ctx.outfits.sets) clearInterval(wait); return; }
       clearInterval(wait);
       ctx.outfits.onSet?.(() => { set.value = ctx.outfits.wearing; });
     }, 500);
     setTimeout(() => clearInterval(wait), 30000);
-    movesBox.append(dress, set);
+    movesBox.append(dress, outfit, set);
   }
   heading(movesBox, 'looking');
   row(movesBox, ['you: left', 'you: ahead', 'you: right']);
