@@ -50,6 +50,8 @@ class ChangeOutfit(unittest.TestCase):
 
     def test_list(self):
         said = self.w._change_outfit("list")
+        self.assertIn("Nothing has changed yet", said)        # and she's told to call again with the name
+        self.assertIn("call change_outfit again", said)
         self.assertIn("white, blue, mint", said)
         self.assertIn("white set on", said)
         self.assertEqual(self.worn, [])

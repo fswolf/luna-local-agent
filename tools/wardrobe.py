@@ -59,7 +59,8 @@ def _pick(want, sets):
     "change_outfit",
     "Change what you have on in your portrait when the user asks: change into one of your outfits (like "
     "a nightgown) or put on one of your underwear sets, by name, or get dressed in your everyday clothes "
-    "again. Not sure what you have? Call it with wear 'list'; a name that isn't one answers with the list too.",
+    "again. When they name one, call it with that name straight away: a name you don't have answers with "
+    "the list, so there's no need to look first.",
     {
         "wear": {
             "type": "string",
@@ -106,7 +107,10 @@ def _change_outfit(wear):
                 "you changed.")
 
     if want in ("", "list", "sets", "which", "outfits"):
-        return listing()
+        # a list changes nothing: asked for the nightgown, she looked first, got this and
+        # said she'd put it on without ever calling again (2026-12-25)
+        return (listing() + " Nothing has changed yet. If they asked you to put one of these on, call "
+                "change_outfit again now with its name. Don't say you changed until it says Done.")
 
     name = _pick(want, have)
     if not name:
