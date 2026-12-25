@@ -16,7 +16,7 @@ Setting up the protocols themselves is in [Install](install.md#using-a-different
 | **Pocket TTS** (Kyutai) | same as Kokoro | needs about 15 threads to match Kokoro on 6 | English, French, German, Portuguese, Italian, Spanish | yes, but fussy about the clip | a good second choice, especially for other languages |
 | **Chatterbox** (full model) | far too slow | heavy | English | yes, good even from a short clip | not usable for live replies |
 | **Qwen3-TTS** | far too slow | heavy | several | yes | not usable for live replies |
-| **Chatterbox Nano** | not tested yet | small (about 110M) | English | yes | still to test |
+| **Chatterbox Nano** | close to real time on a first test; still being measured | small (about 110M), load still being measured | English only | yes, and only that: no built-in voices | promising for a natural cloned English voice |
 
 All of these were tried on the CPU of a home server, speaking Luna's
 replies live. "Too slow" means the voice lagged far behind the text. Both
@@ -202,10 +202,55 @@ On the CPU, though, it's far too slow for live replies. Luna ships a
 small server for it in `tts/chatterbox/` (it speaks Luna's own protocol)
 for anyone with a GPU that can keep up.
 
-**Chatterbox Nano**, the 110M version, is the next one to test: small
-enough for the CPU, with cloning, English only. It has been archived by
-Resemble, so it no longer gets updates, and it watermarks its audio by
-default.
+## Chatterbox Nano
+
+[Chatterbox Nano](https://huggingface.co/ResembleAI/chatterbox-nano) is the
+110M version of Chatterbox, small enough for the CPU. Being tested now;
+what's known so far:
+
+- **Clone only.** It has no built-in voices at all: every voice comes from a
+  reference clip of about 10 seconds, and with no clip it can't speak. So it's
+  the choice for a cloned voice, not a drop-in replacement for Kokoro.
+- **English only.** For other languages, use Pocket TTS.
+- **Forgiving of the clip.** The same noisy clip that came out with a windy
+  hiss on Pocket TTS sounded good on Nano, much like full Chatterbox.
+- **Speed.** A first test spoke a 4.5-second sentence in 6.6 seconds on 8 CPU
+  threads, and that included preparing the clip, which only happens once. The
+  speed once warmed up, and how heavy it is on the CPU, are still being
+  measured. For live replies each sentence has to be ready before the last one
+  finishes playing.
+- It watermarks its audio by default (Resemble's PerTh).
+
+### Running it
+
+There's no Docker image for it yet: the community Chatterbox servers support
+the other Chatterbox models but not Nano. It installs on any Linux machine with
+Python 3.11:
+
+```
+python3 -m venv ~/nano-tts/venv
+~/nano-tts/venv/bin/pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+~/nano-tts/venv/bin/pip install git+https://github.com/resemble-ai/chatterbox.git
+```
+
+The release on pip doesn't have Nano yet ("unexpected keyword argument
+'nano'"), so install from GitHub as above. The first start downloads about
+3 GB from Hugging Face (no token needed) and then loads in about half a minute.
+In Python it loads with:
+
+```
+from chatterbox.tts_turbo import ChatterboxTurboTTS
+model = ChatterboxTurboTTS.from_pretrained(device="cpu", nano=True)
+wav = model.generate(text, audio_prompt_path="clip.wav")
+```
+
+Luna needs it behind a server speaking the OpenAI speech API, like Pocket
+TTS, and then it's the same three settings: `tts.provider openai`, the
+server's address, and the clip's name as the voice.
+
+If it fails with "expected scalar type Double but found Float", the clip came
+through librosa as 64-bit floats and the model wants 32-bit: convert the audio
+to float32 before it reaches the model.
 
 ## Qwen3-TTS
 
