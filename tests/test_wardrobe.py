@@ -1,0 +1,81 @@
+"""change_outfit (tools/wardrobe.py): asked to put on the blue set, she
+said yes and nothing changed, since there was no tool to call."""
+import unittest
+from unittest import mock
+
+
+class ChangeOutfit(unittest.TestCase):
+    def setUp(self):
+        from life import clothes
+        import tools.wardrobe as w
+        self.clothes, self.w = clothes, w
+        self.state = {"wearing": "dressed", "off": [], "pieces": ["top", "skirt", "bra", "panties"],
+                      "set": "white", "sets": ["white", "blue", "mint"]}
+        self.worn, self.dressed = [], []
+        for name, fn in (("known", lambda: dict(self.state)),
+                         ("wear_set", lambda n, put_on=False: self.worn.append((n, put_on))),
+                         ("dress_up", lambda: self.dressed.append(True)),
+                         ("_tame", lambda: False)):
+            p = mock.patch.object(clothes, name, fn)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_puts_on_a_set_by_name(self):
+        said = self.w._change_outfit("the blue set")
+        self.assertEqual(self.worn, [("blue", True)])
+        self.assertIn("blue set", said)
+        self.assertIn("doesn't show", said)       # dressed: it's under her clothes
+
+    def test_shows_when_undressed(self):
+        self.state["wearing"] = "underwear"
+        self.assertIn("it shows", self.w._change_outfit("Mint"))
+
+    def test_no_such_set(self):
+        said = self.w._change_outfit("red")
+        self.assertEqual(self.worn, [])
+        self.assertIn("white, blue, mint", said)
+        self.assertIn("don't pretend", said)
+
+    def test_whole_words_only(self):
+        self.state["sets"] = ["white", "red", "night-sky"]
+        self.assertIn("no 'covered' set", self.w._change_outfit("covered"))
+        self.w._change_outfit("the night sky one")
+        self.assertEqual(self.worn, [("night-sky", True)])
+
+    def test_already_on(self):
+        self.assertIn("already", self.w._change_outfit("white"))
+        self.assertEqual(self.worn, [])
+
+    def test_get_dressed(self):
+        self.state["wearing"] = "underwear"
+        self.assertIn("back on", self.w._change_outfit("dressed"))
+        self.assertEqual(self.dressed, [True])
+        self.state["wearing"] = "dressed"
+        self.assertIn("already dressed", self.w._change_outfit("dressed"))
+
+    def test_tame_mode_leaves_underwear_alone(self):
+        with mock.patch.object(self.clothes, "_tame", lambda: True):
+            self.assertIn("tame mode", self.w._change_outfit("blue"))
+            self.assertEqual(self.worn, [])
+            self.state["wearing"] = "underwear"
+            self.assertIn("back on", self.w._change_outfit("dressed"))   # dressing is always fine
+
+    def test_no_sets(self):
+        self.state.update(sets=[], set="")
+        self.assertIn("no underwear sets", self.w._change_outfit("blue"))
+
+    def test_offered_only_with_clothes(self):
+        self.assertTrue(self.w._has_clothes())
+        self.state.update(sets=[], pieces=[])
+        self.assertFalse(self.w._has_clothes())
+
+    def test_registered_grouped_and_not_for_stream_chat(self):
+        import config
+        import tools
+        self.assertIn("change_outfit", tools._REGISTRY)
+        self.assertEqual(tools.group_of("change_outfit"), "Wardrobe")
+        self.assertNotIn("change_outfit", config.CHAT_TOOLS)
+
+
+if __name__ == "__main__":
+    unittest.main()

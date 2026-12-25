@@ -245,6 +245,7 @@ _GROUPS = (
     ("Email", ("check_email", "read_email", "search_email", "mark_email", "send_email")),
     ("Knowledge", ("search_docs",)),
     ("Textures", ("make_texture",)),
+    ("Wardrobe", ("change_outfit",)),
     ("Self", ("introspect", "self_status", "recall_episodes", "reflect_now")),
     ("Projects", ("start_project", "update_project", "project_notes", "work_on_project", "undo_changes",
                   "update_plan")),
@@ -527,3 +528,4 @@ from . import offers     # noqa: E402,F401
 from . import calendars  # noqa: E402,F401
 from . import code       # noqa: E402,F401
 from . import page       # noqa: E402,F401
+from . import wardrobe   # noqa: E402,F401

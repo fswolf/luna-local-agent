@@ -124,6 +124,8 @@ ABOUT = {
              "errors in code, fixing a bug, changing a function."),
     "Projects": ("Ongoing work over several sessions, and planning any task with several steps: "
                  "a checklist of steps, ticked off as they're done."),
+    "Wardrobe": ("What you're wearing in your portrait: changing your outfit, putting on an underwear set, "
+                 "getting dressed again."),
     "Jobs": ("Running a script or a check on a schedule, every day, week or month: updates, backups, "
              "health checks, scripts in agent/jobs."),
 }

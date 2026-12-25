@@ -810,7 +810,10 @@ Each picture is laid out like the model's own texture for that piece (same
 size, same UV), keyed by the piece's label. Switching only changes the
 picture: what's on or off stays as it was. Pick one in the pose studio's
 Clothes tab (**underwear set**), or `/outfit set mint` (`/outfit set` lists
-them). The portrait stores it per model. Any model can have sets
+them). Or just ask: "put on the blue set" or "get dressed again" goes through
+the `change_outfit` tool, which only knows the sets the model really has, says
+so when there's no such set, and leaves the underwear alone in tame mode. The portrait
+stores it per model. Any model can have sets
 this way; Cards don't carry them. The model can also pick one in free
 time ([Learning](learning.md#free-time-what-the-model-picks)), and the
 situation line always says which set is on ("Wearing: your clothes
