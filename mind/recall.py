@@ -92,7 +92,9 @@ def _words(text):
     the words every question about memory has ("know", "remember")."""
     from core import transcript
 
-    return transcript._words(text) - {transcript._stem(n) for n in _names()}
+    # topic() first: "Ryan's" stems to "ryan'", which the name set never caught,
+    # so every fact saying "Ryan's" shared a word with every question saying it
+    return transcript._words(topic(text)) - {transcript._stem(n) for n in _names()}
 
 
 def _pick(question, texts, limit, newest_last=True):

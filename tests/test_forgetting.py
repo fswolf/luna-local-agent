@@ -254,7 +254,8 @@ class LooseMatches(Base):
 
     def setUp(self):
         super().setUp()
-        p = mock.patch.object(self.lt, "_names", lambda: {"ryan", "ryan's", "ryans", "luna", "luna's", "lunas"})
+        from mind import recall
+        p = mock.patch.object(recall, "_names", lambda: {"ryan", "luna"})
         p.start()
         self.addCleanup(p.stop)
         for fact in ("Ryan's Unraid dashboard is at http://192.168.0.98/Dashboard",
@@ -280,6 +281,18 @@ class LooseMatches(Base):
                          "Ryan's Unraid dashboard is at http://192.168.0.98/Dashboard")
         self.assertEqual(self.lt.find_fact("Ryan's server card")[1], "Ryan's server card is an RX 7900 XT")
         self.assertEqual(self.lt.find_fact("btcpay")[1], "Ryan runs BTCPay Server at http://192.168.0.186:49392")
+
+    def test_possessive_names_are_names(self):
+        from mind import recall
+        self.assertEqual(recall._words("how does Ryan's coffee"), recall._words("how does Ryan coffee"))
+
+    def test_plurals(self):
+        self.lt.add_fact("Ryan has two cats")
+        self.assertEqual(self.lt.find_fact("cat")[1], "Ryan has two cats")
+
+    def test_bold_is_not_an_action(self):
+        self.assertTrue(self.lt._looks_like_valid_fact("Ryan's **favourite** colour is lavender"))
+        self.assertFalse(self.lt._looks_like_valid_fact("*I smile* Ryan likes lavender"))
 
     def test_whole_words_only(self):
         self.lt.add_fact("Ryan has a cat")

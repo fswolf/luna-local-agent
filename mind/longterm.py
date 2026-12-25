@@ -83,7 +83,8 @@ _MAX_FACT_CHARS = 220
 # on this list once threw it away (2026-11-15).
 _VOICE_TELLS = ("mrrp", "nya~", "purring", "\U0001F63E".lower())
 # a roleplay action: "*giggles*", "*I lean in*"
-_ACTION = re.compile(r"\*[A-Za-z][^*]{0,80}\*")
+# (single asterisks only: "**favourite**" is bold, not an action)
+_ACTION = re.compile(r"(?<!\*)\*[A-Za-z][^*]{0,80}\*(?!\*)")
 
 # You asking her outright to keep something: "remember this", "remember that
 # I...", "don't forget", "keep in mind", "make a note".
@@ -296,16 +297,15 @@ def _by_words(facts, query, limit):
 # set_reminder takes one: the model is good at repeating what was said
 # and bad at bookkeeping.
 # ---------------------------------------------------------------------------
-def _names():
-    """Words that name someone, not what a fact is about: the owner's name
-    and the agent's, with their possessives. "lavender is Ryan's favorite
-    color" shares "Ryan's" with half the table, and matched "Ryan's Unraid
-    dashboard is at ..." on that word alone."""
-    names = set()
-    for name in (getattr(config, "USER_NAME", ""), getattr(config, "AGENT_NAME", "")):
-        for part in re.findall(r"[a-z0-9']+", str(name or "").lower()):
-            names |= {part, part + "'s", part + "s"}
-    return names
+def _about(text):
+    """What a fact or a description is about, as stemmed words, with nobody's
+    name in it: the same words recall searches on (mind/recall.py), so
+    "favourite colors" meets "favourite color". Names go first, possessives
+    too: "lavender is Ryan's favorite color" shares "Ryan's" with half the
+    table, and matched "Ryan's Unraid dashboard is at ..." on that alone."""
+    from mind import recall
+
+    return recall._words(recall.topic(text))
 
 
 def _enough(terms, shared):
@@ -346,18 +346,17 @@ def find_fact(phrase):
     if len(contains) == 1:
         return contains[0]
 
-    names = _names()
-    terms = _words(phrase) - names
+    terms = _about(phrase)
 
     if not terms:
         return None, [fact for _index, fact in contains]
 
+    keyed = [(index, fact, _about(fact)) for index, fact in enumerate(facts)]
     scored = sorted(
         (
-            (len(terms & (_words(fact) - names)) / (1 + len(terms ^ (_words(fact) - names))),
-             index, fact)
-            for index, fact in enumerate(facts)
-            if _enough(terms, terms & (_words(fact) - names))
+            (len(terms & words) / (1 + len(terms ^ words)), index, fact)
+            for index, fact, words in keyed
+            if _enough(terms, terms & words)
         ),
         reverse=True,
     )

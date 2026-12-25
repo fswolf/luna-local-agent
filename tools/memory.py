@@ -177,7 +177,8 @@ def _forget_fact(about):
 @tool(
     "confirm_fact",
     "The user just said something you have marked (not sure) is right. "
-    "Marks it confirmed, so you can treat it as true from now on.",
+    "Marks it confirmed, so you can treat it as true from now on. Only for a "
+    "fact already in your list; something new goes to remember_fact.",
     {
         "about": {
             "type": "string",
