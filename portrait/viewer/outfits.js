@@ -24,7 +24,9 @@
 //   wearSet(name)     put one on (its pictures on those pieces); wearing: which one is on
 //   setShows()        whether a change of set would be seen (portrait.js changeSet)
 //   outfits()         the whole outfits: the everyday one first, then outfits.json "outfits"
-//   wearOutfit(name)  change into one (outfit: which one is on); onOutfit(fn) after a change
+//   wearOutfit(name, {off})  change into one (outfit: which one is on), dressed in it but for
+//                     the labels in off (her nightgown with nothing under it); onOutfit(fn) after a change
+//   outfitPieces()    {outfit: [labels]}: each outfit's own pieces (not underwear or kept ones)
 //   outfitTame(name)  whether it can be worn in tame mode (streaming with lewd off)
 //
 // Underwear is a piece labelled bra or panties (<model>.outfits.json names
@@ -261,14 +263,16 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
 
   // -- whole outfits: changing into one is getting dressed in it ------------
   // its pieces and the underwear on, the other outfits' pieces off; kept
-  // pieces (socks) stay as they were
-  function wearOutfit(name) {
+  // pieces (socks) stay as they were. off: labels left off of it (her free
+  // time's look: the nightgown with nothing under, or just her underwear)
+  function wearOutfit(name, opts = {}) {
     name = String(name || defaultOutfit);
     if (name !== defaultOutfit && !outfitDefs[name]) return false;
+    const leave = new Set([].concat(opts?.off || []).map(String));
     let any = name !== outfit;
     outfit = name;
     for (const g of groups.values()) {
-      const on = active(g) && (kept(g) ? g.on : true);
+      const on = active(g) && (kept(g) ? g.on : !(leave.has(g.label) || leave.has(kind(g.label))));
       if (g.on !== on) { g.on = on; any = true; }
     }
     show();
@@ -280,6 +284,8 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   }
   const outfitNames = () => [defaultOutfit, ...Object.keys(outfitDefs)];
   const outfitTame = name => name === defaultOutfit || !!outfitDefs[name]?.tame;
+  const outfitPieces = () => Object.fromEntries(outfitNames().map(n =>
+    [n, [...new Set([...groups.values()].filter(g => outfitOf(g) === n).map(g => kind(g.label)))]]));
 
   show();                                          // dressed at the start: nothing poking through
   const clothing = new Set([...groups.values()].flatMap(g => g.objects));
@@ -287,7 +293,7 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
            owns: o => clothing.has(o),
            sets: setNames, wearSet, setShows, get wearing() { return wearing; }, defaultSet: defaultName,
            onSet: fn => setListeners.push(fn),
-           outfits: outfitNames, wearOutfit, outfitTame, get outfit() { return outfit; }, defaultOutfit,
+           outfits: outfitNames, wearOutfit, outfitTame, outfitPieces, get outfit() { return outfit; }, defaultOutfit,
            onOutfit: fn => outfitListeners.push(fn) };
 }
 

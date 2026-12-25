@@ -323,6 +323,113 @@ class Doing(Base):
         with mock.patch.object(clothes, "_open", return_value=True):
             self.assertNotIn("wear", freetime.menu())
 
+    def outfits(self, outfit="nightgown", off=(), wearing="dressed", set_="cherry"):
+        from life import clothes
+
+        pieces = (["nightgown"] if outfit == "nightgown" else ["top", "tie", "bottoms"]) + ["socks", "bra", "panties"]
+        clothes.note(wearing, list(off), pieces, set_, ["white", "cherry", "ocean"], outfit=outfit,
+                     outfits=["clothes", "nightgown"], not_tame=["nightgown"],
+                     outfit_pieces={"clothes": ["top", "tie", "bottoms"], "nightgown": ["nightgown"]})
+
+    def test_what_to_wear_with_outfits(self):
+        """2026-12-25: her free time changed the set and the whole outfit went with it. On a
+        model with outfits she picks the look and the set: the nightgown with or without
+        anything under it, just her underwear, or her everyday clothes, at their hours."""
+        from life import clothes
+        from web import livefeed
+
+        self.outfits("nightgown", set_="ocean")
+        mood = mock.patch.object(clothes, "_in_the_mood", return_value=True)
+        with mock.patch.object(clothes, "_open", return_value=True), mood, \
+                mock.patch.object(clothes, "_tame", return_value=False), \
+                mock.patch.object(freetime, "_night_dress", return_value=True), \
+                mock.patch.object(livefeed, "emit") as emit:
+            self.assertIn("wear", freetime.menu())
+            self.assertIn("pick what to wear", freetime._choice_prompt(freetime.menu()))
+            words = [w for w, *_ in freetime._looks()]
+            self.assertEqual(words[:2], ["nightgown", "nightgown-bare"])        # the evening: the nightgown first
+            self.assertIn("underwear-only", words)
+            # the same look, another set: the set change as ever
+            self.replies = ["wear - something warmer", "nightgown, cherry"]
+            entry = freetime.spend("m")
+            emit.assert_called_once_with("outfit", set="cherry", show=True)
+            self.assertIn("your nightgown suits the hour", self.asked[-1])
+            self.assertIn("changed into her nightgown", away.since(0)[-1]["text"])
+            emit.reset_mock()
+            # nothing under it: one look, sent at once
+            self.outfits("nightgown", set_="cherry")
+            self.replies = ["wear - cosy", "nightgown with nothing under it"]
+            freetime.spend("m")
+            emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="", off=["bra", "panties"], show=True)
+            emit.reset_mock()
+            # just her underwear, in another set
+            self.replies = ["wear - lazy morning", "underwear-only, ocean"]
+            freetime.spend("m")
+            emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="ocean", off=["nightgown"], show=True)
+            emit.reset_mock()
+            # what she has on already: kept, nothing sent
+            self.replies = ["wear - comfy", "nightgown, cherry"]
+            entry = freetime.spend("m")
+            self.assertEqual(entry["note"], "kept it on")
+            emit.assert_not_called()
+        # daytime: her everyday clothes first; not in the mood: nothing left off is offered
+        with mock.patch.object(clothes, "_in_the_mood", return_value=False), \
+                mock.patch.object(clothes, "_tame", return_value=False), \
+                mock.patch.object(freetime, "_night_dress", return_value=False):
+            words = [w for w, *_ in freetime._looks()]
+            self.assertEqual(words, ["clothes", "nightgown"])
+        # on a stream with lewd off: no nightgown and nothing left off, even in the mood
+        with mock.patch.object(clothes, "_in_the_mood", return_value=True), \
+                mock.patch.object(clothes, "_tame", return_value=True), \
+                mock.patch.object(freetime, "_night_dress", return_value=True):
+            self.assertEqual([w for w, *_ in freetime._looks()], ["clothes"])
+
+    def test_outfits_without_underwear_sets(self):
+        """A model with a nightgown and no sets to pick from: no set named or sent (her
+        hello said "changed into her nightgown (the default set)" before)."""
+        from life import clothes
+        from web import livefeed
+
+        clothes.note("dressed", [], ["top", "socks"], "default", ["default"], outfit="clothes",
+                     outfits=["clothes", "nightgown"], not_tame=["nightgown"],
+                     outfit_pieces={"clothes": ["top"], "nightgown": ["nightgown"]})
+        with mock.patch.object(clothes, "_open", return_value=True), \
+                mock.patch.object(clothes, "_in_the_mood", return_value=True), \
+                mock.patch.object(clothes, "_tame", return_value=False), \
+                mock.patch.object(freetime, "_night_dress", return_value=False), \
+                mock.patch.object(livefeed, "emit") as emit:
+            self.assertIn("wear", freetime.menu())
+            self.replies = ["wear - same as ever", "clothes"]
+            entry = freetime.spend("m")
+            self.assertEqual((entry["title"], entry["note"]), ("clothes", "kept it on"))
+            emit.assert_not_called()
+            self.assertNotIn("underwear sets", self.asked[-1])
+            self.replies = ["wear - sleepy", "nightgown"]
+            freetime.spend("m")
+            emit.assert_called_once_with("outfit", look=True, outfit="nightgown", set="", off=[], show=True)
+
+    def test_nightgown_hours(self):
+        with mock.patch("config.PORTRAIT_DOZING_FROM", 22, create=True), \
+                mock.patch("config.PORTRAIT_DOZING_TO", 6, create=True):
+            self.assertEqual([h for h in range(24) if freetime._night_dress(h)], [6, 7, 19, 20, 21])
+
+    def test_a_look_picked_with_the_portrait_closed(self):
+        from life import clothes
+
+        self.outfits("clothes", set_="white")
+        rec = dict(clothes.current())
+        saved = {}
+        with mock.patch.object(clothes, "_open", return_value=False), \
+                mock.patch.object(clothes, "saved", lambda model: dict(rec)), \
+                mock.patch.object(clothes, "_model_ok", return_value=True), \
+                mock.patch.object(clothes, "_save", lambda model, r: saved.update(r)):
+            clothes.wear_look("nightgown", "ocean", ["bra", "panties"])
+            self.assertEqual((saved["outfit"], saved["set"], saved["off"], saved["wearing"]),
+                             ("nightgown", "ocean", ["bra", "panties"], "partly"))
+            self.assertEqual(saved["pieces"], ["nightgown", "socks", "bra", "panties"])
+            clothes.wear_look("nightgown", "", ["nightgown"])
+            self.assertEqual(saved["wearing"], "underwear")
+
     def test_getting_dressed_again(self):
         """2026-12-02: left undressed between sessions, she stayed that way.
         Getting dressed is hers to pick, offered only while something's off."""

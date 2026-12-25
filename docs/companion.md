@@ -846,7 +846,10 @@ Change outfits in the pose studio's Clothes tab (**outfit**), the debug panel,
 "put on your nightgown" goes through `change_outfit`, which changes on screen
 (turned away, the same move as a set change), and "get dressed" puts the
 everyday clothes back on. The situation line says "Wearing: your nightgown"
-while it's on. The Blender file it was made in is
+while it's on. In free time the model picks what to wear itself: its everyday
+clothes, the nightgown, and while it's in the mood (never on stream) the
+nightgown with nothing under it or just the underwear, with the nightgown
+suiting the evening and early morning ([Learning](learning.md#free-time-what-the-model-picks)). The Blender file it was made in is
 `portrait/source/assets/Nightgown/nightgown.blend`.
 
 | How | Example |

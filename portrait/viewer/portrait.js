@@ -492,6 +492,7 @@ function handle(ev) {
       if (ev.p === 'a' && ev.s && gmode.mode !== 'off') { said.text = (said.text + ev.s).slice(-400); actOut(said.text); }
       break;
     case 'outfit':      // /outfit in her terminal, or a clothes [tag] she wrote (src: tag)
+      if (ev.look) { changeLook(ev); break; }        // her free time's pick: an outfit, its set and what's left off
       if (ev.outfit) { changeOutfit(String(ev.outfit), !!ev.show); break; }   // a whole outfit: the nightgown, her clothes
       if (ev.set) {   // /outfit set mint: the same pieces in other pictures; her free time's pick puts them on too
         const on = Array.isArray(ev.on) ? ev.on.map(String) : [];
@@ -821,7 +822,8 @@ function wireOutfits(o) {
     fetch('outfit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: cfg.model, wearing: o.has ? o.state() : 'none', off: off.map(p => p.label),
                              pieces: o.pieces().map(p => p.label), set: o.wearing, sets: o.sets(),
-                             outfit: o.outfit, outfits: o.outfits(), not_tame: o.outfits().filter(n => !o.outfitTame(n)) }) }).catch(() => {});
+                             outfit: o.outfit, outfits: o.outfits(), not_tame: o.outfits().filter(n => !o.outfitTame(n)),
+                             outfit_pieces: o.outfitPieces() }) }).catch(() => {});
   };
   // the underwear set she's in (outfits.json "sets"): kept like the pieces, per model
   const setKey = 'luna.outfitset.' + (cfg.model || '');
@@ -964,14 +966,61 @@ function undress(pieces) {
 // turned away (change_set), where she can; otherwise it just changes. Never
 // into one that isn't for tame mode while it's on.
 const outfitChange = { token: 0 };
+// What's in her hands (the book, her mug) goes down before she changes:
+// seconds until it's down, 0 with nothing to put down. changeSet, changeOutfit, changeLook.
+function putDownFirst() {
+  const held = props?.names().find(n => props.held(n) && !props.PROPS[n].free);
+  if (!held) return 0;
+  const down = GESTURES[props.PROPS[held].putdown || held + '_putdown'];
+  propEvent({ name: held, on: false });
+  return (down ? lengthOf(down) : 0) + 0.3;
+}
+// On screen: things in her hands down first, then she turns away (change_set)
+// and put() runs at its swap; put() at once if it can't play. The token: a
+// newer change since makes this one stop where it is.
+function changeShown(mine, put) {
+  setTimeout(() => {
+    if (mine !== outfitChange.token) return;
+    if (!gesture('change_set')) return put();
+    setTimeout(put, (+GESTURES.change_set.swap_at || 2) * 1000);
+  }, putDownFirst() * 1000);
+}
 function changeOutfit(name, show) {
   if (!outfits?.has || !outfits.outfits().includes(name)) return;
   if (mind.tame && !outfits.outfitTame(name)) return;
   stopUndressing();
   const mine = ++outfitChange.token;
   const put = () => { if (mine === outfitChange.token && !(mind.tame && !outfits.outfitTame(name))) outfits.wearOutfit(name); };
-  if (!show || outfits.outfit === name || doze.on || !GESTURES.change_set || !gesture('change_set')) return put();
-  setTimeout(put, (+GESTURES.change_set.swap_at || 2) * 1000);
+  if (!show || outfits.outfit === name || doze.on || !GESTURES.change_set) return put();
+  changeShown(mine, put);
+}
+
+// A whole look her free time picked (life/clothes.py wear_look): an outfit,
+// the underwear set under it (the nightgown's colour follows the set), and
+// what's left off of it: the nightgown with nothing under, or just her
+// underwear. One change on screen (change_set, turned away) and all of it at
+// its swap, where she can; otherwise at once. Nothing sheer and nothing left
+// off on a stream with lewd off (free time doesn't offer those then either).
+function changeLook(ev) {
+  if (!outfits?.has) return;
+  const name = outfits.outfits().includes(String(ev.outfit || '')) ? String(ev.outfit) : outfits.outfit;
+  const off = Array.isArray(ev.off) ? ev.off.map(String) : [];
+  const set = ev.set && outfits.sets().includes(String(ev.set)) ? String(ev.set) : '';
+  const allowed = () => !mind.tame || (outfits.outfitTame(name) && !off.length);
+  if (!allowed()) return;
+  stopUndressing();
+  // a set change still under way (changeSet) stops here, set and all: cut in by undressing,
+  // it would still put its own set on at its next step, maybe after this look's
+  changing.set = '';
+  changing.token++;
+  const mine = ++outfitChange.token;
+  const put = () => {
+    if (mine !== outfitChange.token || !allowed()) return;
+    if (set && set !== outfits.wearing) outfits.wearSet(set);
+    outfits.wearOutfit(name, { off });
+  };
+  if (!ev.show || doze.on || !GESTURES.change_set) return put();
+  changeShown(mine, put);
 }
 
 // Her free time picked another underwear set (life/clothes.py wear_set, show):
@@ -995,13 +1044,7 @@ function changeSet(name, on) {
   const offs = ['bra', 'panties'].filter(p => shown.has(p) && GESTURES[`change_${p}_off`]);
   const ons = ['panties', 'bra'].filter(p => (shown.has(p) || on.includes(p)) && GESTURES[`change_${p}_on`]);
   const steps = mind.tame || !ons.length ? [] : [...offs.map(p => `change_${p}_off`), 'swap', ...ons.map(p => `change_${p}_on`)];
-  let wait = 0;
-  const held = props?.names().find(n => props.held(n) && !props.PROPS[n].free);
-  if (held) {                                         // the book, her mug: down first
-    const down = GESTURES[props.PROPS[held].putdown || held + '_putdown'];
-    propEvent({ name: held, on: false });
-    wait = (down ? lengthOf(down) : 0) + 0.3;
-  }
+  const wait = putDownFirst();                         // the book, her mug: down first
   // Still this change: nothing else picked since, and no "get dressed" or
   // undressing that cut in (undressing.token). Cut in, the new set still goes
   // on, just without the rest of the show.

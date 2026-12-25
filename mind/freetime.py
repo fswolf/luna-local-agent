@@ -18,10 +18,17 @@ picks one and says why:
             (only with web_search.enabled)
   journal   a few lines on how her day's going
   wear      which underwear set to have on, a new one or keeping the one
-            she has (only on a model with sets, outfits.json "sets", and
-            while her portrait is open); the pictures on the bra and panties,
-            and the pieces themselves back on if they were off. Nothing comes
-            off. A set named in her reason is the pick
+            she has (only on a model with sets, outfits.json "sets"); the
+            pictures on the bra and panties, and the pieces themselves back
+            on if they were off. Nothing comes off. A set named in her reason
+            is the pick. On a model with more than one outfit (outfits.json
+            "outfits": her everyday clothes, a nightgown) it's what to wear:
+            an outfit and the set under it, and while she's in the mood (the
+            rule her take-off tags follow, never on stream) also the
+            nightgown with nothing under it or just her underwear. The
+            nightgown suits the evening before her bedtime and the early
+            morning after it, her everyday clothes the day: she's told which
+            suits the hour, and the choice is still hers
   dress     put her clothes back on (only while some are off, on the
             open portrait or as it was left): left undressed after a
             scene, she gets dressed when she feels like it - or doesn't
@@ -51,6 +58,7 @@ CHOICES = {
     "make": "make something: a step on your own project, in its folder",
     "journal": "write a few lines in your journal",
     "wear": "pick which underwear set to have on",
+    "wear_looks": "pick what to wear: an outfit and the underwear set under it",
     "dress": "put your clothes back on",
     "rest": "rest and do nothing for a while",
 }
@@ -103,7 +111,7 @@ def _usable(choice):
     if choice == "make":
         return _own_project() is not None
     if choice == "wear":
-        return len(_sets()[1]) > 1
+        return len(_sets()[1]) > 1 or bool(_outfits())
     if choice == "dress":
         return bool(_undressed())
     return True
@@ -126,6 +134,18 @@ def _undressed():
     if now["wearing"] == "partly" and now["off"]:
         return "you're without your " + clothes._join(now["off"])
     return ""
+
+
+def _outfits():
+    """The model's outfits, the everyday one first, as the portrait reports
+    them or as it was left; [] for a model with only the one."""
+    try:
+        from life import clothes
+
+        names = list(clothes.known().get("outfits") or [])
+        return names if len(names) > 1 else []
+    except Exception:
+        return []
 
 
 def _sets():
@@ -240,7 +260,7 @@ def _choice_prompt(choices):
     order += [c for c in choices if c == "rest"]
     offers = []
     for c in order:
-        line = CHOICES[c]
+        line = CHOICES["wear_looks"] if c == "wear" and _outfits() else CHOICES[c]
         if c == "read" and path:
             line += f" (you're partway through {_title(path)})"
         if c == "dress":
@@ -494,7 +514,119 @@ def _set_named(text, names):
     return (after or said or [None])[0]
 
 
+# How long before her bedtime the nightgown suits the hour, and how long
+# after she wakes it still does (her bedtime: portrait.dozing.from-to). Free
+# time never runs in the night itself (reflect._free_time_due).
+EVENING_HOURS = 3
+MORNING_HOURS = 2
+
+
+def _night_dress(hour=None):
+    """Is it the evening before her bedtime or the early morning after it?"""
+    hour = datetime.now().hour if hour is None else hour
+    lo = int(safe.number(getattr(config, "PORTRAIT_DOZING_FROM", 22), 22, lo=0, hi=23))
+    hi = int(safe.number(getattr(config, "PORTRAIT_DOZING_TO", 6), 6, lo=0, hi=23))
+    return (lo - hour) % 24 in range(1, EVENING_HOURS + 1) or (hour - hi) % 24 in range(MORNING_HOURS)
+
+
+def _looks():
+    """What she can wear now, [(word, what it is, outfit, labels left off)],
+    the one that suits the hour first. Outfits that aren't for tame mode
+    aren't offered while it's on; the ones that leave something off only
+    while she's in the mood (clothes._in_the_mood: the take-off tags' rule,
+    never on stream) and only on a model whose underwear is its own pieces."""
+    from life import clothes
+
+    got = clothes.known()
+    names = _outfits()
+    pieces = got.get("outfit_pieces") or {}
+    tame = clothes._tame()
+    under = [p for p in got.get("pieces") or [] if clothes._under(p)]
+    mood = bool(under) and not tame and clothes._in_the_mood()
+    everyday, rest = names[0], names[1:]
+    looks = []
+    for o in rest:
+        if tame and o in (got.get("not_tame") or []):
+            continue
+        looks.append((o, f"your {o}, with your underwear under it", o, []))
+        if mood:
+            looks.append((f"{o}-bare", f"your {o} with nothing under it", o, under))
+    day = [(everyday, "your everyday clothes", everyday, [])]
+    looks = looks + day if _night_dress() else day + looks
+    now = got.get("outfit") or everyday
+    if mood and pieces.get(now):
+        looks.append(("underwear-only", "just your underwear (your " + ("everyday clothes" if now == everyday
+                      else now) + " off)", now, list(pieces[now])))
+    return looks
+
+
+def _look_now(looks):
+    """The word for what she has on now, or "" when it's none of the looks."""
+    from life import clothes
+
+    got = clothes.known()
+    now = (got.get("outfit") or (_outfits() or [""])[0], sorted(got.get("off") or []))
+    return next((w for w, _, o, off in looks if (o, sorted(off)) == now), "")
+
+
+def _look_named(text, looks):
+    """The look she means in text: the longest word of one found in it, with
+    "nothing under" and "just my underwear" said in her own words too."""
+    t = " " + re.sub(r"[^a-z0-9]+", " ", (text or "").lower()) + " "
+    for w, _, o, off in looks:
+        if w.endswith("-bare") and f" {o} " in t and re.search(r" nothing (under|underneath|beneath) ", t):
+            return w
+    if re.search(r" (just|only) (my |your )?underwear ", t) and any(w == "underwear-only" for w, *_ in looks):
+        return "underwear-only"
+    words = sorted(((w, " " + w.replace("-", " ") + " ") for w, *_ in looks), key=lambda x: -len(x[0]))
+    return next((w for w, spaced in words if spaced in t), "")
+
+
+def _do_wear_look(ask, why=""):
+    """What to wear, on a model with more than one outfit: an outfit, the set
+    under it (the nightgown's colour follows it) and what's left off."""
+    from life import clothes
+
+    looks = _looks()
+    on, names = _sets()
+    if not looks:
+        return None
+    now = _look_now(looks)
+    hour = ("It's evening, close to your bedtime, or early morning: your nightgown suits the hour."
+            if _night_dress() else "It's daytime: your everyday clothes suit the hour.")
+    lines = "\n".join(f"- {w}: {what}" for w, what, *_ in looks)
+    sets = (f"\nYour underwear sets: {', '.join(names)}. You have the {on} set on." if len(names) > 1 else "")
+    reply = ask(f"What you can wear:\n{lines}{sets}"
+                + (f"\nYou have on: {next(what for w, what, *_ in looks if w == now)}." if now else "")
+                + f"\n{hour} It's still your choice."
+                + (f" Why you came to it: {why}" if why else "")
+                + "\nAnswer with the look" + (" and the set" if len(names) > 1 else "")
+                # the example's set at random, never the same one: a fixed example answer gets
+                # copied (journal seven times running, _choice_prompt); the look is the one
+                # that suits the hour, on purpose
+                + f", like \"{looks[0][0]}" + (f", {random.choice(names)}" if len(names) > 1 else "") + "\".", 30)
+    word = _look_named(reply, looks) or now
+    if not word:
+        return None                 # no answer she could mean: a rest
+    # the set: only on a model with sets to pick from (one without has no set to name or change)
+    name = (_set_named(reply, names) or on) if len(names) > 1 else ""
+    new_set = name if name and name != on else ""
+    _, what, outfit, off = next(x for x in looks if x[0] == word)
+    title = f"{word}, {name}" if name else word
+    said_what = what.replace("your ", "her ").split(" (")[0]
+    if word == now and not new_set:
+        return {"title": title, "note": "kept it on", "said": f"kept on {said_what}"}
+    if word == now and not off:
+        clothes.wear_set(new_set, put_on=True)       # the same look, another set: the set change as ever
+    else:
+        clothes.wear_look(outfit, new_set, off)
+    return {"title": title, "note": "",
+            "said": f"changed into {said_what}" + (f" (the {name} set)" if name and "nothing under" not in what else "")}
+
+
 def _do_wear(ask, why=""):
+    if _outfits():
+        return _do_wear_look(ask, why)
     on, names = _sets()
     if len(names) < 2:
         return None

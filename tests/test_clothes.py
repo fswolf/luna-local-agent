@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def reset():
-    clothes._state.update(wearing="", off=[], pieces=[], at=0.0, outfit="", outfits=[], not_tame=[])
+    clothes._state.update(wearing="", off=[], pieces=[], at=0.0, outfit="", outfits=[], not_tame=[], outfit_pieces={})
 
 
 class Report(unittest.TestCase):
@@ -649,6 +649,10 @@ import(path).then(async m => {
             ["top", "bottoms"]])                                  # back into her clothes, dressed
         self.assertEqual(self.run_js(mats, names, steps, extra),
                          ["dressed", "dressed", "underwear", "dressed", "dressed", "bare", "dressed"])
+        # her free time's look: the nightgown with nothing under it, in one change
+        self.assertEqual(self.run_js(mats, names, [["wearOutfit", "nightgown", {"off": ["bra", "panties"]}],
+                                                   ["wearOutfit", "clothes"]], extra, shown=True)[1:],
+                         [["nightgown"], ["top", "bottoms"]])
         # a default_outfit name the harness couldn't send back ("Day Clothes") is "clothes"
         self.assertEqual(self.run_js(mats, names, [["wearOutfit", "nightgown"], ["wearOutfit", "clothes"]],
                                      dict(extra, default_outfit="Day Clothes"), shown=True)[-1], ["top", "bottoms"])
@@ -716,7 +720,8 @@ class Saved(unittest.TestCase):
                                              "mint", ["mint"], model="models/x/x.vrm"))
                 self.assertEqual(clothes.saved("models/x/x.vrm"),
                                  {"wearing": "underwear", "off": ["top", "bottoms"], "pieces": ["top", "bottoms", "bra"],
-                                  "set": "mint", "sets": ["mint"], "outfit": "", "outfits": [], "not_tame": []})
+                                  "set": "mint", "sets": ["mint"], "outfit": "", "outfits": [], "not_tame": [],
+                                  "outfit_pieces": {}})
                 many = [f"piece {i}" for i in range(10)]
                 clothes.note("partly", many, many + ["bra"], model="models/x/x.vrm")
                 self.assertEqual(clothes.saved("models/x/x.vrm")["off"], many)   # all of them, not the prompt's 8

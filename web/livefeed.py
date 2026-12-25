@@ -354,7 +354,8 @@ class _Handler(BaseHTTPRequestHandler):
             ok = isinstance(data, dict) and clothes.note(data.get("wearing"), data.get("off") or [],
                                                          data.get("pieces"), data.get("set"), data.get("sets"),
                                                          model=data.get("model"), outfit=data.get("outfit"),
-                                                         outfits=data.get("outfits"), not_tame=data.get("not_tame"))
+                                                         outfits=data.get("outfits"), not_tame=data.get("not_tame"),
+                                                         outfit_pieces=data.get("outfit_pieces"))
         except Exception:
             ok = False
         self.send_response(204 if ok else 400)
