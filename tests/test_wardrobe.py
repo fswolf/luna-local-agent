@@ -69,6 +69,18 @@ class ChangeOutfit(unittest.TestCase):
         self.assertIn("Done: you have the white set on", self.w._change_outfit("white"))
         self.assertEqual(self.worn, [])                       # nothing sent again
 
+    def test_the_set_shes_in_with_some_of_it_off(self):
+        # asked to take her bra off, a call with the set's name mustn't put it back on
+        self.state.update(wearing="partly", off=["bra"])
+        said = self.w._change_outfit("white")
+        self.assertIn("Nothing changed", said)
+        self.assertIn("your bra is off", said)
+        self.assertEqual(self.worn, [])
+        self.state.update(off=["bra", "panties"])
+        self.assertIn("bra and panties are off", self.w._change_outfit("white"))
+        self.w._change_outfit("blue")                         # another set: that still goes on
+        self.assertEqual(self.worn, [("blue", True)])
+
     def test_get_dressed(self):
         self.state["wearing"] = "underwear"
         self.assertIn("back on", self.w._change_outfit("dressed"))
@@ -92,6 +104,14 @@ class ChangeOutfit(unittest.TestCase):
             self.assertIn("nightgown for a nightie", self.w._change_outfit("nightie"))   # she picks the close one
             self.state["outfit"] = "nightgown"
             self.assertIn("Done: your nightgown is on", self.w._change_outfit("nightgown"))
+            # asked to take it off: the page took it off, and she called this with "nightgown".
+            # It put it straight back on (2026-12-25); now nothing changes
+            self.state.update(wearing="underwear", off=["nightgown"])
+            said = self.w._change_outfit("nightgown")
+            self.assertIn("Nothing changed", said)
+            self.assertIn("your nightgown is off", said)
+            self.assertEqual(self.dressed, [])
+            self.state.update(wearing="dressed", off=[])
             self.assertIn("back in your everyday clothes", self.w._change_outfit("dressed"))
             self.state["outfit"] = "clothes"
             with mock.patch.object(self.clothes, "_tame", lambda: True):

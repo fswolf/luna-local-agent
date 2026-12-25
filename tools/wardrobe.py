@@ -39,6 +39,11 @@ def _tame():
     return clothes._tame()
 
 
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
 def _spaced(text):
     """ words with single spaces, padded: "night-sky" and "Night sky" meet """
     return " " + " ".join(str(text).lower().replace("-", " ").replace("_", " ").split()) + " "
@@ -59,8 +64,9 @@ def _pick(want, sets):
     "change_outfit",
     "Change what you have on in your portrait when the user asks: change into one of your outfits (like "
     "a nightgown) or put on one of your underwear sets, by name, or get dressed in your everyday clothes "
-    "again. When they name one, call it with that name straight away: a name you don't have answers with "
-    "the list, so there's no need to look first.",
+    "again. When they ask you to put one on, call it with that name straight away: a name you don't have "
+    "answers with the list, so there's no need to look first. It never takes anything off: when they ask you "
+    "to take something off, that happens by itself, so just answer.",
     {
         "wear": {
             "type": "string",
@@ -130,8 +136,14 @@ def _change_outfit(wear):
                 # on: maybe from before, maybe the portrait just changed her from his own words
                 # (portrait.js wearFromYou). Either way it's on now; "already" had her say she hadn't changed
                 return f"Done: your {name} is on."
-            clothes.dress_up()                       # in it, but partly out of it: back on
-            return f"Done: your {name} is back on."
+            # In it, with something off. Not put back on here: asked to take the nightgown
+            # off, the page took it off and she called this with "nightgown", which put it
+            # straight back on (2026-12-25). Putting it back on when he asks happens on the
+            # page from his words, like taking it off does.
+            off = [p for p in got.get("off") or [] if not clothes._under(p)] or list(got.get("off") or [])
+            return (f"Nothing changed. You're in your {name} outfit, and your {_and(off) if off else name} "
+                    "is off right now. This tool doesn't take clothes off or put them back on: that happens "
+                    "by itself when they ask. Just answer them.")
         clothes.wear_outfit(name)
         return f"Done: you're changing into your {name}."
 
@@ -139,8 +151,16 @@ def _change_outfit(wear):
         return ("Not while tame mode is on (streaming): underwear stays off the table. Tell the user "
                 "you'll change later.")
 
-    if name == on and not [p for p in got.get("off") or [] if clothes._under(p)]:
+    off_under = [p for p in got.get("off") or [] if clothes._under(p)]
+    if name == on and not off_under:
         return f"Done: you have the {name} set on."
+    if name == on:
+        # the set she's in, with some of it off: the same as the nightgown above. Asked to take
+        # the bra off, a call with the set's name mustn't put it back on; asked to put it back
+        # on, the page does that from his words (portrait.js wearFromYou)
+        return (f"Nothing changed. You have the {name} set, and your {_and(off_under)} "
+                f"{'is' if len(off_under) == 1 else 'are'} off right now. This tool doesn't take clothes off "
+                "or put them back on: that happens by itself when they ask. Just answer them.")
 
     clothes.wear_set(name, put_on=True)
     wearing = got.get("wearing")
