@@ -84,8 +84,12 @@ def _change_outfit(wear):
 
     name = _pick(want, sets)
     if not name:
-        return (f"There's no {wear!r} set. Your sets: {', '.join(sets)}. Ask which one they mean, "
-                "or pick from these; don't pretend you changed.")
+        # The names are whoever made the sets' (ocean, sakura), not what you'd
+        # call them: "the blue set" is ocean. The model picks the close one.
+        return (f"There's no set called {wear!r}. Your sets: {', '.join(sets)}. If one of these clearly fits "
+                "what they asked for (a colour or a feel: ocean for blue, cherry for red), call change_outfit "
+                "again with that one now. Only if none fits, or two fit equally, ask which they mean. Don't "
+                "say you changed until it says Done.")
 
     if _tame():
         return ("Not while tame mode is on (streaming): underwear stays off the table. Tell the user "

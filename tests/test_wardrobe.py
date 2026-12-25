@@ -34,11 +34,12 @@ class ChangeOutfit(unittest.TestCase):
         said = self.w._change_outfit("red")
         self.assertEqual(self.worn, [])
         self.assertIn("white, blue, mint", said)
-        self.assertIn("don't pretend", said)
+        self.assertIn("call change_outfit again", said)     # the close one, picked by her
+        self.assertIn("until it says Done", said)
 
     def test_whole_words_only(self):
         self.state["sets"] = ["white", "red", "night-sky"]
-        self.assertIn("no 'covered' set", self.w._change_outfit("covered"))
+        self.assertIn("no set called 'covered'", self.w._change_outfit("covered"))
         self.w._change_outfit("the night sky one")
         self.assertEqual(self.worn, [("night-sky", True)])
 
