@@ -16,7 +16,7 @@ Setting up the protocols themselves is in [Install](install.md#using-a-different
 | **Pocket TTS** (Kyutai) | same as Kokoro | needs about 15 threads to match Kokoro on 6 | English, French, German, Portuguese, Italian, Spanish | yes, but fussy about the clip | a good second choice, especially for other languages |
 | **Chatterbox** (full model) | far too slow | heavy | English | yes, good even from a short clip | not usable for live replies |
 | **Qwen3-TTS** | far too slow | heavy | several | yes | not usable for live replies |
-| **Chatterbox Nano** | close to real time on a first test; still being measured | small (about 110M), load still being measured | English only | yes, and only that: no built-in voices | promising for a natural cloned English voice |
+| **Chatterbox Nano** | not quite real time: a few seconds' wait after each reply | very heavy on the CPU despite its size | English only | yes, and only that: no built-in voices; the best cloning that's fast enough to try | the pick for a cloned voice if you can live with the delay |
 
 All of these were tried on the CPU of a home server, speaking Luna's
 replies live. "Too slow" means the voice lagged far behind the text. Both
@@ -205,8 +205,9 @@ for anyone with a GPU that can keep up.
 ## Chatterbox Nano
 
 [Chatterbox Nano](https://huggingface.co/ResembleAI/chatterbox-nano) is the
-110M version of Chatterbox, small enough for the CPU. Being tested now;
-what's known so far:
+110M version of Chatterbox, small enough to run on the CPU. Tried through
+Luna on a home server, it's the best voice cloning so far that comes close
+to live speed, but it doesn't quite get there:
 
 - **Clone only.** It has no built-in voices at all: every voice comes from a
   reference clip of about 10 seconds, and with no clip it can't speak. So it's
@@ -214,11 +215,16 @@ what's known so far:
 - **English only.** For other languages, use Pocket TTS.
 - **Forgiving of the clip.** The same noisy clip that came out with a windy
   hiss on Pocket TTS sounded good on Nano, much like full Chatterbox.
-- **Speed.** A first test spoke a 4.5-second sentence in 6.6 seconds on 8 CPU
-  threads, and that included preparing the clip, which only happens once. The
-  speed once warmed up, and how heavy it is on the CPU, are still being
-  measured. For live replies each sentence has to be ready before the last one
-  finishes playing.
+- **Speed.** Close to real time but not there: after a reply finishes on
+  screen there's a noticeable delay of a few seconds before the voice starts.
+  A first test spoke a 4.5-second sentence in 6.6 seconds on 8 CPU threads.
+- **Weight.** Very heavy on the CPU while it speaks, far more than Kokoro,
+  despite being a small model. Not something to leave running next to a game
+  or a stream on the same machine.
+- **Verdict.** The best option for a cloned voice of everything tried, and
+  the fastest of the cloners. For everyday use, Kokoro is still better by a
+  wide margin: faster, much lighter, and it starts talking almost at once. A
+  graphics card might close the gap; that hasn't been tried.
 - It watermarks its audio by default (Resemble's PerTh).
 
 ### Running it
