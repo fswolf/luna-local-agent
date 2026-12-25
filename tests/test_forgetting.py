@@ -246,5 +246,87 @@ class Manager(Base):
         self.assertEqual(manager.state()["forgotten"], 0)
 
 
+class LooseMatches(Base):
+    """find_fact used to take one shared word as a match: confirm_fact for
+    "lavender is Ryan's favorite color" came back "Already confirmed: Ryan's
+    Unraid dashboard is at ...", and the same matcher picks what forget_fact
+    deletes."""
+
+    def setUp(self):
+        super().setUp()
+        p = mock.patch.object(self.lt, "_names", lambda: {"ryan", "ryan's", "ryans", "luna", "luna's", "lunas"})
+        p.start()
+        self.addCleanup(p.stop)
+        for fact in ("Ryan's Unraid dashboard is at http://192.168.0.98/Dashboard",
+                     "Ryan runs BTCPay Server at http://192.168.0.186:49392",
+                     "Ryan's server card is an RX 7900 XT"):
+            self.lt.add_fact(fact)
+
+    def test_a_name_alone_is_no_match(self):
+        import tools.memory as tm
+        self.assertEqual(self.lt.find_fact("lavender is Ryan's favorite color"), (None, []))
+        said = tm._confirm_fact("lavender is Ryan's favorite color")
+        self.assertIn("Nothing remembered matches", said)
+        self.assertIn("remember_fact", said)
+
+    def test_forget_never_deletes_on_one_word(self):
+        before = self.store.active_facts()
+        removed, _ = self.lt.forget_fact("Ryan's favorite server color theme")
+        self.assertIsNone(removed)
+        self.assertEqual(self.store.active_facts(), before)
+
+    def test_real_descriptions_still_match(self):
+        self.assertEqual(self.lt.find_fact("unraid dashboard")[1],
+                         "Ryan's Unraid dashboard is at http://192.168.0.98/Dashboard")
+        self.assertEqual(self.lt.find_fact("Ryan's server card")[1], "Ryan's server card is an RX 7900 XT")
+        self.assertEqual(self.lt.find_fact("btcpay")[1], "Ryan runs BTCPay Server at http://192.168.0.186:49392")
+
+    def test_whole_words_only(self):
+        self.lt.add_fact("Ryan has a cat")
+        self.lt.add_fact("Ryan's location is Lacombe")
+        self.assertEqual(self.lt.find_fact("cat")[1], "Ryan has a cat")
+
+
+class ExtractorSaysWhy(Base):
+    """What the extraction pass decided is in the log every time, so a fact
+    you asked for that never reaches /facts can be traced."""
+
+    def said(self, reply, asked=True):
+        from core import logbook
+        lines = []
+        with mock.patch.object(self.lt, "_ask_extractor", lambda m, p: reply), \
+                mock.patch.object(logbook, "info", lambda tag, msg, *a: lines.append(msg % a)):
+            self.lt._extract_fact_sqlite("m", "remember lavender is my favourite colour", "a", asked=asked)
+        return "\n".join(lines)
+
+    def test_none_is_logged(self):
+        self.assertIn("extractor said (you asked): NONE", self.said("NONE"))
+
+    def test_kept_is_logged(self):
+        log = self.said("NEW | taste | Ryan's favourite colour is lavender")
+        self.assertIn("kept: \"Ryan's favourite colour is lavender\"", log)
+        self.assertIn("Ryan's favourite colour is lavender", self.store.active_facts())
+
+    def test_known_already_is_logged(self):
+        self.lt.add_fact("Ryan's favourite colour is lavender")
+        self.assertIn("not kept (known already", self.said("NEW | taste | Ryan's favourite colour is lavender"))
+
+    def test_a_stray_reply_is_not_kept(self):
+        log = self.said("*giggles* Of course, Daddy~")
+        self.assertIn("extractor said (you asked): *giggles*", log)
+        self.assertIn("not understood, nothing kept", log)
+        self.assertEqual(self.store.active_facts(), [])
+
+    def test_nonsense_is_logged(self):
+        self.assertIn("not understood", self.said("OK | sure thing | will do"))
+
+    def test_a_verb_alone_is_not_a_fact(self):
+        self.assertIn("not understood", self.said("NEW"))
+        self.assertEqual(self.store.active_facts(), [])
+
+    def test_nothing_is_logged(self):
+        self.assertIn("extractor said nothing", self.said("   "))
+
+
 if __name__ == "__main__":
     unittest.main()

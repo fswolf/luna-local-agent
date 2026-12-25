@@ -82,6 +82,8 @@ _MAX_FACT_CHARS = 220
 # calls you: "Ryan likes being called Senpai" is a fact, and "senpai" being
 # on this list once threw it away (2026-11-15).
 _VOICE_TELLS = ("mrrp", "nya~", "purring", "\U0001F63E".lower())
+# a roleplay action: "*giggles*", "*I lean in*"
+_ACTION = re.compile(r"\*[A-Za-z][^*]{0,80}\*")
 
 # You asking her outright to keep something: "remember this", "remember that
 # I...", "don't forget", "keep in mind", "make a note".
@@ -294,9 +296,29 @@ def _by_words(facts, query, limit):
 # set_reminder takes one: the model is good at repeating what was said
 # and bad at bookkeeping.
 # ---------------------------------------------------------------------------
+def _names():
+    """Words that name someone, not what a fact is about: the owner's name
+    and the agent's, with their possessives. "lavender is Ryan's favorite
+    color" shares "Ryan's" with half the table, and matched "Ryan's Unraid
+    dashboard is at ..." on that word alone."""
+    names = set()
+    for name in (getattr(config, "USER_NAME", ""), getattr(config, "AGENT_NAME", "")):
+        for part in re.findall(r"[a-z0-9']+", str(name or "").lower()):
+            names |= {part, part + "'s", part + "s"}
+    return names
+
+
+def _enough(terms, shared):
+    """A fuzzy match has to share most of what the description is about:
+    at least half its words (rounded up), names not counted. One shared
+    word out of three is a guess, and forget_fact deletes on a match."""
+    return len(shared) >= max(1, (len(terms) + 1) // 2)
+
+
 def find_fact(phrase):
     """Best match for a loose description. Returns (index, fact) or
-    (None, candidates) when it's too close to call."""
+    (None, candidates) when it's too close to call, and (None, []) when
+    nothing shares enough with it to be what was meant."""
     facts = get_facts()
 
     if not facts:
@@ -313,24 +335,29 @@ def find_fact(phrase):
         if fact.lower() == lowered:
             return index, fact
 
+    # Whole words only: "cat" isn't in "location", "art" isn't in "start".
+    inside = re.compile(r"(?<![a-z0-9])" + re.escape(lowered) + r"(?![a-z0-9])")
     contains = [
         (index, fact) for index, fact in enumerate(facts)
-        if lowered in fact.lower() or fact.lower() in lowered
+        if inside.search(fact.lower())
+        or re.search(r"(?<![a-z0-9])" + re.escape(fact.lower()) + r"(?![a-z0-9])", lowered)
     ]
 
     if len(contains) == 1:
         return contains[0]
 
-    terms = _words(phrase)
+    names = _names()
+    terms = _words(phrase) - names
 
     if not terms:
         return None, [fact for _index, fact in contains]
 
     scored = sorted(
         (
-            (len(terms & _words(fact)) / (1 + len(terms ^ _words(fact))),
+            (len(terms & (_words(fact) - names)) / (1 + len(terms ^ (_words(fact) - names))),
              index, fact)
             for index, fact in enumerate(facts)
+            if _enough(terms, terms & (_words(fact) - names))
         ),
         reverse=True,
     )
@@ -496,7 +523,7 @@ def why_not(fact):
         return f"it's too long (keep it under {_MAX_FACT_CHARS} characters, one sentence)"
     if "\n" in fact:
         return "it's more than one line"
-    if any(tell in fact.lower() for tell in _VOICE_TELLS):
+    if any(tell in fact.lower() for tell in _VOICE_TELLS) or _ACTION.search(fact):
         return "it reads like part of your reply, not a fact"
     return ""
 
@@ -510,6 +537,8 @@ def _looks_like_valid_fact(fact: str) -> bool:
         return False
     lowered = fact.lower()
     if any(tell in lowered for tell in _VOICE_TELLS):
+        return False
+    if _ACTION.search(fact):  # "*giggles* Of course~": a reply, not a fact
         return False
     return True
 
@@ -634,9 +663,13 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
     lines = [l.strip() for l in raw.splitlines() if l.strip()]
 
     if not lines:
+        logbook.info("longterm", "extractor said nothing%s", " (you asked for this one)" if asked else "")
         return
 
     line = lines[-1]
+    # What it decided, every time: a fact you asked for that never shows up
+    # in /facts was invisible before this line.
+    logbook.info("longterm", "extractor said%s: %s", " (you asked)" if asked else "", line[:200])
 
     if line.upper() == "NONE":
         return
@@ -660,6 +693,8 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
         index, found = find_fact(parts[1])
         if index is not None and factstore.confirm(found):
             logbook.info("longterm", "confirmed: %r", found)
+        elif index is None:
+            logbook.info("longterm", "nothing to confirm matches %r", parts[1])
         return
 
     # A guess may still retire a confirmed fact here, unlike in the daily tidy
@@ -698,14 +733,28 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
         if len(subject.split()) > 1:  # that's a fact, not a subject
             subject = ""
 
-        if _looks_like_valid_fact(parts[-1]):
-            add_fact(parts[-1], subject, since, sure=sure, again=again)
+        _keep(parts[-1], subject, since, sure=sure, again=again)
 
         return
 
     # Not in the format at all - an older-style bare fact still counts.
-    if len(parts) == 1 and _looks_like_valid_fact(line):
-        add_fact(line, sure=sure, again=again)
+    # (a bare "NEW" or "CONFIRM" with nothing after it isn't a fact)
+    if len(parts) == 1 and verb not in ("NEW", "REPLACE", "CONFIRM") and _looks_like_valid_fact(line):
+        _keep(line, sure=sure, again=again)
+        return
+
+    logbook.info("longterm", "extractor reply not understood, nothing kept: %s", line[:200])
+
+
+def _keep(fact, subject="", since="", sure=True, again=False):
+    """add_fact from the extractor, saying in the log what became of it.
+    The reason is asked for only after it's turned away: `again` (you asked
+    for it) lifts a forget that why_not would still name."""
+    if add_fact(fact, subject, since, sure=sure, again=again):
+        logbook.info("longterm", "kept%s: %r", "" if sure else " (not sure)", fact)
+    else:
+        reason = why_not(fact) or "known already, or nothing changed"
+        logbook.info("longterm", "not kept (%s): %r", reason, fact)
 
 
 def _extract_fact(model, user_text, answer, asked=False):
