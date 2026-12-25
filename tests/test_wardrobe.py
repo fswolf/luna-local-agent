@@ -21,7 +21,7 @@ class ChangeOutfit(unittest.TestCase):
         self.sent, self.open = [], True
         for p in (mock.patch.dict(clothes._state), mock.patch.dict(clothes._wanted), mock.patch.dict(clothes._going, look={}),
                   mock.patch.object(clothes, "_tame", lambda: False), mock.patch.object(clothes, "saved", lambda m: None),
-                  mock.patch("config.PORTRAIT_CLOTHES", "keywords", create=True),
+                  mock.patch("config.PORTRAIT_CLOTHES", "model", create=True),
                   mock.patch.object(livefeed, "portrait_open", lambda: self.open),
                   mock.patch.object(livefeed, "emit", lambda kind, **d: self.sent.append(d))):
             p.start()
@@ -61,6 +61,8 @@ class ChangeOutfit(unittest.TestCase):
                            ("ocean underwear", ("clothes", "ocean", {}, []))):
             self.on_her()
             self.assertEqual(self.call(wear)[1], look, wear)
+        self.on_her(off=("top",))                               # a white shirt isn't the white set's
+        self.assertEqual(self.call("white top")[1], ("clothes", "cherry", {}, []))
         self.on_her(colours={"bra": "ocean"})
         self.assertEqual(self.call("ocean panties")[1], ("clothes", "ocean", {}, []))
         self.on_her(colours={"bra": "ocean"})
@@ -78,6 +80,23 @@ class ChangeOutfit(unittest.TestCase):
             said, look = self.call(take_off=take_off)
             self.assertEqual(look, (outfit, "cherry", {}, off), take_off)
             self.assertTrue(said.startswith("Done. You have on: "), said)
+
+    def test_everything_but(self):
+        for take_off, off in (("everything but bra", ["panties", "top"]), ("everything except the bra and panties", ["top"]),
+                              ("everything but your underwear", ["top"]), ("all your clothes", ["bra", "panties", "top"])):
+            self.on_her()
+            self.assertEqual(self.call(take_off=take_off)[1], ("clothes", "cherry", {}, off), take_off)
+        self.on_her(off=("bra",))                               # left alone, not put back on
+        self.assertEqual(self.call(take_off="everything but the bra")[1][3], ["bra", "panties", "top"])
+        self.on_her()
+        self.assertEqual(self.call("nightgown", "everything")[1], ("nightgown", "cherry", {}, ["bra", "panties"]))
+
+    def test_a_command_or_tag_ends_what_was_going_on(self):
+        self.on_her()
+        self.call(take_off="bra, panties")
+        self.assertEqual(clothes.known()["off"], ["bra", "panties"])
+        clothes.wear_pieces(wear="dressed")                     # /outfit dressed, halfway through
+        self.assertEqual(clothes.known()["off"], [])
 
     def test_off_and_on_in_one_call(self):
         self.on_her()
@@ -111,7 +130,7 @@ class ChangeOutfit(unittest.TestCase):
         for args in (("cherry",), ("dressed",), ("", "nightgown"), ("list",), ()):
             said, look = self.call(*args)
             self.assertIsNone(look, args)
-            self.assertIn("Nothing has changed", said)
+            self.assertIn("It's already like that" if any(args) and args[0] != "list" else "Nothing has changed", said)
             self.assertIn("You have on: top, socks, cherry bra, cherry panties.", said)
 
     def test_tame_mode(self):

@@ -617,7 +617,7 @@
         },
         "gestures": "keywords",
         "gestures_offered": 8,
-        "clothes": "gestures",
+        "clothes": "model",
         "chat_gestures": true,
         "meaning_margin": 0.04,
         "sounds": true,

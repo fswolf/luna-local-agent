@@ -10,7 +10,7 @@ from datetime import datetime
 
 import config
 from core import history
-from life import gestures
+from life import clothes_words, gestures
 from web import livefeed
 from core import lmstudio
 from core import logbook
@@ -478,6 +478,9 @@ def _ask(text, model, on_text=None, on_sentence=None,
     livefeed.emit("turn", text=text,
                   source=source or ("chat" if context is not None else turnctx.current().source),
                   guest=bool(getattr(turnctx.current(), "speaker", None)))    # not the owner: the portrait won't undress for them
+    # portrait.clothes "both": your words count too. After the prompt is built, so the
+    # model answers from what it had on when you said them
+    clothes_words.from_user(text, source or ("chat" if context is not None else ""))
     livefeed.emit("server", model=payload["model"], backend=getattr(config, "LLM_BACKEND", ""))
     # Roleplay mode: only her toys' tools, when one's running; none, and
     # it's a plain reply. Routing and its sticky groups sit it out.

@@ -438,7 +438,9 @@ class _Narrator:
             self._shown = self._spoken = 0
             self._prefix_len = None
 
-        if "]" in piece or ")" in piece or "*" in piece:      # a tag, or a described move, just closed
+        # a tag, or a described move, just closed. Not in a draft nobody sees (the second
+        # look, a vote): the one she settles on comes through a narrator of its own
+        if (self._on_text or self._on_sentence) and ("]" in piece or ")" in piece or "*" in piece):
             answer = _THINK_BLOCK.sub("", self.raw)
             gestures.from_tags(re.split(r"<think>", answer, maxsplit=1, flags=re.IGNORECASE)[0])
 

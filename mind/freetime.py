@@ -20,15 +20,15 @@ picks one and says why:
   wear      which underwear set to have on, a new one or keeping the one
             she has (only on a model with sets, outfits.json "sets"); the
             pictures on the bra and panties, and the pieces themselves back
-            on if they were off. Nothing comes off. A set named in her reason
-            is the pick. On a model with more than one outfit (outfits.json
-            "outfits": her everyday clothes, a nightgown) it's what to wear:
+            on if they were off. Nothing comes off. She's always asked which:
+            her reason is never read as the pick. On a model with more than
+            one outfit (outfits.json "outfits": her everyday clothes, a
+            nightgown) it's what to wear:
             an outfit and the set under it, and while she's in the mood (the
             rule her take-off tags follow, never on stream) also the
             nightgown with nothing under it or just her underwear. The
             nightgown suits the evening before her bedtime and the early
-            morning after it, her everyday clothes the day: she's told which
-            suits the hour, and the choice is still hers
+            morning after it: she's told so then, and the choice is still hers
   dress     put her clothes back on (only while some are off, on the
             open portrait or as it was left): left undressed after a
             scene, she gets dressed when she feels like it - or doesn't
@@ -565,7 +565,8 @@ def _look_now(looks):
     from life import clothes
 
     got = clothes.known()
-    now = (got.get("outfit") or (_outfits() or [""])[0], sorted(got.get("off") or []))
+    keep = clothes.kept(got)                # socks off or on, it's the same look
+    now = (got.get("outfit") or (_outfits() or [""])[0], sorted(p for p in got.get("off") or [] if clothes.kind(p) not in keep))
     return next((w for w, _, o, off in looks if (o, sorted(off)) == now), "")
 
 
@@ -601,34 +602,30 @@ def _do_wear_look(ask, why=""):
     if not looks:
         return None
     now = _look_now(looks)
-    # her reason naming one look already says which ("the matching nightie and cherry set"),
-    # like a set named in it did before outfits: no second question to get wrong. Not one
-    # named with others or turned down ("tired of the nightie, back to my clothes"): asked
-    named = {w for w, *_ in looks if _look_named(why, [x for x in looks if x[0] == w])}
-    turned_down = re.search(r"\b(?:tired of|sick of|bored of|done with|not|no more|out of|instead of|"
-                            r"take off|get out of)\b", (why or "").lower())
-    word = next(iter(named)) if len(named) == 1 and not turned_down else ""
-    said_set = _set_named(why, names) if word and len(names) > 1 else None
-    reply = ""
-    if not word:
-        hour = ("It's evening, close to your bedtime, or early morning: your nightgown suits the hour."
-                if _night_dress() else "It's daytime: your everyday clothes suit the hour.")
-        lines = "\n".join(f"- {w}: {what}" for w, what, *_ in looks)
-        sets = (f"\nYour underwear sets: {', '.join(names)}. You have the {on} set on." if len(names) > 1 else "")
-        # No example answer with a real look or set in it: the 9B copies it. With "like
-        # clothes, <set>" there it answered "clothes" while wanting the nightie (2026-12-25)
-        reply = ask(f"What you can wear:\n{lines}{sets}"
-                    + (f"\nYou have on: {next(what for w, what, *_ in looks if w == now)}." if now else "")
-                    + f"\n{hour} It's still your choice."
-                    + (f" Why you came to it: {why}" if why else "")
-                    + "\nAnswer with the name of the look you want from the list"
-                    + (", then the name of the set" if len(names) > 1 else "") + ", and nothing else.", 30)
-        word = _look_named(reply, looks)
-        said_set = _set_named(reply, names) if len(names) > 1 else None
+    # Always asked. Her reason is there for her to go by, never read as the pick: "too cozy
+    # to be walking around in just my underwear" got her just her underwear (#296)
+    hour = ("\nIt's evening, close to your bedtime, or early morning: your nightgown suits the hour. "
+            "It's still your choice." if _night_dress() else "")
+    lines = "\n".join(f"- {w}: {what}" for w, what, *_ in looks)
+    if not now:                             # half undressed: none of the looks, and staying so is a choice too
+        lines += "\n- same: stay as you are" + (f" ({_undressed()})" if _undressed() else "")
+    sets = (f"\nYour underwear sets: {', '.join(names)}. You have the {on} set on." if len(names) > 1 else "")
+    # No example answer with a real look or set in it: the 9B copies it. With "like
+    # clothes, <set>" there it answered "clothes" while wanting the nightie (2026-12-25)
+    reply = ask(f"What you can wear:\n{lines}{sets}"
+                + (f"\nYou have on: {next(what for w, what, *_ in looks if w == now)}." if now else "")
+                + hour + (f"\nWhy you came to it: {why}" if why else "")
+                + "\nAnswer with the name of the look you want from the list"
+                + (", then the name of the set" if len(names) > 1 else "") + ", and nothing else.", 30)
+    word = _look_named(reply, looks)
+    said_set = _set_named(reply, names) if len(names) > 1 else None
+    if not now and not word and said_set in (None, on) and re.match(r"\W*same\b", reply or "", re.I):
+        logbook.info("freetime", "wear: %r -> same", reply[:160])
+        return {"title": "the same", "note": "", "said": "stayed as she was"}
     # Only a set named: the same look in it. Neither: a rest, with her answer in the log -
     # never a silent "keep what she has on" (it kept her everyday clothes seven times running)
     word = word or (now if said_set else "")
-    logbook.info("freetime", "wear: %s -> %s%s", repr((reply or why)[:160]),
+    logbook.info("freetime", "wear: %s -> %s%s", repr((reply or "")[:160]),
                  word or ("the set only" if said_set else "nothing she could mean"), f", {said_set}" if said_set else "")
     if not word and said_set:
         # a set and no look, in something that's none of the looks (half out of the nightgown):
@@ -662,15 +659,10 @@ def _do_wear(ask, why=""):
     if len(names) < 2:
         return None
     on = on or names[0]
-    # her reason starting with a set ("sakura set, because the morning light...")
-    # already says which; one only mentioned ("tired of midnight") doesn't
-    first = re.match(r"\W*(?:the\s+)?([a-z0-9_-]+)", (why or "").lower())
-    name = first.group(1) if first and first.group(1) in names else None
-    if not name:
-        name = _set_named(ask(f"Your underwear sets: {', '.join(names)}. You have the {on} set on."
-                              + (f" Why you came to it: {why}" if why else "")
-                              + " Keep it, or change to another? Answer with just the name of the one you want on.",
-                              20), names)
+    name = _set_named(ask(f"Your underwear sets: {', '.join(names)}. You have the {on} set on."
+                          + (f" Why you came to it: {why}" if why else "")
+                          + " Keep it, or change to another? Answer with just the name of the one you want on.",
+                          20), names)
     if not name:
         return None                 # no answer: a rest
     from life import clothes

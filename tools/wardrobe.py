@@ -1,11 +1,12 @@
 """What she has on, piece by piece, by her own choice (life/clothes.py).
 
-In a conversation this tool is the only thing that changes her clothes. The
-portrait page used to do it from the user's words the moment they were sent:
-told "I'm not feeling it right now", he got the shirt off anyway (2026-11-28).
-So she calls this, for all of what she was asked or some of it, or she says no
-and doesn't. A change she only describes doesn't happen, and it's a missed
-call: thumbs down, and the patch learns from it.
+In a conversation this tool is what changes her clothes. The portrait page used
+to do it from the user's words the moment they were sent: told "I'm not feeling
+it right now", he got the shirt off anyway (2026-11-28). So she calls this, for
+all of what she was asked or some of it, or she says no and doesn't. A change
+she only describes doesn't happen, and it's a missed call: thumbs down, and the
+patch learns from it. With portrait.clothes on "both", plain words count as well
+(life/clothes_words.py), through change() here: one way to dress her, not two.
 
 A set's name on its own is the whole set; with a piece it's that piece in the
 set's colours. The page reports what there is (outfits.json)."""
@@ -52,6 +53,9 @@ def _named(item, names):
             found.append(name)
             spoken = spoken.replace(_spaced(name), " ", 1)
     return found
+
+
+_EXCEPT = re.compile(r"\b(?:but|except(?:\s+for)?|apart\s+from|other\s+than)\b", re.I)
 
 
 def _items(text):
@@ -159,6 +163,7 @@ def _put_on(items, look):
 
 
 def _put_on_pieces(later, look):
+    everyday = look.outer(look.everyday)
     for pieces, set_ in later:
         whole = set_ and (not pieces or set(pieces) >= set(look.under))
         for p in pieces or look.under:
@@ -166,7 +171,7 @@ def _put_on_pieces(later, look):
             if other and p not in look.outer() and p not in look.shared:
                 look.change_into(other, only=[p])             # a piece of another outfit: that one on its own
             look.off.discard(p)
-            if set_ and not whole:
+            if set_ and not whole and p not in everyday:      # a "white shirt" isn't in the white set
                 look.colours[p] = set_
                 if set_ == look.set:
                     del look.colours[p]
@@ -209,7 +214,7 @@ def _take_off(items, look, start):
         },
         "take_off": {
             "type": "string",
-            "description": "What to take off, with commas between: 'bra', 'bra, panties', or 'everything'.",
+            "description": "What to take off, with commas between: 'bra', 'bra, panties', 'everything', or 'everything but bra'.",
         },
     },
     available=_has_clothes,
@@ -217,10 +222,21 @@ def _take_off(items, look, start):
     follow=False,
 )
 def _change_outfit(wear="", take_off=""):
+    from life import clothes_words
+
+    said = change(wear, take_off)
+    if said.startswith(("Done.", "It's already")):          # it chose: the reply only tells it
+        clothes_words.chosen()
+    return said
+
+
+def change(wear="", take_off=""):
+    """What change_outfit does, and says. Plain words come here too (life/clothes_words.py)."""
     from core import turnctx
     from life import clothes
 
-    wear, take_off = _items(wear), _items(take_off)
+    wear, (take_off, *leave) = _items(wear), _EXCEPT.split(str(take_off or ""), maxsplit=1)
+    take_off, leave = _items(take_off), _items(leave[0]) if leave else []        # "everything but the bra"
     start, look = _Look(_now()), _Look(_now())
 
     if not take_off and (not wear or wear[0] in ("list", "sets", "which", "outfits")):
@@ -228,7 +244,11 @@ def _change_outfit(wear="", take_off=""):
                 "on, call change_outfit again now with its name.")
 
     unknown, later = _put_on(wear, look)
+    was_off = set(look.off)
     unknown += _take_off(take_off, look, start.outfit)
+    left = _Look(_now())
+    unknown += _take_off(leave, left, start.outfit) if leave else []
+    look.off -= (left.off - start.off) - was_off
     _put_on_pieces(later, look)
 
     # Undressing is for the user alone, and never while tame mode is on (streaming)
@@ -245,7 +265,8 @@ def _change_outfit(wear="", take_off=""):
              "another word for it), call change_outfit again with that name now. If none fits, ask which they mean."
              if unknown else "")
     if look.state() == start.state():
-        return (f"Nothing has changed. {look.says()}" + again).strip()
+        # it may be what the user's words just did ("both"): done, not refused
+        return f"Nothing has changed. {look.says()}{again}" if unknown else f"It's already like that. {look.says()}"
 
     # back to the page's own labels: "top" is "top 1" and "top 2" both
     labels = list(dict.fromkeys([p for p in look.got.get("pieces") or [] if look.kind(p) in look.outer() + look.shared]

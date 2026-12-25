@@ -124,7 +124,7 @@ _HELP_SECTIONS = [
         ("/portrait wave", "play a gesture: wave hug jump bounce shrug stretch look_hand tuck_hair (3D models)"),
         ("/portrait gestures", "how replies trigger gestures: tags, meaning, keywords, or off"),
         ("/portrait sounds", "gesture sound effects: on, off, or a volume like 50%"),
-        ("/portrait clothes", "how the conversation changes clothes: gestures, tags, keywords, or off"),
+        ("/portrait clothes", "how the conversation changes clothes: model, both (keywords too), tags, gestures, or off"),
         ("/portrait frame", "bust (head and shoulders) or full. Click the avatar to touch it"),
         ("/holo", "hologram look on or off"),
         ("/lights", "light strips on the robot avatar on or off"),

@@ -334,6 +334,9 @@ def new_turn():
     _turn["sent"] = set()
     _turn["asides"] = set()
     _turn["clothes"] = set()
+    from life import clothes_words
+
+    clothes_words.new_turn()
 
 
 def from_tags(answer_text):
@@ -341,11 +344,14 @@ def from_tags(answer_text):
     every mode, so a tag never does nothing - but only tags mode asks for
     them. A move she described instead, "(beckons you over and blows a
     kiss)", plays too (from_asides)."""
-    from life import clothes
+    from life import clothes, clothes_words
 
     moves = mode() != "off"
-    if moves and ("(" in answer_text or "*" in answer_text or "[" in answer_text):
-        from_asides(_as_actions(answer_text))
+    if "(" in answer_text or "*" in answer_text or "[" in answer_text:
+        actions = _as_actions(answer_text)
+        clothes_words.from_reply(actions)       # portrait.clothes "both"
+        if moves:
+            from_asides(actions)
     if "[" not in answer_text:
         return
 

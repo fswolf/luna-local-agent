@@ -1,25 +1,27 @@
 """What she's wearing on her portrait, as the page reports it, and how the
 conversation changes it.
 
-Nothing anyone says changes them by itself: in a conversation it's the
-model's own choice, made by calling change_outfit (tools/wardrobe.py),
-which can do all of what it was asked, some of it, or none. /outfit, the
+In a conversation it's the model's own choice, made by calling
+change_outfit (tools/wardrobe.py), which can do all of what it was asked,
+some of it, or none. Nothing anyone says changes them by itself, unless
+portrait.clothes is set to have plain words count as well. /outfit, the
 pose studio and free time (mind/freetime.py) are the other ways. The page
 does the dressing (portrait/viewer/outfits.js) and posts what's on and off
 to /portrait/outfit after every change, so this side remembers it: for
 /outfit with nothing after it, for one situation line (so she knows what
 she has on), and for the tags she's offered.
 
-portrait.clothes picks what the conversation can use, the way
-portrait.gestures does for moves:
+portrait.clothes picks what the conversation can use:
 
-  gestures  whatever portrait.gestures is: tags gets tags, meaning and
-            keywords get keywords, off gets off (the default)
+  model     change_outfit alone (the default)
+  both      change_outfit, and plain words: the user's ("take off your top")
+            and actions in the reply (*slips her top off*), found by
+            life/clothes_words.py
   tags      change_outfit, and tags she can write: [top_off], [undress],
             [dress]... offered beside the gesture tags, only the ones that
             fit what she has on now, cut out before anything is shown or spoken
-  keywords  change_outfit alone (from when words did it; kept so a saved
-            setting still works)
+  gestures  whatever portrait.gestures is: tags gets tags, off gets off,
+            meaning and keywords get model
   off       nothing from the conversation; /outfit and the pose studio only
 
 Only a model whose clothes are separate pieces reports anything; the robot
@@ -52,7 +54,7 @@ def _under(label):
     return kind(label) in UNDER
 
 
-MODES = ("gestures", "tags", "keywords", "off")
+MODES = ("model", "both", "tags", "gestures", "off")
 _LABEL = re.compile(r"^[a-z][a-z0-9 _-]{0,23}$")
 # tags she's offered at most, so clothes never crowd out the gestures
 TAGS_OFFERED = 4
@@ -178,6 +180,18 @@ def wear_look(outfit, set_="", off=(), colours=None):
             _going.update(look=look, at=time.time())
     else:
         _record_closed(**look)
+
+
+def wear_pieces(**ev):
+    """/outfit and a [tag]: wear="dressed", off=["tie"], on=["top"]. A look still
+    going on is no longer what she'll end up in, so the page's reports count again."""
+    _going["look"] = {}
+    try:
+        from web import livefeed
+
+        livefeed.emit("outfit", **ev)
+    except Exception:
+        pass
 
 
 def kept(got):
@@ -393,13 +407,7 @@ def _record_closed(**changes):
 def dress_up():
     """Everything back on: the open page dresses, and the saved record says
     dressed for when the portrait next opens."""
-    _going["look"] = {}
-    try:
-        from web import livefeed
-
-        livefeed.emit("outfit", wear="dressed")
-    except Exception:
-        pass
+    wear_pieces(wear="dressed")
     if not _open():
         _record_closed(wearing="dressed", off=[])
 
@@ -463,15 +471,13 @@ def _join(items):
 
 # -- how the conversation changes them -----------------------------------
 def mode():
-    """tags, keywords or off: portrait.clothes, with "gestures" resolved."""
-    m = str(getattr(config, "PORTRAIT_CLOTHES", "gestures") or "gestures").lower()
-    if m not in MODES:
-        m = "gestures"
+    """model, both, tags or off: portrait.clothes, with "gestures" resolved."""
+    m = str(getattr(config, "PORTRAIT_CLOTHES", "model") or "model").lower()
     if m == "gestures":
         from life import gestures
 
-        m = {"tags": "tags", "off": "off"}.get(gestures.mode(), "keywords")
-    return m
+        m = {"tags": "tags", "off": "off"}.get(gestures.mode(), "model")
+    return m if m in MODES else "model"
 
 
 def _slug(label):
@@ -539,10 +545,5 @@ def from_tag(name):
         slug, way = name.rsplit("_", 1)
         label = next((p for p in current()["pieces"] if _slug(p) == slug), slug.replace("_", " "))
         ev = {way: [label]}
-    try:
-        from web import livefeed
-
-        livefeed.emit("outfit", src="tag", **ev)
-    except Exception:
-        pass
+    wear_pieces(src="tag", **ev)
     return True

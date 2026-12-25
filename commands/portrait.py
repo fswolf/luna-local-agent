@@ -152,7 +152,7 @@ def handle(text):
         if words[0] in ("underwear", "bare", "off") and held:
             ui.add_message("system", f"Not now: she's in tame mode while {', '.join(held)} is live, so nothing comes off.")
             return True
-        livefeed.emit("outfit", **({"wear": words[0]} if words[0] in ("dressed", "underwear", "bare") else {words[0]: [piece]}))
+        clothes.wear_pieces(**({"wear": words[0]} if words[0] in ("dressed", "underwear", "bare") else {words[0]: [piece]}))
         ui.add_message("system", said)
         return True
 
@@ -233,10 +233,11 @@ def handle(text):
         elif want:
             ui.add_message("system", f"Clothes modes: {', '.join(clothes.MODES)}.")
             return True
-        setting = str(getattr(config, "PORTRAIT_CLOTHES", "gestures") or "gestures").lower()
+        setting = str(getattr(config, "PORTRAIT_CLOTHES", "model") or "model").lower()
         ui.add_message("system", f"Her clothes from the conversation: {clothes.mode()}"
                        + (" (following gestures)" if setting == "gestures" else "")
-                       + " (keywords: the change_outfit tool / tags: that and [tags] / off: /outfit only).")
+                       + " (model: the change_outfit tool / both: that and keywords / tags: that and [tags] / "
+                         "gestures: follow the gestures setting / off: /outfit only).")
         return True
 
     if text == "/portrait frame" or text.startswith("/portrait frame "):

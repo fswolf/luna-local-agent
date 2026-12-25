@@ -252,12 +252,13 @@ SCHEMA = {
                           "off: none from the conversation",
                           ("tags", "meaning", "keywords", "off")),
     "portrait.gestures_offered": ("int", "In tags mode, how many gestures the model gets to pick from at once (fewer helps small models)"),
-    "portrait.clothes": ("choice", "How the conversation changes the clothes on a human model. It's always the model's choice: "
-                         "it calls its change_outfit tool, or doesn't. gestures: follow the gestures setting "
-                         "(meaning counts as keywords). tags: it can also write [top_off], [dress] and so on (taking off only "
-                         "in an aroused mood). keywords: the change_outfit tool alone. off: /outfit and "
-                         "the pose studio only",
-                         ("gestures", "tags", "keywords", "off")),
+    "portrait.clothes": ("choice", "How the conversation changes the clothes on a human model. model: the model's choice alone, "
+                         "it calls its change_outfit tool or doesn't, so it can say no. both: that, and keyword scanning: your plain "
+                         "words (take off your top) and written actions in the reply (*slips her top off*) change them too. Your "
+                         "words then count right away, before the model can say no. tags: the model's choice, and it can also write "
+                         "[top_off], [dress] and so on (taking off only in an aroused mood). gestures: follow the gestures setting "
+                         "(tags or off, otherwise model). off: /outfit and the pose studio only",
+                         ("model", "both", "tags", "gestures", "off")),
     "portrait.chat_gestures": ("bool", "Let stream viewers trigger gestures (!hug, hi, lol)"),
     "portrait.meaning_margin": ("float", "In meaning mode, how clearly a reply has to match a gesture for it to play"),
     "portrait.sounds": ("bool", "Little sound effects with gestures (files in portrait/sounds/)"),

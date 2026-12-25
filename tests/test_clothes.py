@@ -301,11 +301,12 @@ class Tags(unittest.TestCase):
         return mock.patch.multiple("config", PORTRAIT_GESTURES=gestures, PORTRAIT_CLOTHES=clothes_mode, create=True)
 
     def test_mode_follows_gestures(self):
-        for g, want in (("tags", "tags"), ("meaning", "keywords"), ("keywords", "keywords"), ("off", "off")):
+        for g, want in (("tags", "tags"), ("meaning", "model"), ("keywords", "model"), ("off", "off")):
             with self.setting(g):
                 self.assertEqual(clothes.mode(), want, g)
-        with self.setting("tags", "keywords"):
-            self.assertEqual(clothes.mode(), "keywords")
+        for m, want in (("model", "model"), ("both", "both"), ("keywords", "model"), ("junk", "model")):
+            with self.setting("tags", m):           # "keywords": what "model" was called, in a saved config.json
+                self.assertEqual(clothes.mode(), want, m)
         with self.setting("off", "tags"):
             self.assertEqual(clothes.mode(), "tags")
 

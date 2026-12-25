@@ -104,7 +104,7 @@ def _clothes_mode():
 
         return clothes.mode()
     except Exception:
-        return "keywords"
+        return "model"
 
 
 def gesture_mode_changed():

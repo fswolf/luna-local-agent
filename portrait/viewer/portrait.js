@@ -848,8 +848,9 @@ function wireOutfits(o) {
 
 // Her clothes (outfits.js, on a human model whose clothes come off): from
 //   /outfit, or a [top_off] tag she wrote (clothes.py, tags mode). What she
-//   chooses with change_outfit is a whole look (changeLook). Nothing said in
-//   the conversation changes them on its own: it's up to her.
+//   chooses with change_outfit is a whole look (changeLook), and so is what
+//   plain words change (portrait.clothes "both", life/clothes_words.py): both
+//   are worked out on the server, and this page only shows them.
 //   Putting things on always works; taking them off never in tame mode, and
 //   not from a tag in front of stream chat or a guest.
 function clothes(a, who) {
@@ -1096,8 +1097,8 @@ function fromChat(ev) {
 const said = { text: '', done: new Set(), tagged: false, turned: false, private: true };
 const OPENED = Date.now() / 1000;      // when this page opened: older events are a replay of how things stood
 // How her replies set gestures off (gestures.py): tags, meaning, keywords, off;
-// and how the conversation changes her clothes (clothes.py): tags, keywords, off.
-const gmode = { mode: cfg.gestures || 'keywords', chat: cfg.chat_gestures !== false, clothes: cfg.clothes || 'keywords' };
+// and how the conversation changes her clothes (clothes.py): model, both, tags, off.
+const gmode = { mode: cfg.gestures || 'keywords', chat: cfg.chat_gestures !== false, clothes: cfg.clothes || 'model' };
 // Built from each gesture file's "keywords" (and clips.json's): a word
 // inside an action she writes (*beckons you closer*) or an emoji anywhere.
 // A keyword matches as the start of a word, so "hug" also catches hugs,
