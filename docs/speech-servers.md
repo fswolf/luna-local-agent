@@ -16,10 +16,12 @@ Setting up the protocols themselves is in [Install](install.md#using-a-different
 | **Pocket TTS** (Kyutai) | same as Kokoro | needs about 15 threads to match Kokoro on 6 | English, French, German, Portuguese, Italian, Spanish | yes, but fussy about the clip | a good second choice, especially for other languages |
 | **Chatterbox** (full model) | far too slow | heavy | English | yes, good even from a short clip | not usable for live replies |
 | **Qwen3-TTS** | far too slow | heavy | several | yes | not usable for live replies |
+| **irodori-tts-server** (Irodori-TTS) | over 10x real time on the CPU (its own figures) | about 1B model, 5 GB download, 8 GB RAM | Japanese only | yes, from a few seconds of audio, or a voice described in words | the pick for Japanese (a user runs it with Luna) |
 | **Chatterbox Nano** | not quite real time: a few seconds' wait after each reply | very heavy on the CPU despite its size | English only | yes, and only that: no built-in voices; the best cloning that's fast enough to try | the pick for a cloned voice if you can live with the delay |
 
-All of these were tried on the CPU of a home server, speaking Luna's
-replies live. "Too slow" means the voice lagged far behind the text. Both
+All of these but irodori were tried on the CPU of a home server, speaking
+Luna's replies live (irodori's row is its own figures, and a user who runs it
+with Luna for Japanese). "Too slow" means the voice lagged far behind the text. Both
 slow ones could still suit work where nobody is waiting, such as voicing
 a video.
 
@@ -257,6 +259,91 @@ server's address, and the clip's name as the voice.
 If it fails with "expected scalar type Double but found Float", the clip came
 through librosa as 64-bit floats and the model wants 32-bit: convert the audio
 to float32 before it reaches the model.
+
+## irodori-tts-server: Japanese
+
+For Japanese, Kokoro isn't reliable (on a kokoro-reader that runs every voice
+through English pronunciation, Chinese comes out as "Chinese letter" and
+Japanese as silence). [irodori-tts-server](https://github.com/w-okada/irodori-tts-server)
+runs DeNA's **Irodori-TTS v5 Small**, a Japanese speech model, and a Luna user
+has it working with Luna this way. It's MIT licensed, models included.
+
+- **No Python, PyTorch or Docker.** The engine is written in C++: download,
+  unpack, run.
+- **Fast on the CPU.** Its own figures: more than 10x faster than real time on
+  the CPU (on a Core i9-14900KF, about 0.2 seconds for 5.6 seconds of audio).
+  A GPU is optional: CUDA on Linux, Direct3D 12 on Windows (any vendor), Metal
+  on a Mac.
+- **Cloning** from a few seconds of reference audio, or a voice described in
+  words. The built-in default is a male voice.
+- **Japanese only**, and about 5 GB of models on first start; 8 GB of RAM
+  recommended.
+- **Linux:** x86-64 with AVX2 and glibc 2.39 or newer (Ubuntu 24.04 or later;
+  Debian 12 is too old). Windows and Apple silicon builds too.
+
+### Setting it up
+
+Download `linux-x86_64.tar.gz` from the
+[releases](https://github.com/w-okada/irodori-tts-server/releases), unpack it,
+and start the server (it listens on `127.0.0.1:18889`):
+
+```
+chmod +x irodori-server
+./irodori-server
+```
+
+Download the model and the codec, then check until both say `installed`:
+
+```
+BASE=http://127.0.0.1:18889
+curl -sS -X POST "$BASE/api/v1/downloads/pdd-4-step"
+curl -sS -X POST "$BASE/api/v1/downloads/codec"
+curl -sS "$BASE/api/v1/downloads"
+```
+
+Pick the model and start the engine:
+
+```
+curl -sS -X PATCH "$BASE/api/v1/settings" -H 'Content-Type: application/json' \
+  -d '{"model_id":"pdd-4-step","decoder":"standard"}'
+curl -sS -X POST "$BASE/api/v1/engine/start?wait=1"
+```
+
+### Your own voice
+
+Make a reference clip (mono, 24 kHz), create a voice, and upload the clip to it:
+
+```
+ffmpeg -i input.mp3 -ac 1 -ar 24000 -c:a pcm_s16le reference.wav
+curl -sS -X POST "$BASE/api/v1/voices" -H 'Content-Type: application/json' -d '{"name":"luna"}'
+curl -sS "$BASE/api/v1/voices"
+curl -sS -X PUT "$BASE/api/v1/voices/<the voice id>/ref" -H 'Content-Type: audio/wav' --data-binary "@reference.wav"
+```
+
+The voice's **id** (the long one, like `24d70b28-5f9f-...`) is what goes in
+Luna's `voice` setting, not its name. A longer, cleaner reference gives a
+better voice: 10 to 30 seconds of one speaker, nothing behind them.
+
+### Pointing Luna at it
+
+- `tts.provider`: `openai`
+- `tts.url`: `http://127.0.0.1:18889`
+- `voice`: the voice id
+
+With Luna on another machine, start the server with `--host 0.0.0.0 --token
+<something>` and use its address instead. The connection isn't encrypted, so
+only on a network you trust. (How the token is sent isn't confirmed yet; if
+it's a standard key, Luna's `tts.api_key` carries it.)
+
+### Starting it at boot
+
+A script for cron's `@reboot`, which waits for the server before starting the
+engine:
+
+```
+nohup /path/to/irodori-server >/dev/null 2>&1 &
+until curl -sS -X POST "http://127.0.0.1:18889/api/v1/engine/start?wait=1" >/dev/null 2>&1; do sleep 2; done
+```
 
 ## Qwen3-TTS
 
