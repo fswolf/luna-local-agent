@@ -561,7 +561,7 @@ def _register_tool():
                                                    "comma-separated). The real lines are read from the file and "
                                                    "attached for you, so don't paste code into the question."}},
         required=("question",), run=_run, group="Ask a bigger model",
-        available=running, why=lambda: "the ask plugin is off - /ask on", outside=True,
+        available=running, why=lambda: "the ask plugin is off - /ask on", outside=True, looks=True,
     )
 
 

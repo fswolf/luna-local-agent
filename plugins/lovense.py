@@ -668,6 +668,6 @@ def _register_tools():
         "List the Lovense toys currently connected to the Remote app.",
         {},
         required=(), run=list_toys, group="Lovense",
-        available=running, why=lambda: "lovense plugin is off - /lovense on",
+        available=running, why=lambda: "lovense plugin is off - /lovense on", looks=True,
     )
 

@@ -588,14 +588,14 @@ def _register_tools():
          "hours": {"type": "number", "description": "Only the last this many hours ('overnight' is about 12)."},
          "direct": {"type": "boolean", "description": "true for direct messages to the base station only."},
          "limit": {"type": "integer", "description": "How many (default 20)."}},
-        run=_tool(messages), group="Mesh radio", available=running, why=why, outside=True,
+        run=_tool(messages), group="Mesh radio", available=running, why=why, outside=True, looks=True,
     )
     tools.register_external(
         "mesh_nodes",
         "Who's on the Meshtastic mesh: each node's name, when it was last heard, hops, signal, battery and "
         "distance (when it shares its position).",
         {"query": {"type": "string", "description": "One node's name or id. Leave out for all."}},
-        run=_tool(nodes), group="Mesh radio", available=running, why=why, outside=True,
+        run=_tool(nodes), group="Mesh radio", available=running, why=why, outside=True, looks=True,
     )
     tools.register_external(
         "mesh_send",

@@ -581,12 +581,12 @@ def _why_off():
     return "the cron plugin is off - /cron on"
 
 
-def tool(name, description, properties, required=(), available=None, why=None):
+def tool(name, description, properties, required=(), available=None, why=None, looks=False):
     """@tool, but through register_external so they group as Jobs in the
     tools pane without the core having to know this plugin exists."""
     def decorator(fn):
         tools.register_external(name, description, properties, required, run=fn,
-                                group="Jobs", available=available, why=why, schedules=True)
+                                group="Jobs", available=available, why=why, schedules=True, looks=looks)
         return fn
 
     return decorator
@@ -650,7 +650,7 @@ def _schedule_job(name, schedule, task, speak=True, script=""):
 
 
 @tool("list_jobs", "List the scheduled jobs and when each last ran.", {},
-      available=running, why=_why_off)
+      available=running, why=_why_off, looks=True)
 def _list_jobs():
     return status()
 

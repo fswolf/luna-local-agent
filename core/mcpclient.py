@@ -365,6 +365,7 @@ def _register(server):
             name, f"[{server}] {description}", schema.get("properties", {}),
             required=schema.get("required", ()), run=_make_runner(server, t),
             group=f"MCP: {server}", outside=True,
+            looks=bool(_field(_field(t, "annotations", "annotations"), "read_only_hint", "readOnlyHint", False)),
             available=lambda s=server: _servers.get(s, {}).get("session") is not None,
             why=lambda s=server: f"the {s} MCP server isn't connected - /mcp shows why",
         )

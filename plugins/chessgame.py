@@ -732,7 +732,7 @@ def _register_tools():
     tools.register_external(
         "chess_board", "See the chess game: the board, the moves so far, whose move it is, and "
         "your legal moves when it's yours.", {}, run=lambda: describe(), group="Chess",
-        available=running, why=off)
+        available=running, why=off, looks=True)
     tools.register_external(
         "chess_move", "Make YOUR move in the chess game, in standard notation (Nf3, exd5, O-O, "
         "e8=Q). Only when it's your move; one move.",

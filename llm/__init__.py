@@ -8,6 +8,7 @@ It used to be one 2,400-line llm.py. Same code, split by job:
     streaming    one completion from the model server, streamed
     rounds       the tool loop
     second_look  adaptive thinking, rethink, vote, calibration, grounding
+    claims       what a reply says was done, held against what the tools did
     turns        ask(): one turn end to end; prompt_budget() for /context
 
 Everything other modules use is re-exported here, so `import llm` and

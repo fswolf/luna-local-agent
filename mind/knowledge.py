@@ -1176,6 +1176,7 @@ def _register():
         available=lambda: enabled() and _state["chunks"] > 0,
         why=lambda: "the knowledge base is off" if not enabled() else
         "nothing indexed yet - put files in " + ", ".join(_display(f) for f in folders()),
+        looks=True,
     )
 
 

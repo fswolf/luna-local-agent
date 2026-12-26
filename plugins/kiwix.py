@@ -244,7 +244,7 @@ def _register_tools():
         {"query": {"type": "string", "description": "A few words to search for."},
          "book": {"type": "string", "description": "Optional: one book's name to search only that one."}},
         required=("query",), run=_search_tool, group="Offline library",
-        available=running, why=lambda: "the offline library is off - /kiwix on", outside=True,
+        available=running, why=lambda: "the offline library is off - /kiwix on", outside=True, looks=True,
     )
     tools.register_external(
         "kiwix_read",
@@ -252,7 +252,7 @@ def _register_tools():
         {"path": {"type": "string", "description": "The page's path from kiwix_search."},
          "looking_for": {"type": "string", "description": "What you want from it, in a few words."}},
         required=("path",), run=_read_tool, group="Offline library",
-        available=running, why=lambda: "the offline library is off - /kiwix on", outside=True,
+        available=running, why=lambda: "the offline library is off - /kiwix on", outside=True, looks=True,
     )
 
 

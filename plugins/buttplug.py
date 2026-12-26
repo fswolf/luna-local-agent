@@ -839,4 +839,4 @@ def _register_tools():
     tools.register_external(
         "toy_list",
         "Which toys are connected and what each can do.",
-        {}, required=(), run=toy_list, group="Toys", available=running, why=off)
+        {}, required=(), run=toy_list, group="Toys", available=running, why=off, looks=True)

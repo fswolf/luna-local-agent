@@ -37,13 +37,13 @@ def tool(name, description, properties, required=(), available=None, why=None, p
     `plans` is a pattern for how her thinking says she'll use it, in plain
     words ("read both files" for read_file): her thinking deciding on a
     step like that, with nothing called after it, gets her sent back to do
-    the job (llm/second_look.py _planned_step). Without it, only the tool's
-    own name counts (_planned_not_called).
+    the job (llm/second_look.py _planned_step). Without it, only deciding on
+    the tool by its own name counts ("I should use send_email",
+    mind/thoughtlog.py decided).
 
-    `follow` False: never sent back for (either way): a tool whose job is
-    already done elsewhere when it's asked for, where a second pass only has
-    her write her reply out again (change_outfit: the portrait changes her
-    from his own words).
+    `follow` False: never sent back for (either way): a tool that's hers to
+    call or not, where a second pass only has her write her reply out again
+    (change_outfit).
 
     `available` is checked each turn - a tool whose dependencies aren't
     installed is simply not offered.
@@ -88,13 +88,15 @@ _EXTERNAL_GROUPS = {}   # tool name -> group, for tools registered at run time
 
 
 def register_external(name, description, properties, required=(), run=None, group="Other",
-                      available=None, why=None, outside=False, schedules=False):
+                      available=None, why=None, outside=False, schedules=False,
+                      looks=False):
     """A tool that isn't in this package - an MCP server's, say. Same
     shape as @tool, registered at run time, grouped as given. outside:
     what it returns was written by someone else (an MCP server, a game's
     chat), so a turn that calls it counts as having read outside content.
     schedules: it deals with something timed (a plugin's scheduled jobs),
-    so a turn that calls it isn't a reminder she forgot to set."""
+    so a turn that calls it isn't a reminder she forgot to set. looks: it
+    only tells her something (LOOKS below)."""
     tool(name, description, properties, required, available, why)(run)
     _EXTERNAL_GROUPS[name] = group
 
@@ -106,6 +108,8 @@ def register_external(name, description, properties, required=(), run=None, grou
     else:
         OUTSIDE.discard(name)
 
+    (LOOKS.add if looks else LOOKS.discard)(name)
+
 
 # Tools whose results are someone else's words. Once one has run, the
 # turn is marked (turnctx: the turn's `seen`) and file reads, and web requests
@@ -116,6 +120,16 @@ OUTSIDE = {"web_search", "read_page", "research", "hunt_device", "network_map", 
 # time it named, so the reminder safety net (llm/turns.py) leaves it alone:
 # "every Sunday at 4am, run the backup job" isn't a reminder she forgot.
 SCHEDULES = {"set_reminder", "set_alarm", "set_task", "list_reminders", "cancel_reminder"}
+
+# Tools that only tell her something: nothing is different after one has run,
+# so it backs no "I've changed it" in her reply (llm/claims.py). A tool that
+# isn't marked counts as doing something.
+LOOKS = {"ask_memory", "calculate", "calendar", "check_code", "check_email", "check_timers", "code_outline",
+         "find_definition", "find_device", "find_references", "get_datetime", "hunt_device", "introspect", "last_boot",
+         "list_files", "list_reminders", "list_show", "look_at_camera", "look_at_screen", "more_tools",
+         "network_map", "project_notes", "read_email", "read_file", "read_manual", "read_page", "recall_episodes",
+         "recall_facts", "research", "scan_network", "search_email", "search_files", "search_history",
+         "self_status", "system_health", "system_status", "time_until", "try_page", "weather", "web_search"}
 
 # Tools that exist for the machinery, not as features: never listed in
 # the tools pane, never switched off, only sent when routing needs them.

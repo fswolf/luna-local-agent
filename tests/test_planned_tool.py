@@ -52,6 +52,9 @@ class Detect(unittest.TestCase):
                 ("without overdoing the tools - no need for set_reminder unless they ask", "set_reminder"),
                 ("I'm designed for things like home automation and research - so cookie delivery fits", "research"),
                 ("Let me use the write_file approach... wait no, that's not right. This is a roleplay response.", "write_file"),
+                ("I'll mention that get_datetime says 3pm", "get_datetime"), ("I should have used send_email earlier", "send_email"),
+                ("I should respond using the get_datetime info", "get_datetime"), ("Now, the notes:\n- weather: cold", "weather"),
+                ("I already used check_email. Let me answer.", "check_email"), ("If he wants, I'll call weather", "weather"),
                 ("I'll keep it in mind to check system_health if the talk shifts to practical things.", "system_health")):
             self.assertEqual(f(thinking, name), "", thinking)
         for thinking, name in (
@@ -59,7 +62,9 @@ class Detect(unittest.TestCase):
                 ("But this is Ryan's email, so I need to actually run the check_email tool first to see what's there.", "check_email"),
                 ("I should use list_files and maybe read_file to understand the project.", "list_files"),
                 ("1. Call `web_search` for the price", "web_search"), ("First, check_email. Then send_email.", "check_email"),
-                ("Let me check weather before I answer.", "weather"), ("I'll web_search that.", "web_search")):
+                ("Let me check weather before I answer.", "weather"), ("I'll web_search that.", "web_search"),
+                ("Plan:\n1. web_search\n2. read_page", "read_page"), ("I\u2019ll use music_player to pause. No need to say more.", "music_player"),
+                ("Let me start with check_email, then send_email.", "send_email")):
             self.assertEqual(f(thinking, name), name, thinking)
 
 
@@ -73,7 +78,6 @@ class TheChristmasEmail(unittest.TestCase):
 
     def turn(self, *passes):
         """Her passes after the first reply: [(tools called, what she says)]. (answer, notes sent back, calls kept)"""
-        import json
 
         from core import turnctx
         from llm import rounds as rounds_mod

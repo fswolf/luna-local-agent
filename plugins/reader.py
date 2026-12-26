@@ -700,7 +700,7 @@ def _register_tools():
         "List the books in the user's EPUB library (or the ones matching a few words), with where each "
         "is up to.",
         {"query": {"type": "string", "description": "Optional: words from a title or author."}},
-        run=_books_tool, group="Book reader", available=running, why=off,
+        run=_books_tool, group="Book reader", available=running, why=off, looks=True,
     )
     tools.register_external(
         "reader_read",

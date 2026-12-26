@@ -1,4 +1,4 @@
-"""Claims her tools don't back (llm/second_look.py _unbacked): "done and done"
+"""Claims her tools don't back (llm/claims.py): "done and done"
 with nothing written, "it works" right after a run that failed. From a real
 turn where she said she'd rewritten a script and had only run it.
 
@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests.offline import FAKE  # noqa: F401,E402  (first: no real servers)
 
-from llm.second_look import _LOOK_ONLY, _ONLY_TELLS, _unbacked  # noqa: E402
+from llm.claims import unbacked as _unbacked  # noqa: E402
 
 RAN_AND_FAILED = {"name": "run_command", "arguments": json.dumps({"command": "python3 ~/w/ascii_wheel.py"}),
                   "result": "$ python3 ~/w/ascii_wheel.py\n(exited straight away with code 1)\n--- output ---\nTraceback"}
@@ -112,15 +112,79 @@ class Claims(unittest.TestCase):
                                ("\n\nThat checks out~", False), ("", False)):
             self.assertEqual(_unbacked(first + later, [], "email me the story", since=later) == "", settled, later)
 
-    def test_the_tools_that_only_tell_exist(self):
-        # a renamed tool would quietly start to count as doing something
-        import glob
+    def test_mail_talked_about_isnt_mail_sent(self):
+        # it must never be told to send one because a reply mentioned one
+        looked = [{"name": n, "arguments": "{}", "result": "2 emails"} for n in ("check_email", "read_email")]
+        for answer in ("There's an email sent at 5pm.", "You have 2 emails sent from Lumen.", "Bob says his email went out late.",
+                       "The email I sent last week got no answer.", "I've already sent him an email yesterday.",
+                       "Want me to hit the send button?", "The email goes on about the shaft."):
+            self.assertEqual(_unbacked(answer, looked, "check my email"), "", answer)
+        # claimed with nobody asking: own up, don't go and do it
+        nudge = _unbacked("I've sent her an email for you~", looked, "check my email")
+        self.assertIn("nothing this turn sent an email", nudge)
+        self.assertIn("don't do it now", nudge)
+        self.assertNotIn("do it now with your tools", nudge)
 
-        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        code = "".join(open(f, encoding="utf-8").read() for d in ("tools", "plugins")
-                       for f in glob.glob(os.path.join(root, d, "*.py")))
-        self.assertEqual([n for n in sorted(_ONLY_TELLS | _LOOK_ONLY) if f'"{n}"' not in code], [])
+    def test_words_that_are_the_reply(self):
+        for answer, asked in (("I wrote you a poem: roses are red", "write me a poem"), ("I've added a table below.", "add a table to your answer"),
+                              ("Drafted. I wrote: hi bob", "write a draft to bob"), ("I changed my mind~", "change it up")):
+            self.assertEqual(_unbacked(answer, [], asked), "", answer)
+        self.assertIn("nothing this turn", _unbacked("I wrote the poem to poem.txt", [], "write a poem in a file"))
+        self.assertEqual(_unbacked("I changed into the ocean set~", [], "change into the ocean set"), "")     # hers to call or not
 
+    def test_a_command_that_changes_something(self):
+        ran = lambda c, r="(exit code 0 after 1.0s)": [{"name": "run_command", "arguments": json.dumps({"command": c}), "result": r}]
+        for command in ("sudo dnf upgrade -y", "git init site", "systemctl --user restart luna", "pip install rich", "rm -rf ~/old"):
+            self.assertEqual(_unbacked("I've updated it.", ran(command), "update it"), "", command)
+        for command in ("python3 wheel.py", "git status", "systemctl status x", "cat notes.txt"):
+            self.assertIn("nothing this turn", _unbacked("I've updated it.", ran(command), "update it"), command)
+
+    def test_a_file_isnt_fixed_by_something_else(self):
+        read = {"name": "read_file", "arguments": "{}", "result": "body{}"}
+        note = {"name": "update_project", "arguments": "{}", "result": "Task 3 marked done."}
+        self.assertIn("nothing this turn", _unbacked("I've fixed the css.", [read, note], "fix the css"))
+        self.assertEqual(_unbacked("I've updated the project.", [read, note], "update the project"), "")
+        self.assertEqual(_unbacked("I've fixed the css.", [read, note, EDITED], "fix the css"), "")
+
+    def test_a_tool_that_says_it_did_nothing(self):
+        nothing = {"name": "forget_fact", "arguments": "{}", "result": "Nothing was changed. This is the closest..."}
+        self.assertIn("nothing this turn", _unbacked("I've removed that.", [nothing], "remove that fact"))
+
+
+class WhichToolsOnlyLook(unittest.TestCase):
+    def test_the_marked_ones_exist(self):
+        import tools
+
+        self.assertEqual([n for n in sorted(tools.LOOKS) if n not in tools._REGISTRY], [])
+        for name in ("send_email", "edit_file", "set_reminder", "change_outfit", "music_player", "run_command"):
+            self.assertNotIn(name, tools.LOOKS)
+
+    def test_registered_from_outside(self):
+        import tools
+
+        for looks in (True, False):
+            tools.register_external("t_looks", "test", {}, run=lambda: "", looks=looks)
+            self.addCleanup(tools._REGISTRY.pop, "t_looks", None)
+            self.assertEqual("t_looks" in tools.LOOKS, looks)
+
+    def test_an_mcp_server_says_which_of_its_tools_only_read(self):
+        from types import SimpleNamespace as NS
+        from unittest import mock
+
+        import tools
+        from core import mcpclient
+
+        made = [NS(name="look", description="d", inputSchema={}, annotations=NS(readOnlyHint=True)),
+                NS(name="go", description="d", inputSchema={}, annotations=None), NS(name="say", description="d", inputSchema={})]
+        entry = {"tools": made, "only": set(), "skip": set(), "spec": {}}
+        with mock.patch.dict(mcpclient._servers, {"t": entry}), mock.patch.dict(tools._REGISTRY), \
+                mock.patch.dict(tools._EXTERNAL_GROUPS), mock.patch.object(tools, "LOOKS", set(tools.LOOKS)), \
+                mock.patch.object(tools, "OUTSIDE", set(tools.OUTSIDE)):
+            mcpclient._register("t")
+            self.assertEqual([n for n in ("t__look", "t__go", "t__say") if n in tools.LOOKS], ["t__look"])
+
+
+class Working(unittest.TestCase):
     def test_it_works_after_a_failed_run(self):
         nudge = _unbacked("Ran it, works perfectly now~", [EDITED, RAN_AND_FAILED], "test it")
         self.assertIn("the last run_command failed (exited with code 1)", nudge)

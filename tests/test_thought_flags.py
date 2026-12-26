@@ -42,6 +42,17 @@ class Flags(unittest.TestCase):
         return thoughtlog.record("hi", [{"text": "thinking", "called": []}], answer, tools=tools, tokens=tokens,
                                  model="m")
 
+    def test_a_tool_only_talked_about_isnt_promised(self):
+        # these flags reach the nightly lessons: "talked about weather and never called it"
+        # 16 times in three weeks, for "the weather is cold outside"
+        known = {"weather", "send_email", "check_email"}
+        flags = lambda thinking, called=(): [f for f in thoughtlog.review(thinking, "Hi~", called, known_tools=known)
+                                             if f.startswith("promised a tool")]
+        self.assertEqual(flags("The weather is cold outside, so stay cozy."), [])
+        got = flags("I should use check_email first, then send_email.", ["check_email"])
+        self.assertEqual(len(got), 1)
+        self.assertIn("send_email", got[0])
+
     def test_unsure_wording_is_not_flagged(self):
         flags = self.record("I was hoping the patch helps", SHAKY_WORDS)
         self.assertFalse([f for f in flags if f.startswith(("low confidence", "overconfident"))])

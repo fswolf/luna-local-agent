@@ -789,6 +789,45 @@ _OUT_OF_CHARACTER = re.compile(
 _WORD = re.compile(r"[a-z][a-z0-9_]+")
 _WROTE = re.compile(r"^(?:Wrote|Replaced|Edited) (.+?) \(\d+ lines?")
 
+# Thinking that decides on a step: "I need to", "let me", "first", "then" - and
+# not against one ("no need to read it again"), only about one ("maybe") or
+# straight back out of it ("wait, no").
+DECIDES = re.compile(r"\b(?:let me|let's|i'll|i will|i need to|i should|i'm going to|i must|i have to|"
+                     r"i want to|first|then|next|now)\b")
+DECIDES_NOT = re.compile(r"\b(?:no need|don't need|do not need|not(?!\s+(?:only|just)\b)|shouldn't|won't|wouldn't|"
+                         r"instead of|rather than|without)\b")
+_MAYBE = re.compile(r"\b(?:could|can|might|may|maybe|perhaps|if|unless|whether|keep (?:it )?in mind|should have)\b")
+_TAKES_BACK = re.compile(r"\b(?:wait,? no|scratch that|never ?mind|that's not right|actually,? no(?=\s*[,.!]|\s*$)|"
+                         r"(?:no need|don't need) (?:for (?:it|that)|it|that|to (?:call|use|run|check))|not needed)\b")
+_USES = re.compile(r"\b(?:use|call|run|try|invoke|check|(?:start|begin|go) with)\s+(?:the\s+|my\s+)?[`'\"*]*$")
+# ...or the name right after it: "I'll web_search that", "First, check_email", "2. read_page"
+_STRAIGHT = re.compile(r"(?:\b(?:let me|i'll|i will|i need to|i should|first|then|next|now|and|but also)(?:\s+(?:also|just|actually))?[,:]?"
+                       r"|^\s*(?:\d+[.)]|[-*\u2022]))\s*[`'\"*]*$")
+_REPORTS = re.compile(r"[`'\"*]*\s*(?::|=|says\b|said\b|shows\b|showed\b|returned\b|gave\b|output\b|info\b)")
+
+
+def decided(thinking, name):
+    """Did the thinking decide to call this tool: "I should use send_email", "- Use
+    web_search for it", "then call edit_file"? Its name alone isn't that: "the
+    weather is cold", "according to get_datetime" and "I have `run_command`, but"
+    were each taken for a promise (12 of 19 send-backs in Dec 2026). The turn is
+    sent back on it (llm/second_look.py), and a tool still not called is flagged."""
+    plan = str(thinking or "").lower().replace("\u2019", "'")
+    for m in re.finditer(rf"(?<![\w]){re.escape(name.lower())}(?![\w])", plan):
+        after = plan[m.end():m.end() + 160]
+        # the sentence so far; a list's own number ("1.") doesn't end one
+        lead = re.split(r"(?<!\d)[.](?=\s)|[!?\n;]", plan[:m.start()])[-1]
+        if DECIDES_NOT.search(lead) or _MAYBE.search(lead) or _TAKES_BACK.search(after) or _REPORTS.match(after):
+            continue
+        uses = _USES.search(lead)
+        if uses and (DECIDES.search(lead) or not re.sub(r"[\s\d.)*\u2022-]+", "", lead[:uses.start()])):
+            return True
+        # a name that's an everyday word (weather, music) always needs the verb
+        if "_" in name and _STRAIGHT.search(lead):
+            return True
+    return False
+
+
 # The checks, by name, so an agent can say which apply to it. Luna
 # gets all of them; an agent with no date tools would drop "date math",
 # one that is meant to sound like an assistant would drop "broke
@@ -814,8 +853,8 @@ def review(reasoning, answer, called, results=(), known_tools=(),
     mentioned = set(_WORD.findall(body.lower())) & set(known_tools or ())
 
     if "promised a tool" in on:
-        for name in sorted(mentioned - called):
-            flags.append(f"promised a tool: talked about {name} and never called it")
+        for name in sorted(n for n in mentioned - called if decided(body, n)):
+            flags.append(f"promised a tool: decided on {name} and never called it")
 
     if ("guessed" in on and not called and _UNSURE.search(body)
             and not _HEDGED.search(answer)):

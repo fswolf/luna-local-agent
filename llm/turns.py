@@ -23,13 +23,13 @@ from core import turnctx
 from mind import websearch
 from voice import hearing
 
-from . import session
+from . import claims, session
 from .prompts import _calibration_note, _previous_user_text, build_generation_params, build_memory_prompt, build_self_prompt, build_tools_prompt, turn_prompt, with_live
 from .replay import _demonstration, _has_tool_example, _replay, _strip_leading_timestamps, _timestamped
 from .rounds import _generate, _log_tool_call, _tool_rounds, _why_empty
 from .second_look import (_LOOK_ONLY, _look_key, _paired,
                           _adaptive_on, _calibrate, _ONLY_WHAT_CHANGED, _follow_through, _ground,
-                          _planned_not_called, _planned_step, _promised_action, _rethink, _second_look_for, _unbacked,
+                          _planned_not_called, _planned_step, _promised_action, _rethink, _second_look_for,
                           _vote, turn_steps)
 from .streaming import _last_raw
 
@@ -667,7 +667,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # Sent back or not: a send-back for one tool left "the email goes through" standing
     # with nothing sent (2026-12-25). Out of rounds: she's said what's left, and the limit
     # stands (llm/rounds.py)
-    unbacked = (_unbacked(answer, _last_raw.get("exchanges"), text, since=answer[went_out:] if kept_promise else None)
+    unbacked = (claims.unbacked(answer, _last_raw.get("exchanges"), text, since=answer[went_out:] if kept_promise else None)
                 if remember and payload.get("tools") and not _last_raw.get("out_of_rounds")
                 and not roleplay and getattr(config, "FOLLOW_THROUGH", True) else "")
 

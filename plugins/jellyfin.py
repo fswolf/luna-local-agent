@@ -813,7 +813,7 @@ def _register_tools():
                   "description": "What to list. search needs query."},
          "query": {"type": "string", "description": "Words to search for."},
          "kind": {"type": "string", "enum": sorted(KINDS), "description": "Limit to one kind of thing."}},
-        required=("show",), run=_tool(find), group="Jellyfin", available=running, why=why, outside=True,
+        required=("show",), run=_tool(find), group="Jellyfin", available=running, why=why, outside=True, looks=True,
     )
 
 
