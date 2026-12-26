@@ -16,7 +16,8 @@ self.work_idle_seconds) the worker takes one step at a time:
     3. The check command (tests, a build, a syntax check) runs.
     4. Passed: the step is committed to git. Failed after passing before:
        the step is undone (git reset), and the log says why. A step that
-       changes nothing counts as stuck too.
+       changes no file and finishes no step of the plan counts as stuck
+       too, whatever it wrote in its notes.
     5. It stops, and says so on screen and in the hello when you're back,
        when the goal is met (marked done with the check passing), after
        self.work_stuck stuck steps in a row, or when its steps run out.
@@ -355,9 +356,10 @@ def _page_line(p, ws):
     return line
 
 
-def prompt(p, ws, changes=""):
+def prompt(p, ws, changes="", run=True):
     """The whole of what a work step is told. Plain words: it has to work
-    on whatever model is loaded."""
+    on whatever model is loaded. run: one of a run of steps you gave it, not
+    a single one in its free time."""
     check = p["check_cmd"]
     if check:
         state = {1: "it passed last time", 0: "it FAILED last time"}.get(p["check_ok"], "it hasn't run yet")
@@ -398,6 +400,8 @@ def prompt(p, ws, changes=""):
         lines += ["", f"The last step was undone: the check passed before it and failed after it ({why}). "
                       "Its change is gone from the files. This is what it was, so you can see what broke the check "
                       "and do it differently (don't put it back as it was):", change or "(no diff kept)"]
+    if run:
+        lines += _no_change_line(p)
     lines += _help_lines(p)
     from . import coding
 
@@ -448,6 +452,16 @@ def prompt(p, ws, changes=""):
         "Then reply with one short line saying what you did.",
     ]
     return "\n".join(lines)
+
+
+def _no_change_line(p):
+    """The last step only looked and wrote notes: said to the next one, with what that leads to."""
+    last = projects.steps(p["id"], 1) if p["stuck"] else []
+    if not last or last[0].get("files") or last[0].get("outcome") not in ("kept", "nothing"):
+        return []
+    return ["", f"The last step changed no files. Looking and writing notes don't count as getting further: after "
+                f"{_stuck_limit()} steps in a row that get nowhere the work stops, and this project is at {p['stuck']}. "
+                "Make the change the notes point to. If you've checked and nothing is left to change, give status done."]
 
 
 def _can_search():
@@ -656,11 +670,13 @@ def step(project_id, respond=None, quiet_end=False):
     logged_before = len(projects.entries(p["id"]))
     keep = _git_guard(ws) if branch else {}
     head_before = _head(ws) if branch else ""
+    stamp_before = {} if branch else _stamp(ws)
+    ticked_before = plan.progress(plan.get(p["id"]))[0]
 
     started = time.monotonic()
     started_at = datetime.now().isoformat(timespec="seconds")
     try:
-        answer, outcome = respond(prompt(p, ws, changes), p, ws)
+        answer, outcome = respond(prompt(p, ws, changes, run=not quiet_end), p, ws)
         failed = ""
     except Exception as e:
         # the model's server gave up mid-step (a tool call too long to parse, a
@@ -683,10 +699,11 @@ def step(project_id, respond=None, quiet_end=False):
     cut = bool(outcome.get("cut")) and took < _step_seconds() - 1     # you came back mid-step
     p = projects.get(project_id)
     stopped = p["steps_left"] <= 0 or p["status"] != "active"          # Stop (or pause) while it ran
-    dirty = True
     if branch:
         _ok, status = _git(ws, "status --porcelain")
         dirty = bool(status.strip())
+    else:
+        dirty = _stamp(ws) != stamp_before
     logged = len(projects.entries(p["id"])) > logged_before
 
     ok, out = _check(p, ws)
@@ -700,10 +717,17 @@ def step(project_id, respond=None, quiet_end=False):
     # the change itself, while it's still there: if it's undone, the next step is shown what it was
     change = _diff(ws, head_before) if ok is False and before_ok == 1 and branch and dirty else ""
     step_ok, step_line = ok, (_last_line(out) if ok is not None else "")
+    # Did it get further? A file changed, or a step of its plan got finished (testing something
+    # is a step too). Notes alone don't: they used to, and a step always writes notes, so the
+    # stuck limit never came (2026-12-22, steps 5 to 10; all 20 of a run in a test). A single
+    # step in its free time isn't a run that can go in circles: there notes are fine.
+    ticked = plan.progress(plan.get(p["id"]))[0] > ticked_before
+    further = dirty or (ticked and ok is not False) or (logged and quiet_end)
+    disputed = ""                              # it says done, the second look says no, and nothing changed
 
     if not dirty and not logged:
         result = "nothing"
-        stuck += 0 if cut else 1
+        stuck = 0 if further else stuck + (0 if cut else 1)
     elif ok is False and before_ok == 1 and branch and dirty and _caught_by_new_tests(p, ws, files):
         # the tests that were there still pass with the step's code; only its new or changed tests
         # fail. Kept either way. Usually the test caught a bug, which is the point of writing one;
@@ -743,7 +767,7 @@ def step(project_id, respond=None, quiet_end=False):
         if branch and dirty:
             _commit(ws, p, said, "step failed" if failed else "")
             result = "committed"
-        stuck = stuck + 1 if failed else 0
+        stuck = 0 if further and not failed else stuck + (0 if cut else 1)
 
     left = p["steps_left"] - (0 if cut and result == "nothing" else 1)
     fields = {"steps_left": max(0, left), "stuck": stuck,
@@ -778,6 +802,7 @@ def step(project_id, respond=None, quiet_end=False):
                 projects.log(p["id"], "found", "marked done, but a second look at the whole change found: "
                              + "; ".join(issues)[:280])
                 projects.set_next(p["id"], "deal with what the review found: " + issues[0][:200], by="harness")
+                disputed = "" if dirty else issues[0][:200]
             elif p["ongoing"]:
                 # kept open (its card's Keep open): a piece of work is finished, not the project
                 what = _last_line(said) if said else ""
@@ -800,6 +825,8 @@ def step(project_id, respond=None, quiet_end=False):
         _last_chance.discard(p["id"])
         projects.set_work(p["id"], steps_left=0)
         _report(p, f"stopped after {stuck} steps in a row that got nowhere. "
+                + (f"It says the work is done, but the second look still finds: {disputed}. That one is yours to "
+                   "judge. " if disputed else "")
                 + (f"Last check: {_last_line(p['last_check'])}. " if p["check_ok"] == 0 else "")
                 + f"/projects show {p['id']} for its notes.")
     elif p["steps_left"] <= 0 and not stopped and not quiet_end:
@@ -915,6 +942,21 @@ def _changed(ws, since):
         a, r, path = parts
         rows.append((path, int(a) if a.isdigit() else None, int(r) if r.isdigit() else None))
     return rows
+
+
+def _stamp(ws):
+    """The folder's files with their size and time, to tell whether a step changed any when
+    there's no git to ask."""
+    from tools import files
+
+    out = {}
+    for path in files._walk(ws):
+        try:
+            st = os.stat(path)
+        except OSError:
+            continue
+        out[path] = (st.st_size, st.st_mtime_ns)
+    return out
 
 
 def _reviews(branch):

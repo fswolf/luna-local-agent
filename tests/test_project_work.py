@@ -515,6 +515,83 @@ class Steps(_Temp):
         self.assertEqual(projects.get(self.pid)["steps_left"], 0)
         self.assertEqual(self._step(lambda ws: None), "stopped")
 
+    def test_notes_alone_dont_get_it_further(self):
+        # six steps on 2026-12-22 re-checked the same thing and wrote it down: each one set the count back to 0
+        self._step(self._write("index.html"))
+        with mock.patch.object(worker, "_can_search", return_value=False), mock.patch.object(worker, "_report") as said:
+            self.assertEqual(self._step(lambda ws: None), "kept")
+            self.assertEqual(projects.get(self.pid)["stuck"], 1)
+            self.assertNotIn("changed no files", self.last_prompt)
+            self._step(lambda ws: None)
+            self.assertIn("The last step changed no files", self.last_prompt)
+            self.assertIn("this project is at 1", self.last_prompt)
+            self._step(self._write("a.js"))                                  # a change: from the top
+            self.assertEqual(projects.get(self.pid)["stuck"], 0)
+            for _ in range(3):
+                self._step(lambda ws: None)
+        self.assertEqual(projects.get(self.pid)["steps_left"], 0)
+        self.assertIn("3 steps in a row that got nowhere", said.call_args[0][1])
+        self.assertNotIn("second look", said.call_args[0][1])
+
+    def test_a_step_of_the_plan_finished_is_further(self):
+        self._step(self._write("index.html"))
+        worker.plan.update(self.pid, steps=["write it", "play it through", "tidy"])
+        self._step(lambda ws: None)
+        self.assertEqual(projects.get(self.pid)["stuck"], 1)
+        self._step(lambda ws: worker.plan.update(self.pid, done=[2]))        # tested it, nothing to change
+        self.assertEqual(projects.get(self.pid)["stuck"], 0)
+        self._step(lambda ws: worker.plan.update(self.pid, done=[2]))        # the same one again isn't
+        self._step(lambda ws: worker.plan.update(self.pid, steps=["another", "plan"]))      # nor is a new plan
+        self.assertEqual(projects.get(self.pid)["stuck"], 2)
+        os.remove(os.path.join(self.ws, "index.html"))                      # yours, between steps: the check fails now
+        projects.set_work(self.pid, check_ok=0, stuck=0)
+        self._step(lambda ws: worker.plan.update(self.pid, done=[1]), log=False)
+        self.assertEqual(projects.get(self.pid)["stuck"], 1)
+
+    def test_says_done_and_the_review_wont_have_it(self):
+        from mind import review
+        self._step(self._write("index.html"))
+        found = iter([["game.html: no menu"], ["game.js: jumping is too floaty"], ["style.css: a colour nobody asked for"]])
+        with mock.patch.object(worker, "_can_search", return_value=False), mock.patch.object(worker, "_report") as said, \
+                mock.patch.object(review, "enabled", return_value=True), \
+                mock.patch.object(review, "review", side_effect=lambda *a, **k: (False, next(found))):
+            for _ in range(3):
+                self._step(lambda ws: None, done=True)
+        self.assertEqual(projects.get(self.pid)["steps_left"], 0)
+        self.assertIn("It says the work is done, but the second look still finds: style.css", said.call_args[0][1])
+
+    def test_cut_off_with_notes_doesnt_count_against_it(self):
+        self._step(self._write("index.html"))
+        self._step(lambda ws: None)
+
+        def cut(text, p, ws):
+            projects.log(p["id"], "tried", "looked")
+            return "", {"ran": True, "cut": True}
+        worker.step(self.pid, respond=cut)
+        self.assertEqual(projects.get(self.pid)["stuck"], 1)
+
+    def test_free_time_steps_can_be_notes(self):
+        def respond(text, p, ws):
+            self.last_prompt = text
+            projects.log(p["id"], "found", "read about cats")
+            return "", {"ran": True, "cut": False}
+        for _ in range(5):
+            projects.set_work(self.pid, steps_left=1, check_cmd="")
+            self.assertEqual(worker.step(self.pid, respond=respond, quiet_end=True), "kept")
+            self.assertEqual(projects.get(self.pid)["stuck"], 0)
+
+    def test_without_git_too(self):
+        projects.set_work(self.pid, check_cmd="")
+        with mock.patch.object(worker, "_git_ready", return_value=("", "")), \
+                mock.patch.object(worker, "_can_search", return_value=False):
+            self.assertEqual(self._step(self._write("a.js")), "kept")
+            self.assertEqual(projects.get(self.pid)["stuck"], 0)
+            self.assertEqual(self._step(lambda ws: None, log=False), "nothing")
+            self._step(lambda ws: None)
+            self.assertEqual(projects.get(self.pid)["stuck"], 2)
+            self._step(self._write("a.js", "longer"))
+            self.assertEqual(projects.get(self.pid)["stuck"], 0)
+
     def test_at_the_stuck_limit_one_more_step_to_look_for_help(self):
         # none of the stuck steps searched or asked, and search is there: one more step, told plainly
         with mock.patch.object(config, "SELF_WORK_STUCK", 2), mock.patch.object(worker, "_can_search", return_value=True):
