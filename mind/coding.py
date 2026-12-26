@@ -238,6 +238,14 @@ def after_call(name, arguments, result):
         ops = changes.working.get(os.path.realpath(turn.workspace))
         if ops:
             ops.after()
+        if name in FILE_WRITES and _did_change(name, result):
+            from tools import files
+
+            try:
+                found = _errors_now(files.resolve(_args(arguments).get("path")), ops.ws if ops else turn.workspace)
+            except files.Refused:
+                found = []
+            return f"{result}\n" + "\n".join(found) if found else result
         return result
     if not turn.coding or name not in TOUCH:
         return result
@@ -246,16 +254,19 @@ def after_call(name, arguments, result):
         state = turn.coding.get(p["id"])
         if state is None:
             continue
+        did = _did_change(name, result) if name in WRITES else False
         if name in WRITES and state["ops"]:
+            told = did
             did = state["ops"].after()
+            did = told if did is None else did          # the folder itself says; the result, when it can't
             if not state["ops"].pairs and not state["ops"].lost:
                 # it's changed nothing since the checkpoint, or put it back itself: undoing to it would
                 # undo nothing, and leave the change before it in place
                 _drop(state["ws"], state["checkpoint"])
                 state["checkpoint"] = state["ops"] = None
-            elif did is not False:
+            elif did:
                 _keep_ops(state["ws"], state["checkpoint"], state["ops"])
-        if name in WRITES and _did_change(name, result):
+        if did:
             state["changed"] = state["edited"] = True
             if name in FILE_WRITES:
                 extra += _errors_now(_where(name, arguments), state["ws"])
@@ -289,14 +300,16 @@ def _rules_line(project, ws):
 
 
 def _errors_now(full, ws):
-    """The errors the language server sees in a file just written, as lines
-    for the write's result ([] with no server, or none found)."""
+    """The errors in a file just written, as lines for the write's result
+    ([] when none are found, or there's nothing here to look with)."""
     from tools import code
 
-    found, _how = code.diagnostics(full, ws, errors_only=True)
+    found, how = code.errors_now(full, ws)
     if not found:
         return []
     shown = found[:ERRORS_SHOWN]
+    if how != "the language server":
+        return ["", f"It has a syntax error now ({how}):"] + [f"  {line}" for line in shown]
     more = f" (and {len(found) - len(shown)} more: check_code lists them all)" if len(found) > len(shown) else ""
     return ["", f"The language server sees {len(found)} error{'s' if len(found) != 1 else ''} in it now{more}:"] \
         + [f"  {line}" for line in shown]

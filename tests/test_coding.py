@@ -388,5 +388,87 @@ class RunningOut(Base):
         self.assertNotIn("update_project", self.ran)
 
 
+
+@unittest.skipUnless(HAVE_GIT, "needs git")
+class SavedAndChecked(Base):
+    """The check runs when a file changed, and a syntax error is said as the file is saved."""
+
+    def setUp(self):
+        super().setUp()
+        p = mock.patch.object(coding, "_may_run_check", return_value=True)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def turn(self, *calls, **turn):
+        with turnctx.begin(**(turn or {"source": "typed"})), mock.patch("mind.workspace.run_check") as self.check:
+            self.check.return_value = (0, "ok", "exit 0")
+            for name, args, do in calls:
+                coding.before_call(name, args)
+                result = do()
+                self.said = coding.after_call(name, args, result)
+            coding.final_check()
+
+    def look(self):
+        return "run_command", {"command": "ls", "folder": self.ws}, lambda: "$ ls\n(exit code 0)"
+
+    def save(self, rel, text):
+        def do():
+            _write(self.ws, rel, text)
+            return f"Edited {rel} (1 lines changed)"
+        return "edit_file", {"path": os.path.join(self.ws, rel)}, do
+
+    def test_the_check_runs_when_something_changed(self):
+        self.project["check_cmd"] = "true"
+        _write(self.ws, "a.txt", "1\n")
+        self.turn(self.look(), self.look())
+        self.check.assert_not_called()
+        self.turn(self.look(), self.save("a.txt", "2\n"), self.look())
+        self.check.assert_called_once()
+        name, args, _ = self.look()
+        self.turn((name, args, lambda: (_write(self.ws, "a.txt", "3\n"), "$ sed\n(exit code 0)")[1]))      # a command that did
+        self.check.assert_called_once()
+
+    @unittest.skipUnless(shutil.which("node"), "node isn't installed")
+    def test_a_typo_is_said_at_once_in_the_chat_and_in_a_step(self):
+        for turn in ({"source": "typed"}, {"job": "project #7", "private": False, "workspace": self.ws}):
+            self.turn(self.save("g.js", "function f() {\n  go();\n"), **turn)
+            self.assertIn("It has a syntax error now (node --check)", self.said)
+            self.assertIn("SyntaxError", self.said)
+            self.assertNotIn("node:internal", self.said)
+            self.turn(self.save("g.js", "function f() {\n  go();\n}\n"), **turn)
+            self.assertNotIn("syntax error", self.said)
+            self.turn(self.save("m.js", 'import {x} from "./x.js";\nexport const a = x;\n'), **turn)      # a module is fine
+            self.assertNotIn("syntax error", self.said)
+            self.turn(self.save("m.js", 'import {x} from "./x.js";\nlet a = ;\n'), **turn)
+            self.assertIn("syntax error", self.said)
+        with turnctx.begin(job="project #7", private=False, workspace=self.ws), \
+                mock.patch("mind.workspace.current", return_value=self.ws):                                 # a path from its folder
+            _write(self.ws, "g.js", "let a = ;")
+            self.assertIn("syntax error", coding.after_call("write_file", {"path": "g.js"}, "Wrote g.js (1 lines)"))
+            self.assertEqual(coding.after_call("write_file", {"path": "g.js"}, "Refused: no"), "Refused: no")
+
+
+class Lessons(unittest.TestCase):
+    def test_what_a_change_did(self):
+        from mind import learn
+        head = "diff --git a/{0} b/{0}\nindex 1..2 100644\n--- a/{0}\n+++ b/{0}\n"
+        for diff, said in (
+                (head.format("js/game.js") + "@@ -3 +3 @@ function movePlayer() {\n-  vx *= FRICTION;\n+  vx = 0;\n",
+                 "js/game.js, function movePlayer(): `vx *= FRICTION;` changed to `vx = 0;`"),
+                (head.format("a.js") + "@@ -3,0 +4 @@\n+  go();\n", "a.js: added `go();`"),
+                (head.format("a.js") + "@@ -3 +2,0 @@\n-  go();\n", "a.js: removed `go();`"),
+                (head.format("a.py") + "@@ -3 +3 @@\n-  go()\n+    go()\n", "a.py: only its spacing changed"),
+                (head.format("tests/t.js") + "@@ -1 +1 @@\n-a\n+b\n" + head.format("a.js") + "@@ -1 +1 @@\n-c\n+d\n",
+                 "a.js: `c` changed to `d` (and 1 more change)"),
+                ("diff --git a/n.js b/n.js\nnew file mode 100644\n--- /dev/null\n+++ b/n.js\n@@ -0,0 +1 @@\n+x\n", "n.js: new file"),
+                ("diff --git a/p.png b/p.png\nindex 1..2 100644\nBinary files a/p.png and b/p.png differ\n", "p.png: changed"),
+                ("", "")):
+            self.assertEqual(learn.describe(diff), said)
+        self.assertFalse(learn.note_mistake("/nowhere", "", "x"))
+        long = learn.describe(head.format("a.js") + "@@ -1 +1 @@\n-" + "word " * 90 + "\n+" + "other " * 90 + "\n")
+        self.assertLess(len(long), 170)
+        self.assertNotRegex(long, r"\b(wor|othe|oth)\.\.\.")                     # cut between words
+
+
 if __name__ == "__main__":
     unittest.main()

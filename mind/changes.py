@@ -162,10 +162,11 @@ class Ops:
         """The files it changed."""
         return {p for a, b in self.pairs for p in (_between(self.ws, a, b) or ())}
 
-    def diff(self, limit):
+    def diff(self, limit, context=1):
+        """The changes as a git diff, with that many lines around each."""
         from mind import coding
 
-        return "".join(coding._git(self.ws, f"diff-tree -r -p -U1 --no-ext-diff --no-textconv --no-color {a} {b}", limit=limit)[1]
+        return "".join(coding._git(self.ws, f"-c core.quotepath=false diff-tree -r -p -U{context} --no-ext-diff --no-textconv --no-color {a} {b}", limit=limit)[1]
                        for a, b in self.pairs)
 
     def take_back(self):

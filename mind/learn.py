@@ -16,10 +16,14 @@ Two things worth keeping come out of working on a project:
                 drafted from that piece's part of the log.
 
   What didn't.  When a background step is undone because it broke a check
-                that passed before (mind/worker.py), what it tried and the
+                that passed before (mind/worker.py), what it changed and the
                 error go into the project's AGENTS.md, under "Mistakes not
                 to repeat", so every later step and chat turn reads it
-                (mind/coding.py). The newest MAX_MISTAKES are kept there.
+                (mind/coding.py). What it changed is read from the change
+                itself (describe): the step's own words were often missing,
+                cut off, or about something else. A step that was
+                interrupted leaves none: half a change says nothing. The
+                newest MAX_MISTAKES are kept there.
 
 self.work_learning false turns both off.
 """
@@ -33,7 +37,8 @@ from core import logbook
 
 MISTAKES = "## Mistakes not to repeat"
 MAX_MISTAKES = 15
-MAX_MISTAKE = 240
+MAX_MISTAKE = 260
+MAX_ERROR = 100            # of them for the check's error
 
 _DRAFT_PROMPT = """A project was just finished, and its check passes. Write down how this kind of job is done, as a recipe to follow next time a similar job comes up.
 
@@ -56,10 +61,59 @@ def enabled():
 # ---------------------------------------------------------------------------
 # What didn't: AGENTS.md
 # ---------------------------------------------------------------------------
-def note_mistake(ws, tried, error):
-    """Add a mistake to the project's AGENTS.md (made if it isn't there).
-    True when written. Never through a link out of the folder."""
-    if not enabled():
+def _short(text, most):
+    """text in most characters, cut between words."""
+    text = " ".join(str(text).split())
+    if len(text) <= most:
+        return text
+    cut = text[:most - 3]
+    return (cut[:cut.rfind(" ")] if " " in cut[most // 2:] else cut).rstrip(" ,;:([{") + "..."
+
+
+def describe(diff, room=140):
+    """What a change did, from its git diff, in a line: the file, the function when git names one,
+    and the line it changed. '' when there's nothing to say."""
+    places = []
+    for part in re.split(r"(?m)^(?=diff --git )", diff):
+        m = re.search(r"(?m)^\+\+\+ b/(.+)$", part) or re.search(r"(?m)^--- a/(.+)$", part) \
+            or re.match(r"diff --git a/.+ b/(.+)", part)
+        if not m:
+            continue
+        path = m.group(1).strip()
+        if "@@ " not in part:
+            places.append((path, "changed", [], []))          # a picture, a mode: no lines to name
+        for hunk in re.split(r"(?m)^(?=@@ )", part)[1:]:
+            head, _, body = hunk.partition("\n")
+            rows = body.split("\n")
+            old = [r[1:].strip() for r in rows if r.startswith("-") and r[1:].strip()]
+            new = [r[1:].strip() for r in rows if r.startswith("+") and r[1:].strip()]
+            if old or new:
+                where = path + "".join(f", {_short(x, 40)}" for x in [head.split("@@")[-1].strip(" {:")] if x)
+                kind = "new file" if "\nnew file mode" in part else "deleted" if "\ndeleted file mode" in part else ""
+                places.append((where, kind, old, new))
+    if not places:
+        return ""
+    # code before its tests: a step that did both was after the code
+    places.sort(key=lambda p: bool(re.search(r"(^|/)(tests?|spec|__tests__)/", p[0])))
+    where, kind, old, new = places[0]
+    more = f" (and {len(places) - 1} more change{'s' if len(places) != 2 else ''})" if len(places) > 1 else ""
+    room = max(20, room - len(where) - len(more))
+    if kind:
+        return f"{where}: {kind}{more}"
+    first = next(((a, b) for a, b in zip(old, new) if a != b), None)
+    if first:
+        what = f"`{_short(first[0], room // 2)}` changed to `{_short(first[1], room // 2)}`"
+    elif len(new) == len(old):
+        what = "only its spacing changed"
+    else:
+        what = f"added `{_short(new[len(old):][0], room)}`" if len(new) > len(old) else f"removed `{_short(old[len(new):][0], room)}`"
+    return f"{where}: {what}{more}"
+
+
+def note_mistake(ws, change, error):
+    """Add a mistake to the project's AGENTS.md (made if it isn't there): the change (describe) and
+    the check's error. True when written. Never through a link out of the folder."""
+    if not enabled() or not str(change or "").strip():
         return False
     from mind import coding
     from mind import workspace
@@ -72,7 +126,8 @@ def note_mistake(ws, tried, error):
         return False
     if os.path.islink(path) or not workspace.inside(full, ws):
         return False
-    line = "- " + " ".join(f"{tried.strip().rstrip('.')}: broke the check ({error.strip()})".split())[:MAX_MISTAKE]
+    error = _short(error, MAX_ERROR)
+    line = f"- {_short(change.strip().rstrip('.'), MAX_MISTAKE - len(error) - 30)}. This broke the check: {error}"
     try:
         with open(full, encoding="utf-8", errors="replace") as f:
             text = f.read()

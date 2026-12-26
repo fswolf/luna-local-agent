@@ -667,7 +667,7 @@ def step(project_id, respond=None, quiet_end=False):
     before_ok = p["check_ok"]
     so_far = ""
     if branch:
-        _ok, so_far = _git(ws, f"diff --stat {_first_commit(ws)} HEAD")
+        _ok, so_far = _git(ws, f"diff --stat {_work_base(ws, branch)} HEAD")
         so_far = so_far.strip()[-1500:]
     logged_before = len(projects.entries(p["id"]))
     keep = _git_guard(ws) if branch else {}
@@ -765,10 +765,12 @@ def step(project_id, respond=None, quiet_end=False):
             _commit(ws, p, said, "a new test that fails: the bug it found is next")
     elif ok is False and before_ok == 1 and branch and dirty and _broke_it(p, ws, ops, mixed):
         # the check passes without the step's changes and fails with them: they're gone (_broke_it)
-        projects.log(p["id"], "tried", "step undone: the check passed before it and failed after it: "
-                     + _last_line(out))
-        # what it tried, into AGENTS.md, so no later step or chat turn tries it again (mind/learn.py)
-        learn.note_mistake(ws, _last_line(said) if said else "a step", _last_line(out))
+        unfinished = bool(outcome.get("cut") or failed)      # you came back, its time ran out, or it failed
+        projects.log(p["id"], "tried", "step undone" + (", it was interrupted before it was finished" if unfinished else "")
+                     + ": the check passed before it and failed after it: " + _last_line(out))
+        if not unfinished:
+            # what it changed, into AGENTS.md, so no later step or chat turn does it again (mind/learn.py)
+            learn.note_mistake(ws, learn.describe(ops.diff(200_000, context=0)), _last_line(out))
         if others:
             projects.log(p["id"], "found", "changed by something else while that step ran, and left as "
                          "they are: " + ", ".join(others[:8]))
@@ -1057,12 +1059,6 @@ def one_step(project_id):
     finally:
         _state["running"] = None
         _step_lock.release()
-
-
-def _first_commit(ws):
-    _ok, out = _git(ws, "rev-list --max-parents=0 HEAD")
-    first = out.split()
-    return first[0] if first and re.fullmatch(r"[0-9a-f]{7,64}", first[0]) else "HEAD"
 
 
 def _last_line(text):

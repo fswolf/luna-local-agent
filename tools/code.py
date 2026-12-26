@@ -19,6 +19,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 
 from core import logbook
 from core import lsp
@@ -476,6 +477,50 @@ _LINTERS = (
 )
 
 
+# a .js that's a module (a page's <script type="module">): node --check calls some of those wrong
+# and passes others unread, so they're checked under a name it reads as one
+_MODULE = re.compile(r"^\s*(?:import\s*[\w{*\"']|export\s*[\w{*])", re.M)
+
+
+def _lint(full):
+    """The file's syntax, by the language's own program: (lines, how), or None when there's none
+    here for it. Nothing in the file runs."""
+    low = full.lower()
+    for ends, argv in _LINTERS:
+        if not low.endswith(ends) or not shutil.which(argv[0]):
+            continue
+        how, shown = " ".join(argv), files._display(full)
+
+        def run(path):
+            r = subprocess.run(argv + [path], capture_output=True, text=True, errors="replace", timeout=30)
+            return r.returncode, (r.stderr + r.stdout).replace(path, shown)
+        try:
+            if argv[0] == "node" and low.endswith(".js") and _MODULE.search(_text(full) or ""):
+                with tempfile.TemporaryDirectory() as folder:
+                    module = os.path.join(folder, "module.mjs")
+                    shutil.copyfile(full, module)
+                    code, out = run(module)
+            else:
+                code, out = run(full)
+        except (OSError, subprocess.SubprocessError) as e:
+            logbook.warn("code", "couldn't run %s: %s", argv[0], e)
+            return None
+        if not code:
+            return [], how
+        return [line for line in out.splitlines() if line.strip()
+                and not re.match(r"\s+at |Node\.js v|Errors parsing |node:internal", line)][:40], how
+    return None
+
+
+def errors_now(full, root):
+    """The errors in a file just written, for the write's result: (lines, how). From the language
+    server; without one, whether it parses, for the kinds write_file doesn't check itself."""
+    found, how = diagnostics(full, root, errors_only=True)
+    if found is None and not full.lower().endswith((".sh", ".bash")):
+        return _lint(full) or ([], "")
+    return found or [], how
+
+
 def _check_static(full):
     """What can be checked without a language server: (lines, how)."""
     low = full.lower()
@@ -492,16 +537,9 @@ def _check_static(full):
             return found, "pyflakes"
         except ImportError:
             pass
-    for ends, argv in _LINTERS:
-        if low.endswith(ends) and shutil.which(argv[0]):
-            try:
-                r = subprocess.run(argv + [full], capture_output=True, text=True, timeout=30)
-            except (OSError, subprocess.SubprocessError) as e:
-                return [f"couldn't run {argv[0]}: {e}"], argv[0]
-            if r.returncode == 0:
-                return [], " ".join(argv)
-            return [line for line in (r.stderr + r.stdout).replace(full, files._display(full)).splitlines()
-                    if line.strip()][:40], " ".join(argv)
+    linted = _lint(full)
+    if linted:
+        return linted
     text = _text(full)
     if text is None:
         return ["isn't readable text"], "nothing"

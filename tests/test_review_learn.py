@@ -190,7 +190,7 @@ class Mistakes(unittest.TestCase):
     def test_made_then_added_to(self):
         self.assertTrue(learn.note_mistake(self.ws, "renamed the jump function", "NameError: jump"))
         self.assertIn("## Mistakes not to repeat", self.read())
-        self.assertIn("- renamed the jump function: broke the check (NameError: jump)", self.read())
+        self.assertIn("- renamed the jump function. This broke the check: NameError: jump", self.read())
         with open(self.notes, "w") as f:
             f.write("# Notes\nTest with: npm test\n\n## Mistakes not to repeat\n\n- old one\n\n## Style\nTabs.\n")
         learn.note_mistake(self.ws, "removed the import", "ImportError")
@@ -204,8 +204,8 @@ class Mistakes(unittest.TestCase):
             for i in range(6):
                 learn.note_mistake(self.ws, f"try {i}", "err")
         text = self.read()
-        self.assertNotIn("try 2:", text)
-        self.assertIn("try 5:", text)
+        self.assertNotIn("try 2.", text)
+        self.assertIn("try 5.", text)
 
     def test_never_through_a_link_or_when_off(self):
         outside = os.path.join(self.ws + "-outside.md")
@@ -363,7 +363,42 @@ class InBackgroundWork(unittest.TestCase):
         with open(os.path.join(self.ws, "AGENTS.md")) as f:
             notes = f.read()
         self.assertIn("Mistakes not to repeat", notes)
-        self.assertIn("broke the check", notes)
+        self.assertIn("- ok.txt: `fine` changed to `broken`. This broke the check: ", notes)     # what it did, not what it said
+        self.assertNotIn("rewrote", notes)
+
+    def test_no_lesson_from_a_step_that_was_cut_off(self):
+        self.step(lambda ws, p: None)
+        for how in ({"ran": True, "cut": True}, RuntimeError("the server went away")):
+            def respond(text, p, ws):
+                with by_step(ws), open(os.path.join(ws, "ok.txt"), "w") as f:
+                    f.write("half\n")
+                if isinstance(how, Exception):
+                    raise how
+                return "", how
+            self.assertEqual(self.worker.step(self.pid, respond=respond), "undone")
+            self.assertFalse(os.path.exists(os.path.join(self.ws, "AGENTS.md")))
+            self.assertTrue(any("interrupted before it was finished" in e["text"] for e in projects.entries(self.pid)[-3:]))
+
+    def test_whats_changed_counts_from_where_the_work_began(self):
+        git = lambda *a: self.worker._git(self.ws, *a)                        # noqa: E731
+        git("init -q", "checkout -q -b main")
+        for n in range(3):
+            with open(os.path.join(self.ws, f"years_ago_{n}.txt"), "w") as f:
+                f.write("x\n")
+            git("add -A", f"commit -q -m old{n}")
+        seen = []
+
+        def respond(text, p, ws):
+            seen.append(text)
+            with by_step(ws), open(os.path.join(ws, "mine.txt"), "a") as f:
+                f.write("one more\n")
+            return "x", {"ran": True}
+        for _ in range(2):
+            self.worker.step(self.pid, respond=respond)
+        self.assertNotIn("Changed since the work started", seen[0])
+        part = seen[1].split("Changed since the work started:")[1].split("Do ONE")[0]
+        self.assertIn("mine.txt", part)
+        self.assertNotIn("years_ago", part)
 
     def test_a_stale_pass_doesnt_undo_a_step_that_didnt_break_it(self):
         # the check last passed, but it fails now whatever the step does (a page test that was
