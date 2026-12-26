@@ -93,7 +93,7 @@ class ReadByLines(unittest.TestCase):
     def test_a_range(self):
         out = files._read_file(self.path, "200-202")
         self.assertIn("lines 200-202 of 4000", out)
-        self.assertIn("   200  row 200", out)
+        self.assertIn("   200|row 200", out)
         self.assertNotIn("row 203", out)
 
     def test_too_long_says_where_to_go_on(self):

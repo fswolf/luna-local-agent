@@ -137,6 +137,7 @@ class Turn(unittest.TestCase):
         self.ask(text="remember this: my favourite colour is purple")
         self.assertTrue(self.extract.called)
         self.assertTrue(self.extract.call_args.kwargs.get("asked"))
+        self.assertIn("before", self.extract.call_args.kwargs)          # what "that" can point at
 
     def test_a_job_keeps_its_tools(self):
         sent = self.ask(source="job:backup", job="backup", text="run the backup")

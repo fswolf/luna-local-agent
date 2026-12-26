@@ -524,7 +524,7 @@ class CodeFromTheProject(unittest.TestCase):
         q = self.sent[0][0]
         self.assertTrue(q.startswith("why is accumulator NaN?"))
         self.assertIn("--- assets/js/game.js, lines 380-382 of 435 ---", q)
-        self.assertIn("  381  line 381", q)
+        self.assertIn("  381|line 381", q)
         self.assertNotIn("line 383", q)
         self.assertIn("pass a timestamp", out)
         entry = ask.recent(1)[0]

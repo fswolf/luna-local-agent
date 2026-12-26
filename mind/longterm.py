@@ -551,6 +551,16 @@ def _nothing(text):
     return str(text or "").strip(" .*").upper() in ("", "NONE")
 
 
+_LINK = re.compile(r"(?:https?://|www\.)\S+", re.I)
+
+
+def _only_link(fact):
+    """A web address with nothing saying what it's for ("https://...", "Link: https://..."):
+    weeks later nobody knows why it was kept (the wiki's, 2026-12-13)."""
+    rest, links = _LINK.subn(" ", str(fact or ""))
+    return bool(links) and len(re.findall(r"[^\W\d_]{2,}", rest)) < 2
+
+
 def _unfit(fact):
     """Why this can't be a fact, whoever says it; "" when it can."""
     if _nothing(fact):
@@ -561,6 +571,8 @@ def _unfit(fact):
         return "it's more than one line"
     if any(tell in fact.lower() for tell in _VOICE_TELLS) or _stars(fact)[1]:
         return "it reads like part of your reply, not a fact"
+    if _only_link(fact):
+        return "it's only a link: say what the link is for, in the same sentence"
     return ""
 
 
@@ -629,7 +641,64 @@ def _ask_extractor(model, prompt):
     return _strip_think(response.json()["choices"][0]["message"].get("content") or "")
 
 
-def _extract_fact_sqlite(model, user_text, answer, asked=False):
+BEFORE = 6                  # messages before the one that asks, shown to the extractor
+BEFORE_MINUTES = 120        # and no older than this: "that" is something just said
+
+
+def just_before(messages):
+    """The last few things said, as lines for the extractor: what "remember that" points at.
+    messages: stored ones (core/history.py), without the turn that asks."""
+    from datetime import datetime, timedelta
+
+    since = (datetime.now() - timedelta(minutes=BEFORE_MINUTES)).isoformat(timespec="seconds")
+    out, skip = [], False
+    for m in messages[-BEFORE:]:
+        text = " ".join(str(m.get("content") or "").split())
+        mine = m.get("role") == "user"
+        if mine:
+            # the app's own lines: a start, a task or reminder it fired. "(whispers) hey" is yours
+            skip = text.startswith(("(started the app)", "(A task you set", "(This is a reminder", "(These reminders"))
+        if not text or skip or str(m.get("timestamp") or since) < since or m.get("role") not in ("user", "assistant"):
+            continue
+        guest = re.match(r"\[([^\]]{1,40})\]\s*(.+)", text) if mine else None
+        who, text = guest.groups() if guest else ("User" if mine else "Assistant", text)
+        most = 400 if mine else 200
+        out.append(f"{who}: " + (text if len(text) <= most else text[:most] + "..."))
+    return out
+
+
+def _asked_prompt(user_text, answer, known_block, subject_line, before, dates, link=""):
+    """What the extractor is told when you asked for something to be kept. You've decided that it
+    matters, so nothing here weighs that: it finds what you meant and writes it down. (The strict
+    one, with a line at the end saying you asked, said NONE to "I just wanted you to remember that
+    detail": the detail was two messages up, and it was told to skip chit-chat. 2026-12-25)"""
+    name, reply = config.USER_NAME, " ".join(answer.split())
+    earlier = ("The conversation just before, oldest first. It's only here to show what words like \"that\" "
+               "or \"this detail\" point at; don't keep anything else from it:\n" + "\n".join(before) + "\n\n") if before else ""
+    return (
+        f"The user{f' ({name})' if name else ''} has just asked the assistant ({config.AGENT_NAME}) to remember "
+        "something. Write it down for them: the one thing they asked to have remembered, as they meant it.\n\n"
+        "They have already decided it's worth keeping, whatever it is: a taste, a small detail, something "
+        f"about {config.AGENT_NAME}. Don't judge that. Go by the user's words, not by what the assistant made of them. "
+        "The sentence is read weeks from now without this conversation, so say plainly who and what it's about"
+        + (f" (call the user {name}, and the assistant {config.AGENT_NAME})" if name else "") + ".\n\n"
+        f"{known_block}{earlier}"
+        f"What they said now:\nUser: {user_text}\nAssistant: {reply[:400]}\n\n"
+        "Reply with exactly ONE line, in one of these forms:\n"
+        "NEW | <one-word subject> | <what to remember, one short sentence>\n"
+        + ("REPLACE | <the old fact, copied exactly from the list above> | <the new fact, one short sentence>   "
+           "(when a listed fact is no longer true)\n"
+           "CONFIRM | <a listed fact marked (not sure), copied exactly>   (when that is what they mean)\n"
+           if known_block else "")
+        + "NONE   (only when " + ("a listed fact already says it, or " if known_block else "")
+        + "it's something to do at a certain time, a reminder)\n"
+        + dates + subject_line
+        + (f"\n\nYou wrote only this link: {link}\nWrite the line again with the link in a sentence that says "
+           "what it's for, going by what the user said." if link else "")
+    ).strip()
+
+
+def _extract_fact_sqlite(model, user_text, answer, asked=False, before=(), link=""):
     """Extraction with the table in charge: the model may also notice
     that a new statement makes an old fact false.
 
@@ -643,11 +712,16 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
     Every parse failure degrades toward add(): the worst outcome of a
     mangled reply is the coexistence bug we already had, never a lost
     fact and never a wrongly retired one.
+
+    before: just_before()'s lines, for a turn that asked. Returns what became
+    of it, as a line for the screen (shown when you asked). link: it's been
+    asked already and gave only this link.
     """
-    query = f"{user_text} {answer}"
-    known = factstore.search(query, limit=12)
+    query = " ".join([*before, user_text, answer])
+    limit = 25 if asked else 12         # asked: more words to match on, and "already known" has to be right
+    known = factstore.search(query, limit=limit)
     if known is None:                   # no FTS5: the same word ranking the conversation uses
-        known = _by_words(factstore.active_facts(), query, 12)
+        known = _by_words(factstore.active_facts(), query, limit)
     notes = factstore.details(known or [])
     known_block = ""
 
@@ -664,7 +738,13 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
         if used else ""
     )
 
-    prompt = (
+    dates = (
+        "Only when the user said when it became true, end the line with "
+        f"| since YYYY-MM-DD (or YYYY-MM, or YYYY; today is {_today()}). "
+        "Never guess a date.\n\n"
+    )
+
+    prompt = _asked_prompt(user_text, answer, known_block, subject_line, before, dates, link) if asked else (
         "You are deciding whether to permanently remember something from "
         "this exchange. Be strict - most exchanges contain nothing worth "
         "permanently remembering. Only report a fact if it is durable and "
@@ -678,17 +758,13 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
         "<the new fact, one short sentence>\n"
         "CONFIRM | <a listed fact marked (not sure), copied exactly>   (only when "
         "the user plainly said it's true)\n"
-        "Only when the user said when it became true, end the line with "
-        f"| since YYYY-MM-DD (or YYYY-MM, or YYYY; today is {_today()}). "
-        "Never guess a date.\n\n"
+        f"{dates}"
         "Use REPLACE only when the exchange shows a listed fact is no "
         "longer true (something was replaced, changed, ended). If both "
         "could still be true at once, use NEW. "
         f"{subject_line}"
-        + ("The user explicitly asked for something here to be remembered: report "
-           "it unless it is already in the list above.\n\n" if asked else
-           "When in doubt, reply NONE.\n\n")
-        + f"User: {user_text}\nAssistant: {answer}"
+        "When in doubt, reply NONE.\n\n"
+        f"User: {user_text}\nAssistant: {answer}"
     )
 
     try:
@@ -697,7 +773,7 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
         # Never breaks the conversation, but say why in the log: a wrong
         # model name here means no fact is ever learned.
         logbook.info("longterm", "fact extraction failed: %s", e)
-        return
+        return _NOT_SAVED + "the model didn't answer. " + _AGAIN
 
     # A reasoning model may think out loud first; the answer is the
     # last non-empty line once any <think> block is gone.
@@ -706,7 +782,7 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
 
     if not lines:
         logbook.info("longterm", "extractor said nothing%s", " (you asked for this one)" if asked else "")
-        return
+        return _NOT_SAVED + "the model gave no answer. " + _AGAIN
 
     line = lines[-1]
     # What it decided, every time: a fact you asked for that never shows up
@@ -714,7 +790,7 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
     logbook.info("longterm", "extractor said%s: %s", " (you asked)" if asked else "", line[:200])
 
     if _nothing(line):
-        return
+        return _NOT_SAVED + "it was taken as known already, or as a reminder. " + _AGAIN
 
     parts = [p.strip() for p in line.split("|")]
     verb = parts[0].upper()
@@ -729,7 +805,14 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
 
     # a fact copied from the list with its "(not sure)" / "(since ...)" still on
     parts = [_UNSHOWN.sub("", p) for p in parts]
-    sure = again = bool(asked)          # a guess from one exchange, unless he asked for it
+    if asked and not link and _only_link(parts[-1]):
+        logbook.info("longterm", "only a link, asking once more what it's for: %s", parts[-1][:200])
+        return _extract_fact_sqlite(model, user_text, answer, asked, before, link=parts[-1])
+
+    sure = bool(asked)                  # a guess from one exchange, unless he asked for it
+    # Asking for a forgotten fact lifts the forget, when this message is what says it: not
+    # something the extractor picked up from the ones before
+    again = sure and _says_forgotten(user_text)
 
     if verb == "CONFIRM" and len(parts) >= 2:
         index, found = find_fact(parts[1])
@@ -737,7 +820,8 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
             logbook.info("longterm", "confirmed: %r", found)
         elif index is None:
             logbook.info("longterm", "nothing to confirm matches %r", parts[1])
-        return
+            return _NOT_SAVED + "it couldn't be matched to a fact. " + _AGAIN
+        return f"Already in memory: {found}"
 
     # A guess may still retire a confirmed fact here, unlike in the daily tidy
     # (mind/reflect.py): this is the exchange where he said it changed, and
@@ -747,8 +831,7 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
         old, new = parts[1], plain(parts[-1])
 
         if _unfit(new):
-            _not_kept(new)
-            return
+            return _not_kept(new)
 
         # Exact echo first; the fuzzy matcher when the model reworded
         # the old fact, which it will.
@@ -756,7 +839,7 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
             logbook.info("longterm", "superseded: %r -> %r", old, new)
             _announce()
 
-            return
+            return f"Saved to memory: {new}"
 
         index, found = find_fact(old)
 
@@ -764,11 +847,9 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
             logbook.info("longterm", "superseded: %r -> %r", found, new)
             _announce()
 
-            return
+            return f"Saved to memory: {new}"
 
-        _keep(new, since=since, sure=sure, again=again)  # couldn't place the old one - degrade to coexist
-
-        return
+        return _keep(new, since=since, sure=sure, again=again)  # couldn't place the old one - degrade to coexist
 
     if verb == "NEW" and len(parts) >= 2:
         subject = parts[1] if len(parts) >= 3 else ""
@@ -776,39 +857,59 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
         if len(subject.split()) > 1:  # that's a fact, not a subject
             subject = ""
 
-        _keep(parts[-1], subject, since, sure=sure, again=again)
-
-        return
+        return _keep(parts[-1], subject, since, sure=sure, again=again)
 
     # Not in the format at all - an older-style bare fact still counts.
     # (a bare "NEW" or "CONFIRM" with nothing after it isn't a fact)
     if len(parts) == 1 and verb not in ("NEW", "REPLACE", "CONFIRM") and _looks_like_valid_fact(line):
-        _keep(line, sure=sure, again=again)
-        return
+        return _keep(line, sure=sure, again=again)
 
     logbook.info("longterm", "extractor reply not understood, nothing kept: %s", line[:200])
+    return _NOT_SAVED + "the model's answer made no sense. " + _AGAIN
+
+
+_NOT_SAVED = "Not saved to memory: "
+_AGAIN = "Say it in one full sentence to try again."
+
+
+def _says_forgotten(text):
+    try:
+        from mind import forgetting
+
+        return forgetting.forgotten(text)
+    except Exception:
+        return False
 
 
 def _keep(fact, subject="", since="", sure=True, again=False):
-    """add_fact from the extractor, saying in the log what became of it.
+    """add_fact from the extractor, saying in the log what became of it, and
+    returning that as a line for the screen.
     The reason is asked for only after it's turned away: `again` (you asked
     for it) lifts a forget that why_not would still name."""
     if add_fact(fact, subject, since, sure=sure, again=again):
         logbook.info("longterm", "kept%s: %r", "" if sure else " (not sure)", plain(fact))
-    else:
-        _not_kept(fact)
+        return f"Saved to memory: {plain(fact)}"
+    return _not_kept(fact)
 
 
 def _not_kept(fact):
     """A fact the extractor found and this turned away, in the log: nobody
     sees it otherwise."""
-    logbook.info("longterm", "not kept (%s): %r", why_not(fact) or "known already, or nothing changed", str(fact)[:300])
+    why = why_not(fact)
+    logbook.info("longterm", "not kept (%s): %r", why or "known already, or nothing changed", str(fact)[:300])
+    if not why:
+        return f"Already in memory: {plain(fact)}"
+    if _unfit(plain(fact)):
+        return _NOT_SAVED + why.replace("part of your reply", "part of a reply") + ". " + _AGAIN
+    return _NOT_SAVED + f"you asked for this to be forgotten ({plain(fact)}). Say \"remember\" with the whole thing to bring it back."
 
 
-def _extract_fact(model, user_text, answer, asked=False):
+def _extract_fact(model, user_text, answer, asked=False, before=()):
     if not _guest():
-        if ready():
-            _extract_fact_sqlite(model, user_text, answer, asked)
+        said = _extract_fact_sqlite(model, user_text, answer, asked, before) if ready() \
+            else _NOT_SAVED + "facts.db can't be opened."
+        if asked:
+            _show(said)
         return
 
     # A guest's facts (senses/people.py): the simpler new-fact-or-nothing ask.
@@ -855,7 +956,19 @@ def _extract_fact(model, user_text, answer, asked=False):
         _keep(result)
 
 
-def extract_in_background(model, user_text, answer, asked=False):
+def _show(line):
+    """What became of something you asked to have remembered, on screen: she'll say she'll
+    remember it either way."""
+    try:
+        import ui
+
+        ui.add_message("system", line)
+    except Exception:
+        pass  # headless, or the UI isn't up yet
+
+
+def extract_in_background(model, user_text, answer, asked=False, before=()):
+    """before: the messages just before this turn (core/history.py), for one that asked."""
     if not config.LONG_TERM_MEMORY_ENABLED:
         return
     from core import turnctx
@@ -863,6 +976,7 @@ def extract_in_background(model, user_text, answer, asked=False):
     # The thread starts with no turn of its own: carry who was talking,
     # so a guest's fact lands in their file and not the owner's.
     speaker = turnctx.current().speaker
+    before = just_before(before) if asked else []
     try:
         from senses import people
 
@@ -877,8 +991,10 @@ def extract_in_background(model, user_text, answer, asked=False):
         try:
             with turnctx.begin(source="extract", private=True, speaker=speaker), \
                     factstore.acting("extractor"):
-                _extract_fact(model, user_text, answer, asked)
+                _extract_fact(model, user_text, answer, asked, before)
         except Exception:
             logbook.exception("longterm", "fact extraction failed")
+            if asked:
+                _show(_NOT_SAVED + "something went wrong (see /log).")
 
     threading.Thread(target=run, daemon=True).start()

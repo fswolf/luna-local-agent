@@ -446,7 +446,7 @@ def _attach(spec):
         b = min(b, a + CODE_LINES - 1)
         shown = os.path.relpath(full, ws)
         text = f"--- {shown}, lines {a}-{b} of {len(lines)} ---\n" + "\n".join(
-            f"{n:>5}  {lines[n - 1]}" for n in range(a, b + 1))
+            files.numbered(n, lines[n - 1], 5) for n in range(a, b + 1))
         if size + len(text) > CODE_MAX:
             text = text[:max(0, CODE_MAX - size)].rsplit("\n", 1)[0] + "\n... (cut: too much code for one question)"
             parts.append(text)

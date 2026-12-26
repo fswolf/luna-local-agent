@@ -978,6 +978,13 @@ def _read_file(path, part=""):
     return text if text else "(empty file)"
 
 
+def numbered(n, line, width=6):
+    """A line of a file with its number. The bar is right against the text: with a gap there (two
+    spaces, until 2026-12-25) nothing showed where the gap ended and the line's own indentation
+    began, and 29 of 35 edits that didn't match the file were off by exactly those two spaces."""
+    return f"{n:>{width}}|{line}"
+
+
 def _lines(text, part, full):
     """Lines start-end of a text file (1-based, both kept), each with its
     number, up to MAX_PROMPT_CHARS of them."""
@@ -992,7 +999,7 @@ def _lines(text, part, full):
     end = len(rows) if end is None else max(start, min(end, len(rows)))
     out, size, last = [], 0, start - 1
     for n in range(start, end + 1):
-        line = f"{n:>6}  {rows[n - 1]}"
+        line = numbered(n, rows[n - 1])
         if size + len(line) > MAX_PROMPT_CHARS and out:
             out.append(f"... [stopped at line {last} to fit: read on from {n}]")
             break
@@ -1128,32 +1135,140 @@ def _lead(line):
     return line[:len(line) - len(line.lstrip(" \t"))]
 
 
-def _loose_replace(old, start, n, want, replace):
-    """old with lines start..start+n swapped for replace, its indentation put
-    in the file's own: a line that was there keeps its old indentation, a new
-    one gets hers rescaled to the file's step (her 1 space -> the file's 4)."""
+# where the indentation is part of what the code means: placed right or not at all
+_INDENT_MEANS = (".py", ".pyw", ".pyi", ".gd", ".yaml", ".yml", ".nim", ".coffee", ".sass", ".styl", ".pug", ".haml",
+                 ".fs", ".hs", ".mk")
+
+
+def _indent_means(full, text):
+    name = os.path.basename(full).lower()
+    first = text.split("\n", 1)[0]
+    return name.endswith(_INDENT_MEANS) or name == "makefile" or (first.startswith("#!") and "python" in first)
+
+
+def _width(line, tabs):
+    """How far in a line is: tabs in a file that uses them, else columns."""
+    lead = _lead(line)
+    return lead.count("\t") if tabs and "\t" in lead else len(lead.expandtabs(4))
+
+
+def _step(lines, tabs):
+    """One level of indentation in these lines."""
+    from collections import Counter
+
+    at = [_width(x, tabs) for x in lines if x.strip()]
+    ups = Counter(b - a for a, b in zip(at, at[1:]) if b > a)
+    return ups.most_common(1)[0][0] if ups else (1 if tabs else 4)
+
+
+def _one_rule(pairs, given, unit, alike):
+    """One rule that takes hers to the file's for every pair, or None: every line shifted by the
+    same amount, or her steps another size (1 space for the file's 4, spaces for its tabs)."""
+    from math import gcd
+
+    at, to = pairs[0]
+    shift = {f - h for h, f in pairs} == {to - at}
+    under = next((h for h in given if h != at), at)
+    if len({h for h, _ in pairs}) == 1 and at == 0 and under > max(unit, 4):
+        # the one line without its indentation, and the next far deeper than one level under it: those
+        # have theirs in full (give or take what's in front of every line of a listing)
+        extra = under % unit
+        if alike and under - extra in (to, to + unit) and all(h % unit == extra for h in given if h):
+            return lambda h: h - extra if h else to
+        return None
+    # copied lines all at one depth say nothing about the size of her steps: hers have to be the file's
+    if shift and (all(h == at for h in given) or alike and (
+            len({h for h, _ in pairs}) > 1 or all((h - at) % unit == 0 for h in given))):
+        return lambda h: h + to - at
+    step = gcd(*(abs(h - at) for h in [h for h, _ in pairs] + given))
+    if 0 < step <= 8 and (step != unit or not alike):
+        def scaled(h):
+            return to + (h - at) // step * unit
+
+        if all(scaled(h) == f for h, f in pairs):
+            return scaled
+    return (lambda h: h + to - at) if shift and alike else None
+
+
+def _placing(pairs, given, unit, alike):
+    """How her indentation maps to the file's: a function from hers to the file's, or None when
+    her copy isn't off by one rule. pairs: (hers, the file's) of each line she copied; given: hers
+    of each line that goes in; alike: both in spaces, or both in tabs. The first line often comes
+    without its indentation, copied from its first word on, so it's tried apart too. At the last,
+    a copy that's off in several ways still says where a line goes when it had others that deep."""
+    rule = _one_rule(pairs, given, unit, alike)
+    if rule and all(rule(h) >= 0 for h in given):
+        return rule
+    first, rest = pairs[0], pairs[1:]
+    if first[0] == 0 and rest:
+        deeper = [h for h in given if h]
+        inner = _one_rule(rest, deeper, unit, alike)
+        if inner and all(inner(h) >= 0 for h in deeper):
+            return lambda h: inner(h) if h else first[1]
+    had = {}
+    for h, f in pairs:
+        had.setdefault(h, set()).add(f)
+    if all(len(had.get(h, ())) == 1 for h in given):
+        return lambda h: next(iter(had[h]))
+    return None
+
+
+def _loose_replace(old, start, want, replace):
+    """(old with the lines at start that want is a copy of swapped for replace, how many lines
+    went in, True when every one's place is sure). Her lines keep their depth against each other
+    and against the ones she copied; a line she didn't touch stays as the file has it."""
     lines = old.split("\n")
-    span = lines[start:start + n]
-    kept = {}
-    for line in span:
-        kept.setdefault(_squash(line), _lead(line))
-    steps = [len(_lead(x)) for x in want + replace.split("\n") if x.strip() and _lead(x)]
-    hers = min(steps) if steps else 0
-    file_leads = [_lead(x) for x in span if x.strip() and _lead(x)]
-    tabs = bool(file_leads) and file_leads[0].startswith("\t")
-    unit = min((len(x) for x in file_leads), default=4)
-    out = []
-    for line in replace.strip("\n").split("\n"):        # find's blank ends were dropped too
+    span = lines[start:start + len(want)]
+    new = replace.strip("\n").split("\n") if replace.strip() else []     # find's blank ends were dropped too
+    tabs = any(_lead(x).startswith("\t") for x in span) or \
+        (not any(_lead(x) for x in span) and any(x.startswith("\t") for x in lines))
+    alike = not tabs or not any(_lead(x).startswith(" ") for x in want + new if x.strip())
+    pairs = [(_width(h, tabs), _width(f, tabs)) for h, f in zip(want, span) if h.strip()]
+    rule = _placing(pairs, [_width(x, tabs) for x in new if x.strip()], _step(lines, tabs), alike)
+    leads = {_width(x, tabs): _lead(x) for x in span if x.strip()}         # the file's own, tabs and all
+
+    # her lines that are in the copy too, each with the file's line it stands for
+    same = {}
+    match = difflib.SequenceMatcher(None, [x.strip() for x in want], [x.strip() for x in new], autojunk=False)
+    for a, b, size in match.get_matching_blocks():
+        for k in range(size):
+            same[b + k] = a + k
+    crlf = any(x.strip() for x in span) and all(x.endswith("\r") for x in span if x.strip())
+    out, off = [], pairs[0][1] - pairs[0][0]
+    for i, line in enumerate(new):
         if not line.strip():
-            out.append("")
-        elif _squash(line) in kept:
-            out.append(kept[_squash(line)] + line.strip())
-        elif hers and _lead(line):
-            level = max(1, round(len(_lead(line)) / hers))
-            out.append(("\t" * level if tabs else " " * (unit * level)) + line.strip())
+            out.append("\r" if crlf else "")
+            continue
+        hers, at = _width(line, tabs), same.get(i)
+        text = (span[at] if at is not None else line).strip()
+        if rule:
+            depth = rule(hers)
+        elif at is not None and hers == _width(want[at], tabs):
+            depth = _width(span[at], tabs)
+            off = depth - hers
         else:
-            out.append(line.rstrip())
-    return "\n".join(lines[:start] + out + lines[start + n:])
+            depth = max(0, hers + off)                          # as far off as the line above it
+        out.append(leads.get(depth, ("\t" if tabs else " ") * depth) + text + ("\r" if crlf else ""))
+    return "\n".join(lines[:start] + out + lines[start + len(want):]), len(out), rule is not None
+
+
+_NUMBER = re.compile(r"^\s*\d+\|")
+
+
+def _unnumbered(find, replace):
+    """Both without the line numbers read_file puts before each line, when she copied those too
+    (her first line may start after its number)."""
+    rows = [x for x in find.split("\n") if x.strip()]
+    if not rows or not all(_NUMBER.match(x) for x in (rows[1:] or rows)):
+        return find, replace
+    return tuple("\n".join(_NUMBER.sub("", x) for x in t.split("\n")) for t in (find, replace))
+
+
+def _as_it_is(text, start, count, most=30):
+    """Lines of a file as they stand, numbered the way read_file does."""
+    rows = text.split("\n")[start:start + count]
+    return "\n".join(numbered(start + 1 + k, x.rstrip("\r")) for k, x in enumerate(rows[:most])) \
+        + (f"\n... ({len(rows) - most} more)" if len(rows) > most else "")
 
 
 def _closest(old, find):
@@ -1166,7 +1281,7 @@ def _closest(old, find):
     if not near:
         return " Read it again and copy the passage exactly, including whitespace."
     at = squashed.index(near[0])
-    shown = "\n".join(f"{i + 1:4}| {lines[i]}" for i in range(max(0, at - 1), min(len(lines), at + 8)))
+    shown = "\n".join(numbered(i + 1, lines[i]) for i in range(max(0, at - 1), min(len(lines), at + 8)))
     return (f" The closest part is around line {at + 1}:\n{shown}\n"
             "Copy the passage from there exactly (without the line numbers) and try again.")
 
@@ -1175,7 +1290,7 @@ def _closest(old, find):
     "edit_file",
     "Change part of an existing file: replace one exact passage with "
     "another. `find` must appear exactly once - read the file first and "
-    "copy it verbatim. The user sees the diff and must approve; if the "
+    "copy it verbatim, without the line numbers. The user sees the diff and must approve; if the "
     "result says denied, tell them and do not try again.",
     {
         "path": {
@@ -1232,7 +1347,10 @@ def _edit_file(path, find, replace):
                 "Tell the user.")
 
     hits = old.count(find)
-    loose = ""
+    if hits == 0:
+        find, replace = _unnumbered(find, replace)
+        hits = old.count(find) if find.strip() else 0
+    loose = now = ""
 
     if hits == 0:
         # Not word for word: the same lines with other spacing or indentation
@@ -1243,13 +1361,27 @@ def _edit_file(path, find, replace):
                     "the surrounding lines so it's unique.")
         if not spots:
             return "That text isn't in the file." + _closest(old, find)
-        new = _loose_replace(old, spots[0], len(want), want, replace)
+        at = spots[0]
+        new, count, sure = _loose_replace(old, at, want, replace)
+        if not sure and _indent_means(full, old):
+            return ("Not changed: that text is in the file, but your copy's indentation is uneven against the file's, "
+                    "so where the new lines belong isn't certain, and here indentation changes what the code does. "
+                    f"The lines as they are:\n{_as_it_is(old, at, len(want))}\n"
+                    "Copy them from there exactly (without the line numbers) and try again.")
         loose = " (matched ignoring spacing and indentation)"
+        if count:
+            now = f"\nThose lines now, so check their indentation:\n{_as_it_is(new, at, count)}"
     elif hits > 1:
         return f"That text appears {hits} times - include more of the " \
                "surrounding lines so it's unique."
     else:
         new = old.replace(find, replace, 1)
+        at = old.index(find)
+        begins = old[old.rfind("\n", 0, at) + 1:at]
+        if "\n" in replace.strip("\n") and begins and not begins.strip() and _indent_means(full, old):
+            # copied from a line's first word on, with more lines going in: only she knows if those are in full
+            now = ("\nThose lines now, so check their indentation:\n"
+                   + _as_it_is(new, old.count("\n", 0, at), replace.rstrip("\n").count("\n") + 1))
     body = _diff(old, new, os.path.basename(full))
     changed = sum(1 for l in body if l[:1] in "+-" and not l.startswith(("+++", "---")))
 
@@ -1267,4 +1399,4 @@ def _edit_file(path, find, replace):
 
     check = _check(full, new)
 
-    return f"Edited {_display(full)} ({changed} lines changed){loose}" + (f". {check}" if check else "")
+    return f"Edited {_display(full)} ({changed} lines changed){loose}" + (f". {check}" if check else "") + now

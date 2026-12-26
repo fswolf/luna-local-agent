@@ -856,6 +856,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
     said = f"[{guest}] {text}" if guest else text
     if attached is not None:
         said = f"{said}\n{attached.marker()}"      # that it was sent, never the file
+    before = history.tail(longterm.BEFORE)        # what "remember that" can point at
     history.add_message("user", said)
     history.add_message("assistant", answer, tools=_last_raw.get("exchanges"), steps=turn_steps(answer))
 
@@ -893,7 +894,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
         # ("I'll never forget tonight" is not a fact to keep). You asking her
         # to remember something still counts.
         if "remember_fact" not in called and longterm.asked_to_remember(text):
-            longterm.extract_in_background(model, text, answer, asked=True)
+            longterm.extract_in_background(model, text, answer, asked=True, before=before)
     elif not session._tools_supported:
         longterm.extract_in_background(model, text, answer)
         reminders.extract_in_background(model, text)
@@ -927,7 +928,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
         # you asked, and keeps what you meant unless it's known already.
         if "remember_fact" not in called and longterm.asked_to_remember(text):
             logbook.info("longterm", "asked to remember, no remember_fact call - extracting: %s", text[:120])
-            longterm.extract_in_background(model, text, answer, asked=True)
+            longterm.extract_in_background(model, text, answer, asked=True, before=before)
 
     return answer
 

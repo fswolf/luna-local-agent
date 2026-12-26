@@ -374,7 +374,7 @@ class Files(unittest.TestCase):
         path = self._file("style.css", self.CSS)
         out = files._edit_file(path, ".about-grids {\n  display: flex;", "x")
         self.assertIn("closest part is around line 5", out)
-        self.assertIn("   5| .about-grid {", out)
+        self.assertIn("     5|.about-grid {", out)
         with open(path, "rb") as f:
             self.assertEqual(f.read(), self.CSS)
 
