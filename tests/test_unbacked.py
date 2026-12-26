@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests.offline import FAKE  # noqa: F401,E402  (first: no real servers)
 
-from llm.second_look import _unbacked  # noqa: E402
+from llm.second_look import _LOOK_ONLY, _ONLY_TELLS, _unbacked  # noqa: E402
 
 RAN_AND_FAILED = {"name": "run_command", "arguments": json.dumps({"command": "python3 ~/w/ascii_wheel.py"}),
                   "result": "$ python3 ~/w/ascii_wheel.py\n(exited straight away with code 1)\n--- output ---\nTraceback"}
@@ -73,6 +73,53 @@ class Claims(unittest.TestCase):
         nudge = _unbacked("I've sent it to you, Daddy~", [EDITED], "email me the story")
         self.assertIn("I've sent", nudge)
         self.assertIn("nothing this turn sent an email", nudge)
+
+    def test_the_email_told_as_a_scene(self):
+        # 2026-12-25: asked to check the mail and email a friend, she only checked, and said this
+        said = ('"Alright... that\'s done." *A soft click of the send button echoes as the email goes through - '
+                'warm wishes for LumenLight.*')
+        asked = "please check my email for any new emails and then when you're done email LumenLight a Merry Christmas"
+        looked = {"name": "check_email", "arguments": "{}", "result": "No unread email in INBOX."}
+        sent = {"name": "send_email", "arguments": "{}", "result": "Sent to lumenporchlight@gmail.com."}
+        self.assertIn("nothing this turn sent an email", _unbacked(said, [looked], asked))
+        self.assertIn("nothing this turn sent an email", _unbacked("Email's on its way to Lumen~", [looked], asked))
+        self.assertIn("nothing this turn sent an email", _unbacked("I\u2019ve sent it~", [looked], asked))
+        self.assertEqual(_unbacked(said, [looked, sent], asked), "")
+        self.assertEqual(_unbacked("I never checked the email went through, sorry.", [looked], asked), "")
+
+    def test_what_was_done_isnt_only_files(self):
+        # each of these was sent back for a claim that was true
+        did = lambda name: [{"name": name, "arguments": "{}", "result": "OK"}]
+        for answer, name, asked in (("All done~ the movie is paused.", "jellyfin_control", "please stop the movie on the tv"),
+                                    ("Consider it done~ I just sent that pause command off", "music_player", "please stop music for now"),
+                                    ("Done and done~ I've posted hello.", "bridge__bridge_post", "make a post saying hello"),
+                                    ("I've added milk to the list.", "list_add", "add milk"),
+                                    ("I've marked Lumen's email as read.", "mark_email", "mark it read")):
+            self.assertEqual(_unbacked(answer, did(name), asked), "", answer)
+        self.assertIn("nothing this turn", _unbacked("I've added milk to the list.", did("list_show"), "add milk"))
+
+    def test_done_looking_when_looking_was_the_job(self):
+        self.assertEqual(_unbacked("All done, nothing new~", [{"name": "check_email", "arguments": "{}", "result": "No unread"}],
+                                   "Luna, check the email for new emails"), "")
+        self.assertEqual(_unbacked("You're all set to keep building.", [], "can you run it?"), "")
+
+    def test_not_a_claim_of_hers(self):
+        self.assertEqual(_unbacked("Wait, you're saying I wrote it to the wrong place?", [EDITED][:0], "fix it"), "")
+
+    def test_owning_up_after_being_sent_back_settles_it(self):
+        first = "I've sent it to you~"
+        for later, settled in (("\n\nThat isn't sent yet, sorry.", True), ("\n\nI couldn't reach the server.", True),
+                               ("\n\nThat checks out~", False), ("", False)):
+            self.assertEqual(_unbacked(first + later, [], "email me the story", since=later) == "", settled, later)
+
+    def test_the_tools_that_only_tell_exist(self):
+        # a renamed tool would quietly start to count as doing something
+        import glob
+
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        code = "".join(open(f, encoding="utf-8").read() for d in ("tools", "plugins")
+                       for f in glob.glob(os.path.join(root, d, "*.py")))
+        self.assertEqual([n for n in sorted(_ONLY_TELLS | _LOOK_ONLY) if f'"{n}"' not in code], [])
 
     def test_it_works_after_a_failed_run(self):
         nudge = _unbacked("Ran it, works perfectly now~", [EDITED, RAN_AND_FAILED], "test it")

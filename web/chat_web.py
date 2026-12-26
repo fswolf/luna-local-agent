@@ -135,7 +135,9 @@ def state(version=None, have=0, epoch=None, wait=WAIT, head=False):
             "status": status, "name": name,
             "mood": mood, "rows": rows, "ask": ui.pending_approval(), "notify_asks": _notify_asks(), "retry": _retry_at(), "mic": _mic(), "voice_mode": ui.state.get("mode", ""),
             "can_talk": bool(ui.view.on_hotkey), "rate": _rateable(now_epoch, convo),
-            "dictated": dict(DICTATED), "draft": dict(DRAFT), "replay": replaying()}
+            # dictating is read before dictated: the other way round, one that lands in
+            # between would look still open
+            "dictating": dict(DICTATING), "dictated": dict(DICTATED), "draft": dict(DRAFT), "replay": replaying()}
 
 
 def _retry_at():
@@ -374,6 +376,10 @@ DICTATED = {"id": f"{_BOOT}-0", "page": "", "text": None}
 # ...and while you're still talking, the words so far (stt.live_text): the
 # same id as the dictation they're for, until DICTATED has it
 DRAFT = {"id": "", "page": "", "text": ""}
+# ...and the one that started last, and which page's it is: still running while
+# its id isn't DICTATED's. The page goes by this, not by its own clicks: one can
+# also stop her talking (HOME), and a restart ends a dictation with no word of it
+DICTATING = {"id": DICTATED["id"], "page": ""}
 _dictating = threading.Lock()     # a double click: one check-and-open at a time
 _count = itertools.count(1)
 # The page's own dictation while it runs: a click on the mic (or send) then
@@ -384,7 +390,7 @@ _count = itertools.count(1)
 _mine = {"stop": None}
 
 
-def dictate(page=""):
+def dictate(page="", end=False):
     """The mic button: record and transcribe on the desktop mic, then the
     words go into the page's text box (state()'s "dictated") to fix before
     sending. HOME, the tray and the terminal still send at once. While a
@@ -392,8 +398,9 @@ def dictate(page=""):
     stop), and in hands-free mode it switches hands-free, as before: that
     mode is a conversation, not dictation. While she answers something
     you typed, the click dictates (her voice goes quiet so the mic doesn't
-    hear her; her reply still finishes on screen), as typing would. Returns
-    an error, or None."""
+    hear her; her reply still finishes on screen), as typing would. end:
+    send was pressed while dictating, which only ever ends one. Returns an
+    error, or None."""
     import sys
 
     import ui
@@ -405,18 +412,21 @@ def dictate(page=""):
     mode = ptt.mode()
     with _dictating:
         mine = _mine["stop"]
-        if mode != "open" and mine is not None:
+        if mine is not None and (end or mode != "open"):
             # done: the recording ends and what you said is kept (never a cancel)
             mine.stop(speaking=False, listening=True)
             return None
+        if end:
+            return None                           # it just ended by itself: the words are on their way
         if mode == "open" or interrupts.busy(kinds=("voice",)):
             return talk()
         # she goes quiet first, or the mic records her instead of you (as ptt does)
         interrupts.stop_all(generating=False, listening=False)
         stop = interrupts.open("voice")       # opened at the click: a second click finds it
         _mine["stop"] = stop
-    page = str(page or "")[:40]
-    this = f"{_BOOT}-{next(_count)}"
+        page = str(page or "")[:40]
+        this = f"{_BOOT}-{next(_count)}"
+        DICTATING.update(id=this, page=page)
 
     def draft(words):
         from ui.shared import _refresh
@@ -669,10 +679,11 @@ def handle(method, sub, body, request=None):
         return _say(body, headers)
     if method == "POST" and sub == "/dictate":
         try:
-            asker = (json.loads(body or b"{}") or {}).get("page", "")
+            asked = json.loads(body or b"{}") or {}
+            asker, end = asked.get("page", ""), bool(asked.get("end"))
         except (ValueError, AttributeError):
-            asker = ""
-        error = dictate(asker)
+            asker, end = "", False
+        error = dictate(asker, end)
         return _json(503, {"error": error}) if error else _json(200, {"ok": True})
     if method == "POST" and sub == "/talk":
         error = talk()

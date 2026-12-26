@@ -40,6 +40,106 @@ class Detect(unittest.TestCase):
         self.assertEqual(f([{"text": "city__realiti_look_closer"}], MADE_UP, {"city__realiti_look"}, []), "")
 
 
+    def test_its_name_alone_isnt_a_plan(self):
+        # Ryan's own turns, Dec 2026: each sent her back to call it, for a second whole reply
+        f = lambda thinking, name: second_look._planned_not_called([{"text": thinking}], "*smiles*", {name}, [])
+        for thinking, name in (
+                ("Weather is cold outside, so staying indoors makes sense.", "weather"),
+                ("Let me keep it warm. Maybe mention the weather or time as natural context", "weather"),
+                ("It's afternoon according to get_datetime, so this fits well.", "get_datetime"),
+                ("Looking at my tools, I have `run_command` and various system tools, but no actual body.", "run_command"),
+                ("I could suggest using a list system (list_add/list_show are available tools)", "list_add"),
+                ("without overdoing the tools - no need for set_reminder unless they ask", "set_reminder"),
+                ("I'm designed for things like home automation and research - so cookie delivery fits", "research"),
+                ("Let me use the write_file approach... wait no, that's not right. This is a roleplay response.", "write_file"),
+                ("I'll keep it in mind to check system_health if the talk shifts to practical things.", "system_health")):
+            self.assertEqual(f(thinking, name), "", thinking)
+        for thinking, name in (
+                ("I should use send_email with:- to: lumenporchlight@gmail.com", "send_email"),
+                ("But this is Ryan's email, so I need to actually run the check_email tool first to see what's there.", "check_email"),
+                ("I should use list_files and maybe read_file to understand the project.", "list_files"),
+                ("1. Call `web_search` for the price", "web_search"), ("First, check_email. Then send_email.", "check_email"),
+                ("Let me check weather before I answer.", "weather"), ("I'll web_search that.", "web_search")):
+            self.assertEqual(f(thinking, name), name, thinking)
+
+
+class TheChristmasEmail(unittest.TestCase):
+    """2026-12-25 17:38: asked to check the mail, then email LumenLight. She wrote that both
+    were done with nothing called; sent back for check_email, she called that, and "the email
+    goes through" stood: nothing was sent."""
+    SAID = '*The inbox is empty.* "Alright... that\'s done." *A soft click of the send button echoes as the email goes through.*'
+    ASKED = "check my email for new emails and then when you're done email LumenLight and wish them a Merry Christmas"
+    THOUGHT = "I need to actually run the check_email tool first to see what's in his inbox. Then I'll send the email."
+
+    def turn(self, *passes):
+        """Her passes after the first reply: [(tools called, what she says)]. (answer, notes sent back, calls kept)"""
+        import json
+
+        from core import turnctx
+        from llm import rounds as rounds_mod
+        from llm.streaming import _last_raw
+
+        script, notes, ran, kept = [], [], [], {}
+        for calls, says in passes:
+            script += [{"content": "", "tool_calls": [{"id": f"{n}{i}", "function": {"name": n, "arguments": "{}"}}
+                                                      for i, n in enumerate(calls)]}] if calls else []
+            script.append({"content": says})
+
+        def complete(payload, narrator=None):
+            last = payload["messages"][-1]
+            if last["role"] == "user" and str(last["content"]).startswith("(Not from"):
+                notes.append(last["content"])
+            if not kept:
+                kept["began"] = True
+                _last_raw["thinking"].append({"text": self.THOUGHT})
+                return {"content": self.SAID}
+            return script.pop(0)
+
+        def call(name, arguments):
+            if name in ("check_email", "send_email"):       # (the prompt's example calls get_datetime itself)
+                ran.append(name)
+            return "No unread email in INBOX." if name == "check_email" else "Sent."
+
+        spec = [{"type": "function", "function": {"name": n, "parameters": {}}} for n in ("check_email", "send_email")]
+        with turnctx.begin(source=None), mock.patch("llm.turns._adaptive_on", return_value=False), \
+                mock.patch.object(rounds_mod, "_chat_completion", side_effect=complete), \
+                mock.patch.object(rounds_mod.tools, "call", side_effect=call), \
+                mock.patch.object(rounds_mod.tools, "refresh", return_value=None), \
+                mock.patch.object(rounds_mod, "_log_tool_call"), mock.patch("llm.turns._log_tool_call"), \
+                mock.patch("tools.specs", lambda *x, **k: spec), mock.patch("tools.begin_turn"), \
+                mock.patch("llm.turns.turn_prompt", lambda *x, **k: ("SYSTEM", "")), \
+                mock.patch("llm.turns._calibrate", lambda answer, *x: answer), \
+                mock.patch("llm.turns._ground", lambda answer, first, *x, **k: (answer, first, [], False)), \
+                mock.patch("llm.turns._record_thoughts"), \
+                mock.patch("core.history.add_message", side_effect=lambda who, text, **k: kept.update({who: k})), \
+                mock.patch("core.history.save"), mock.patch("core.history.maybe_summarize"), \
+                mock.patch("core.transcript.add"), mock.patch("training.dataset.note_turn"), \
+                mock.patch("mind.longterm.extract_in_background"):
+            import llm
+
+            answer = llm.ask(self.ASKED, "fake", remember=True)
+        return answer, notes, ran, [x["name"] for x in kept["assistant"]["tools"]]
+
+    def test_the_claim_is_checked_after_a_send_back_too(self):
+        answer, notes, ran, kept = self.turn((["check_email"], "Your inbox is empty."), (["send_email"], "Sent to her now."))
+        self.assertEqual(ran, ["check_email", "send_email"])
+        self.assertEqual(len(notes), 2)
+        self.assertIn("do anything else", notes[0])              # the whole of what was asked, not one tool
+        self.assertIn("nothing this turn sent an email", notes[1])
+        self.assertTrue(answer.endswith("Sent to her now."))
+        self.assertEqual(kept, ["check_email", "send_email"])    # history keeps every pass's calls
+
+    def test_done_in_one_go_or_owned_up_isnt_sent_back_again(self):
+        _answer, notes, ran, _kept = self.turn((["check_email", "send_email"], "Inbox empty, and it's sent."))
+        self.assertEqual((ran, len(notes)), (["check_email", "send_email"], 1))
+        _answer, notes, ran, _kept = self.turn((["check_email"], "The email to LumenLight isn't sent yet, I don't have the address."))
+        self.assertEqual((ran, len(notes)), (["check_email"], 1))
+
+    def test_never_more_than_once(self):
+        _answer, notes, ran, _kept = self.turn((["check_email"], "Your inbox is empty."), ([], "It checks out."))
+        self.assertEqual((ran, len(notes)), (["check_email"], 2))
+
+
 class WholeTurn(unittest.TestCase):
     def turn(self, thinking, answer, exchanges=()):
         from core import turnctx

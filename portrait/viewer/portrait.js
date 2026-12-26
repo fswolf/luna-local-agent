@@ -30,6 +30,7 @@ import { createLights } from './lights.js';
 import { createAmbient } from './ambient.js';
 import { createRoom } from './room.js';
 import { turnAsked } from './turns.js';
+import { createActs } from './acts.js';
 import { createGestures, GESTURES, IDLE, NAMES as GESTURE_NAMES, FAILED as GESTURE_FAILED, KEYWORDS as GESTURE_KEYWORDS, LEGACY_TAGS } from './gestures.js';
 import { bindFaceLayers, blush, drool, tears, updateBlush, updateBrows, updateTears } from './face_layers.js';
 import { bindDebugPanel, debugPanel } from './debug_panel.js';
@@ -469,7 +470,7 @@ function handle(ev) {
       break;
     case 'turn':
       twitch(0, 0.6);
-      said.text = ''; said.done.clear(); said.tagged = false; said.turned = false; waveBack = false;
+      said.text = ''; acts.reset(); said.done.clear(); said.tagged = false; said.turned = false; waveBack = false;
       // undressing is for you alone: not stream chat, not a guest at the keyboard
       said.private = /^(voice|typed|discord)?$/.test(ev.source || '') && !ev.guest;
       // only you (voice, typed, Discord): chat has its own rules, and a
@@ -482,7 +483,10 @@ function handle(ev) {
       }
       break;
     case 'tok':         // her reply as it streams: act out *hugs*, *waves*... (the fallback)
-      if (ev.p === 'a' && ev.s && gmode.mode !== 'off') { said.text = (said.text + ev.s).slice(-400); actOut(said.text); }
+      if (ev.p === 'a' && ev.s && !ev.draft && gmode.mode !== 'off') actOut(ev.s);     // draft: a second look nobody sees
+      break;
+    case 'said':        // the second look's answer, taken over the first
+      if (ev.s && gmode.mode !== 'off') { acts.reset(); actOut(ev.s); }
       break;
     case 'outfit':      // /outfit in her terminal, or a clothes [tag] she wrote (src: tag)
       if (ev.look) { changeLook(ev); break; }        // everything she has on: change_outfit, or her free time's pick
@@ -1095,6 +1099,7 @@ function fromChat(ev) {
 
 // She acts out what she writes: *hugs*, *waves*, *jumps*, 🤗, 👋 ...
 const said = { text: '', done: new Set(), tagged: false, turned: false, private: true };
+const acts = createActs();
 const OPENED = Date.now() / 1000;      // when this page opened: older events are a replay of how things stood
 // How her replies set gestures off (gestures.py): tags, meaning, keywords, off;
 // and how the conversation changes her clothes (clothes.py): model, both, tags, off.
@@ -1102,10 +1107,7 @@ const gmode = { mode: cfg.gestures || 'keywords', chat: cfg.chat_gestures !== fa
 // Built from each gesture file's "keywords" (and clips.json's): a word
 // inside an action she writes (*beckons you closer*) or an emoji anywhere.
 // A keyword matches as the start of a word, so "hug" also catches hugs,
-// hugging. Built once the gestures and clips have loaded. Her actions run
-// long ("*bounces a little higher in my chair, the playful edge of my smile
-// widening*"): up to 160 characters either side, the same as the clothes
-// reader below; at 60, only short ones like *giggle* ever played.
+// hugging. Built once the gestures and clips have loaded.
 let ACTS = [];
 let lewdUntil = 0, lewdPlaying = '';   // a lewd gesture from her words is playing until then (actOut)
 function buildActs() {
@@ -1118,41 +1120,45 @@ function buildActs() {
   ACTS = [];
   for (const [name, kws] of lists) {
     const words = kws.filter(k => /\w/.test(k)), marks = kws.filter(k => !/\w/.test(k));
-    const parts = [];
-    // (a word followed by "of" is a noun: "a wave of pleasure", "a sob of relief")
-    if (words.length) parts.push(`\\*[^*\\n]{0,160}\\b(${words.map(esc).join('|')})(?!\\w*\\s+of\\b)\\w*[^*\\n]{0,160}\\*`);
-    if (marks.length) parts.push(marks.map(esc).join('|'));
-    if (parts.length) ACTS.push([name, new RegExp(parts.join('|'), 'iu')]);
+    ACTS.push({ name,
+      // (a word followed by "of" is a noun: "a wave of pleasure", "a sob of relief")
+      words: words.length ? new RegExp(`\\b(?:${words.map(esc).join('|')})(?!\\w*\\s+of\\b)`, 'giu') : null,
+      marks: marks.length ? new RegExp(marks.map(esc).join('|'), 'gu') : null });
   }
 }
-function actOut(text) {
-  if (said.tagged) return;          // she picked one herself: that wins
-  // the earliest match in what she's written so far; in the same action, the
-  // longest keyword: "*touches herself until she comes*" is masturbate, not
-  // touch_self (every match in one action starts at its asterisk, so a tie
-  // used to go to whichever file came first in the alphabet)
+// The gesture for one action (which: 'words'), or for the emoji in a piece of the
+// reply ('marks'): the longest keyword in it. "*touches herself until she comes*"
+// is masturbate, not touch_self. A held-back one leaves room for the next.
+function actFor(text, which) {
   let best = null;
-  for (const [name, re] of ACTS) {
-    if (said.done.has(name) || lewdBlocked(name)) continue;   // a held-back one leaves room for the next
-    const m = re.exec(text);
-    const len = m && m[1] ? m[1].length : 0;
-    if (m && (!best || m.index < best[1] || (m.index === best[1] && len > best[2]))) best = [name, m.index, len];
+  for (const a of ACTS) {
+    if (!a[which] || said.done.has(a.name) || lewdBlocked(a.name)) continue;
+    const len = Math.max(0, ...[...text.matchAll(a[which])].map(m => m[0].length));
+    if (len > (best?.len || 0)) best = { name: a.name, len };
   }
-  if (best) {
-    said.done.add(best[0]);
+  return best?.name;
+}
+function actOut(piece) {
+  if (said.tagged) return;          // she picked one herself: that wins
+  said.text = (said.text + piece).slice(-400);
+  // one gesture an action, and one at a time
+  for (const [text, which] of [...acts.feed(piece).map(a => [a, 'words']), [piece, 'marks']]) {
+    const name = actFor(text, which);
+    if (!name) continue;
+    said.done.add(name);
     // a lewd one plays out: a "gasp" or "a hug" later in the same scene doesn't cut
     // masturbate short. Only a peak (climax, peak: true) can take over from it, and
     // nothing takes over from a peak.
-    const g = GESTURES[best[0]], lewd = !!g?.lewd;
+    const g = GESTURES[name], lewd = !!g?.lewd;
     if (performance.now() < lewdUntil && !(g?.peak && !GESTURES[lewdPlaying]?.peak)) return;
-    if (!(said.turned && g?.view != null) && gesture(best[0]) && lewd) {
+    if (!(said.turned && g?.view != null) && gesture(name) && lewd) {
       lewdUntil = performance.now() + lengthOf(g) * 1000;
-      lewdPlaying = best[0];
+      lewdPlaying = name;
     }
     return;
   }
   // said hi back without acting it out: wave anyway
-  if (waveBack && /\b(hi|hey|hello|hiya|heya|morning|evening|bye|night|see you)\b/i.test(text)) {
+  if (waveBack && /\b(hi|hey|hello|hiya|heya|morning|evening|bye|night|see you)\b/i.test(said.text)) {
     waveBack = false;
     if (!said.done.size) { said.done.add('wave'); gesture('wave'); }
   }

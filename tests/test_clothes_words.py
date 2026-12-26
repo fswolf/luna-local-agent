@@ -156,12 +156,12 @@ class Reading(unittest.TestCase):
         # what's said between two actions, however long the first one is (it read "dress or undress" as one)
         text = ('*' + "leans in close, " * 20 + 'slowly* "I might take my dress off for you, or undress, who knows" *A smirk.* '
                 "**unhooks my bra** (winks) *slips my br")
-        acts = list(clothes_words._acts(text))
+        acts = list(gestures.actions(text))
         self.assertEqual(len(acts), 3)
         self.assertEqual(acts[1:], ["A smirk.", "winks"])
         self.assertEqual([a for a in acts if any(clothes_words.read(a, "her", LUNA))], [])
         # a stray star (566-583 in the log): nothing said becomes an action
-        self.assertEqual(clothes_words._acts("~gasp* I slip my dress off, it *is* fancy *smiles*"), ["is", "smiles"])
+        self.assertEqual(gestures.actions("~gasp* I slip my dress off, it *is* fancy *smiles*"), ["is", "smiles"])
 
 
 class Both(unittest.TestCase):

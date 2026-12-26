@@ -47,7 +47,7 @@ async function page(tame) {
   const moves = { playing: () => playing.slice(), hasClip: () => false, wag() {}, stop() { played++; playing = []; },
     play(n) { if (!GESTURES[n]) return false; played_.push(n); const t = ++played; playing = [n]; later(() => { if (t === played) playing = []; }, lengthOf(GESTURES[n]) * 1000); return true; } };
   const env = {
-    mind: { tame, row: 'calm', hold: '', lewd: false, lewdOk: false }, said: { text: '', done: new Set(), private: true }, waveBack: false, OPENED: 0, twitch() {}, turnFromYou: () => false, fromYou() {}, actOut() {},
+    mind: { tame, row: 'calm', hold: '', lewd: false, lewdOk: false }, said: { text: '', done: new Set(), private: true }, acts: { reset() {} }, waveBack: false, OPENED: 0, twitch() {}, turnFromYou: () => false, fromYou() {}, actOut() {},
     gmode: { mode: 'keywords', clothes: 'model' }, cfg: { model: 'models/x/x.vrm', outfit: null }, doze: { on: false }, GESTURES, moves, lengthOf, outfits,
     props: { names: () => [], held: () => false, PROPS: {} }, propEvent() {}, idle: {}, clock: { elapsedTime: 0 }, 
     turnTo() {}, facingAway: () => false, busyHands: () => false, movesArms: () => true, refuse: () => false, rand: a => a, playSound() {}, stopSound() {},

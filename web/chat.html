@@ -128,9 +128,9 @@ body.drag #log{outline:2px dashed var(--accent);outline-offset:-8px}
 const BOOT = __BOOT__;
 const $ = s => document.querySelector(s);
 const log = $('#log'), list = $('#list'), typing = $('#typing'), text = $('#text'), send = $('#send'), down = $('#down');
-// mineOpen: this page started a dictation that hasn't landed yet (so send can
-// finish it); sendWhenHeard: send was pressed while it was open
-let micOn = false, voiceMode = '', mineOpen = false, sendWhenHeard = false;
+// mineOpen: this page's dictation hasn't landed yet, as the server has it
+// (so send can finish it); sendWhenHeard: send was pressed while it was open
+let mineOpen = false, sendWhenHeard = false;
 let offline = false, base = 0, msgs = [], els = [], v = null, e = null, busy = false, stoppable = false, streaming = null, attached = null, askId = null, askEl = null;
 let replay = null;  // her reply being said again (the speaker button), by conversation index
 let rates = {};
@@ -259,14 +259,15 @@ function apply(s) {
   const mic = $('#mic');
   mic.hidden = !s.can_talk;          // no push to talk in this Luna: no button that can't work
   mic.classList.toggle('on', !!s.mic);
-  micOn = !!s.mic; voiceMode = s.voice_mode;
   // the same as HOME in each voice mode (voice/ptt.py)
   mic.title = s.voice_mode === 'open'
     ? (s.mic ? 'hands-free is on - click to turn it off' : 'turn hands-free on (the same as HOME)')
     : s.mic ? (s.voice_mode === 'manual' ? 'listening - click when you\'re done' : 'listening - it stops when you go quiet')
     : 'dictate into the box: you send it (HOME still talks to Luna straight away)';
+  mineOpen = s.dictating?.page === PAGE && s.dictating.id !== s.dictated?.id;
   drafting(s.draft, s.dictated);
   dictated(s.dictated);
+  if (!mineOpen) sendWhenHeard = false;         // it ended without words (a restart): send sends again
   buttons();
 }
 
@@ -478,12 +479,12 @@ function buttons() {
 // was cut off in the same second it started. Stopping is the button, or HOME.
 async function go(fromKey = false) {
   if (send.disabled) return;                       // the last one is still being sent
-  if (send.classList.contains('stop') && !mineOpen && draftFor === null) { if (!fromKey) post('stop'); return; }
+  if (send.classList.contains('stop') && !mineOpen) { if (!fromKey) post('stop'); return; }
   // Still dictating here: send means "done, and send it", as in Claude's app.
   // The mic stops, and the words go out the moment they're transcribed
   // (dictated() below), whatever was typed before them included.
-  if (mineOpen || draftFor !== null) {
-    if (!sendWhenHeard) { sendWhenHeard = true; post('dictate', {page: PAGE}); }
+  if (mineOpen) {
+    if (!sendWhenHeard) { sendWhenHeard = true; if (!await post('dictate', {page: PAGE, end: true})) sendWhenHeard = false; }
     return;
   }
   const words = text.value.trim();
@@ -507,10 +508,7 @@ send.onclick = () => go();
 // While you're still talking, the words so far show in the box, dimmed and
 // read-only (stt.live_text), after what you'd typed; the final words replace them.
 const PAGE = Math.random().toString(36).slice(2, 10);
-$('#mic').onclick = async () => {
-  const starting = !micOn && voiceMode !== 'open';
-  if (await post('dictate', {page: PAGE}) && starting) mineOpen = true;
-};
+$('#mic').onclick = () => post('dictate', {page: PAGE});
 let heardId = null, draftFor = null, beforeDraft = '';
 const after = (before, words) => before + (before && !/\s$/.test(before) ? ' ' : '') + words;
 function drafting(d, done) {

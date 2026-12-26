@@ -144,7 +144,7 @@ def split_path(path):
 PORTRAIT_KINDS = frozenset((
     "background", "chat", "done", "doze", "emote", "feeling", "flags", "frame", "gaze", "gesture",
     "gesture_mode", "holo", "jiggle", "lights", "match_light", "mood", "music", "note", "outfit", "prop", "reload",
-    "room_shadow", "scene", "sounds", "stage", "tok", "tool", "turn", "voice",
+    "room_shadow", "said", "scene", "sounds", "stage", "tok", "tool", "turn", "voice",
 ))
 
 
@@ -153,7 +153,7 @@ def portrait_only(event):
     Stateless; a stream uses PortraitCut, which adds the <think> check.
 
     - turn: who it was and whether they're a guest, never what was said
-    - tok: what she says (p "a"), never her thinking (p "t")
+    - tok: what she says (p "a"), never her thinking (p "t") or a draft
     - tool, done: that it happened, not what was called or how sure she was
     """
     kind = event.get("t")
@@ -162,7 +162,7 @@ def portrait_only(event):
     if kind == "turn":
         return {"t": kind, "at": event.get("at"), "source": event.get("source"), "guest": event.get("guest")}
     if kind == "tok":
-        return dict(event) if event.get("p") == "a" else None
+        return dict(event) if event.get("p") == "a" and not event.get("draft") else None
     if kind in ("tool", "done"):
         return {"t": kind, "at": event.get("at")}
     return dict(event)

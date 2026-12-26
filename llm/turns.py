@@ -578,6 +578,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # apology - there's nothing there to double-check.
     second = None
     kept_promise = False
+    went_out = len(answer)          # what she'd said before she was sent back, if she is
 
     # Only looking (reading a file, listing a folder) and then announcing the
     # change and stopping is the same stall: nothing could be done twice by
@@ -658,29 +659,28 @@ def _ask(text, model, on_text=None, on_sentence=None,
             payload, base_messages, answer, model, on_text, on_sentence, "",
             f"(Not from {config.USER}, and nothing new has been said: your thinking planned to use "
             f"{planned}, but you didn't call it, so what your reply describes didn't come from it. "
-            f"Call it now. Then say in a sentence or two what it actually showed, and if that's not "
+            f"Call it now, and do anything else {config.USER} asked for in this message that isn't done yet. "
+            f"Then say in a sentence or two what it actually showed and what you did, and if that's not "
             f"what you described, say so plainly. Your reply is already out: don't repeat it.)")
         kept_promise = True
 
-    # out of rounds: she's said what's left, and the limit stands (llm/rounds.py)
-    unbacked = (_unbacked(answer, _last_raw.get("exchanges"), text)
-                if remember and payload.get("tools") and not kept_promise and not _last_raw.get("out_of_rounds")
+    # Sent back or not: a send-back for one tool left "the email goes through" standing
+    # with nothing sent (2026-12-25). Out of rounds: she's said what's left, and the limit
+    # stands (llm/rounds.py)
+    unbacked = (_unbacked(answer, _last_raw.get("exchanges"), text, since=answer[went_out:] if kept_promise else None)
+                if remember and payload.get("tools") and not _last_raw.get("out_of_rounds")
                 and not roleplay and getattr(config, "FOLLOW_THROUGH", True) else "")
 
     if unbacked:
         # She said she did it, or that it works, and the record says
-        # otherwise. Back to it, out loud: do it now or own up. The calls
-        # made before stay in this turn's record.
+        # otherwise. Back to it, out loud: do it now or own up.
         if speech:
             speech.release()
-        before, called = list(_last_raw.get("exchanges") or []), set(_last_raw.get("called") or ())
         _log_tool_call("follow-through", unbacked[0].upper() + unbacked[1:].split(". ")[0])
         livefeed.emit("rethink", step="done", outcome="follow-through: a claim the tools don't back")
         answer = _follow_through(
             payload, base_messages, answer, model, on_text, on_sentence, "",
             f"(Not from {config.USER} - your own check: {unbacked} {_ONLY_WHAT_CHANGED})")
-        _last_raw["exchanges"] = before + list(_last_raw.get("exchanges") or [])
-        _last_raw["called"] = called | set(_last_raw.get("called") or ())
         kept_promise = True
 
     if (adaptive and not kept_promise and not _last_raw.get("exchanges")

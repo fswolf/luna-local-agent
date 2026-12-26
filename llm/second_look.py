@@ -7,6 +7,7 @@ import json
 import re
 
 import config
+from life import gestures
 from web import livefeed
 from core import logbook
 
@@ -124,34 +125,60 @@ def _promised_action(answer):
     return text[start:end].strip()[:120]
 
 
-def _planned_not_called(thinking, answer, offered, called):
-    """The tool her thinking planned to use when she then called nothing,
-    else "": "let me call city__realiti_look and see" in the scratchpad, and
-    a reply that describes the fountain without having looked. The thought
-    log flags the same ("promised a tool"); this is what acts on it.
-
-    Only a tool she was offered this turn, only when nothing at all was
-    called, and not when the reply names the tool itself: then the reply is
-    about the tool ("I can use city__realiti_look"), not a scene in place of it."""
-    if called:
-        return ""
-    import tools
-
-    plan = "\n".join(str(t.get("text") or "") for t in thinking or () if isinstance(t, dict)).lower()
-    said = str(answer or "").lower()
-    for name in sorted(n for n in offered or () if tools.followed(n)):
-        word = re.compile(rf"(?<![\w]){re.escape(name.lower())}(?![\w])")
-        if word.search(plan) and not word.search(said):
-            return name
-    return ""
-
-
 # Her thinking deciding on a step: "I need to", "let me", "first", "then"
 # - and not deciding against one ("no need to read it again").
 _DECIDES = re.compile(r"\b(?:let me|let's|i'll|i will|i need to|i should|i'm going to|i must|i have to|"
                       r"i want to|first|then|next|now)\b")
 _DECIDES_NOT = re.compile(r"\b(?:no need|don't need|do not need|not|shouldn't|won't|wouldn't|"
                           r"instead of|rather than|without)\b")
+
+
+# Only thought about, or taken straight back.
+_DECIDES_MAYBE = re.compile(r"\b(?:could|can|might|may|maybe|perhaps|if|unless|whether|keep (?:it )?in mind)\b")
+_TAKES_BACK = re.compile(r"\b(?:wait,? no|actually,? no|scratch that|never ?mind|that's not right|no need|don't need|not needed)\b")
+_USES = re.compile(r"\b(?:use|call|run|try|invoke|check)\s+(?:the\s+|my\s+)?[`'\"*]*$")
+_LISTED = re.compile(r"\b(?:first|then|next|now)[,:]?\s+[`'\"*]*$")
+_WEAK = re.compile(r"\b(?:first|then|next|now)\b")
+
+
+def _decided(plan, name):
+    """Did her thinking decide to call this tool: "I should use send_email", "- Use
+    web_search for it", "then call edit_file"? Its name alone isn't that: "the weather
+    is cold", "according to get_datetime" and "I have `run_command`, but" sent her back
+    to call it, for a second whole reply (12 of 19 send-backs in Dec 2026)."""
+    for m in re.finditer(rf"(?<![\w]){re.escape(name.lower())}(?![\w])", plan):
+        lead = re.split(r"[.!?\n;]", plan[:m.start()])[-1]
+        if _DECIDES_NOT.search(lead) or _DECIDES_MAYBE.search(lead) or _TAKES_BACK.search(plan[m.end():m.end() + 160]):
+            continue
+        uses = _USES.search(lead)
+        if uses and not re.sub(r"[\s\d.)*\u2022-]+", "", lead[:uses.start()]):
+            return True                          # a step on its own: "- Use city__realiti_look to see"
+        # a name that's an everyday word (weather, music) needs the verb right before it
+        if _DECIDES.search(lead) and (uses or "_" in name and (_LISTED.search(lead) or _DECIDES.search(_WEAK.sub("", lead)))):
+            return True
+    return False
+
+
+def _planned_not_called(thinking, answer, offered, called):
+    """The tool her thinking planned to use when she then called nothing,
+    else "": "let me call city__realiti_look and see" in the scratchpad, and
+    a reply that describes the fountain without having looked. The thought
+    log flags the same ("promised a tool"); this is what acts on it.
+
+    Only a tool her thinking decided on (_decided), one she was offered this turn, only when nothing at all
+    was called, and not when the reply names the tool itself: then the reply is
+    about the tool ("I can use city__realiti_look"), not a scene in place of it."""
+    if called:
+        return ""
+    import tools
+
+    plan = "\n".join(str(t.get("text") or "") for t in thinking or () if isinstance(t, dict)).lower().replace("\u2019", "'")
+    said = str(answer or "").lower()
+    for name in sorted(n for n in offered or () if tools.followed(n)):
+        word = re.compile(rf"(?<![\w]){re.escape(name.lower())}(?![\w])")
+        if _decided(plan, name) and not word.search(said):
+            return name
+    return ""
 
 
 def _planned_step(thinking, offered, called):
@@ -191,18 +218,28 @@ _CLAIM = re.compile(
     r"|\bi(?:'m|\s+am)\s+(?:now\s+|just\s+|already\s+)?(?:writing|saving|putting|creating|copying)\s+"
     r"(?:(?:it|this|that|them|the\s+\w+|your\s+\w+|a\s+\w+)\s+)?(?:to|in|into|as)\s+[`'\"]?"
     r"(?:~|/|\.{1,2}/|[\w-]+\.\w{1,5}\b|(?:your|my|the)\s+(?:sandbox|folder|desktop|downloads|documents|home))"
-    r"|\bdone and done\b|\ball (?:done|fixed|set)\b"
-    r"|\b(?:it|that|the script|the file)(?:'s| is) (?:fixed|updated|done)\b",
+    r"|\b(?:it|that|the script|the file)(?:'s| is) (?:fixed|updated)\b"
+    # the email told as a scene: "the email goes through", "your email's on its way", "clicks the send button"
+    r"|\be-?mail(?:'s|\s+is|\s+has|\s+goes|\s+went)?\s+(?:through|out|off|sent|gone|on\s+its\s+way)\b|\bsend\s+button\b",
     re.IGNORECASE)
+# Saying the job is done, whatever the job was
+_DONE = re.compile(r"\bdone and done\b|\ball (?:done|fixed)\b|\ball set\b(?!\s+(?:to|for|up)\b)"
+                   r"|\b(?:it|that|the script|the file)(?:'s| is) done\b", re.IGNORECASE)
 # Claims only one tool backs: (what the claim says, the tool, what didn't happen).
-_SPECIFIC = ((re.compile(r"\b(?:sent|emailed|mailed)\b", re.IGNORECASE), "send_email", "sent an email"),
-             (re.compile(r"\bmarked\b", re.IGNORECASE), "mark_email", "marked any email"))
+_SPECIFIC = ((re.compile(r"\bmarked\b", re.IGNORECASE), "mark_email", "marked any email"),
+             (re.compile(r"\b(?:emailed|mailed|e-?mail|send\s+button)\b", re.IGNORECASE), "send_email", "sent an email"))
+_SENT = re.compile(r"\bsent\b", re.IGNORECASE)            # an email, when the talk is of one ("I sent the pause" isn't)
+_EMAIL = re.compile(r"\be-?mail(?:s|ed)?\b", re.IGNORECASE)
+# ...and not one she quotes or supposes: "you're saying I wrote it to the wrong place"
+_NOT_HERS = re.compile(r"\b(?:say(?:s|ing)?|said|think|thought|if|whether|like)\W{0,3}$", re.IGNORECASE)
+_NOT_SO = re.compile(r"\b(?:not|never|haven't|hasn't|isn't|wasn't|didn't|until|once|when)\b[^.!?\n]{0,30}$", re.IGNORECASE)
 # Saying it works, which a failed run right before contradicts.
 _WORKS = re.compile(r"\b(?:done|works|working|fixed|all set|ready|success(?:ful)?|perfect(?:ly)?)\b",
                     re.IGNORECASE)
 _OWNED_UP = re.compile(r"\b(?:fail(?:ed|s|ing)?|error|crash(?:ed|es)?|didn't work|doesn't work|"
                        r"broke|exit(?:ed)? (?:with )?code|traceback|couldn't|can't)\b", re.IGNORECASE)
-_FILE_TOOLS = {"write_file", "edit_file", "write_document"}
+_NOT_DONE = re.compile(r"\b(?:not|never|haven't|hasn't|isn't|wasn't|didn't)\s+(?:\w+\s+){0,2}?"
+                       r"(?:done|sent|send|saved|written|changed|fixed|called|run)\b", re.IGNORECASE)
 _SHELL_WRITES = re.compile(r"\bsed\s+-i|\btee\b|>>?\s*[~/\w.]|\b(?:mv|cp|chmod|rm|touch|mkdir)\b")
 _EXIT_CODE = re.compile(r"\(exited straight away with code ([1-9]\d*)\)|\(exit code ([1-9]\d*) after")
 
@@ -221,46 +258,65 @@ def _failed(result):
 
 
 def _changed(exchange):
-    """Did this call change something (a file written, an email sent or marked)?"""
+    """Did this call change something: a file written, an email sent, the music
+    paused, a reminder set? Every tool that doesn't only look does; a command,
+    when it writes."""
     name = exchange.get("name", "")
-    if _failed(exchange.get("result")):
+    if _failed(exchange.get("result")) or name in _LOOK_ONLY or name in _ONLY_TELLS:
         return False
-    if name in _FILE_TOOLS or name in ("send_email", "mark_email", "calendar_change"):
-        return True
     if name == "run_command":
         try:
             command = json.loads(exchange.get("arguments") or "{}").get("command", "")
         except (ValueError, AttributeError):
             command = str(exchange.get("arguments") or "")
         return bool(_SHELL_WRITES.search(str(command)))
-    return False
+    return True
 
 
 # Your message asked for work: a claim in her reply is about this turn, not
-# "I wrote it for you" said back to praise.
+# "I wrote it for you" said back to praise. An email to look at isn't one to send
+# ("check my email", "any new emails").
 _ASKED_WORK = re.compile(r"\b(?:fix|update|edit|change|rewrite|write|make|create|add|remove|send|"
-                         r"email|reply|save|patch|apply|run)\b", re.IGNORECASE)
+                         r"(?<!the )(?<!my )(?<!our )(?<!your )(?<!an )(?<!any )(?<!new )(?<!check )(?<!read )(?<!this )(?<!that )email|"
+                         r"reply|save|patch|apply|run)\b", re.IGNORECASE)
 
 
-def _unbacked(answer, exchanges, asked=""):
+def _unbacked(answer, exchanges, asked="", since=None):
     """A nudge when her reply says she did something this turn's tools
-    don't back up, else "": a change claimed with no write, edit or send
-    behind it, or "it works" right after the last run of something failed.
-    Only on a working turn (she used a tool, or your message asked for work),
-    so a reply to praise ("I wrote it for you~") isn't held to it."""
-    text = str(answer or "")
+    don't back up, else "": a change claimed with nothing behind it, or "it
+    works" right after the last run of something failed. Only on a working
+    turn (she used a tool, or your message asked for work), so a reply to
+    praise ("I wrote it for you~") isn't held to it. since: what she's said
+    since she was sent back; owning up there settles it."""
+    text = str(answer or "").replace("\u2019", "'")
     exchanges = list(exchanges or ())
+    work = bool(_ASKED_WORK.search(str(asked or "")))
+    owned = since is not None and bool(_OWNED_UP.search(since) or _NOT_DONE.search(since))
 
-    claim = _CLAIM.search(text)
-    if claim and (exchanges or _ASKED_WORK.search(str(asked or ""))):
-        said = claim.group(0).strip()
-        wanted, what = next(((name, what) for words, name, what in _SPECIFIC if words.search(said)),
-                            (None, "changed a file or sent anything"))
-        backed = any(_changed(x) and (wanted is None or x.get("name") == wanted) for x in exchanges)
-        if not backed:
-            return (f"your reply says \u201c{said}\u201d, but nothing this turn {what}. If you "
-                    "meant to, do it now with your tools. If you can't, say plainly that it "
-                    "isn't done yet.")
+    unbacked = []
+    for claim in (() if owned else [*_CLAIM.finditer(text), *_DONE.finditer(text)]):
+        said, before = claim.group(0).strip(), re.split(r"[.!?\n]", text[:claim.start()])[-1]
+        if _NOT_HERS.search(before) or _NOT_SO.search(before):
+            continue
+        wanted, what = next(((name, what) for words, name, what in _SPECIFIC if words.search(said)), (None, ""))
+        around = before + re.split(r"[.!?\n]", text[claim.start():])[0]
+        if not wanted and _SENT.search(said) and _EMAIL.search(f"{asked or ''} {around}"):
+            wanted, what = "send_email", "sent an email"
+        if wanted:
+            backed = any(x.get("name") == wanted and _changed(x) for x in exchanges)
+        elif _DONE.fullmatch(said):
+            # "all done" after a run, or after a look when a look was all you asked for
+            backed = any(_changed(x) or not _failed(x.get("result")) and (not work or x.get("name") == "run_command")
+                         for x in exchanges)
+        else:
+            backed = any(_changed(x) for x in exchanges)
+        if not backed and (exchanges or work):
+            unbacked.append((not wanted, claim.start(), said, what or "changed a file or sent anything"))
+    if unbacked:
+        _general, _at, said, what = min(unbacked)       # the one that names what didn't happen, over "that's done"
+        return (f"your reply says \u201c{said}\u201d, but nothing this turn {what}. If you "
+                "meant to, do it now with your tools. If you can't, say plainly that it "
+                "isn't done yet.")
 
     last = {}
     for x in exchanges:
@@ -286,6 +342,17 @@ _ONLY_WHAT_CHANGED = ("Your reply is already out, so don't repeat it. "
 # nothing changed in between, gets nothing new.
 _LOOK_ONLY = {"read_file", "list_files", "search_files", "project_notes", "read_manual",
               "code_outline", "find_definition", "find_references", "check_code"}
+# The rest that only tell her something: nothing is different after them, so they
+# back no "I've changed it" (_changed). A tool that isn't in either set counts as
+# doing something, an MCP server's or a plugin's too.
+_ONLY_TELLS = {"ask_bigger_model", "ask_memory", "calculate", "calendar", "check_email", "check_timers",
+                "chess_board", "find_device", "get_datetime", "introspect", "jellyfin_find",
+                "kiwix_read", "kiwix_search", "last_boot", "list_jobs", "list_reminders",
+                "list_show", "look_at_camera", "look_at_screen", "lovense_toys", "mesh_messages",
+                "mesh_nodes", "more_tools", "network_map", "read_email", "read_page",
+                "reader_books", "recall_episodes", "recall_facts", "research", "scan_network",
+                "search_email", "search_history", "self_status", "system_health", "system_status",
+                "time_until", "toy_list", "try_page", "weather", "web_search"}
 
 
 def _look_key(call):
@@ -363,7 +430,7 @@ def _follow_through(payload, base_messages, answer, model, on_text, on_sentence,
         follow["reasoning_budget_tokens"] = int(getattr(config, "ADAPTIVE_FIRST_BUDGET", 1024))
     if force_call and follow.get("tools"):
         follow["tool_choice"] = "required"      # first round only (llm/rounds.py)
-    before = list(_last_raw.get("exchanges") or [])
+    before, called = list(_last_raw.get("exchanges") or []), set(_last_raw.get("called") or ())
 
     if prefix:
         say = _Narrator(on_text, on_sentence)
@@ -398,6 +465,9 @@ def _follow_through(payload, base_messages, answer, model, on_text, on_sentence,
 
     full = f"{answer}\n\n{prefix} {more}".replace("\n\n ", "\n\n").strip()
     _note_step(answer, before, nudge, f"{prefix} {more}".strip(), list(_last_raw.get("exchanges") or []), full)
+    # the pass started its own record: the turn's is every call in it, the ones before too
+    _last_raw["exchanges"] = before + list(_last_raw.get("exchanges") or [])
+    _last_raw["called"] = called | set(_last_raw.get("called") or ())
     return full
 
 
@@ -449,6 +519,9 @@ def _say_correction(text, on_sentence, held):
         speaker = _Narrator(None, on_sentence)
         speaker.feed(said + " ")
         speaker.finish()
+    else:
+        gestures.from_tags(said)        # no voice, so no narrator to play what's in it
+    livefeed.emit("said", s=text)       # the portrait's own reading of it: the draft's tokens didn't count
 
     return said
 

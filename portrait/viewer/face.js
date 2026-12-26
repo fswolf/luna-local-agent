@@ -17,6 +17,7 @@
 //   ?bg=transparent  ?frame=face  ?debug=1  ?demo=1   (same as the other portraits)
 
 import { createLook } from './look.js';
+import { createActs } from './acts.js';
 
 const params = new URLSearchParams(location.search);
 const note = document.getElementById('note');
@@ -173,7 +174,8 @@ const feel = { face: {}, start: -1e9, seconds: 6 };
 const doze = { on: false, v: 0, zNext: 0 };
 const music = { on: false, bpm: 0, beatAt: 0 };
 const play = { name: '', start: 0 };
-const said = { text: '', done: new Set() };
+const said = { done: new Set() };
+const acts = createActs();
 const fx = [];
 const look = createLook();
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -211,10 +213,10 @@ function emote(name) {
   if (kind) pop(kind, kind === 'heart' ? 3 : 1);
 }
 
-function actOut(text) {
+function actOut(piece) {
   // only what's inside *asides* and emoji: "I'm laughing at the bug" isn't a laugh
-  const bits = [...text.matchAll(/(?<!\*)\*([^*\n]{1,80})\*(?!\*)/g)].map(m => m[1].toLowerCase());
-  bits.push(...(text.match(/\p{Extended_Pictographic}/gu) || []));
+  const bits = acts.feed(piece).map(a => a.toLowerCase());
+  bits.push(...(piece.match(/\p{Extended_Pictographic}/gu) || []));
   for (const bit of bits) {
     for (const [re, name] of KEYWORDS) {
       if (!re.test(bit) || said.done.has(bit + name)) continue;
@@ -239,9 +241,12 @@ function handle(ev) {
       break;
     }
     case 'gaze': look.setTarget(ev); break;
-    case 'turn': said.text = ''; said.done.clear(); break;
+    case 'turn': acts.reset(); said.done.clear(); break;
     case 'tok':         // her reply as it streams: *giggles*, 😳 ...
-      if (ev.p === 'a' && ev.s && gmode.mode !== 'off') { said.text = (said.text + ev.s).slice(-400); actOut(said.text); }
+      if (ev.p === 'a' && ev.s && !ev.draft && gmode.mode !== 'off') actOut(ev.s);     // draft: a second look nobody sees
+      break;
+    case 'said':        // the second look's answer, taken over the first
+      if (ev.s && gmode.mode !== 'off') { acts.reset(); actOut(ev.s); }
       break;
     case 'gesture':     // a [tag], the meaning check, /portrait wave ...
       if ((ev.src === 'tag' || ev.src === 'meaning' || ev.src === 'aside') && gmode.mode === 'off') break;

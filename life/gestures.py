@@ -374,11 +374,21 @@ def from_tags(answer_text):
 # Small models often narrate a move, "(bends forward, looking back over her
 # shoulder)", rather than tagging it. An aside that clearly describes one
 # gesture plays it; the words stay as she wrote them.
-_ASIDE = re.compile(r"\(([^()\n]{3,120})\)|\*([^*\n]{3,120})\*")
+_ASIDE = re.compile(r"(?<![\w*])\*(?=[^\s*])([^*\n]*[^\s*])\*(?![\w*])|\(([^()*\n]+)\)")
 _STOP = frozenset("a an and the you your her his him she he it its to of over at in on with "
                   "then what is are for from up as".split()) - {"over"}
 ASIDE_MIN_WORDS = 2        # words an aside must share with a gesture's description
 ASIDE_MIN_SHARE = 0.5      # and the share of the aside's own words they make up
+
+
+def actions(text):
+    """The finished *actions* and (asides) in a reply so far, in order. The star that
+    opens one has the word right after it and none before, so a stray star ("~gasp*
+    Hello") never turns what's said between two actions into one, and there's no limit
+    on length: with one, the closing star of a long action opened the speech after it.
+    portrait/viewer/acts.js reads them the same way on the page."""
+    text = re.sub(r"\*\*|```.*?(?:```|$)", "", text, flags=re.S)
+    return [(m.group(1) or m.group(2)).strip() for m in _ASIDE.finditer(text)]
 
 
 def _stems(text):
@@ -438,9 +448,8 @@ def from_asides(answer_text):
     if not _three_d():
         return
     offered = None
-    for m in _ASIDE.finditer(answer_text):
-        aside = m.group(1) or m.group(2)
-        key = aside.strip().lower()
+    for aside in actions(answer_text):
+        key = aside.lower()
         if key in _turn["asides"]:
             continue
         # apart from "sent": an aside that matched nothing mustn't make

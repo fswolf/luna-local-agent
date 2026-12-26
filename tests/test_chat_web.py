@@ -3,6 +3,8 @@ sends through the same door as Enter, and answers a tool's question."""
 import http.client
 import json
 import os
+import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -442,6 +444,45 @@ class MicDictates(unittest.TestCase):
         self.assertFalse(stop.generating.is_set())               # nothing cancelled
         self.assertTrue(stop.listening.is_set())
 
+    def test_the_state_says_whose_dictation_is_running(self):
+        running = lambda: (lambda s: s["dictating"]["id"] != s["dictated"]["id"] and s["dictating"]["page"])(chat_web.state(wait=0))
+        go_on, inside = threading.Event(), threading.Event()
+
+        def fake(mode, on_draft=None):
+            inside.set()
+            go_on.wait(2)
+            return "words"
+        self.assertFalse(running())
+        with mock.patch("core.assistant.dictation", side_effect=fake), mock.patch("ui.set_status"):
+            chat_web.dictate("pg1")
+            self.assertTrue(inside.wait(2))
+            self.assertEqual(running(), "pg1")
+            self.assertIsNone(chat_web.dictate("pg1", end=True))            # send: ends it, the words are kept
+            self.assertTrue(chat_web._mine["stop"].listening.is_set())
+            go_on.set()
+            for _ in range(200):
+                if chat_web.DICTATED["id"] != self.start:
+                    break
+                time.sleep(0.01)
+        self.assertFalse(running())
+
+    def test_send_never_starts_one(self):
+        import ui
+        for mode in ("auto", "open"):
+            self.ptt.mode.return_value = mode
+            with mock.patch("core.assistant.dictation") as dictation:
+                self.assertIsNone(chat_web.dictate("pg1", end=True))
+            dictation.assert_not_called()
+        ui.view.on_hotkey.assert_not_called()
+
+    def test_a_click_that_is_home_isnt_a_dictation(self):
+        from core import interrupts
+        stop = interrupts.open("voice")
+        self.addCleanup(interrupts.close, stop)
+        chat_web.dictate("pg1")
+        s = chat_web.state(wait=0)
+        self.assertEqual(s["dictating"]["id"], s["dictated"]["id"])
+
     def test_her_answer_to_typing_doesnt_block_dictation(self):
         import ui
         from core import interrupts
@@ -453,12 +494,61 @@ class MicDictates(unittest.TestCase):
         self.assertEqual(chat_web.DICTATED["text"], "and another thing")
 
 
+_PAGE = r"""
+const src = require('fs').readFileSync(process.argv[1], 'utf8');
+const cut = (from, to) => { const i = src.indexOf(from), j = src.indexOf(to, i); if (i < 0 || j < 0) throw new Error('chat.html moved: ' + from); return src.slice(i, j); };
+const el = () => ({ value: '', readOnly: false, disabled: false, classList: { on: new Set(), add(c) { this.on.add(c); }, remove(c) { this.on.delete(c); },
+  contains(c) { return this.on.has(c); }, toggle(c, v) { v ? this.on.add(c) : this.on.delete(c); } }, focus() {}, setSelectionRange() {} });
+const text = el(), send = el(), mic = el(), posts = [];
+let mineOpen = false, sendWhenHeard = false, stoppable = false, attached = null, reply = async () => true;
+const $ = () => mic, log = {}, BOOT = { max: 1000 }, toast = () => {}, grow = () => {}, unattach = () => {}, FormData = null;
+const post = async (path, body) => { posts.push([path, body]); return reply(path); };
+eval(cut('function buttons()', "text.addEventListener('keydown'").replace(/^(const|let) /gm, 'var ')
+  + 'var onState = s => {' + cut('  mineOpen = s.dictating', '\n}\n') + '};');
+const tick = () => new Promise(r => setTimeout(r));
+const state = (on, done, words, draft) => onState({ dictating: { id: on, page: PAGE }, dictated: { id: done, page: PAGE, text: words }, draft: draft ? { id: on, page: PAGE, text: draft } : null });
+const sent = () => posts.splice(0).map(([p, b]) => p === 'say' ? 'say ' + b.text : p + (b.end ? ' end' : ''));
+(async () => {
+  const out = {};
+  onState({ dictating: { id: 'a-0', page: '' }, dictated: { id: 'a-0', page: '', text: null } });
+  // the mic, talk, send: ends it, and the words go once they land
+  mic.onclick(); state('a-1', 'a-0', null, 'turn the'); await go(); await go();
+  out.pressed = sent(); out.locked = text.readOnly;
+  state('a-1', 'a-1', 'turn the lights down'); await tick(); out.landed = sent(); out.after = [mineOpen, sendWhenHeard, text.readOnly];
+  // the mic only stopped her talking: nothing started, so send sends
+  mic.onclick(); state('a-1', 'a-1', 'turn the lights down'); text.value = 'hello'; await go(); out.home = sent();
+  // Luna restarts with send already pressed: the next message sends, and isn't sent by the next dictation
+  mic.onclick(); state('a-2', 'a-1', null); await go(); sent();
+  onState({ dictating: { id: 'b-0', page: '' }, dictated: { id: 'b-0', page: '', text: null } });
+  text.value = 'are you there'; await go(); out.restart = sent();
+  mic.onclick(); state('b-1', 'b-0', null); state('b-1', 'b-1', 'only typed in'); await tick(); out.next = sent(); out.box = text.value;
+  // it couldn't be reached: pressing send again tries again
+  text.value = ''; state('b-2', 'b-1', null); reply = async () => false; await go(); await go(); out.unreachable = sent();
+  console.log(JSON.stringify(out));
+})();
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node isn't installed")
+class DictationOnThePage(unittest.TestCase):
+    def test_send_and_the_mic(self):
+        """The page guessed from its own clicks that it was dictating: after a click that only
+        stopped her, or a restart, send started the mic instead of sending (2026-12-25)."""
+        page = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "chat.html")
+        ran = subprocess.run(["node", "-e", _PAGE, page], capture_output=True, text=True, timeout=30)
+        self.assertEqual(ran.returncode, 0, ran.stderr[-1500:])
+        self.assertEqual(json.loads(ran.stdout), {
+            "pressed": ["dictate", "dictate end"], "locked": True, "landed": ["say turn the lights down"],
+            "after": [False, False, False], "home": ["dictate", "say hello"], "restart": ["say are you there"],
+            "next": ["dictate"], "box": "only typed in", "unreachable": ["dictate end", "dictate end"]})
+
+
 class DictateRoute(unittest.TestCase):
     def test_the_page_id_reaches_dictate_and_the_page_still_loads(self):
         with mock.patch.object(chat_web, "dictate", return_value=None) as dictate:
             code, _kind, _body = chat_web.handle("POST", "/dictate", b'{"page": "abc"}')
             self.assertEqual(code, 200)
-            dictate.assert_called_once_with("abc")
+            dictate.assert_called_once_with("abc", False)
             self.assertEqual(chat_web.handle("POST", "/dictate", b"not json")[0], 200)
         self.assertEqual(chat_web.handle("GET", "/", b"")[0], 200)
 

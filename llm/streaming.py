@@ -382,6 +382,7 @@ class _Narrator:
     def __init__(self, on_text=None, on_sentence=None):
         self._on_text = on_text
         self._on_sentence = on_sentence
+        self.quiet = not (on_text or on_sentence)       # a draft nobody sees: the second look, a vote
         self.raw = ""
         self._shown = 0
         self._spoken = 0
@@ -438,9 +439,9 @@ class _Narrator:
             self._shown = self._spoken = 0
             self._prefix_len = None
 
-        # a tag, or a described move, just closed. Not in a draft nobody sees (the second
-        # look, a vote): the one she settles on comes through a narrator of its own
-        if (self._on_text or self._on_sentence) and ("]" in piece or ")" in piece or "*" in piece):
+        # a tag, or a described move, just closed. Not in a draft: the one she settles on
+        # is played by _say_correction (llm/second_look.py)
+        if not self.quiet and ("]" in piece or ")" in piece or "*" in piece):
             answer = _THINK_BLOCK.sub("", self.raw)
             gestures.from_tags(re.split(r"<think>", answer, maxsplit=1, flags=re.IGNORECASE)[0])
 
@@ -712,8 +713,9 @@ def _streamed_message(payload, narrator):
             except (KeyError, IndexError, TypeError, ValueError, OverflowError):
                 pass
 
-            livefeed.emit("tok", p="t" if piece else "a",
-                          s=piece or delta["content"], c=p)
+            # draft: a second look or a vote. The live monitor shows it, the portrait doesn't act it out
+            livefeed.emit("tok", p="t" if piece else "a", s=piece or delta["content"], c=p,
+                          **({"draft": True} if narrator.quiet else {}))
 
         if stop.generating.is_set():
             # HOME was pressed - stop pulling tokens rather than finish

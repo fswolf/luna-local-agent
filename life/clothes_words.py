@@ -257,17 +257,6 @@ def from_user(text, source=""):
         logbook.exception("clothes", "reading the user's words for clothes failed")
 
 
-_ACT = re.compile(r"(?<![\w*])\*(?=[^\s*])([^*\n]*[^\s*])\*(?![\w*])|\(([^()*\n]+)\)")
-
-
-def _acts(text):
-    """The finished actions in a reply so far. The star that opens one has the word right
-    after it and none before, so a stray star ("~gasp* Hello") never turns what's said
-    between two actions into one."""
-    text = re.sub(r"\*\*|```.*?(?:```|$)", "", text, flags=re.S)
-    return [(m.group(1) or m.group(2)).strip() for m in _ACT.finditer(text)]
-
-
 def _telling(item, got):
     """Taking off what words put on this turn: that's the reply telling how it went
     on. Asked for the bra, it wrote *pulls the bra over my head* (#992); asked for
@@ -282,12 +271,12 @@ def _telling(item, got):
 
 def from_reply(text):
     """The reply as it's written: each finished action, once a turn."""
-    from life import clothes
+    from life import clothes, gestures
 
     if _turn["chosen"] or not _counts(""):
         return
     try:
-        for act in _acts(text):
+        for act in gestures.actions(text):
             if len(act) < 3 or act in _turn["acts"]:
                 continue
             _turn["acts"].add(act)
