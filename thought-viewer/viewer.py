@@ -377,7 +377,7 @@ PAGE = r"""<!DOCTYPE html>
   #meta .warn { color: var(--amber); }
   #meta .off { color: var(--danger); }
   #search {
-    flex: 1 1 260px; max-width: 420px; min-width: 160px; padding: 7px 11px; border-radius: 8px;
+    flex: 1 1 200px; max-width: 420px; min-width: 160px; padding: 7px 11px; border-radius: 8px;
     border: 1px solid var(--line); background: var(--bg); color: var(--text);
     font-size: 13px; outline: none;
   }
@@ -390,7 +390,7 @@ PAGE = r"""<!DOCTYPE html>
   .filters { margin-top: 12px; }
   select {
     background: var(--bg); border: 1px solid var(--line); color: var(--dim); border-radius: 8px;
-    padding: 6px 8px; font: 12.5px system-ui, sans-serif; max-width: 210px; cursor: pointer; outline: none;
+    padding: 6px 8px; font: 12.5px system-ui, sans-serif; width: 145px; cursor: pointer; outline: none;
   }
   select:hover, select:focus { border-color: var(--accent-dim); color: var(--text); }
   select option { background: var(--panel); color: var(--text); }
@@ -416,7 +416,6 @@ PAGE = r"""<!DOCTYPE html>
   main { flex: 1; display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); min-height: 0; }
   #list { overflow: hidden auto; border-right: 1px solid var(--line); padding: 6px 0 40px; }
   #detail { overflow-y: auto; padding: 18px 32px 60px; }
-  #detail > * { max-width: 920px; }
 
   .day {
     position: sticky; top: 0; background: var(--bg); z-index: 1;
@@ -476,8 +475,10 @@ PAGE = r"""<!DOCTYPE html>
   .flagbox b { color: var(--danger); }
   .round { margin: 0 0 10px; }
   .round .rl { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; font-size: 12px; color: var(--cyan); }
+  .round .rl { flex-wrap: wrap; }
+  .round .rl span { white-space: nowrap; }
   .round .rl .n { color: var(--dim); }
-  .round .rl code { color: var(--cyan); background: color-mix(in srgb,var(--t-info) 20%,var(--t-deep)); padding: 0 5px; border-radius: 4px; font-size: 11.5px; }
+  .round .rl code { color: var(--cyan); background: color-mix(in srgb,var(--t-info) 20%,var(--t-deep)); padding: 0 5px; border-radius: 4px; font-size: 11.5px; word-break: break-word; min-width: 0; }
   .think {
     background: var(--think-bg); border: 1px solid var(--think-border); border-radius: 8px;
     padding: 12px 14px; font: 13px/1.65 ui-monospace, "Cascadia Mono", monospace;
@@ -511,13 +512,31 @@ PAGE = r"""<!DOCTYPE html>
   .tokinfo { min-height: 22px; font-size: 12.5px; color: var(--text); margin: 6px 0 2px; }
   .tokinfo code { background: var(--panel2); border-radius: 4px; padding: 0 5px; color: var(--accent); }
   .tokinfo .alt { color: var(--dim); }
-  .tokinfo button.br { font-size: 12px; padding: 1px 8px; margin: 4px 4px 0 0; }
-  .branch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 4px; }
-  @media (max-width: 720px) { .branch { grid-template-columns: 1fr; } }
-  .branch > div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
-                  white-space: pre-wrap; font-size: 13px; }
-  .branch .lab { margin-bottom: 4px; }
-  .branch b { color: var(--accent); font-weight: 600; }
+  .tk.fork { cursor: pointer; }
+  .lead { color: var(--dim); font-size: 13px; }
+  .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 6px; }
+  .choice {
+    display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; font-size: 13.5px;
+    border: 1px solid var(--accent-dim); border-radius: 8px; color: var(--text);
+    background: linear-gradient(90deg, color-mix(in srgb,var(--accent) 24%,transparent) var(--p), transparent var(--p));
+  }
+  button.choice:hover { border-color: var(--accent); color: var(--t-hi); }
+  .choice b { font-weight: 600; }
+  .choice i { font-style: normal; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .choice em { font-style: normal; font-size: 11.5px; color: var(--ok); }
+  .choice.took { border: 1px dashed var(--line); cursor: default; }
+  .place { margin-top: 14px; }
+  .placehead { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .placehead button { margin-left: auto; }
+  .branch { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .went { background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--accent-dim); border-radius: 8px;
+          padding: 8px 12px 10px; white-space: pre-wrap; word-break: break-word; font-size: 13.5px; }
+  .went.was { border-top-color: var(--ok); }
+  .went .lab { margin: 0 0 4px; }
+  .went b { color: var(--accent); font-weight: 600; }
+  .went.was b { color: var(--ok); }
+  .went.busy { opacity: .6; }
+  .went.failed { color: var(--danger); border-top-color: var(--danger); }
   textarea.note {
     width: 100%; min-height: 40px; resize: vertical; margin-top: 4px;
     background: var(--bg); color: var(--t-c-e8dca8); border: 1px dashed var(--line); border-radius: 6px;
@@ -528,6 +547,19 @@ PAGE = r"""<!DOCTYPE html>
   .dfoot .sp { flex: 1; }
   #status { position: fixed; bottom: 12px; right: 16px; font-size: 13px; color: var(--ok); opacity: 0; transition: opacity .3s; }
   #back { display: none; }
+
+  .cols { display: flex; flex-direction: column; }
+  .col { display: contents; }
+  .you { order: 1; } .offered { order: 2; } .said { order: 3; } .thought { order: 4; } .note { order: 5; } .dfoot { order: 6; }
+  @media (min-width: 1300px) {
+    /* side by side, each scrolling by itself: the reply stays put while you read the thinking */
+    #detail { display: flex; flex-direction: column; overflow: hidden; padding: 18px 0 0; }
+    .dhead, .flagbox { margin-left: 28px; margin-right: 28px; }
+    .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--line); }
+    .col { display: block; overflow-y: auto; padding: 0 28px 50px; }
+    .col + .col { border-left: 1px solid var(--line); }
+    .col > section:first-child { border-top: 0; }
+  }
 
   @media (max-width: 880px) {
     main { grid-template-columns: 1fr; }
@@ -542,7 +574,7 @@ PAGE = r"""<!DOCTYPE html>
     .top #meta { order: 9; flex-basis: 100%; white-space: normal; }
     .top .sp { flex: 1; }
     #search { min-width: 0; flex-basis: 100%; }
-    select { flex: 1 1 40%; min-width: 0; max-width: none; }
+    select { flex: 1 1 40%; min-width: 0; width: auto; }
     #detail { padding: 14px 14px 50px; }
     .ofwhat { width: 100%; } .ofheld { min-width: 0; } .ofnames { margin-left: 0; }
   }
@@ -841,8 +873,12 @@ function detail(r) {
 
   // a job's step, a task or a greeting is the app's prompt, not something you said
   const yours = ["typed", "voice", "station", "discord", "touch", "rethink", "correction", "", null, undefined].includes(r.source);
-  section(d, "you", yours ? "You said" : "Prompt").body.appendChild(folded(text(r.user_text)));
-  offered(d, r);
+  // Two columns where there's room (the css), one below that, in the order it happened:
+  // what you said, the tools, the reply, the thinking, your note.
+  const cols = el("div", "cols"), left = el("div", "col"), right = el("div", "col");
+  cols.append(left, right); d.appendChild(cols);
+  section(left, "you", yours ? "You said" : "Prompt").body.appendChild(folded(text(r.user_text)));
+  offered(right, r);
 
   // The reply and the thinking, each once: as words, or with how sure the model was of every
   // token in the same place (the button). The tokens come on their own, a few KB compressed
@@ -850,20 +886,20 @@ function detail(r) {
   const scored = r.n_tokens > 0;
   let asked = null;
   const runs = () => asked = asked || fetch("api/tokens?id=" + r.id).then(x => x.json());
-  const said = section(d, "said", "Reply");
+  const said = section(left, "said", "Reply");
   if (r.conf != null) said.side.appendChild(surePill(r));
   twoWays(said, "sure.said", scored, () => [text(r.answer || "(nothing)")], async () => {
     const {runs: rs, branch} = await runs();
-    const info = el("div", "tokinfo", "hover or tap a token for what it nearly said instead"), out = el("div"), box = el("div", "tokbox");
+    const info = el("div", "tokinfo", "Hover a coloured word to see what it nearly said instead. Click it to choose."), out = el("div", "branches"), box = el("div", "tokbox");
     rs.forEach((run, ri) => run.forEach((t, ti) => {
-      if (t[1] === "a") box.appendChild(tokSpan(t, info, (branch || [])[ri] ? {id: r.id, run: ri, index: ti, out} : null));
+      if (t[1] === "a") box.appendChild(tokSpan(t, info,  {id: r.id, run: ri, index: ti, out, can: !!(branch || [])[ri],
+        lead: () => lead(run.slice(0, ti).filter(x => x[1] === "a").map(x => x[0]).join(""))}));
     }));
     if (!box.childNodes.length) box.textContent = "(no reply tokens were reported)";
-    else if ((branch || []).some(Boolean)) info.textContent = "hover or tap a token for what it nearly said instead; tap, then pick one to see where it would have gone";
     return [legend(), box, info, out];
   });
 
-  const thought = section(d, "thought", "Thinking"), tk = tokens(r), over = S.budget && tk > S.budget * 0.6;
+  const thought = section(right, "thought", "Thinking"), tk = tokens(r), over = S.budget && tk > S.budget * 0.6;
   thought.side.appendChild(el("span", "pill" + (over ? " warn" : ""), `~${k(tk)} tokens` + (S.budget ? ` of ${k(S.budget)}` : "")));
   if (r.highlight) { const c = el("div", "decided"); c.title = "where the thinking ended up"; c.appendChild(marked(r.highlight)); thought.body.appendChild(c); }
   if (!r.reasoning.trim()) thought.body.appendChild(el("div", "tokinfo", "no thinking this turn: it's here for its flags"));
@@ -880,7 +916,7 @@ function detail(r) {
     return out.length > 2 ? out : [el("div", "tokinfo", "(no thinking tokens were reported)")];
   });
 
-  const nb = section(d, "note", "Your note").body;
+  const nb = section(left, "note", "Your note").body;
   const note = el("textarea", "note"); note.id = "note"; note.placeholder = "Anything to remember about this turn";
   note.value = r.note;
   note.onchange = async () => { r.note = note.value; await api("note", {id: r.id, note: note.value}); flash("note saved"); };
@@ -896,7 +932,7 @@ function detail(r) {
   const del = el("button", "danger", "delete");
   del.onclick = async () => { if (!confirm("Delete this turn?")) return;
     await api("delete", {id: r.id}); S.sel = null; S.newest = -1; load(); };
-  foot.append(copy, del); d.appendChild(foot);
+  foot.append(copy, del); left.appendChild(foot);
   d.scrollTop = 0;
 }
 // What the turn could call: the groups routing added, open for their tools; the ones that
@@ -942,10 +978,9 @@ function shown(text) {
 
 function tokSpan(t, info, at) {
   // t = [text, part, logprob, [[alt, logprob], ...]] - see llm._note_tokens
-  // at: {id, run, index, out} when the turn's prompt was kept, so a tapped
-  // token's runner-ups can be followed (llm/branch.py)
+  // at: where it is in the reply, to follow another word from there (llm/branch.py); none for the thinking
   const p = Math.exp(t[2]);
-  const s = el("span", "tk " + (p >= 0.9 ? "p1" : p >= 0.6 ? "p2" : p >= 0.3 ? "p3" : "p4"), t[0]);
+  const s = el("span", "tk " + (p >= 0.9 ? "p1" : p >= 0.6 ? "p2" : p >= 0.3 ? "p3" : "p4") + (at && t[3].length ? " fork" : ""), t[0]);
   const describe = () => {
     info.replaceChildren();
     info.appendChild(el("code", null, shown(t[0])));
@@ -959,42 +994,65 @@ function tokSpan(t, info, at) {
       });
     }
   };
-  // tapped: a button for each runner-up, to see where it would have gone
-  const branches = () => {
-    describe();
-    if (!at || !t[3].length) return;
-    info.appendChild(document.createElement("br"));
-    for (const [a] of t[3]) {
-      const b = el("button", "br", `continue with ${shown(a)}`);
-      b.onclick = () => follow(t, a, at);
-      info.appendChild(b);
-    }
-  };
   s.onmouseenter = () => { if (!document.querySelector(".tk.pin")) describe(); };
-  s.onclick = () => { document.querySelectorAll(".tk.pin").forEach(x => x.classList.remove("pin")); s.classList.add("pin"); branches(); };
+  s.onclick = () => {
+    document.querySelectorAll(".tk.pin").forEach(x => x.classList.remove("pin")); s.classList.add("pin");
+    if (at && t[3].length) choices(t, info, at); else describe();
+  };
   return s;
 }
 
+// The words just before a place in the reply.
+function lead(before) {
+  const end = before.slice(-60).trimStart();
+  return !end ? "The reply starts:" : before.length > 60 ? "…" + end : end;
+}
+// A clicked word: every word it could have been there, the likeliest first, the one it
+// took marked. The others are buttons: the model carries on from that one instead.
+function choices(t, info, at) {
+  const row = el("div", "choices");
+  row.appendChild(el("span", "lead", at.lead()));
+  const all = [[t[0], Math.exp(t[2]), true], ...t[3].map(([a, lp]) => [a, Math.exp(lp), false])].sort((a, b) => b[1] - a[1]);
+  for (const [word, p, took] of all) {
+    const b = el(took || !at.can ? "span" : "button", "choice" + (took ? " took" : ""));
+    b.append(el("b", null, shown(word).trim() || shown(word)), el("i", null, pct(p)));
+    b.style.setProperty("--p", Math.max(2, Math.round(p * 100)) + "%");
+    if (took) { b.title = "the word it took"; b.appendChild(el("em", null, "said")); }
+    else if (at.can) { b.title = "see where the reply goes from here"; b.onclick = () => follow(t, word, at); }
+    row.appendChild(b);
+  }
+  info.replaceChildren(row, el("div", "alt", at.can ? "Pick another word to see where the reply would have gone. Pick it again for another try."
+    : "This turn's prompt wasn't kept (only the newest 300 are), so it can't be carried on from here."));
+}
+
+// The branches tried, one row for each place in the reply: what was said from there, then
+// every word tried instead, kept side by side until you close them.
 async function follow(t, alt, at) {
-  at.out.replaceChildren(el("div", "tokinfo", `asking the model where ${shown(alt)} would have gone…`));
+  const key = at.run + ":" + at.index;
+  let place = [...at.out.children].find(x => x.dataset.at === key);
+  if (!place) {
+    place = el("div", "place"); place.dataset.at = key;
+    const top = el("div", "placehead"), x = el("button", null, "close");
+    x.onclick = () => place.remove();
+    top.append(el("span", "lead", at.lead() + " …"), x);
+    place.append(top, el("div", "branch")); at.out.prepend(place);
+  }
+  const grid = place.lastChild, card = el("div", "went busy");
+  const fill = (box, label, word, rest) => box.replaceChildren(el("div", "lab", label), el("b", null, word), document.createTextNode(rest));
+  fill(card, `with "${shown(alt).trim() || shown(alt)}"`, alt.trimStart(), " …");
+  grid.appendChild(card);
   let d;
   try {
     const r = await fetch("api/branch", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({id: at.id, run: at.run, index: at.index, alt})});
     d = await r.json();
-  } catch (e) { d = {ok: false, error: "no answer from the viewer"}; }
-  if (!d.ok) { at.out.replaceChildren(el("div", "tokinfo", d.error || "couldn't branch there")); return; }
-  const side = (label, picked, rest) => {
-    const box = el("div"); box.appendChild(el("div", "lab", label));
-    box.appendChild(document.createTextNode("…" + d.before.slice(-160)));
-    box.appendChild(el("b", null, picked));
-    box.appendChild(document.createTextNode(rest));
-    return box;
-  };
-  const wrap = el("div", "branch");
-  wrap.append(side(`as it was said (${shown(d.token)})`, d.token, d.said.slice(d.token.length)),
-              side(`with ${shown(d.alt)} instead`, d.alt, d.instead.slice(d.alt.length)));
-  at.out.replaceChildren(wrap, el("div", "tokinfo", "a look only: nothing here goes into the conversation, the history or the examples"));
+  } catch (e) { d = {ok: false, error: "the viewer didn't answer"}; }
+  card.classList.remove("busy");
+  if (!d.ok) { card.classList.add("failed"); card.replaceChildren(el("div", "lab", card.firstChild.textContent), document.createTextNode(d.error || "it couldn't carry on from there")); return; }
+  if (!grid.querySelector(".was")) {
+    const was = el("div", "went was"); fill(was, "as it was said", d.token.trimStart(), d.said.slice(d.token.length)); grid.prepend(was);
+  }
+  fill(card, card.firstChild.textContent, d.alt.trimStart(), d.instead.slice(d.alt.length));
 }
 
 // A long one shows its start, and the rest on asking, so it doesn't bury the reply.

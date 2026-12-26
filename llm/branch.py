@@ -39,7 +39,7 @@ def branch(row_id, run, index, alt):
     from .prompts import sampling_for
 
     if getattr(config, "LLM_BACKEND", "") != "llama":
-        raise BranchError("branching needs llama-server: LM Studio doesn't report the tokens she nearly picked")
+        raise BranchError("branching needs llama-server: LM Studio doesn't report the words it nearly picked")
     runs = thoughtlog.tokens_for(row_id)
     asked = thoughtlog.requests_for(row_id)
     if not 0 <= run < len(runs):
@@ -50,10 +50,10 @@ def branch(row_id, run, index, alt):
                           "turns keep it, from the day branching was added")
     tokens = runs[run]
     if not 0 <= index < len(tokens) or tokens[index][1] != "a":
-        raise BranchError("that isn't a token of her reply")
+        raise BranchError("that isn't a token of the reply")
     text, _part, _lp, alts = tokens[index]
     if alt not in [a for a, _p in alts]:
-        raise BranchError("that isn't one of the tokens she nearly picked there")
+        raise BranchError("that isn't one of the words it nearly picked there")
 
     before = "".join(t[0] for t in tokens[:index] if t[1] == "a")
     payload = {"model": request.get("model", ""), "stream": False, "max_tokens": MAX_TOKENS,
