@@ -116,6 +116,7 @@ _HELP_SECTIONS = [
     ("Windows", [
         ("/chat", "the chat in a window of its own (the same conversation as here)"),
         ("/thoughts", "the model's thinking, turn by turn, in your browser"),
+        ("/thoughts tools [n]", "the tools the last turn could call, or the one n back, and which groups were kept back"),
         ("/monitor", "watch Luna think live: stages, tokens, tools, mood"),
         ("/portrait", "open the avatar in its own window (again to close it)"),
         ("/pose", "the pose studio: make and try out gestures, touches and moods"),

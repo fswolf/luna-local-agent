@@ -152,6 +152,10 @@ def handle(text):
         )
         return True
 
+    if text == "/thoughts tools" or text.startswith("/thoughts tools "):
+        ui.add_message("system", _offered(text[len("/thoughts tools"):].strip()))
+        return True
+
     if text in ("/thoughts", "/memory"):
         # Both pages live on the live monitor's server while she runs -
         # one port, no extra process. With the monitor off, the old
@@ -542,6 +546,30 @@ def _conclusions(word):
     lines.append("While she's idle she reads back her conversations, one person at a time, and notes what she "
                  "concludes about them: said (you told her) or inferred (her read). /conclusions <name> (or me) "
                  "lists them; why <n>, wrong <n>, restore <n>.")
+    return "\n".join(lines)
+
+
+def _offered(back):
+    """/thoughts tools [n]: the tools the last turn, or the one n back, could call."""
+    from mind import thoughtlog
+
+    if back and not (back.isdigit() and int(back)):
+        return "/thoughts tools is the last turn, /thoughts tools 2 the one before it, and so on."
+    turn = next(iter(thoughtlog.rows(limit=1, offset=int(back or 1) - 1)), None)
+    if not turn:
+        return "No turn that far back."
+    said = " ".join(turn["user_text"].split())
+    head = f"{turn['timestamp'][:19].replace('T', ' ')}  {said[:90]}{'...' if len(said) > 90 else ''}"
+    got = thoughtlog.offered(turn["id"])
+    if not got:
+        return f"{head}\n  Its tools weren't kept (only the newest {thoughtlog.REQUESTS_KEPT} turns' are)."
+    mark = lambda n: n + ("*" if n in got["called"] else "") + (" (added partway)" if n in got["later"] else "")
+    lines = [head, f"  could call {got['n']} tools, called {', '.join(got['called']) or 'none'}"]
+    for what, groups in (("added this turn", got["added"]), ("always there", got["always"])):
+        if groups:
+            lines += [f"  {what}:"] + [f"    {g + ': ' if g else ''}{', '.join(map(mark, names))}" for g, names in groups]
+    if got["held"]:
+        lines.append(f"  kept back: {', '.join(got['held'])}")
     return "\n".join(lines)
 
 

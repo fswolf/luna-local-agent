@@ -335,6 +335,37 @@ def requests_for(row_id):
     return _run(read, [])
 
 
+def offered(row_id):
+    """The tools a turn could call, by group, or None when they weren't kept (only the newest
+    REQUESTS_KEPT turns' are): {"n", "added", "always", "held", "later", "called"}. added and
+    always are [(group, [names])]: what the routing added that turn (tools/routing.py) and what
+    goes every turn, by the core groups as they're set now. held: the groups kept back, of the
+    tools there are now. later: names that only came partway in (more_tools). Without the tools
+    loaded (the viewer run by itself) it's all one group."""
+    import sys
+
+    kept = [r["tool_names"] for r in requests_for(row_id) if r and r.get("tool_names")]
+    if not kept:
+        return None
+    names = list(dict.fromkeys(n for names in kept for n in names))
+    turn = row(row_id) or {}
+    out = {"n": len(names), "added": [], "always": [("", names)], "held": [],
+           "later": [n for n in names if n not in kept[0]],
+           "called": [n for n in dict.fromkeys(turn.get("tools") or []) if n in names]}
+    tools = sys.modules.get("tools")
+    if tools is None or not getattr(tools, "_REGISTRY", None):
+        return out
+    groups = {}
+    for n in names:
+        if n != "more_tools":
+            groups.setdefault(tools.group_of(n), []).append(n)
+    always = tools.routing.always(groups)
+    out["added"] = sorted((g, ns) for g, ns in groups.items() if g not in always)
+    out["always"] = sorted((g, ns) for g, ns in groups.items() if g in always)
+    out["held"] = sorted({tools.group_of(n) for n in tools._pool()} - set(groups))
+    return out
+
+
 def tokens_for(row_id):
     """A turn's token runs, or [] - see llm._note_tokens for the shape."""
     def read(conn):

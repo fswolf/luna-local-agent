@@ -164,6 +164,9 @@ class Handler(BaseHTTPRequestHandler):
             # which runs can be branched from: their prompt was kept
             self._send(200, json.dumps({"runs": _log().tokens_for(row),
                                         "branch": [bool(r) for r in _log().requests_for(row)]}))
+        elif url.path == "/api/offered":
+            # the tools that turn could call (mind/thoughtlog.py offered), null when not kept
+            self._send(200, json.dumps(_log().offered(_int(arg("id")))))
         elif url.path == "/api/export":
             self._send(200, _log().export(), "application/x-ndjson",
                        [("Content-Disposition",
@@ -479,6 +482,13 @@ PAGE = r"""<!DOCTYPE html>
   .tk:hover, .tk.pin { outline: 1px solid var(--accent); }
   .legend { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 11.5px; color: var(--dim); margin: 4px 0 6px; }
   .legend .tk { padding: 0 5px; }
+  .ofline { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; margin: 5px 0; font-size: 12.5px; }
+  .ofwhat { color: var(--dim); min-width: 96px; }
+  .ofheld { color: var(--dim); flex: 1; min-width: 200px; }
+  .ofline .pill { cursor: pointer; background: none; }
+  .ofline .pill.used, .ofnames .used { color: var(--t-ok); border-color: var(--t-ok); }
+  .ofnames { margin: 2px 0 8px 102px; line-height: 1.9; }
+  .ofnames code { background: var(--panel2); border-radius: 4px; padding: 1px 6px; margin-right: 6px; font-size: 12px; }
   .tokinfo { min-height: 22px; font-size: 12.5px; color: var(--text); margin: 6px 0 2px; }
   .tokinfo code { background: var(--panel2); border-radius: 4px; padding: 0 5px; color: var(--accent); }
   .tokinfo .alt { color: var(--dim); }
@@ -794,6 +804,7 @@ function detail(r) {
 
   block(d, "you", "you said", r.user_text);
   if (r.highlight) block(d, "decided", "the thinking concluded", r.highlight);
+  offered(d, r);
   block(d, "said", "she said", r.answer || "(nothing)");
 
   if (r.flags.length) {
@@ -897,6 +908,37 @@ function detail(r) {
     await api("delete", {id: r.id}); S.sel = null; S.newest = -1; load(); };
   foot.append(copy, del); d.appendChild(foot);
   d.scrollTop = 0;
+}
+// What the turn could call: the groups routing added, open for their tools; the ones that
+// always go; the ones kept back. A tool it did call is lit.
+function offered(d, r) {
+  const b = el("div", "block offered"), lab = el("div", "lab", "tools it could call"); b.appendChild(lab); d.appendChild(b);
+  fetch("api/offered?id=" + r.id).then(x => x.json()).then(o => {
+    if (S.sel !== r.id) return;
+    if (!o) { b.appendChild(el("div", "tokinfo", "not kept for this turn (the newest 300 are)")); return; }
+    lab.textContent = `tools it could call: ${o.n}` + (o.called.length ? `, called ${o.called.join(", ")}` : ", called none");
+    const row = (what, groups) => {
+      if (!groups.length) return;
+      const line = el("div", "ofline"), names = el("div", "ofnames"); names.style.display = "none";
+      line.appendChild(el("span", "ofwhat", what));
+      for (const [g, tools] of groups) {
+        const p = el("button", "pill" + (tools.some(t => o.called.includes(t)) ? " used" : ""), g ? `${g} ${tools.length}` : `${tools.length} tools`);
+        p.onclick = () => {
+          const on = names.dataset.of !== g || names.style.display === "none";
+          names.dataset.of = g; names.style.display = on ? "" : "none"; names.replaceChildren();
+          for (const t of tools) names.appendChild(el("code", o.called.includes(t) ? "used" : null,
+            t + (o.later.includes(t) ? " (added partway)" : "")));
+        };
+        line.appendChild(p);
+      }
+      b.append(line, names);
+    };
+    row("added this turn", o.added); row(o.added.length ? "always there" : "", o.always);
+    if (o.held.length) {
+      const h = el("div", "ofline"); h.appendChild(el("span", "ofwhat", "kept back"));
+      h.appendChild(el("span", "ofheld", o.held.join(", "))); b.appendChild(h);
+    }
+  }).catch(() => {});
 }
 function pct(p) { return Math.round(p * 100) + "%"; }
 

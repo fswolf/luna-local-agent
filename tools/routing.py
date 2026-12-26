@@ -201,6 +201,12 @@ def _with_partners(keep, groups):
     return keep
 
 
+def always(groups):
+    """Those of these groups that go on every turn: the core ones and what comes with them."""
+    core = set(getattr(config, "TOOLS_CORE", ["Time", "Math", "Reminders", "Memory", "Shell", "Help"]))
+    return _with_partners(core & set(groups), groups)
+
+
 def groups_for(query, pool, group_of):
     """The groups routing sends for this message alone: the core ones, the best
     few by meaning and their partners. Nothing from earlier turns (no sticky
@@ -210,9 +216,8 @@ def groups_for(query, pool, group_of):
     groups = {}
     for name, entry in pool.items():
         groups.setdefault(group_of(name), []).append(entry)
-    core = set(getattr(config, "TOOLS_CORE", ["Time", "Math", "Reminders", "Memory", "Shell", "Help"]))
     top = max(1, int(getattr(config, "TOOLS_ROUTE_GROUPS", 3)))
-    going = _with_partners(core & set(groups), groups)
+    going = always(groups)
     if not str(query or "").strip() or len(groups) <= top + len(going):
         return None
     scores = _meaning(query, {g: _doc(g, e) for g, e in groups.items()})
