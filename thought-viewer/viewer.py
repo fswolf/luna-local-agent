@@ -2,16 +2,16 @@
 
     thought-viewer/start.sh      # or: python thought-viewer/viewer.py
 
-opens http://127.0.0.1:8791. The list down the left is every turn she
-thought about, newest first; whatever is selected is laid out in full
-on the right - what you said, what the thinking concluded, what she
-actually said, every flag the review raised, then the scratchpad
-itself, round by round, verbatim. Arrow through the list and the right
-side follows.
+opens http://127.0.0.1:8791. The list down the left is every turn the
+model thought about, newest first; whatever is selected is laid out on
+the right: what you said, the tools it could call, the reply, and the
+scratchpad itself, round by round, verbatim. Each part folds away by its
+heading, and the reply and the thinking show their confidence token by
+token in place (the button), rather than a second time underneath. Arrow
+through the list and the right side follows.
 
 While the assistant is running the page keeps itself current, so it
-can sit on a second monitor and show what she was thinking as she
-says it.
+can sit on a second monitor and show the thinking as the reply is said.
 
 Localhost only, and read-mostly: a turn can be starred, annotated or
 deleted, but the reasoning is never edited. What the model thought is
@@ -276,29 +276,29 @@ def report(where):
         said = _tokens_html(runs, "a") if runs else ""
         flags = "".join(
             f"<li><b>{_e(f.split(': ', 1)[0])}</b>"
-            f"{(' &mdash; ' + _e(f.split(': ', 1)[1])) if ': ' in f else ''}</li>"
+            f"{(': ' + _e(f.split(': ', 1)[1])) if ': ' in f else ''}</li>"
             for f in r.get("flags") or []
         )
         parts.append(f"""
 <section class="turn">
   <div class="when">{_e(when)}{' &middot; ' + _e(' · '.join(meta)) if meta else ''}{' &nbsp;&#9733;' if r.get('starred') else ''}</div>
   <h3>You said</h3><p class="you">{_e(r['user_text'])}</p>
-  <h3>She said</h3><p class="said">{said or _e(r['answer'] or '(nothing)')}</p>
+  <h3>Reply</h3><p class="said">{said or _e(r['answer'] or '(nothing)')}</p>
   {f'<h3>Flags</h3><ul class="flags">{flags}</ul>' if flags else ''}
   {f'<h3>Your note</h3><p class="note">{_e(r["note"])}</p>' if r.get('note') else ''}
-  {f'<h3>What she thought</h3><pre class="think">{_e(r["reasoning"])}</pre>' if r.get('reasoning') else ''}
+  {f'<h3>Thinking</h3><pre class="think">{_e(r["reasoning"])}</pre>' if r.get('reasoning') else ''}
 </section>""")
 
     shading = any(r.get("n_tokens") for r in rows)
-    legend = ('<p class="legend">Her replies are shaded by how sure she was of each word: '
+    legend = ('<p class="legend">Replies are shaded by how sure the model was of each word: '
               'unshaded 90%+, <span class="p2">60&ndash;90%</span>, '
               '<span class="p3">30&ndash;60%</span>, <span class="p4">under 30%</span>.</p>'
               if shading else "")
-    body = "".join(parts) or "<p>Nothing here yet &mdash; star a turn in the viewer first.</p>"
+    body = "".join(parts) or "<p>Nothing here yet: star a turn in the viewer first.</p>"
 
     return f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luna's thoughts - {_e(what.lower())}</title>
+<title>Thoughts - {_e(what.lower())}</title>
 <style>
   @page {{ margin: 18mm 16mm; }}
   body {{ font: 11.5pt/1.55 Georgia, "Noto Serif", serif; color: #1d1a26; background: #fff;
@@ -327,7 +327,7 @@ def report(where):
   @media print {{ .bar {{ display: none; }} body {{ padding: 0; }} }}
 </style></head><body>
 <div class="bar"><button onclick="print()">Save as PDF</button></div>
-<header><h1>Luna's thoughts</h1>
+<header><h1>Thoughts</h1>
 <div class="sub">{_e(what)} &middot; {len(rows)} turn{'s' if len(rows) != 1 else ''} &middot; exported {datetime.now():%d %B %Y, %H:%M}</div></header>
 {legend}{body}
 </body></html>"""
@@ -337,7 +337,7 @@ PAGE = r"""<!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luna's thoughts</title>
+<title>Thoughts</title>
 <style>
 :root{--t-bg:#0e0a16;--t-deep:#000000;--t-text:#e6dcff;--t-hi:#ffffff;--t-accent:#c49dff;--t-accent2:#7c5cc4;--t-pink:#ff8fd0;--t-ok:#7fe0a8;--t-warn:#ffcf7a;--t-bad:#ff8a8a;--t-info:#7fcfcf;--t-c-15122a:#15122a;--t-c-1b1829:#1b1829;--t-c-201c33:#201c33;--t-c-2d2548:#2d2548;--t-c-3a3060:#3a3060;--t-c-3f6b6b:#3f6b6b;--t-c-3f7a5a:#3f7a5a;--t-c-5a2a40:#5a2a40;--t-c-5a4a1a:#5a4a1a;--t-c-8880a8:#8880a8;--t-c-8a6a3a:#8a6a3a;--t-c-8a7a3a:#8a7a3a;--t-c-9f93c4:#9f93c4;--t-c-a8d8b8:#a8d8b8;--t-c-b9aee0:#b9aee0;--t-c-d9d4ec:#d9d4ec;--t-c-e06c8a:#e06c8a;--t-c-e0b06c:#e0b06c;--t-c-e8b8c8:#e8b8c8;--t-c-e8c35a:#e8c35a;--t-c-e8dca8:#e8dca8;--t-c-ffe9a0:#ffe9a0;}
   :root {
@@ -377,13 +377,17 @@ PAGE = r"""<!DOCTYPE html>
   #meta .warn { color: var(--amber); }
   #meta .off { color: var(--danger); }
   #search {
-    flex: 1; min-width: 160px; padding: 7px 11px; border-radius: 8px;
+    flex: 1 1 260px; max-width: 420px; min-width: 160px; padding: 7px 11px; border-radius: 8px;
     border: 1px solid var(--line); background: var(--bg); color: var(--text);
     font-size: 13px; outline: none;
   }
   #search:focus { border-color: var(--accent-dim); }
   .top { flex-wrap: nowrap; }
   .top #meta { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #statsbtn { border: 0; padding: 0; font-size: 12.5px; text-decoration: underline dotted; text-underline-offset: 3px; }
+  #stats { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 8px; color: var(--dim); font-size: 12.5px; }
+  #stats[hidden] { display: none; }
+  .filters { margin-top: 12px; }
   select {
     background: var(--bg); border: 1px solid var(--line); color: var(--dim); border-radius: 8px;
     padding: 6px 8px; font: 12.5px system-ui, sans-serif; max-width: 210px; cursor: pointer; outline: none;
@@ -393,7 +397,7 @@ PAGE = r"""<!DOCTYPE html>
   #flagsel.on { color: var(--danger); border-color: var(--danger); }
   #modelsel.on { color: var(--cyan); border-color: var(--t-c-3f6b6b); }
   #daychip { color: var(--cyan); border-color: var(--t-c-3f6b6b); }
-  .chips { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+  .chips { display: flex; gap: 6px; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
   .menu { position: relative; }
   #morebtn { font-size: 14px; line-height: 1; padding: 3px 9px; }
   #more {
@@ -409,14 +413,15 @@ PAGE = r"""<!DOCTYPE html>
   .pill.model { color: var(--dim); font-family: ui-monospace, monospace; font-size: 10px; }
 
   /* ---- two panes ---- */
-  main { flex: 1; display: grid; grid-template-columns: 400px 1fr; min-height: 0; }
-  #list { overflow-y: auto; border-right: 1px solid var(--line); padding: 6px 0 40px; }
-  #detail { overflow-y: auto; padding: 18px 26px 60px; }
+  main { flex: 1; display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); min-height: 0; }
+  #list { overflow: hidden auto; border-right: 1px solid var(--line); padding: 6px 0 40px; }
+  #detail { overflow-y: auto; padding: 18px 32px 60px; }
+  #detail > * { max-width: 920px; }
 
   .day {
     position: sticky; top: 0; background: var(--bg); z-index: 1;
-    color: var(--dim); font-size: 11px; text-transform: uppercase;
-    letter-spacing: .08em; padding: 10px 16px 4px; cursor: pointer;
+    color: var(--dim); font-size: 12px; font-weight: 600; text-transform: capitalize;
+    padding: 12px 16px 5px; cursor: pointer;
   }
   .day:hover { color: var(--cyan); }
   .item {
@@ -425,7 +430,8 @@ PAGE = r"""<!DOCTYPE html>
   .item:hover { background: var(--panel); }
   .item.sel { background: var(--panel2); border-left-color: var(--accent); }
   .item .l1 { display: flex; gap: 7px; align-items: center; font-size: 12px; color: var(--dim); }
-  .item .l1 .t { font-variant-numeric: tabular-nums; }
+  .item .l1 .t, .sure { font-variant-numeric: tabular-nums; }
+  .item .l1 .sure { margin-left: auto; border: 0; padding: 0; font-size: 11.5px; }
   .item .you { margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .item .hl { color: var(--t-c-9f93c4); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: italic; }
   .pill {
@@ -444,18 +450,28 @@ PAGE = r"""<!DOCTYPE html>
   /* ---- detail ---- */
   #detail .hint { color: var(--dim); font-size: 13px; max-width: 520px; line-height: 1.7; }
   .dhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
-  .dhead .when { color: var(--dim); font-size: 13px; }
-  .starbtn { border: 0; font-size: 18px; padding: 0 4px; color: var(--line); line-height: 1; }
+  .dhead .when { font-size: 13.5px; font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .starbtn { border: 0; font-size: 20px; padding: 0 4px; color: var(--dim); line-height: 1; }
   .starbtn.on, .starbtn:hover { color: var(--gold); }
-  .evalbtn { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; margin-right: 4px; }
-  .dhead .sp { flex: 1; }
-  .block { margin: 0 0 14px; }
-  .block .lab { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 3px; }
-  .block .txt { white-space: pre-wrap; word-break: break-word; }
-  .block.you .txt { font-size: 15px; }
-  .block.decided .txt { color: var(--t-c-b9aee0); font-style: italic; border-left: 2px solid var(--think-border); padding-left: 10px; }
-  .block.said .txt { color: var(--t-c-a8d8b8); border-left: 3px solid var(--ok); padding-left: 12px; }
-  .flagbox { background: color-mix(in srgb,var(--t-bad) 12%,var(--t-bg)); border: 1px solid var(--t-c-5a2a40); border-radius: 8px; padding: 9px 12px; margin: 0 0 14px; }
+    .dhead .sp { flex: 1; }
+  .lab { color: var(--dim); font-size: 12px; margin: 10px 0 4px; }
+  section { border-top: 1px solid var(--line); padding: 10px 0 14px; }
+  .shead { display: flex; align-items: center; gap: 10px; min-height: 26px; margin-bottom: 6px; }
+  .sname { border: 0; padding: 0; font-size: 13px; font-weight: 600; color: var(--accent); }
+  .sname::before { content: "▾"; display: inline-block; width: 15px; margin-left: -3px; color: var(--dim); font-weight: 400; }
+  .shut .sname::before { content: "▸"; }
+  .shut .sbody { display: none; }
+  .shut .shead { margin-bottom: 0; }
+  .shut { padding-bottom: 10px; }
+  .sside { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  .txt { white-space: pre-wrap; word-break: break-word; }
+  .you .txt { font-size: 15.5px; }
+  .folded .txt { max-height: 9.6em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+  .folded.whole .txt { max-height: none; -webkit-mask-image: none; mask-image: none; }
+  .folded button { margin-top: 6px; }
+  .said .sbody > div > .txt { color: var(--t-c-a8d8b8); border-left: 3px solid var(--ok); padding-left: 14px; line-height: 1.6; }
+  .decided { color: var(--t-c-b9aee0); font-style: italic; margin-bottom: 10px; }
+  .flagbox { background: color-mix(in srgb,var(--t-bad) 9%,var(--t-bg)); border-radius: 8px; padding: 8px 12px; margin: 0 0 14px; }
   .flagbox div { font-size: 13px; color: var(--t-c-e8b8c8); }
   .flagbox b { color: var(--danger); }
   .round { margin: 0 0 10px; }
@@ -483,11 +499,14 @@ PAGE = r"""<!DOCTYPE html>
   .legend { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 11.5px; color: var(--dim); margin: 4px 0 6px; }
   .legend .tk { padding: 0 5px; }
   .ofline { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; margin: 5px 0; font-size: 12.5px; }
-  .ofwhat { color: var(--dim); min-width: 96px; }
+  .ofwhat { color: var(--dim); width: 104px; flex: none; }
+  .ofcount { color: var(--dim); font-size: 12px; }
+  .ofcount.used { color: var(--ok); }
+  .ofline .pills { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
   .ofheld { color: var(--dim); flex: 1; min-width: 200px; }
   .ofline .pill { cursor: pointer; background: none; }
   .ofline .pill.used, .ofnames .used { color: var(--t-ok); border-color: var(--t-ok); }
-  .ofnames { margin: 2px 0 8px 102px; line-height: 1.9; }
+  .ofnames { margin: 2px 0 8px 110px; line-height: 1.9; }
   .ofnames code { background: var(--panel2); border-radius: 4px; padding: 1px 6px; margin-right: 6px; font-size: 12px; }
   .tokinfo { min-height: 22px; font-size: 12.5px; color: var(--text); margin: 6px 0 2px; }
   .tokinfo code { background: var(--panel2); border-radius: 4px; padding: 0 5px; color: var(--accent); }
@@ -523,43 +542,46 @@ PAGE = r"""<!DOCTYPE html>
     .top #meta { order: 9; flex-basis: 100%; white-space: normal; }
     .top .sp { flex: 1; }
     #search { min-width: 0; flex-basis: 100%; }
-    select { flex: 1; max-width: none; }
+    select { flex: 1 1 40%; min-width: 0; max-width: none; }
+    #detail { padding: 14px 14px 50px; }
+    .ofwhat { width: 100%; } .ofheld { min-width: 0; } .ofnames { margin-left: 0; }
   }
 </style></head><body>
 
 <header>
   <div class="row top">
-    <h1>Luna's thoughts</h1>
+    <h1>Thoughts</h1>
     <div id="meta">loading…</div>
     <span class="sp"></span>
-    <button id="rec" onclick="toggleRecording()" title="record her reasoning - saved to config.json, same as /set thoughts.enabled"><span class="dot"></span><span id="rectext">recording</span></button>
+    <button id="rec" onclick="toggleRecording()" title="record the reasoning - saved to config.json, same as /set thoughts.enabled"><span class="dot"></span><span id="rectext">recording</span></button>
     <button class="live on" onclick="toggleLive()" title="refresh as new turns arrive">live</button>
     <div class="menu">
       <button id="morebtn" onclick="menu()" title="more">⋯</button>
       <div id="more" hidden>
-        <a href="report?kind=starred" target="_blank" title="a printable page of your starred turns - Save as PDF from there">starred → PDF</a>
-        <a id="livelink" href="http://127.0.0.1:8792/" target="_blank" title="watch her think as it happens (Luna has to be running)">watch live ↗</a>
+        <a href="report?kind=starred" target="_blank" title="a printable page of your starred turns - Save as PDF from there">starred as PDF</a>
+        <a id="livelink" href="http://127.0.0.1:8792/" target="_blank" title="watch the thinking as it happens (while the app is running)">watch live ↗</a>
         <a href="api/export" download>export</a>
         <button class="danger" onclick="clearAll()">clear…</button>
       </div>
     </div>
   </div>
-  <div class="row" style="margin-top:10px">
-    <input id="search" placeholder="search her thinking, your words, her answer, your notes   ( / )" autocomplete="off">
+  <div id="stats" hidden></div>
+  <div class="row filters">
+    <input id="search" placeholder="Search thinking, messages, replies, notes  ( / )" autocomplete="off">
+    <div id="kindchips" class="chips">
+      <button class="on" data-kind="">all</button>
+      <button data-kind="tools">used tools</button>
+      <button data-kind="voice">voice</button>
+      <button data-kind="reminder">reminders</button>
+      <button data-kind="starred">★ starred</button>
+      <button data-kind="flagged">flagged</button>
+      <button data-kind="scored" title="turns recorded on llama-server, with token confidence">confidence</button>
+      <button data-kind="introspect" title="turns where the model looked at its own numbers (introspect)">introspected</button>
+      <button data-kind="rethink" title="second looks: the same question asked again behind the scenes because the first answer was shaky. Only a correction was said out loud">second looks</button>
+    </div>
+    <button id="daychip" style="display:none" onclick="setDay('')"></button>
     <select id="flagsel" hidden title="only turns with this flag"></select>
     <select id="modelsel" hidden title="only this model's turns (and how often it was flagged)"></select>
-    <button id="daychip" style="display:none" onclick="setDay('')"></button>
-  </div>
-  <div id="kindchips" class="chips">
-    <button class="on" data-kind="">all</button>
-    <button data-kind="tools">used tools</button>
-    <button data-kind="voice">voice</button>
-    <button data-kind="reminder">reminders</button>
-    <button data-kind="starred">★ starred</button>
-    <button data-kind="flagged">flagged</button>
-    <button data-kind="scored" title="turns recorded on llama-server, with token confidence">confidence</button>
-    <button data-kind="introspect" title="turns where she looked at her own numbers">introspected</button>
-    <button data-kind="rethink" title="second looks: the same question asked again behind the scenes because the first answer was shaky. Only a correction was said out loud">second looks</button>
   </div>
 </header>
 
@@ -593,11 +615,11 @@ function el(tag, cls, text) {
   return e;
 }
 // Where a turn came from. A second look (adaptive: rethink or vote) is an
-// answer checked behind the scenes and never said unless she corrected
-// herself, so it says which, or it reads like a reply that went missing.
+// answer checked behind the scenes and never said unless it corrected the
+// first, so it says which, or it reads like a reply that went missing.
 const SOURCES = {
-  rethink: ["second look · not said", "the same question asked again behind the scenes because the first answer was shaky; she kept her first answer, so this was never said"],
-  correction: ["correction · said", "a second look that disagreed on a fact: this answer replaced her first one, on screen and in history"],
+  rethink: ["second look · not said", "the same question asked again behind the scenes because the first answer was shaky; the first answer was kept, so this was never said"],
+  correction: ["correction · said", "a second look that disagreed on a fact: this answer replaced the first one, on screen and in history"],
 };
 function srcPill(source) {
   const [text, title] = SOURCES[source] || [source, ""];
@@ -618,6 +640,9 @@ function marked(text) {
   frag.appendChild(document.createTextNode(text.slice(last)));
   return frag;
 }
+// What's open and what's shown, remembered in this browser.
+function kept(key, or) { try { const v = localStorage.getItem("thoughts." + key); return v == null ? or : v === "1"; } catch { return or; } }
+function keep(key, on) { try { localStorage.setItem("thoughts." + key, on ? "1" : "0"); } catch {} }
 const k = n => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
 const tokens = r => Math.round(r.reasoning.length / 4);
 function dayLabel(ts) {
@@ -640,7 +665,7 @@ async function load(quiet) {
   if (S.sel == null && d.rows.length && !quiet) select(d.rows[0].id, true);
   else if (S.sel != null) {
     const r = d.rows.find(x => x.id === S.sel);
-    if (r) detail(r); else if (!quiet) { S.sel = null; if (d.rows.length) select(d.rows[0].id, true); else detail(null); }
+    if (r) { if (!quiet || JSON.stringify(r) !== S.laid) detail(r); } else if (!quiet) { S.sel = null; if (d.rows.length) select(d.rows[0].id, true); else detail(null); }
   }
   if (!d.rows.length) detail(null);
 }
@@ -649,20 +674,22 @@ async function load(quiet) {
 function usual(d) {
   const m = S.model || (d.rows[0] || {}).model || "", b = (d.baselines || {})[m];
   if (!b) return "";
-  return ` · <span title="${shortModel(m)}: the middle 70% of its last ${b.n} replies. A reply under ${pct(b.low)} is in its bottom 15%: ` +
-    `adaptive.rethink_below ${b.low.toFixed(2)} gives those a second look">usual ${pct(b.low)} to ${pct(b.high)} sure · ` +
+  return `<span title="${shortModel(m)}: the middle 70% of its last ${b.n} replies. A reply under ${pct(b.low)} is in its bottom 15%: ` +
+    `adaptive.rethink_below ${b.low.toFixed(2)} gives those a second look">usually ${pct(b.low)} to ${pct(b.high)} sure; ` +
     `rethink_below fits at ${b.low.toFixed(2)}</span>`;
 }
 function meta(d) {
-  const st = d.stats, pct = st.total ? Math.round(100 * st.cut_off / st.total) : 0;
+  const st = d.stats, share = st.total ? Math.round(100 * st.cut_off / st.total) : 0;
   $("meta").innerHTML =
-    `${st.total} turn${st.total === 1 ? "" : "s"}` +
+    `<button id="statsbtn" title="the numbers behind it">${st.total} turn${st.total === 1 ? "" : "s"}</button>` +
     ((S.q || S.kind || S.flag || S.day || S.model) ? ` · ${S.total} shown` : "") +
-    (st.total ? ` · median ${k(st.chars)} chars${st.seconds ? `, ${st.seconds}s` : ""} · ${st.tools} used tools` : "") +
     (st.flagged ? ` · <span class="warn">${st.flagged} flagged</span>` : "") +
-    usual(d) +
-    (st.cut_off ? ` · <span class="${pct >= 15 ? "warn" : ""}">${st.cut_off} cut off (${pct}%)${pct >= 15 ? " - raise max_tokens or lower generation.reasoning" : ""}</span>` : "") +
-    (d.enabled ? "" : ` · <span class="off">not recording - new turns aren't being kept</span>`);
+    (share >= 15 ? ` · <span class="warn">${share}% cut off: raise max_tokens or lower generation.reasoning</span>` : "") +
+    (d.enabled ? "" : ` · <span class="off">not recording: new turns aren't kept</span>`);
+  $("statsbtn").onclick = () => { const on = $("stats").hidden; $("stats").hidden = !on; keep("stats", on); };
+  $("stats").hidden = !kept("stats", false);
+  $("stats").innerHTML = !st.total ? "" : [`median turn: ${k(st.chars)} characters of thinking${st.seconds ? `, ${st.seconds}s` : ""}`,
+    `${st.tools} turns used tools`, st.cut_off ? `${st.cut_off} cut off (${share}%)` : "", usual(d)].filter(Boolean).map(x => `<span>${x}</span>`).join("");
   S.enabled = d.enabled;
   $("rec").classList.toggle("on", d.enabled);
   $("rectext").textContent = d.enabled ? "recording" : "paused";
@@ -702,7 +729,7 @@ function list() {
   const box = $("list"); box.replaceChildren();
   if (!S.rows.length) {
     box.appendChild(el("div", "empty", (S.q || S.kind || S.flag || S.day || S.model)
-      ? "nothing matches" : "nothing recorded yet - she writes a row here every time she thinks before answering"));
+      ? "nothing matches" : "nothing recorded yet - a turn is kept here every time the model thinks before answering"));
     return;
   }
   let day = "";
@@ -742,11 +769,12 @@ function item(r) {
   l1.appendChild(el("span", "t", r.timestamp.slice(11, 16)));
   if (r.starred) l1.appendChild(el("span", "pill star", "★"));
   if (r.source && r.source !== "typed") l1.appendChild(srcPill(r.source));
-  for (const t of r.tools.slice(0, 3)) l1.appendChild(el("span", "pill tool", t));
-  if (r.tools.length > 3) l1.appendChild(el("span", "pill tool", "+" + (r.tools.length - 3)));
+  const used = [...new Set(r.tools)], times = t => r.tools.filter(x => x === t).length;
+  for (const t of used.slice(0, 1)) l1.appendChild(el("span", "pill tool", t + (times(t) > 1 ? ` ×${times(t)}` : "")));
+  if (used.length > 1) { const m = el("span", "pill tool", "+" + (used.length - 1)); m.title = used.slice(1).join(", "); l1.appendChild(m); }
   if (r.flags.length) l1.appendChild(el("span", "pill flag", r.flags.length === 1 ? r.flags[0].split(":")[0] : r.flags.length + " flags"));
   if (S.budget && tokens(r) > S.budget * 0.6) l1.appendChild(el("span", "pill warn", "~" + k(tokens(r)) + " tok"));
-  if (r.conf != null) l1.appendChild(surePill(r));
+  if (r.conf != null) { const c = surePill(r); c.classList.add("sure"); l1.appendChild(c); }
   it.appendChild(l1);
   const you = el("div", "you"); you.appendChild(marked(r.user_text)); it.appendChild(you);
   if (r.highlight) { const h = el("div", "hl"); h.appendChild(marked(r.highlight)); it.appendChild(h); }
@@ -775,132 +803,94 @@ function detail(r) {
       "for its prompt hash and session."));
     return;
   }
+  S.laid = JSON.stringify(r);
   const head = el("div", "dhead");
-  const star = el("button", "starbtn" + (r.starred ? " on" : ""), r.starred ? "★" : "☆");
-  star.onclick = async () => { r.starred = !r.starred; star.classList.toggle("on", r.starred);
-    star.textContent = r.starred ? "★" : "☆"; await api("star", {id: r.id, on: r.starred}); list(); };
-  head.appendChild(star);
+  head.appendChild(el("span", "when", r.timestamp.replace("T", "  ")));
+  if (r.source && r.source !== "typed") head.appendChild(srcPill(r.source));
+  if (r.mood_e || r.mood_w) head.appendChild(el("span", "pill", [r.mood_e, r.mood_w].filter(Boolean).join(" · ")));
+  if (r.seconds) head.appendChild(el("span", "pill", r.seconds + "s"));
+  if (r.rounds > 1) head.appendChild(el("span", "pill", r.rounds + " rounds"));
+  if (r.model) { const mp = el("span", "pill model", shortModel(r.model)); mp.title = `${r.model} · prompt ${r.prompt_hash || "?"} · session ${r.session || "?"}`; head.appendChild(mp); }
+  head.appendChild(el("span", "sp"));
   if ((r.tools || []).length) {
     // its first tool call, kept as a test for any model later (the Eval page, docs/eval.md)
-    const ev = el("button", "evalbtn", "add to eval");
+    const ev = el("button", null, "add to eval");
     ev.title = "Keep this turn's first tool call as an eval item: later models are scored on making the same call";
     ev.onclick = async () => { try { const d = await api("eval", {id: r.id}); flash(d.message); } catch (e) {} };
     head.appendChild(ev);
   }
-  head.appendChild(el("span", "when", r.timestamp.replace("T", "  ")));
-  if (r.source && r.source !== "typed") head.appendChild(srcPill(r.source));
-  if (r.mood_e || r.mood_w) head.appendChild(el("span", "pill", [r.mood_e, r.mood_w].filter(Boolean).join(" · ")));
-  const tk = tokens(r), over = S.budget && tk > S.budget * 0.6;
-  const tp = el("span", "pill" + (over ? " warn" : ""), `~${k(tk)} tok` + (S.budget ? ` of ${k(S.budget)}` : ""));
-  head.appendChild(tp);
-  if (r.seconds) head.appendChild(el("span", "pill", r.seconds + "s"));
-  if (r.rounds > 1) head.appendChild(el("span", "pill", r.rounds + " rounds"));
-  if (r.conf != null) head.appendChild(surePill(r, true));
-  if (r.model) { const mp = el("span", "pill model", shortModel(r.model)); mp.title = `${r.model} · prompt ${r.prompt_hash || "?"} · session ${r.session || "?"}`; head.appendChild(mp); }
-  head.appendChild(el("span", "sp"));
+  const star = el("button", "starbtn" + (r.starred ? " on" : ""), r.starred ? "★" : "☆");
+  star.title = "star it (s)";
+  star.onclick = async () => { r.starred = !r.starred; star.classList.toggle("on", r.starred);
+    star.textContent = r.starred ? "★" : "☆"; await api("star", {id: r.id, on: r.starred}); list(); };
+  head.appendChild(star);
   const back = el("button", null, "← list"); back.id = "back";
   back.onclick = () => document.body.classList.remove("showing"); head.appendChild(back);
   d.appendChild(head);
-
-  block(d, "you", "you said", r.user_text);
-  if (r.highlight) block(d, "decided", "the thinking concluded", r.highlight);
-  offered(d, r);
-  block(d, "said", "she said", r.answer || "(nothing)");
 
   if (r.flags.length) {
     const fb = el("div", "flagbox");
     for (const f of r.flags) {
       const [code, ...why] = f.split(": ");
-      const line = el("div"); line.appendChild(el("b", null, "!! " + code));
-      line.appendChild(document.createTextNode(why.length ? " — " + why.join(": ") : ""));
+      const line = el("div"); line.appendChild(el("b", null, code));
+      line.appendChild(document.createTextNode(why.length ? "  " + why.join(": ") : ""));
       fb.appendChild(line);
     }
     d.appendChild(fb);
   }
 
-  // Token confidence, when the turn came from llama-server. Fetched on
-  // its own: a few KB compressed that only this view ever needs.
-  if (r.n_tokens > 0) {
-    const tb = el("div", "block");
-    tb.appendChild(el("div", "lab", "her reply, token by token"));
-    const lg = el("div", "legend");
-    lg.appendChild(document.createTextNode("how sure she was of each token:"));
-    for (const [c, t] of [["p1", "90%+"], ["p2", "60-90%"], ["p3", "30-60%"], ["p4", "under 30%"]]) lg.appendChild(el("span", "tk " + c, t));
-    tb.appendChild(lg);
-    const info = el("div", "tokinfo", "hover or tap a token for what it nearly said instead");
-    const ans = el("div", "tokbox", "loading…");
-    const br = el("div");      // a branch, side by side with what she said
-    tb.append(ans, info, br);
-    const tt = el("button", null, "show her thinking token by token too");
-    const thk = el("div"); thk.style.display = "none";
-    tt.onclick = () => { const on = thk.style.display === "none"; thk.style.display = on ? "" : "none";
-                         tt.textContent = on ? "hide thinking tokens" : "show her thinking token by token too"; };
-    tt.style.marginTop = "8px";
-    tb.append(tt, thk);
-    d.appendChild(tb);
-    fetch("api/tokens?id=" + r.id).then(x => x.json()).then(({runs, branch}) => {
-      if (S.sel !== r.id) return;
-      ans.replaceChildren();
-      let any = false;
-      runs.forEach((run, ri) => run.forEach((t, ti) => {
-        if (t[1] !== "a") return;
-        any = true;
-        ans.appendChild(tokSpan(t, info, (branch || [])[ri] ? {id: r.id, run: ri, index: ti, out: br} : null));
-      }));
-      if (!any) ans.textContent = "(no reply tokens were reported)";
-      else if ((branch || []).some(Boolean)) info.textContent = "hover or tap a token for what it nearly said instead; tap, then pick one to see where it would have gone";
-      runs.forEach((run, i) => {
-        const thinking = run.filter(t => t[1] === "t");
-        if (!thinking.length) return;
-        if (runs.length > 1) thk.appendChild(el("div", "lab", `round ${i + 1} of ${runs.length}`)).style.marginTop = "8px";
-        const box = el("div", "tokbox thinking");
-        for (const t of thinking) box.appendChild(tokSpan(t, info));
-        thk.appendChild(box);
-      });
-      if (!thk.childNodes.length) tt.remove();
+  // a job's step, a task or a greeting is the app's prompt, not something you said
+  const yours = ["typed", "voice", "station", "discord", "touch", "rethink", "correction", "", null, undefined].includes(r.source);
+  section(d, "you", yours ? "You said" : "Prompt").body.appendChild(folded(text(r.user_text)));
+  offered(d, r);
+
+  // The reply and the thinking, each once: as words, or with how sure the model was of every
+  // token in the same place (the button). The tokens come on their own, a few KB compressed
+  // that only this view needs, and only for a turn from llama-server.
+  const scored = r.n_tokens > 0;
+  let asked = null;
+  const runs = () => asked = asked || fetch("api/tokens?id=" + r.id).then(x => x.json());
+  const said = section(d, "said", "Reply");
+  if (r.conf != null) said.side.appendChild(surePill(r));
+  twoWays(said, "sure.said", scored, () => [text(r.answer || "(nothing)")], async () => {
+    const {runs: rs, branch} = await runs();
+    const info = el("div", "tokinfo", "hover or tap a token for what it nearly said instead"), out = el("div"), box = el("div", "tokbox");
+    rs.forEach((run, ri) => run.forEach((t, ti) => {
+      if (t[1] === "a") box.appendChild(tokSpan(t, info, (branch || [])[ri] ? {id: r.id, run: ri, index: ti, out} : null));
+    }));
+    if (!box.childNodes.length) box.textContent = "(no reply tokens were reported)";
+    else if ((branch || []).some(Boolean)) info.textContent = "hover or tap a token for what it nearly said instead; tap, then pick one to see where it would have gone";
+    return [legend(), box, info, out];
+  });
+
+  const thought = section(d, "thought", "Thinking"), tk = tokens(r), over = S.budget && tk > S.budget * 0.6;
+  thought.side.appendChild(el("span", "pill" + (over ? " warn" : ""), `~${k(tk)} tokens` + (S.budget ? ` of ${k(S.budget)}` : "")));
+  if (r.highlight) { const c = el("div", "decided"); c.title = "where the thinking ended up"; c.appendChild(marked(r.highlight)); thought.body.appendChild(c); }
+  if (!r.reasoning.trim()) thought.body.appendChild(el("div", "tokinfo", "no thinking this turn: it's here for its flags"));
+  else twoWays(thought, "sure.thought", scored, () => scratchpad(r), async () => {
+    const {runs: rs} = await runs(), info = el("div", "tokinfo"), out = [legend(), info];
+    rs.forEach((run, i) => {
+      const thinking = run.filter(t => t[1] === "t");
+      if (!thinking.length) return;
+      if (rs.length > 1) out.push(el("div", "lab", `round ${i + 1} of ${rs.length}`));
+      const box = el("div", "tokbox thinking");
+      for (const t of thinking) box.appendChild(tokSpan(t, info));
+      out.push(box);
     });
-  }
+    return out.length > 2 ? out : [el("div", "tokinfo", "(no thinking tokens were reported)")];
+  });
 
-  // The scratchpad, round by round. thoughtlog._join writes a heading
-  // line before each round when there was more than one; a single
-  // round has none and is shown as one block.
-  const lab = el("div", "block"); lab.appendChild(el("div", "lab", "what she thought - verbatim")); d.appendChild(lab);
-  if (!r.reasoning.trim()) lab.appendChild(el("div", "tokinfo", "she didn't think this turn: it's here for its flags"));
-  const parts = !r.reasoning.trim() ? [] : r.reasoning.split(/^── (round \d+ of \d+) · (.*?) ──$/m);
-  const rounds = [];
-  if (parts.length === 1) rounds.push({n: "", did: "", text: parts[0]});
-  else if (!parts.length) { /* nothing to lay out */ }
-  else for (let i = 1; i < parts.length; i += 3) rounds.push({n: parts[i], did: parts[i + 1], text: parts[i + 2]});
-  for (const rd of rounds) {
-    const box = el("div", "round");
-    if (rd.n) {
-      const rl = el("div", "rl"); rl.appendChild(el("span", "n", rd.n));
-      const m = rd.did.match(/^then called (.*)$/);
-      if (m) { rl.appendChild(el("span", null, "then called")); for (const c of splitCalls(m[1])) rl.appendChild(el("code", null, c)); }
-      else rl.appendChild(el("span", null, rd.did));
-      box.appendChild(rl);
-    }
-    const th = el("div", "think");
-    for (const line of rd.text.trim().split("\n")) {
-      if (/^\[cut off - /.test(line)) th.appendChild(el("span", "cut", line));
-      else th.appendChild(marked(line));
-      th.appendChild(document.createTextNode("\n"));
-    }
-    box.appendChild(th); d.appendChild(box);
-  }
-
-  const nb = el("div", "block"); nb.appendChild(el("div", "lab", "your note"));
-  const note = el("textarea", "note"); note.id = "note"; note.placeholder = "anything to remember about this one…";
+  const nb = section(d, "note", "Your note").body;
+  const note = el("textarea", "note"); note.id = "note"; note.placeholder = "Anything to remember about this turn";
   note.value = r.note;
   note.onchange = async () => { r.note = note.value; await api("note", {id: r.id, note: note.value}); flash("note saved"); };
-  nb.appendChild(note); d.appendChild(nb);
+  nb.appendChild(note);
 
   const foot = el("div", "dfoot");
-  foot.appendChild(el("span", null, `${k(r.reasoning.length)} chars of thinking`));
   foot.appendChild(el("span", "sp"));
   const copy = el("button", null, "copy as text");
   copy.onclick = async () => {
-    const t = `you: ${r.user_text}\n\n${r.reasoning}\n\nshe said: ${r.answer}` + (r.flags.length ? `\n\nflags:\n- ${r.flags.join("\n- ")}` : "");
+    const t = `you: ${r.user_text}\n\n${r.reasoning}\n\nreply: ${r.answer}` + (r.flags.length ? `\n\nflags:\n- ${r.flags.join("\n- ")}` : "");
     try { await navigator.clipboard.writeText(t); flash("copied"); } catch { flash("clipboard blocked", true); }
   };
   const del = el("button", "danger", "delete");
@@ -912,14 +902,16 @@ function detail(r) {
 // What the turn could call: the groups routing added, open for their tools; the ones that
 // always go; the ones kept back. A tool it did call is lit.
 function offered(d, r) {
-  const b = el("div", "block offered"), lab = el("div", "lab", "tools it could call"); b.appendChild(lab); d.appendChild(b);
+  const sec = section(d, "offered", "Tools"), b = sec.body;
   fetch("api/offered?id=" + r.id).then(x => x.json()).then(o => {
     if (S.sel !== r.id) return;
-    if (!o) { b.appendChild(el("div", "tokinfo", "not kept for this turn (the newest 300 are)")); return; }
-    lab.textContent = `tools it could call: ${o.n}` + (o.called.length ? `, called ${o.called.join(", ")}` : ", called none");
+    if (!o) { b.appendChild(el("div", "tokinfo", "not kept for this turn (only the newest 300 are)")); return; }
+    sec.side.append(el("span", "ofcount" + (o.called.length ? " used" : ""), o.called.length ? `called ${o.called.join(", ")}` : "called none"),
+                    el("span", "pill", `${o.n} offered`));
     const row = (what, groups) => {
       if (!groups.length) return;
       const line = el("div", "ofline"), names = el("div", "ofnames"); names.style.display = "none";
+      const pills = el("div", "pills");
       line.appendChild(el("span", "ofwhat", what));
       for (const [g, tools] of groups) {
         const p = el("button", "pill" + (tools.some(t => o.called.includes(t)) ? " used" : ""), g ? `${g} ${tools.length}` : `${tools.length} tools`);
@@ -929,13 +921,14 @@ function offered(d, r) {
           for (const t of tools) names.appendChild(el("code", o.called.includes(t) ? "used" : null,
             t + (o.later.includes(t) ? " (added partway)" : "")));
         };
-        line.appendChild(p);
+        pills.appendChild(p);
       }
+      line.appendChild(pills);
       b.append(line, names);
     };
-    row("added this turn", o.added); row(o.added.length ? "always there" : "", o.always);
+    row("Added this turn", o.added); row(o.added.length ? "Always there" : "", o.always);
     if (o.held.length) {
-      const h = el("div", "ofline"); h.appendChild(el("span", "ofwhat", "kept back"));
+      const h = el("div", "ofline"); h.appendChild(el("span", "ofwhat", "Kept back"));
       h.appendChild(el("span", "ofheld", o.held.join(", "))); b.appendChild(h);
     }
   }).catch(() => {});
@@ -983,7 +976,7 @@ function tokSpan(t, info, at) {
 }
 
 async function follow(t, alt, at) {
-  at.out.replaceChildren(el("div", "tokinfo", `asking her server where ${shown(alt)} would have gone…`));
+  at.out.replaceChildren(el("div", "tokinfo", `asking the model where ${shown(alt)} would have gone…`));
   let d;
   try {
     const r = await fetch("api/branch", {method: "POST", headers: {"Content-Type": "application/json"},
@@ -999,14 +992,71 @@ async function follow(t, alt, at) {
     return box;
   };
   const wrap = el("div", "branch");
-  wrap.append(side(`what she said (${shown(d.token)})`, d.token, d.said.slice(d.token.length)),
+  wrap.append(side(`as it was said (${shown(d.token)})`, d.token, d.said.slice(d.token.length)),
               side(`with ${shown(d.alt)} instead`, d.alt, d.instead.slice(d.alt.length)));
-  at.out.replaceChildren(wrap, el("div", "tokinfo", "a look only: nothing here goes into the conversation, her history or the examples"));
+  at.out.replaceChildren(wrap, el("div", "tokinfo", "a look only: nothing here goes into the conversation, the history or the examples"));
 }
 
-function block(parent, cls, label, text) {
-  const b = el("div", "block " + cls); b.appendChild(el("div", "lab", label));
-  const t = el("div", "txt"); t.appendChild(marked(text)); b.appendChild(t); parent.appendChild(b);
+// A long one shows its start, and the rest on asking, so it doesn't bury the reply.
+function folded(t) {
+  if (t.textContent.length < 700 || S.q) return t;       // searching: the match could be further down
+  const box = el("div", "folded"), b = el("button", null, "show all");
+  b.onclick = () => { const on = box.classList.toggle("whole"); b.textContent = on ? "show less" : "show all"; };
+  box.append(t, b); return box;
+}
+function text(t) { const e = el("div", "txt"); e.appendChild(marked(t)); return e; }
+// A part of the turn: its heading folds it away, and stays that way for the next one.
+function section(parent, key, title) {
+  const box = el("section", key), head = el("div", "shead"), name = el("button", "sname", title), side = el("span", "sside"), body = el("div", "sbody");
+  const show = on => { box.classList.toggle("shut", !on); name.setAttribute("aria-expanded", on); };
+  name.onclick = () => { const on = box.classList.contains("shut"); show(on); keep("open." + key, on); };
+  show(kept("open." + key, true));
+  head.append(name, side); box.append(head, body); parent.appendChild(box);
+  return {box, side, body, name};
+}
+// The same thing as words or with its confidence, one at a time, by a button in the heading.
+function twoWays(sec, key, can, words, sure) {
+  const at = el("div"); sec.body.appendChild(at);
+  const draw = async on => {
+    const now = at.dataset.now = String(Math.random());
+    const parts = on ? await sure().catch(() => words()) : words();
+    if (at.dataset.now === now) at.replaceChildren(...parts);
+  };
+  if (!can) { draw(false); return; }
+  const b = el("button", null, "confidence"); b.title = "how sure the model was of each token";
+  const set = on => { b.classList.toggle("on", on); draw(on); };
+  b.onclick = () => { const on = !b.classList.contains("on"); keep(key, on); set(on); };
+  sec.side.appendChild(b); set(kept(key, false));
+}
+function legend() {
+  const lg = el("div", "legend", "how sure of each token:");
+  for (const [c, t] of [["p1", "90%+"], ["p2", "60-90%"], ["p3", "30-60%"], ["p4", "under 30%"]]) lg.appendChild(el("span", "tk " + c, t));
+  return lg;
+}
+// The scratchpad, round by round. thoughtlog._join writes a heading line before each
+// round when there was more than one; a single round has none and is one block.
+function scratchpad(r) {
+  const parts = r.reasoning.split(/^── (round \d+ of \d+) · (.*?) ──$/m), rounds = [];
+  if (parts.length === 1) rounds.push({n: "", did: "", text: parts[0]});
+  else for (let i = 1; i < parts.length; i += 3) rounds.push({n: parts[i], did: parts[i + 1], text: parts[i + 2]});
+  return rounds.map(rd => {
+    const box = el("div", "round");
+    if (rd.n) {
+      const rl = el("div", "rl"); rl.appendChild(el("span", "n", rd.n));
+      const m = rd.did.match(/^then called (.*)$/);
+      if (m) { rl.appendChild(el("span", null, "then called")); for (const c of splitCalls(m[1])) rl.appendChild(el("code", null, c)); }
+      else rl.appendChild(el("span", null, rd.did));
+      box.appendChild(rl);
+    }
+    const th = el("div", "think");
+    for (const line of rd.text.trim().split("\n")) {
+      if (/^\[cut off - /.test(line)) th.appendChild(el("span", "cut", line));
+      else th.appendChild(marked(line));
+      th.appendChild(document.createTextNode("\n"));
+    }
+    box.appendChild(th);
+    return box;
+  });
 }
 function splitCalls(s) {
   // "a, b({"x": 1, "y": 2})" - commas inside parentheses don't split.
@@ -1025,7 +1075,7 @@ async function clearAll() {
 }
 async function toggleRecording() {
   const on = !S.enabled;
-  if (!on && !confirm("Stop recording her reasoning?\n\nWhat's already here stays. Turns from now on won't be kept until you switch it back on.")) return;
+  if (!on && !confirm("Stop recording the reasoning?\n\nWhat's already here stays. Turns from now on won't be kept until you switch it back on.")) return;
   await api("recording", {on});
   flash(on ? "recording" : "paused");
   S.newest = -1; load();
@@ -1063,7 +1113,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "j" || e.key === "ArrowDown") { e.preventDefault(); if (i < S.rows.length - 1) select(S.rows[i + 1].id, true); }
   if (e.key === "k" || e.key === "ArrowUp") { e.preventDefault(); if (i > 0) select(S.rows[i - 1].id, true); }
   if (e.key === "s" && i >= 0) document.querySelector(".starbtn")?.click();
-  if (e.key === "n" && i >= 0) $("note")?.focus();
+  if (e.key === "n" && i >= 0) { e.preventDefault(); if (document.querySelector("section.note.shut")) document.querySelector("section.note .sname").click(); $("note")?.focus(); }
   if (e.key === "[") page(-1);
   if (e.key === "]") page(1);
 });
