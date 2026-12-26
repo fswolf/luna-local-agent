@@ -803,9 +803,12 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False, before=(), link=
             since = factstore.when(m.group(1))
             parts = parts[:-1]
 
+    if verb == "NEW" and len(parts) > 3:     # a "|" of the fact's own: "df -h | sort"
+        parts = parts[:2] + [" | ".join(parts[2:])]
+
     # a fact copied from the list with its "(not sure)" / "(since ...)" still on
     parts = [_UNSHOWN.sub("", p) for p in parts]
-    if asked and not link and _only_link(parts[-1]):
+    if asked and not link and verb != "CONFIRM" and _only_link(parts[-1]):
         logbook.info("longterm", "only a link, asking once more what it's for: %s", parts[-1][:200])
         return _extract_fact_sqlite(model, user_text, answer, asked, before, link=parts[-1])
 

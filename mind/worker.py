@@ -15,7 +15,8 @@ self.work_idle_seconds) the worker takes one step at a time:
        boxed in to it.
     3. The check command (tests, a build, a syntax check) runs.
     4. Passed: the step is committed to git. Failed after passing before:
-       the step is undone (git reset), and the log says why. A step that
+       what the step changed is taken back (mind/changes.py: what you or a
+       chat turn changed meanwhile stays), and the log says why. A step that
        changes no file and finishes no step of the plan counts as stuck
        too, whatever it wrote in its notes.
     5. It stops, and says so on screen and in the hello when you're back,
@@ -34,7 +35,6 @@ the work picks up after you've been quiet again.
 import json
 import os
 import re
-import shlex
 import shutil
 import threading
 import time
@@ -44,6 +44,8 @@ import config
 from core import logbook
 from core import safe
 
+from . import changes
+from . import coding
 from . import learn
 from . import plan
 from . import projects
@@ -663,20 +665,23 @@ def step(project_id, respond=None, quiet_end=False):
         p = projects.get(project_id)
 
     before_ok = p["check_ok"]
-    changes = ""
+    so_far = ""
     if branch:
-        _ok, changes = _git(ws, f"diff --stat {_first_commit(ws)} HEAD")
-        changes = changes.strip()[-1500:]
+        _ok, so_far = _git(ws, f"diff --stat {_first_commit(ws)} HEAD")
+        so_far = so_far.strip()[-1500:]
     logged_before = len(projects.entries(p["id"]))
     keep = _git_guard(ws) if branch else {}
     head_before = _head(ws) if branch else ""
     stamp_before = {} if branch else _stamp(ws)
+    ops = changes.Ops(ws, coding._repo(ws)) if branch else None      # what its own calls change (mind/coding.py)
     ticked_before = plan.progress(plan.get(p["id"]))[0]
 
     started = time.monotonic()
     started_at = datetime.now().isoformat(timespec="seconds")
+    if ops:
+        changes.working[os.path.realpath(ws)] = ops
     try:
-        answer, outcome = respond(prompt(p, ws, changes, run=not quiet_end), p, ws)
+        answer, outcome = respond(prompt(p, ws, so_far, run=not quiet_end), p, ws)
         failed = ""
     except Exception as e:
         # the model's server gave up mid-step (a tool call too long to parse, a
@@ -687,6 +692,8 @@ def step(project_id, respond=None, quiet_end=False):
         projects.log(p["id"], "tried", "this step stopped with an error: " + failed[:160]
                      + (" (a tool call was cut off or broken: change big files a part at a time with "
                         "edit_file instead of writing them whole)" if "tool call" in failed.lower() else ""))
+    finally:
+        changes.working.pop(os.path.realpath(ws), None)
     took = time.monotonic() - started
     _state["step_end"] = time.monotonic()
 
@@ -702,6 +709,10 @@ def step(project_id, respond=None, quiet_end=False):
     if branch:
         _ok, status = _git(ws, "status --porcelain")
         dirty = bool(status.strip())
+        if not ops.lost:
+            # what its own calls changed, committed by itself or not; a file you changed meanwhile isn't its doing
+            mine = ops.paths()
+            dirty = bool(mine)
     else:
         dirty = _stamp(ws) != stamp_before
     logged = len(projects.entries(p["id"])) > logged_before
@@ -714,8 +725,14 @@ def step(project_id, respond=None, quiet_end=False):
         _carry_over(p, outcome["trace"])        # cut off (round limit, time) before it wrote anything down
     # what the step changed, read before it's committed or undone (the Logs tab)
     files = _changed(ws, head_before) if branch and dirty else []
-    # the change itself, while it's still there: if it's undone, the next step is shown what it was
-    change = _diff(ws, head_before) if ok is False and before_ok == 1 and branch and dirty else ""
+    others = []
+    if branch and dirty and not ops.lost:
+        others = [f[0] for f in files if f[0] not in mine]
+        files = [f for f in files if f[0] in mine]
+        dirty = bool(files)                        # not when it put everything back itself
+    # the change itself: if it's undone, the next step is shown what it was
+    change = _diff(ops) if ok is False and before_ok == 1 and branch and dirty else ""
+    mixed = []                                # its files that couldn't be taken back (_broke_it)
     step_ok, step_line = ok, (_last_line(out) if ok is not None else "")
     # Did it get further? A file changed, or a step of its plan got finished (testing something
     # is a step too). Notes alone don't: they used to, and a step always writes notes, so the
@@ -728,7 +745,7 @@ def step(project_id, respond=None, quiet_end=False):
     if not dirty and not logged:
         result = "nothing"
         stuck = 0 if further else stuck + (0 if cut else 1)
-    elif ok is False and before_ok == 1 and branch and dirty and _caught_by_new_tests(p, ws, files):
+    elif ok is False and before_ok == 1 and branch and dirty and _caught_by_new_tests(p, ws, files, head_before):
         # the tests that were there still pass with the step's code; only its new or changed tests
         # fail. Kept either way. Usually the test caught a bug, which is the point of writing one;
         # but a page test with a step that can't run (a "release Space" try_page has no word for)
@@ -746,19 +763,30 @@ def step(project_id, respond=None, quiet_end=False):
             projects.set_next(p["id"], "make the new failing test pass by fixing the code: " + _last_line(out)[:200],
                               by="harness")
             _commit(ws, p, said, "a new test that fails: the bug it found is next")
-    elif ok is False and before_ok == 1 and branch and dirty and _broke_it(p, ws):
+    elif ok is False and before_ok == 1 and branch and dirty and _broke_it(p, ws, ops, mixed):
         # the check passes without the step's changes and fails with them: they're gone (_broke_it)
         projects.log(p["id"], "tried", "step undone: the check passed before it and failed after it: "
                      + _last_line(out))
         # what it tried, into AGENTS.md, so no later step or chat turn tries it again (mind/learn.py)
         learn.note_mistake(ws, _last_line(said) if said else "a step", _last_line(out))
+        if others:
+            projects.log(p["id"], "found", "changed by something else while that step ran, and left as "
+                         "they are: " + ", ".join(others[:8]))
+        if mixed:
+            projects.log(p["id"], "found", "not taken back with that step, because the same lines were changed by "
+                         "the user or the chat too: " + ", ".join(mixed[:8]))
+            _report(p, f"a step was undone, but {', '.join(mixed[:8])} had been changed by you or the chat in the same "
+                       "lines, so it was left as it is, with the step's change still in it. Have a look at it.")
         undone_why = _last_line(out)
         ok, result = True, "undone"
         out = projects.get(p["id"])["last_check"]     # the check as it stands without the step (_broke_it)
         stuck += 0 if cut else 1
     elif ok is False:
         if before_ok == 1:
-            projects.log(p["id"], "found", "the check fails without this step's changes too, so they're kept: "
+            projects.log(p["id"], "found", ("this step's change couldn't be told apart from other changes, so it's "
+                                            "kept, and the check fails: " if ops and ops.lost else
+                                            "the check fails without this step's changes too, so they're kept: " if dirty else
+                                            "the check fails now, and not because of this step, which changed no files: ")
                          + _last_line(out))
         stuck += 0 if cut else 1           # still failing: kept, to build on
         if branch and dirty:
@@ -858,57 +886,50 @@ def _malformed(ws):
         return []
 
 
-def _caught_by_new_tests(p, ws, files):
+def _caught_by_new_tests(p, ws, files, since):
     """Does the step's code still pass the tests that were there, so the check fails only on the
     tests it added or changed? Then the new test caught a real bug and the step is kept, test and
     all (undoing it would throw away both the test and whatever the step fixed). Its test files go
-    back to how they were (git stash) for one run of the check, then come back."""
-    tests = _test_files(p, files)
-    if not tests:
-        return False
-    paths = " ".join(shlex.quote(t) for t in tests)
-    stashed, _ = _git(ws, f"add -A -- {paths}", f"stash push -q -m luna-new-tests -- {paths}")
-    if not stashed:
+    back to how they were for one run of the check, then come back."""
+    tests = set(_test_files(p, files))
+    gitdir = coding._repo(ws) if tests else ""
+    now = changes.tree(ws, gitdir) if gitdir else ""
+    head = changes.tree_of(ws, since or "HEAD") if now else ""
+    if not head or changes.move(ws, gitdir, now, head, only=tests) is None:
         return False
     old_ok, _old_out = _check(p, ws)
-    popped, why = _git(ws, "stash pop -q")
-    if not popped:
-        # the check touched a test file: take the step's versions straight from the stash
-        popped, why = _git(ws, f"checkout -q stash@{{0}} -- {paths}", "stash drop -q")
-        if not popped:
-            logbook.warn("worker", "project #%s: couldn't put the step's tests back (%s); judged as before",
-                         p["id"], _last_line(why))
-            return False
+    left = changes.move(ws, gitdir, head, now, only=tests)
+    if left is None or left:
+        logbook.warn("worker", "project #%s: couldn't put the step's tests back (%s); judged as before",
+                     p["id"], ", ".join(left or tests))
+        return False
     logbook.info("worker", "project #%s: with its old tests the check %s", p["id"],
                  "passes, so the step's new test caught a bug" if old_ok else "fails too")
     return bool(old_ok)
 
 
-def _broke_it(p, ws):
+def _broke_it(p, ws, ops, mixed):
     """Did the step's changes break the check, or was it failing anyway? Its last pass can
     be stale (a page test that was skipped then runs now; something outside the folder
     changed), and undoing a step for what it didn't do teaches nothing and loses its work.
-    So its changes are set aside (git stash) and the check runs without them. Passing:
-    they broke it, and they're dropped (the step is undone). Failing: they're put back.
-    When it can't be told, the old rule stands: undone."""
-    # staged for real first: new files marked with add -N (_changed) can't be stashed
-    stashed, _ = _git(ws, "add -A", "stash push -q -m luna-step-under-test")
-    if not stashed:
-        _git(ws, "reset -q --hard HEAD", "clean -q -fd")
-        return True
+    So its changes, and nobody else's (mind/changes.py), are taken out and the check runs without
+    them. Passing: they broke it, and they stay out (the step is undone). Failing: they're put back.
+    mixed gets the files that couldn't be taken out: someone else changed the same lines."""
+    if ops.lost or not ops.pairs:
+        return False                        # whose change it is can't be told: nothing is thrown away
+    now = changes.tree(ws, ops.gitdir)
+    if not now:
+        return False
+    mixed += ops.take_back()
+    without = changes.tree(ws, ops.gitdir)
     base_ok, base_out = _check(p, ws)
     if base_ok:
-        _git(ws, "stash drop -q")
         projects.set_work(p["id"], check_ok=1, last_check=base_out)
         return True
-    # what the check itself left (caches, reports) goes, then the step's changes come back
-    _git(ws, "reset -q --hard HEAD", "clean -q -fd")
-    popped, why = _git(ws, "stash pop -q")
-    if not popped:
-        logbook.warn("worker", "project #%s: couldn't put the step's changes back (%s); undone instead",
-                     p["id"], _last_line(why))
-        _git(ws, "reset -q --hard HEAD", "clean -q -fd", "stash drop -q")
-        return True
+    stuck_out = changes.move(ws, ops.gitdir, without, now) if without else None
+    if stuck_out is None or stuck_out:
+        logbook.warn("worker", "project #%s: couldn't put the step's changes back in %s", p["id"],
+                     ", ".join(stuck_out or sorted(ops.paths())))
     return False
 
 
@@ -933,7 +954,7 @@ def _changed(ws, since):
     new files included (marked intent-to-add, which the commit or undo that
     follows takes care of). added/removed are None for a binary file."""
     _git(ws, "add -A -N")
-    ok, out = _git(ws, f"diff --numstat --no-color --no-ext-diff --no-textconv {since or 'HEAD'}", limit=60000)
+    ok, out = _git(ws, f"-c core.quotepath=false diff --numstat --no-color --no-ext-diff --no-textconv {since or 'HEAD'}", limit=60000)
     rows = []
     for line in out.splitlines() if ok else ():
         parts = line.split("\t", 2)
@@ -1052,10 +1073,9 @@ def _last_line(text):
 UNDONE_DIFF = 2500        # characters of an undone step's diff shown to the next step
 
 
-def _diff(ws, since):
-    """The step's change as a short diff (new files included: _changed marked them), cut to fit."""
-    ok, out = _git(ws, f"diff -U1 {since}" if since else "diff -U1 HEAD", limit=UNDONE_DIFF + 2000)
-    out = out.strip() if ok else ""
+def _diff(ops):
+    """The step's change as a short diff, cut to fit."""
+    out = ops.diff(UNDONE_DIFF + 2000).strip()
     if len(out) > UNDONE_DIFF:
         out = out[:UNDONE_DIFF].rsplit("\n", 1)[0] + "\n... (the rest of the change was cut)"
     return out
@@ -1110,6 +1130,9 @@ def _commit(ws, p, answer, note):
     said = " ".join(str(answer or "").split())[:60] or "a step"
     said = re.sub(r"[^\w .,:;()#/+-]", "", said)
     msg = f"project #{p['id']}: {said}" + (f" ({note})" if note else "")
+    ok, status = _git(ws, "status --porcelain")
+    if ok and not status.strip():
+        return                      # committed by the step itself
     ok, out = _git(ws, "add -A", f"commit -q --no-verify -m '{msg}'")
     if not ok:
         logbook.warn("worker", "commit failed: %s", out.strip()[-200:])

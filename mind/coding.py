@@ -25,10 +25,14 @@ that touches the folder, the turn is a coding turn for that project:
      files are saved as a git snapshot under refs/luna/checkpoints/:
      not a commit on your branch, nothing added to your index (a
      throwaway index does the work). A folder that isn't a repository of
-     its own becomes one. undo_changes, or /projects undo <n>, puts the
-     files back as they were before that turn: edits taken back, deleted
-     files restored, files it made removed. What was there just before
-     the undo is saved too (refs/luna/undone/), so an undo can be undone.
+     its own becomes one. A call that turns out to have changed nothing (a
+     command that only looked) leaves no checkpoint. What each of the
+     turn's calls changed is kept beside it (refs/luna/turns/,
+     mind/changes.py), so undo_changes, or /projects undo <n>, takes back
+     exactly that: edits taken back, deleted files restored, files it made
+     removed, and anything changed since by someone else left alone. What
+     was there just before the undo is saved too (refs/luna/undone/), so an
+     undo can be undone.
 
 Git here runs like the worker's: through workspace.run, so it's boxed in
 to the folder when bubblewrap is there, with hooks and fsmonitor off and
@@ -55,6 +59,7 @@ CHECKS = 2                 # failed checks sent back to the turn to fix
 CHECK_SECONDS = 120
 REF = "refs/luna/checkpoints"
 UNDONE = "refs/luna/undone"
+TURNS = "refs/luna/turns"  # what a turn's calls changed, under its checkpoint's name (_keep_ops)
 KEEP = 30                  # checkpoints (and undone snapshots) kept per folder
 
 FILE_WRITES = ("write_file", "edit_file")
@@ -188,6 +193,13 @@ def before_call(name, arguments):
     """A call is about to run: the projects it works in join the turn, and
     each gets its checkpoint before the turn's first change there."""
     turn = turnctx.current()
+    if turn.workspace and name in WRITES:
+        from mind import changes
+
+        ops = changes.working.get(os.path.realpath(turn.workspace))      # the step running there (mind/worker.py)
+        if ops:
+            ops.before()
+        return
     if name not in TOUCH or not _chat_turn(turn):
         return
     for p in projects_in(name, arguments):
@@ -197,10 +209,16 @@ def before_call(name, arguments):
         if state is None:
             state = turn.coding[p["id"]] = {"ws": os.path.realpath(p["workspace"]), "title": p["title"],
                                              "told": False, "changed": False, "checkpoint": None, "checks": 0,
-                                             "edited": False, "reviewed": False}
+                                             "edited": False, "reviewed": False, "ops": None}
             logbook.info("coding", "a coding turn in project #%s", p["id"])
         if name in WRITES and state["checkpoint"] is None:
             state["checkpoint"] = checkpoint(state["ws"], f"before a chat turn on project #{p['id']}") or ""
+            state["ops"] = None
+        if name in WRITES and state["checkpoint"]:
+            if state["ops"] is None:
+                state["ops"] = _ops(state["ws"], state["checkpoint"])
+            if state["ops"]:
+                state["ops"].before()
 
 
 def _did_change(name, result):
@@ -214,6 +232,13 @@ def after_call(name, arguments, result):
     """The call's result, with a project's notes added the first time the
     turn works in its folder."""
     turn = turnctx.current()
+    if turn.workspace and name in WRITES:
+        from mind import changes
+
+        ops = changes.working.get(os.path.realpath(turn.workspace))
+        if ops:
+            ops.after()
+        return result
     if not turn.coding or name not in TOUCH:
         return result
     extra = []
@@ -221,6 +246,15 @@ def after_call(name, arguments, result):
         state = turn.coding.get(p["id"])
         if state is None:
             continue
+        if name in WRITES and state["ops"]:
+            did = state["ops"].after()
+            if not state["ops"].pairs and not state["ops"].lost:
+                # it's changed nothing since the checkpoint, or put it back itself: undoing to it would
+                # undo nothing, and leave the change before it in place
+                _drop(state["ws"], state["checkpoint"])
+                state["checkpoint"] = state["ops"] = None
+            elif did is not False:
+                _keep_ops(state["ws"], state["checkpoint"], state["ops"])
         if name in WRITES and _did_change(name, result):
             state["changed"] = state["edited"] = True
             if name in FILE_WRITES:
@@ -466,15 +500,26 @@ def _repo(ws):
 
 class _Index:
     """A throwaway index in the git folder (so the box can write it), started
-    as a copy of yours so unchanged files aren't read again."""
+    as a copy of yours, or of the last snapshot's (keep()) when that's newer,
+    so unchanged files aren't read again: in a folder with nothing committed
+    yours knows none of them, and every snapshot read them all."""
     def __init__(self, gitdir, seed=True):
         self.path = os.path.join(gitdir, f"luna-index-{os.getpid()}-{time.monotonic_ns()}")
-        mine = os.path.join(gitdir, "index")
-        if seed and os.path.isfile(mine):
+        self.last = os.path.join(gitdir, "luna-snapshot-index")
+        found = [p for p in (self.last, os.path.join(gitdir, "index")) if os.path.isfile(p)] if seed else []
+        if found:
             try:
-                shutil.copyfile(mine, self.path)
+                # its time comes along: git goes by it to tell which files may have changed since
+                shutil.copy2(max(found, key=os.path.getmtime), self.path)
             except OSError:
                 pass
+
+    def keep(self):
+        """The next one starts from this."""
+        try:
+            os.replace(self.path, self.last)
+        except OSError:
+            pass
 
     def env(self):
         return "GIT_INDEX_FILE=" + shlex.quote(self.path)
@@ -492,17 +537,18 @@ class _Index:
 def _snapshot(ws, gitdir, message):
     """A commit of the folder as it is (what git status sees: ignored files
     left out), parented on HEAD when there is one. Its id, or ''."""
-    with _Index(gitdir) as index:
-        ok, out = _git(ws, "add -A -- .", index.env())
-        if not ok:
-            logbook.warn("coding", "snapshot: git add failed in %s: %s", ws, out.strip()[-200:])
-            return ""
-        ok, tree = _git(ws, "write-tree", index.env())
-        if not ok or not re.fullmatch(r"[0-9a-f]{40,64}", tree.strip()):
-            return ""
+    from mind import changes
+
+    tree = changes.tree(ws, gitdir)
+    if not tree:
+        return ""
     ok, head = _git(ws, "rev-parse -q --verify HEAD 2>/dev/null")
-    parent = f"-p {head.strip()} " if ok and re.fullmatch(r"[0-9a-f]{40,64}", head.strip()) else ""
-    ok, sha = _git(ws, f"commit-tree {tree.strip()} {parent}-m {shlex.quote(message)}")
+    return _commit_tree(ws, tree, head.strip() if ok else "", message)
+
+
+def _commit_tree(ws, tree, parent, message):
+    parent = f"-p {parent} " if re.fullmatch(r"[0-9a-f]{40,64}", parent) else ""
+    ok, sha = _git(ws, f"commit-tree {tree} {parent}-m {shlex.quote(message)}")
     sha = sha.strip()
     return sha if ok and re.fullmatch(r"[0-9a-f]{40,64}", sha) else ""
 
@@ -531,6 +577,61 @@ def checkpoint(ws, message):
     _keep(ws, REF)
     logbook.info("coding", "checkpoint %s in %s", sha[:8], ws)
     return sha
+
+
+def _ops(ws, sha):
+    """A place for what this turn's calls change, or False when it can't be kept."""
+    from mind import changes
+
+    gitdir = _repo(ws) if changes.tree_of(ws, sha) else ""
+    return changes.Ops(ws, gitdir) if gitdir else False
+
+
+def _turn_ref(ws, sha):
+    """Where a checkpoint's changes are kept: the same name, under TURNS. '' when it's gone."""
+    found = next((c for c in checkpoints(ws) if c["sha"] == sha), None)
+    return TURNS + found["ref"][len(REF):] if found else ""
+
+
+def _keep_ops(ws, sha, ops):
+    """What the turn has changed so far, as a line of commits on its checkpoint (before, after,
+    before, after...), so git keeps the files and undo can read it back in any later session. If it
+    can't be kept, none of it is: undo then puts the whole folder back, as it did before."""
+    ref, tip = _turn_ref(ws, sha), sha
+    if not ref:
+        return
+    for pair in ops.pairs if not ops.lost else ():
+        for tree, word in zip(pair, ("before", "after")):
+            tip = tip and _commit_tree(ws, tree, tip, word)
+    if ops.lost or not tip:
+        logbook.warn("coding", "what this turn changed in %s couldn't be kept", ws)
+        _git(ws, f"update-ref -d {shlex.quote(ref)}")
+        return
+    _git(ws, f"update-ref {shlex.quote(ref)} {tip}")
+    _keep(ws, TURNS)
+
+
+def _kept_ops(ws, gitdir, checkpoint):
+    """The Ops kept for a checkpoint (one of checkpoints()), or None."""
+    from mind import changes
+
+    ref = TURNS + checkpoint["ref"][len(REF):]
+    ok, out = _git(ws, f"log --first-parent --reverse --format=%T {checkpoint['sha']}..{shlex.quote(ref)} 2>/dev/null",
+                   limit=changes.ALL)
+    trees = out.split() if ok else []
+    if not trees or len(trees) % 2 or not all(re.fullmatch(r"[0-9a-f]{40,64}", t) for t in trees):
+        return None
+    ops = changes.Ops(ws, gitdir)
+    ops.pairs = list(zip(trees[::2], trees[1::2]))
+    return ops
+
+
+def _drop(ws, sha):
+    """Forget a checkpoint, and what's kept with it."""
+    for c in checkpoints(ws):
+        if c["sha"] == sha:
+            _git(ws, f"update-ref -d {shlex.quote(c['ref'])}")
+            _git(ws, f"update-ref -d {shlex.quote(TURNS + c['ref'][len(REF):])}")
 
 
 def _refs(ws, ref):
@@ -570,7 +671,9 @@ def _remove_made(ws, rel):
 
 
 def undo(ws):
-    """Put the folder back to its newest checkpoint. A line saying what happened."""
+    """Take back what the newest chat turn with a checkpoint changed. A line saying what happened."""
+    from mind import changes
+
     ws = os.path.realpath(ws)
     if not os.path.isdir(ws):
         return f"{ws} isn't there."
@@ -579,15 +682,40 @@ def undo(ws):
     saved = checkpoints(ws)
     if not saved:
         return "There's nothing to undo: no change from the chat has been saved for this project yet."
-    last = saved[0]
     gitdir = _repo(ws)
     now = _snapshot(ws, gitdir, "before an undo") if gitdir else ""
     if not now:
         return "Nothing was undone: the files as they are now couldn't be saved first."
+    # undone in the middle of a turn: what it changes from here on gets a checkpoint of its own
+    for state in (current() or {}).values():
+        if state["ws"] == ws:
+            state["checkpoint"] = state["ops"] = None
+    same = changes.tree_of(ws, now)
+    # one the folder is already at has nothing to take back (a turn that only looked, before those left none)
+    while saved and changes.tree_of(ws, saved[0]["sha"]) == same:
+        _drop(ws, saved.pop(0)["sha"])
+    if not saved:
+        return "There's nothing to undo: the files are as they were before the last change from the chat."
+    last = saved[0]
     _git(ws, f"update-ref {UNDONE}/{_stamp()} {now}")
     _keep(ws, UNDONE)
+    earlier = f" {len(saved) - 1} earlier checkpoint{'s' if len(saved) != 2 else ''} left."
+    ops = _kept_ops(ws, gitdir, last)
+    if ops:
+        paths, had = ops.paths(), changes._between(ws, ops.pairs[0][0], ops.pairs[-1][1]) or {}
+        made = [p for p in paths if had.get(p, ("x",))[0] == "" and os.path.lexists(os.path.join(ws, p))]
+        left = ops.take_back()
+        _drop(ws, last["sha"])
+        logbook.info("coding", "undo in %s: %d files taken back, %d left", ws, len(paths) - len(left), len(left))
+        removed = sum(not os.path.lexists(os.path.join(ws, p)) for p in made)
+        return (f"Put the files back as they were {last['message'] or 'before the last change'}: {len(paths) - len(left)} "
+                f"file{'s' if len(paths) - len(left) != 1 else ''}"
+                + (f" ({removed} new file{'s' if removed != 1 else ''} removed)" if removed else "")
+                + (f". Left as they are, because the same lines have been changed since: {', '.join(left)}" if left else "")
+                + "." + earlier)
+    # nothing kept about what that turn changed: the whole folder goes back to its checkpoint.
     # files there now that the checkpoint doesn't have: the turn made them
-    ok, made = _git(ws, f"diff --name-only -z --no-renames --diff-filter=A {last['sha']} {now}")
+    ok, made = _git(ws, f"diff --name-only -z --no-renames --diff-filter=A {last['sha']} {now}", limit=changes.ALL)
     if not ok:
         return f"Nothing was undone: git couldn't compare the files ({made.strip()[-200:]})."
     with _Index(gitdir, seed=False) as index:
@@ -598,9 +726,8 @@ def undo(ws):
         return (f"The undo didn't finish: {out.strip()[-200:]}. What was there before it is saved "
                 f"as {now[:10]} ({UNDONE}).")
     removed = sum(_remove_made(ws, rel) for rel in made.split("\0") if rel.strip())
-    _git(ws, f"update-ref -d {shlex.quote(last['ref'])}")
+    _drop(ws, last["sha"])
     logbook.info("coding", "undo in %s to %s", ws, last["sha"][:8])
-    left = len(saved) - 1
     return (f"Put the files back as they were {last['message'] or 'before the last change'}"
             + (f" ({removed} new file{'s' if removed != 1 else ''} removed)" if removed else "")
-            + f". {left} earlier checkpoint{'s' if left != 1 else ''} left.")
+            + "." + earlier)

@@ -284,6 +284,7 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
                 result = f"Error: {name} isn't available right now."
                 logbook.warn("tools", "refused %s - not offered this turn", name)
             else:
+                turnctx.current().prompt = payload["messages"]
                 coding.before_call(name, arguments)
                 # too big for the prompt: the whole of it kept in a file, a preview here (llm/compact.py)
                 result = compact.fit_result(name, tools.call(name, arguments))

@@ -468,6 +468,13 @@ def call(name, arguments):
     if not isinstance(arguments, dict):
         return f"Error: arguments for {name} must be an object"
 
+    from . import unseen
+
+    stub = unseen.stub_in(name, arguments)
+    if stub:
+        return (f"Error: `{stub}` holds the note that a long text was cut from this conversation to make room, not the text "
+                "itself. Nothing was done. Read the file again if you need it, then send the real text.")
+
     # Checked before the call, so a TypeError from deep inside a tool (a
     # bug) is reported as one instead of as the model's wrong arguments.
     try:

@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests.offline import FAKE  # noqa: E402,F401
 
 import config  # noqa: E402
+from tests.by_step import by_step  # noqa: E402
 from core import turnctx  # noqa: E402
 from mind import coding, learn, projects, review, skills, workspace  # noqa: E402
 
@@ -347,7 +348,8 @@ class InBackgroundWork(unittest.TestCase):
 
     def step(self, change):
         def respond(text, p, ws):
-            change(ws, p)
+            with by_step(ws):
+                change(ws, p)
             return "changed it", {"ran": True}
         return self.worker.step(self.pid, respond=respond)
 

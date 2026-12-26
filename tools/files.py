@@ -727,14 +727,16 @@ def _walk(full, globs=()):
     if os.path.isfile(full):
         yield full
         return
-    want = [b for g in globs for b in _braces(g)]
+    want = [b for g in globs if g[0] != "!" for b in _braces(g)]
+    drop = [b for g in globs if g[0] == "!" for b in _braces(g[1:])]
     for root, dirs, names in os.walk(full):
         dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in _SKIP_DIRS)
         for name in sorted(names):
             if name.startswith("."):
                 continue
             rel = os.path.relpath(os.path.join(root, name), full).replace(os.sep, "/")
-            if want and not any(fnmatch.fnmatch(rel if "/" in g else name, g) for g in want):
+            if want and not any(fnmatch.fnmatch(rel if "/" in g else name, g) for g in want) \
+                    or any(fnmatch.fnmatch(rel if "/" in g else name, g) for g in drop):
                 continue
             yield os.path.join(root, name)
 
@@ -781,10 +783,15 @@ def _filters(files, full):
     out = []
     for p in re.split(r"[,;]\s*(?![^{]*\})", str(files or "").strip()):
         p = p.strip().strip("\"'").replace("\\", "/")
-        if not p:
+        if not p or p == "!":
+            continue
+        if p.startswith("!"):                           # all but these
+            out.append(p)
             continue
         if p.startswith(("~", "/")):
             real = os.path.realpath(os.path.expanduser(p))
+            if real == full:
+                return []
             p = os.path.relpath(real, full) if real.startswith(full + os.sep) else p.lstrip("~/")
         while p.startswith("./"):
             p = p[2:]
@@ -1073,6 +1080,14 @@ def _write_file(path, content, executable=False):
         except OSError as e:
             return f"Couldn't read the existing file: {e.strerror}"
 
+        if old is not None:
+            from . import unseen
+
+            content = _bare(content, old)
+            why = unseen.refuse(full, _display(full), old, content)
+            if why:
+                return why
+
         action = "overwrite"
         body = _diff(old, content, os.path.basename(full)) if old is not None \
             else ["(existing file is binary - it will be replaced entirely)"]
@@ -1082,6 +1097,7 @@ def _write_file(path, content, executable=False):
         body = content.splitlines() or ["(empty file)"]
 
     lines = len(content.splitlines())
+    was = len(old.splitlines()) if exists and old is not None else lines
     notes.insert(0, f"{lines} line{'s' if lines != 1 else ''}")
 
     if not _ask(action, full, body, note=", ".join(notes)):
@@ -1105,7 +1121,7 @@ def _write_file(path, content, executable=False):
     check = _check(full, content)
 
     return (f"{'Replaced' if exists else 'Wrote'} {_display(full)} "
-            f"({lines} lines{', executable' if executable else ''})"
+            f"({lines} lines{f', was {was}' if was != lines else ''}{', executable' if executable else ''})"
             + (f". {check}" if check else ""))
 
 
@@ -1264,6 +1280,18 @@ def _unnumbered(find, replace):
     return tuple("\n".join(_NUMBER.sub("", x) for x in t.split("\n")) for t in (find, replace))
 
 
+def _bare(text, old):
+    """text without line numbers in front of every line, 1, 2, 3 on: read_file's, copied along. As
+    it is when the file has such lines itself."""
+    rows = [x for x in text.split("\n") if x.strip()]
+    numbers = [int(m.group().strip(" \t|")) for m in map(_NUMBER.match, rows) if m]
+    if not rows or len(numbers) != len(rows) or any(b <= a for a, b in zip(numbers, numbers[1:])) \
+            or (len(rows) == 1 and _NUMBER.match(rows[0]).end() < len(numbered(1, ""))) \
+            or any(_NUMBER.match(x) for x in old.split("\n")):
+        return text
+    return "\n".join(_NUMBER.sub("", x) for x in text.split("\n"))
+
+
 def _as_it_is(text, start, count, most=30):
     """Lines of a file as they stand, numbered the way read_file does."""
     rows = text.split("\n")[start:start + count]
@@ -1350,6 +1378,7 @@ def _edit_file(path, find, replace):
     if hits == 0:
         find, replace = _unnumbered(find, replace)
         hits = old.count(find) if find.strip() else 0
+    replace = _bare(replace, old)
     loose = now = ""
 
     if hits == 0:

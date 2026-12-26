@@ -123,6 +123,10 @@ class Asked(unittest.TestCase):
                      "Ryan runs BTCPay Server at http://192.168.0.186:49392", "\u041c\u043e\u0439 \u0441\u0430\u0439\u0442 https://imbored.me"):
             self.assertTrue(tm._remember_fact(fine).startswith("Saved"), fine)
 
+    def test_a_command_with_a_pipe_in_it_is_kept_whole(self):
+        fact = "Ryan checks disk space with df -h | sort -k5"
+        self.assertEqual(self.ask(f"NEW | shell | {fact}"), f"Saved to memory: {fact}")
+
     def test_the_thread_breaking_is_said_too(self):
         from core import logbook
         with mock.patch.object(self.lt, "_extract_fact", side_effect=OSError("locked")), \

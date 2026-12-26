@@ -70,6 +70,13 @@ class WithoutRipgrep(_Search):
     def test_a_file_asked_for_by_name_is_searched_even_when_git_ignores_it(self):
         self.assertIn("made/game.js:1:", self.find("movePlayer", "made/game.js"))
 
+    def test_all_but_some_files_and_the_folder_itself(self):
+        out = self.find("movePlayer", "!*.html")
+        self.assertIn("game.js", out)
+        self.assertNotIn("game.html", out)
+        self.assertNotIn("No file here", out)
+        self.assertNotIn("No file here", self.find("movePlayer", "~/box/site"))
+
     def test_a_filter_nothing_matches_says_so_and_looks_anyway(self):
         out = self.find("movePlayer", "player.js")
         self.assertIn("No file here matches 'player.js'", out)

@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tests.offline import FAKE as _FAKE  # noqa: E402,F401  (first: no real servers)
 
 import config  # noqa: E402
+from tests.by_step import by_step  # noqa: E402
 from core import turnctx  # noqa: E402
 from mind import projects, worker, workspace  # noqa: E402
 from tools import files, introspect, shell  # noqa: E402
@@ -210,7 +211,8 @@ class Steps(_Temp):
     def _step(self, change, log=True, done=False):
         def respond(text, p, ws):
             self.last_prompt = text
-            change(ws)
+            with by_step(ws):
+                change(ws)
             if log:
                 projects.log(p["id"], "tried", "a step")
             if done:
@@ -719,7 +721,8 @@ class Steps(_Temp):
         self._step(self._write("index.html", "<canvas>"))
 
         def broken(text, p, ws):
-            os.remove(os.path.join(ws, "index.html"))       # got halfway, then the server gave up
+            with by_step(ws):
+                os.remove(os.path.join(ws, "index.html"))   # got halfway, then the server gave up
             raise RuntimeError("llama.cpp error (HTTP 500): Failed to parse tool call arguments as JSON")
         self.assertEqual(worker.step(self.pid, respond=broken), "undone")
         self.assertTrue(os.path.exists(os.path.join(self.ws, "index.html")))
@@ -728,7 +731,8 @@ class Steps(_Temp):
         self.assertEqual(projects.get(self.pid)["stuck"], 1)
 
         def half(text, p, ws):
-            self._write("level2.js")(ws)
+            with by_step(ws):
+                self._write("level2.js")(ws)
             raise RuntimeError("connection reset")
         self.assertEqual(worker.step(self.pid, respond=half), "committed")     # passes: kept, but it counts
         self.assertEqual(projects.get(self.pid)["stuck"], 2)
@@ -736,7 +740,8 @@ class Steps(_Temp):
 
     def test_the_commit_says_what_was_tried_not_the_reply(self):
         def respond(text, p, ws):
-            self._write("index.html")(ws)
+            with by_step(ws):
+                self._write("index.html")(ws)
             projects.log(p["id"], "tried", "added the canvas")
             return "*stretches lazily, tail flicking* Mew!", {"ran": True, "cut": False}
         worker.step(self.pid, respond=respond)
@@ -751,7 +756,8 @@ class Steps(_Temp):
 
     def test_stopped_while_it_ran_doesnt_say_the_steps_ran_out(self):
         def respond(text, p, ws):
-            self._write("index.html")(ws)
+            with by_step(ws):
+                self._write("index.html")(ws)
             projects.set_work(p["id"], steps_left=0)          # Stop pressed mid-step
             return "ok", {"ran": True, "cut": False}
         with mock.patch.object(worker, "_report") as said:

@@ -57,6 +57,7 @@ class Turn:
     workspace: Optional[str] = None    # a project's own work turn (mind/worker.py): changes and commands
                                        # inside this folder don't ask (mind/workspace.py)
     coding: Optional[dict] = None      # a chat turn working in a project's folder (mind/coding.py)
+    prompt: Optional[list] = None      # the messages the model has in front of it, as a tool runs (tools/unseen.py)
 
 
 _current = contextvars.ContextVar("luna_turn", default=None)

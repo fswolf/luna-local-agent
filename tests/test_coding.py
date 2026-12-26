@@ -301,6 +301,7 @@ class InTheRounds(Boxed):
                 mock.patch.object(rounds.tools, "call", return_value="Wrote a.py"), \
                 mock.patch.object(rounds, "_log_tool_call"), \
                 mock.patch.object(coding, "checkpoint", return_value="abc"), \
+                mock.patch.object(coding, "_ops", return_value=False), \
                 mock.patch.object(coding, "change_since", return_value=""), \
                 mock.patch("mind.workspace.run", side_effect=lambda *a, **k: next(checks)):
             with interrupts.using(kind="typed"), turnctx.begin(source="typed"):
