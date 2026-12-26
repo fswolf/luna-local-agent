@@ -807,7 +807,7 @@ def _tidy_facts(model, report, limit):
             continue
 
         if merged:
-            merged = merged.strip(" \"'*")
+            merged = longterm.plain(merged).strip(" \"'*")
 
             # A merge has to still be about both - otherwise it's the model
             # rewriting a fact into something else.

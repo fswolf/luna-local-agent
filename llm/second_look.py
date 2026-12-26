@@ -181,6 +181,102 @@ _ONLY_WHAT_CHANGED = ("Your reply is already out, so don't repeat it. "
                       "Say only what changed, in a sentence or two, or that it checks out.")
 
 
+# The same check when her reply is taken over by the next one (takes_over).
+_IN_ITS_PLACE = ("When that's done, write your whole answer to the message once, start to finish. It takes that "
+                 "reply's place: keep what was right in it, go by what your tools really showed, leave out "
+                 "what didn't happen, and don't mention this note or a first try.")
+
+SHORT_PROMISE = 60      # words: "let me read the file first:" is progress, not a reply of its own
+
+
+def _made_something(text):
+    """Code, a table, a list or a poem in the reply: written for him, and not
+    something to have her write out again."""
+    if "```" in text:
+        return True
+    run = 0
+    for line in text.splitlines():
+        run = run + 1 if line.strip() and len(line.split()) <= 14 else 0
+        if run >= 4:
+            return True
+    return False
+
+
+def takes_over(part, on_sentence, promised=False):
+    """Should what she writes after being sent back take this reply's place,
+    or be added after it? She used to be told not to repeat herself and wrote
+    a whole second reply anyway, so most turns she was sent back on showed two
+    (2026-12). Added when some of it has been heard already, when it's only a
+    short promise of the step she then takes, or when there's something in it
+    she made."""
+    if on_sentence and getattr(on_sentence, "spoke", True):
+        return False
+    if promised and len(part.split()) <= SHORT_PROMISE:
+        return False
+    return not _made_something(part)
+
+
+class _TakingOver:
+    """The screen and the voice for a reply that takes the last one's place.
+    The first stays up, and unsaid, until the new one amounts to something: a
+    pass that comes back empty, or with a few words ("It checks out."), leaves
+    it standing."""
+
+    ENOUGH = 8          # words
+
+    def __init__(self, keep, on_text, speech):
+        self.took = False
+        self.shown = ""
+        self._keep, self._screen, self._speech = keep, on_text, speech
+        self._waiting = []
+        self.on_text = self._text if on_text else None
+        self.on_sentence = self._sentence if speech else None
+
+    def _text(self, piece):
+        self.shown += piece
+        if self.took:
+            self._screen(piece)
+        elif len(self.shown.split()) >= self.ENOUGH:
+            self._take()
+
+    def _sentence(self, sentence):
+        if not self.took:
+            self._waiting.append(sentence)
+            if len(" ".join(self._waiting).split()) >= self.ENOUGH:
+                self._take()
+        else:
+            self._speech(sentence)
+
+    def _take(self):
+        self.took = True
+        if self._screen and self.shown:
+            import ui
+
+            ui.replace_message(self._keep + self.shown)
+        if self._speech:
+            self._speech.drop()
+        self._say_waiting()
+
+    def _say_waiting(self):
+        waiting, self._waiting = self._waiting, []
+        for sentence in waiting:
+            self._speech(sentence)
+
+    def finish(self, more):
+        """The pass is over, and `more` is what she said on it. True when it
+        took the first one's place; otherwise the first is said now, and
+        whatever she did say after it."""
+        if not self.took and len(more.split()) >= self.ENOUGH:
+            self._take()
+        if not self.took and more.strip():
+            if self._speech:
+                self._speech.release()
+                self._say_waiting()
+            if self._screen and self.shown:
+                self._screen("\n\n" + self.shown)
+        return self.took
+
+
 # Looking twice with nothing changed in between gets nothing new: these are
 # carried once into a pass she's sent back on. (All the tools that change
 # nothing are tools.LOOKS; the time or the mail can be new.)
@@ -248,11 +344,14 @@ def _carried(chain):
 
 
 def _follow_through(payload, base_messages, answer, model, on_text, on_sentence,
-                    prefix, nudge, force_call=False):
+                    prefix, nudge, force_call=False, take=False, start=0):
     """Run a proper tool turn after a reply that should have been one, with
     what she's called this turn in front of her. force_call: her first step
     has to be a call (a pass after one that already ended in words again).
-    Returns the full answer: what she said, the prefix, and the rest."""
+    take: what she says now takes the place of the reply from `start` on
+    (takes_over decides). Returns the full answer: what stands of what she
+    said, the prefix, and the rest; _last_raw["went_on"] is where what she
+    said on this pass begins in it."""
     follow = dict(payload)
     follow.pop("reasoning_budget_tokens", None)
     follow.pop("tool_choice", None)
@@ -264,6 +363,15 @@ def _follow_through(payload, base_messages, answer, model, on_text, on_sentence,
     if force_call and follow.get("tools"):
         follow["tool_choice"] = "required"      # first round only (llm/rounds.py)
     before, called = list(_last_raw.get("exchanges") or []), set(_last_raw.get("called") or ())
+
+    keep = answer[:start].rstrip() + "\n\n" if start else ""
+    taking = _TakingOver(keep, on_text, on_sentence) if take else None
+    if taking:
+        prefix, screen, voice = "", taking.on_text, taking.on_sentence
+    else:
+        screen, voice = on_text, on_sentence
+        if hasattr(on_sentence, "release"):
+            on_sentence.release()       # it stands: said now, before the tool runs
 
     if prefix:
         say = _Narrator(on_text, on_sentence)
@@ -284,23 +392,40 @@ def _follow_through(payload, base_messages, answer, model, on_text, on_sentence,
         {"role": "user", "content": nudge},
     ]
     try:
-        more = _tool_rounds(follow, model, on_text, on_sentence)
+        more = _tool_rounds(follow, model, screen, voice)
         chain["passes"].append({"rounds": [dict(m) for m in _last_raw.get("rounds") or []],
                                 "final": _last_raw.get("rounds_final"),
                                 "image": bool(_last_raw.get("rounds_image"))})
     except Exception as e:
         chain["broken"] = True
         logbook.warn("llm", "follow-through failed: %s", e)
-        more = "...actually, I couldn't get at it. Can you paste it for me?"
+        more = sorry = "...actually, I couldn't get at it. Can you paste it for me?"
+        if taking and taking.took:
+            more = f"{taking.shown.strip()} {sorry}".strip()    # what she'd said when it broke off
+        elif taking:
+            taking = None                                       # it hadn't taken over: the reply stands
+            if on_sentence:
+                on_sentence.release()
         say = _Narrator(on_text, on_sentence)
-        say.feed("\n\n" + more + " ")
+        say.feed("\n\n" + sorry + " ")
         say.finish()
 
-    full = f"{answer}\n\n{prefix} {more}".replace("\n\n ", "\n\n").strip()
-    _note_step(answer, before, nudge, f"{prefix} {more}".strip(), list(_last_raw.get("exchanges") or []), full)
+    calls, went_on = list(_last_raw.get("exchanges") or []), len(answer)
+    if taking and not more.strip():
+        full = answer               # she said nothing: the reply stands
+        if calls:
+            _note_step(answer, before, nudge, "", calls, full)
+    elif taking and taking.finish(more):
+        full = (keep + more).strip()
+        went_on = len(keep)
+        _take_step(before, more, calls, full, start)
+    else:
+        full = f"{answer}\n\n{prefix} {more}".replace("\n\n ", "\n\n").strip()
+        _note_step(answer, before, nudge, f"{prefix} {more}".strip(), calls, full)
     # the pass started its own record: the turn's is every call in it, the ones before too
     _last_raw["exchanges"] = before + list(_last_raw.get("exchanges") or [])
     _last_raw["called"] = called | set(_last_raw.get("called") or ())
+    _last_raw["went_on"] = went_on
     return full
 
 
@@ -319,6 +444,18 @@ def _note_step(answer, before, nudge, more, calls, full):
     steps.append({"note": nudge})
     steps.append({"content": more, "tools": calls})
     _last_raw["steps_said"] = full
+
+
+def _take_step(before, more, calls, full, start):
+    """The same, for a reply that took the last one's place: history has the
+    calls and the reply they led to, not the one nobody has any more or the
+    note that sent her back."""
+    steps = _last_raw.get("steps") or []
+    if start and steps:
+        steps[-1] = {"content": more, "tools": list(steps[-1].get("tools") or []) + calls}
+        _last_raw["steps_said"] = full
+    else:
+        _last_raw["steps"], _last_raw["steps_said"] = [], ""
 
 
 def turn_steps(answer):
@@ -779,12 +916,14 @@ def _ground(answer, first_answer, second, payload, base_messages, model, on_text
         shown = ", ".join(v for _k, v in loose[:4])
         _log_tool_call("grounding", f"unsourced {shown} - checking")
         livefeed.emit("rethink", step="done", outcome=f"grounding: checking {shown}")
+        take = takes_over(answer, on_sentence)
         answer = _follow_through(
             payload, base_messages, answer, model, on_text, on_sentence,
             "Actually, let me double-check that.",
             f"(Not from {config.USER} - your own grounding check: you stated {shown} but nothing "
             "you were given says so. Check them with your tools now, or say plainly that "
-            "you're not sure. Don't repeat them as fact. " + _ONLY_WHAT_CHANGED + ")")
+            "you're not sure. Don't repeat them as fact. " + (_IN_ITS_PLACE if take else _ONLY_WHAT_CHANGED) + ")",
+            take=take)
 
         if not corrected:
             first_answer = answer

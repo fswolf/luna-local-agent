@@ -259,8 +259,7 @@ def respond_to_chat(prompt, model, source, who, said,
         ui.begin_message(config.AGENT_NAME.lower())
 
         def on_sentence(sentence):
-            if not stop.speaking.is_set():
-                player.say(sentence)
+            return False if stop.speaking.is_set() else player.say(sentence)
 
         try:
             answer = ask(
@@ -340,8 +339,7 @@ def respond_to_job(prompt, model, job, tools_allowed, speak=True, max_rounds=Non
         ui.begin_message(config.AGENT_NAME.lower())
 
         def on_sentence(sentence):
-            if not stop.speaking.is_set():
-                player.say(sentence)
+            return False if stop.speaking.is_set() else player.say(sentence)
 
         # time_limit (seconds): a game turn that runs past it is cut off,
         # the way talking to her cuts one off, so the next turn can start.
@@ -422,8 +420,7 @@ def respond_remote(text, model, source, who, tools_allowed=None,
         ui.begin_message(config.AGENT_NAME.lower())
 
         def on_sentence(sentence):
-            if not stop.speaking.is_set():
-                player.say(sentence)
+            return False if stop.speaking.is_set() else player.say(sentence)
 
         try:
             # approver: who answers permission questions for this turn,
@@ -461,8 +458,8 @@ def _respond(text, model, source, stop, speaker=None, sink=None, approver=None, 
     def on_sentence(sentence):
         # HOME during generation means "don't bother speaking this" -
         # the reply still finishes and stays on screen.
-        if not stop.speaking.is_set():
-            say(sentence)
+        # False: it wasn't heard (llm/turns.py _HeldSpeech).
+        return False if stop.speaking.is_set() else say(sentence)
 
     try:
         # Your own turn, typed or spoken: ask() leaves source None for

@@ -28,9 +28,9 @@ from .prompts import _calibration_note, _previous_user_text, build_generation_pa
 from .replay import _demonstration, _has_tool_example, _replay, _strip_leading_timestamps, _timestamped
 from .rounds import _generate, _log_tool_call, _tool_rounds, _why_empty
 from .second_look import (_LOOK_ONLY, _look_key, _paired,
-                          _adaptive_on, _calibrate, _ONLY_WHAT_CHANGED, _follow_through, _ground,
+                          _adaptive_on, _calibrate, _IN_ITS_PLACE, _ONLY_WHAT_CHANGED, _follow_through, _ground,
                           _planned_not_called, _planned_step, _promised_action, _rethink, _second_look_for,
-                          _vote, turn_steps)
+                          _vote, takes_over, turn_steps)
 from .streaming import _last_raw
 
 # what a turn of yours gets when the model said nothing at all (mind/thoughtlog.py knows it too)
@@ -458,10 +458,10 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # Held speech: her sentences wait until the reply has had its second
     # look, so a reply that gets corrected is never half-said and only the
     # one she settles on is spoken. Once a tool is called there's no second
-    # look, and from then on she speaks as she goes.
-    speech = (_HeldSpeech(on_sentence)
-              if adaptive and on_sentence and getattr(config, "ADAPTIVE_HOLD_SPEECH", True) else None)
-    first_sentence = speech or on_sentence
+    # look, and from then on she speaks as she goes. Held or not, it knows
+    # whether any of this turn has been heard.
+    speech = (_HeldSpeech(on_sentence, hold=adaptive and getattr(config, "ADAPTIVE_HOLD_SPEECH", True))
+              if on_sentence else None)
 
     if adaptive and config.ADAPTIVE_FIRST_BUDGET >= 0:
         payload["reasoning_budget_tokens"] = int(config.ADAPTIVE_FIRST_BUDGET)
@@ -509,7 +509,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
 
     if use_tools:
         try:
-            answer = _heard(_tool_rounds, payload, model, on_text, first_sentence)
+            answer = _heard(_tool_rounds, payload, model, on_text, speech)
         except RuntimeError as e:
             if "image" in str(e).lower() or "vision" in str(e).lower():
                 if getattr(config, "LLM_BACKEND", "") == "llama":
@@ -548,9 +548,9 @@ def _ask(text, model, on_text=None, on_sentence=None,
             if speech:
                 speech.forget()     # the failed attempt's sentences: only the retry's are hers
 
-            answer = _heard(_generate, payload, on_text, first_sentence)
+            answer = _heard(_generate, payload, on_text, speech)
     else:
-        answer = _heard(_generate, payload, on_text, first_sentence)
+        answer = _heard(_generate, payload, on_text, speech)
 
     answer = _strip_leading_timestamps(answer)
 
@@ -578,7 +578,9 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # apology - there's nothing there to double-check.
     second = None
     kept_promise = False
-    went_out = len(answer)          # what she'd said before she was sent back, if she is
+    # Sent back, she writes the reply again and it takes the first one's place,
+    # or it's added after it (second_look.takes_over).
+    said_since = None       # where what she said after being sent back begins, if she was
 
     # Only looking (reading a file, listing a folder) and then announcing the
     # change and stopping is the same stall: nothing could be done twice by
@@ -611,8 +613,6 @@ def _ask(text, model, on_text=None, on_sentence=None,
         # She said she'd do it and stopped. Do it - no prefix, the reply
         # already said what's coming. Unless nothing she has does it: then
         # one honest line, not some other tool for the sake of calling one.
-        if speech:
-            speech.release()
         _log_tool_call("follow-through", f"{'planned' if said_where.startswith('your thinking') else 'said'} "
                                          f"\u201c{promise}\u201d but called nothing - doing it now")
         livefeed.emit("rethink", step="done", outcome="follow-through: promised a step, taking it")
@@ -625,9 +625,10 @@ def _ask(text, model, on_text=None, on_sentence=None,
         force = _pass > 0
         if force:
             _log_tool_call("follow-through", "sent back again and still no call - her next step has to be one")
-        checked = len(answer)
+        take = takes_over(answer[checked:], speech, promised=said_where.startswith("your reply"))
+        start, checked = checked, len(answer)
         answer = _follow_through(
-            payload, base_messages, answer, model, on_text, on_sentence, "",
+            payload, base_messages, answer, model, on_text, speech, "",
             f"(Not from {config.USER}, and nothing new has been said: {said_where} "
             f"\u201c{promise}\u201d but you didn't do it. "
             + (f"What you read ({', '.join(sorted(read))}) is above: work from it, and don't read it again "
@@ -638,9 +639,12 @@ def _ask(text, model, on_text=None, on_sentence=None,
             "(edit_file or write_file), don't stop at reading it or describing the change. "
             + ("" if force else "If none of your tools does it, don't reach for a different one - say "
                "in a sentence that you can't do that from here. ")
-            + "Your reply is already out, so don't repeat any of it: once "
-            "it's done, say in a sentence or two what you changed.)",
-            force_call=force)
+            + (_IN_ITS_PLACE if take else
+               "Your reply is already out, so don't repeat any of it: once "
+               "it's done, say in a sentence or two what you changed.") + ")",
+            force_call=force, take=take, start=start)
+        checked = _last_raw.pop("went_on", checked)
+        said_since = checked if said_since is None else min(said_since, checked)
         kept_promise = True
 
     # Her thinking planned a tool ("let me call city__realiti_look") and she
@@ -651,36 +655,39 @@ def _ask(text, model, on_text=None, on_sentence=None,
     planned = (_planned_not_called(_last_raw.get("thinking"), answer, offered, _last_raw.get("exchanges"))
                if remember and offered and not kept_promise and getattr(config, "FOLLOW_THROUGH", True) else "")
     if planned:
-        if speech:
-            speech.release()
+        take = takes_over(answer, speech)
+        said_since = len(answer)
         _log_tool_call("follow-through", f"planned {planned} but called nothing - calling it now")
         livefeed.emit("rethink", step="done", outcome="follow-through: planned a tool, calling it")
         answer = _follow_through(
-            payload, base_messages, answer, model, on_text, on_sentence, "",
+            payload, base_messages, answer, model, on_text, speech, "",
             f"(Not from {config.USER}, and nothing new has been said: your thinking planned to use "
             f"{planned}, but you didn't call it, so what your reply describes didn't come from it. "
             f"Call it now, and do anything else {config.USER} asked for in this message that isn't done yet. "
-            f"Then say in a sentence or two what it actually showed and what you did, and if that's not "
-            f"what you described, say so plainly. Your reply is already out: don't repeat it.)")
+            + (f"{_IN_ITS_PLACE})" if take else
+               "Then say in a sentence or two what it actually showed and what you did, and if that's not "
+               "what you described, say so plainly. Your reply is already out: don't repeat it.)"),
+            take=take)
+        said_since = _last_raw.pop("went_on", said_since)
         kept_promise = True
 
     # Sent back or not: a send-back for one tool left "the email goes through" standing
     # with nothing sent (2026-12-25). Out of rounds: she's said what's left, and the limit
     # stands (llm/rounds.py)
-    unbacked = (claims.unbacked(answer, _last_raw.get("exchanges"), text, since=answer[went_out:] if kept_promise else None)
+    unbacked = (claims.unbacked(answer, _last_raw.get("exchanges"), text, since=answer[said_since:] if kept_promise else None)
                 if remember and payload.get("tools") and not _last_raw.get("out_of_rounds")
                 and not roleplay and getattr(config, "FOLLOW_THROUGH", True) else "")
 
     if unbacked:
         # She said she did it, or that it works, and the record says
         # otherwise. Back to it, out loud: do it now or own up.
-        if speech:
-            speech.release()
+        take = takes_over(answer, speech)
         _log_tool_call("follow-through", unbacked[0].upper() + unbacked[1:].split(". ")[0])
         livefeed.emit("rethink", step="done", outcome="follow-through: a claim the tools don't back")
         answer = _follow_through(
-            payload, base_messages, answer, model, on_text, on_sentence, "",
-            f"(Not from {config.USER} - your own check: {unbacked} {_ONLY_WHAT_CHANGED})")
+            payload, base_messages, answer, model, on_text, speech, "",
+            f"(Not from {config.USER} - your own check: {unbacked} {_IN_ITS_PLACE if take else _ONLY_WHAT_CHANGED})",
+            take=take)
         kept_promise = True
 
     if (adaptive and not kept_promise and not _last_raw.get("exchanges")
@@ -688,27 +695,28 @@ def _ask(text, model, on_text=None, on_sentence=None,
             and answer != FALLBACK):
         how = _vote if _second_look_for(answer) == "vote" else _rethink
         try:
-            second = how(payload, base_messages, answer, on_text, on_sentence, held=bool(speech))
+            second = how(payload, base_messages, answer, on_text, speech.say if speech else None,
+                         held=bool(speech and speech.holding))
         except Exception:
             if speech:
                 speech.release()    # the second look failed: the reply she wrote still gets said
             raise
 
-    if speech:
-        # Corrected: the first reply was never said, and now never will be.
-        # Anything else: say it now.
-        speech.drop() if (second and second.get("corrected")) else speech.release()
+    if speech and second and second.get("corrected"):
+        speech.drop()       # the first reply was never said, and now never will be
 
     if second and second.get("wants_tools"):
         # She answered without looking, and the second look says she
         # should have. Go and look now, out loud, as a normal tool turn:
         # the first pass called nothing, so nothing runs twice.
         second = None
+        take = takes_over(answer, speech)
         answer = _follow_through(
-            payload, base_messages, answer, model, on_text, on_sentence,
+            payload, base_messages, answer, model, on_text, speech,
             "Hang on, let me check.",
             f"(Not from {config.USER} - your own second look: you can check this "
-            "yourself with your tools instead of asking. Do it now. " + _ONLY_WHAT_CHANGED + ")")
+            "yourself with your tools instead of asking. Do it now. "
+            + (_IN_ITS_PLACE if take else _ONLY_WHAT_CHANGED) + ")", take=take)
 
     first_answer = answer
 
@@ -720,7 +728,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
         answer = second["answer"]
 
     pre_calibration = answer
-    spoken = _calibrate(answer, second, remember and source is None, on_text, on_sentence)
+    spoken = _calibrate(answer, second, remember and source is None, on_text, speech)
 
     if spoken != answer and not (second and second["corrected"]):
         first_answer = spoken  # the log records what she said, hedge included
@@ -730,13 +738,16 @@ def _ask(text, model, on_text=None, on_sentence=None,
 
     if remember and source is None and turn.private:
         answer, first_answer, extra_flags, checked = _ground(
-            answer, first_answer, second, payload, base_messages, model, on_text, on_sentence,
+            answer, first_answer, second, payload, base_messages, model, on_text, speech,
             already_hedged=spoken != pre_calibration)
 
         if checked:
             # The grounding check ran a tool turn: its calls are what the
             # thought log should show, not the vote's empty exchanges.
             second = None
+
+    if speech:
+        speech.release()        # every check is done: what she settled on is said
 
     if remember and source is None and turn.private and not turn.speaker and not turn.job \
             and not turn.remote:
@@ -746,9 +757,11 @@ def _ask(text, model, on_text=None, on_sentence=None,
             from training import dataset
 
             used = bool(_last_raw.get("exchanges")) or bool(turn.exchanges)
-            steps, reply = (_tool_steps(answer) if used else None) or (None, answer)
+            # (sent back: the last pass's rounds alone aren't the turn, even when
+            # its reply is the one on screen)
+            steps, reply = (_tool_steps(answer) if used and not _last_raw.get("chain") else None) or (None, answer)
             first = None
-            if steps is None and _last_raw.get("chain"):
+            if _last_raw.get("chain"):
                 # sent back and finished: kept as what she should have done,
                 # with what she said first as the reply not to give
                 followed = _followed_steps()
@@ -921,27 +934,38 @@ def _ask(text, model, on_text=None, on_sentence=None,
 
 class _HeldSpeech:
     """Her sentences for the voice, held back until the turn knows whether
-    the reply stands. Called like on_sentence. release() speaks what's held
-    and lets the rest through; drop() throws it away for good (the reply was
-    replaced); forget() throws it away and keeps holding (a retry)."""
+    the reply stands (hold False: said as they come). Called like on_sentence.
+    release() speaks what's held and lets the rest through; drop() throws it
+    away for good (the reply was replaced); forget() throws it away and keeps
+    holding (a retry); say() speaks past what's held. spoke: something was
+    heard this turn (on_sentence gives False when it wasn't)."""
 
-    def __init__(self, on_sentence):
+    def __init__(self, on_sentence, hold=True):
         self._on_sentence = on_sentence
         self._held = []
-        self._open = False
+        self._open = not hold
+        self.spoke = False
+
+    @property
+    def holding(self):
+        return not self._open
+
+    def say(self, sentence):
+        if self._on_sentence(sentence) is not False:
+            self.spoke = True
 
     def __call__(self, sentence):
         if not self._open and _last_raw.get("exchanges"):
             self.release()      # a tool was called: no second look, so no reason to wait
         if self._open:
-            self._on_sentence(sentence)
+            self.say(sentence)
         else:
             self._held.append(sentence)
 
     def release(self):
         held, self._held, self._open = self._held, [], True
         for sentence in held:
-            self._on_sentence(sentence)
+            self.say(sentence)
 
     def drop(self):
         self._held, self._open = [], True

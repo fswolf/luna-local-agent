@@ -1,5 +1,6 @@
 import re
 import threading
+import unicodedata
 import requests
 
 import config
@@ -82,9 +83,16 @@ _MAX_FACT_CHARS = 220
 # calls you: "Ryan likes being called Senpai" is a fact, and "senpai" being
 # on this list once threw it away (2026-11-15).
 _VOICE_TELLS = ("mrrp", "nya~", "purring", "\U0001F63E".lower())
-# a roleplay action: "*giggles*", "*I lean in*"
-# (single asterisks only: "**favourite**" is bold, not an action)
-_ACTION = re.compile(r"(?<!\*)\*[A-Za-z][^*]{0,80}\*(?!\*)")
+# *something*, which is a roleplay action ("*giggles* Of course~", a leaked
+# reply) or a stressed word ("Ryan really *hates* Windows", a fact): _stars
+# tells them apart. (Single asterisks only: "**favourite**" is bold.)
+_STARRED = re.compile(r"(?<!\*)\*([A-Za-z][^*\n]*)\*(?!\*)")
+_CODE = re.compile(r"`[^`\n]*`")
+# a command, a path, a sum: an asterisk in one means something, so it stays as written
+_LITERAL = re.compile(r"[/\\|=<>$]|(?:^|\s)--?\w")
+# "Ryan likes tea *smiles warmly at him*": several words after the fact that say what she does
+_SHE_DOES = re.compile(r"(?!(?:always|his|its|this|is|was|has|does|as|us|less)\b)[a-z]+s\s+\S")
+_I_DO = re.compile(r"(?:I|I['\u2019]m|[Mm]y)\s+\S")     # "*I grin slightly*": hers wherever it is
 
 # You asking her outright to keep something: "remember this", "remember that
 # I...", "don't forget", "keep in mind", "make a note".
@@ -418,7 +426,7 @@ def update_fact(phrase, replacement, since="", mistake=False):
     is the other case, the old fact was never right (misheard, mistyped):
     it's rewritten in place, with no history of the wrong version.
     Returns (old, new) or (None, candidates)."""
-    replacement = str(replacement or "").strip()
+    replacement = plain(replacement)
 
     if not _looks_like_valid_fact(replacement):
         return None, []
@@ -499,11 +507,68 @@ UNSURE_NOTE = ("Facts marked (not sure) were picked up once in passing and never
                "don't state them as true. Ask when it matters; if the user says it's right, confirm_fact.\n")
 
 
+def _stars(fact):
+    """(the fact with the stars round its stressed words gone, whether there's
+    a roleplay action in it). An action stands on its own: it opens the text,
+    or follows a sentence that's finished, or it's her saying "I". Anything
+    else inside a sentence is stress."""
+    code = [m.span() for m in _CODE.finditer(fact)]
+    literal = _LITERAL.search(fact)
+    drop, at = [], 0
+    while True:
+        m = _STARRED.search(fact, at)
+        if not m:
+            break
+        start, end = m.span()
+        at = end
+        if any(a < start < b for a, b in code):
+            continue
+        spaced = m.group(1)[-1].isspace()
+        before, after = fact[:start].rstrip(), fact[end:]
+        if spaced and after[:1].isalnum():
+            at = end - 1            # "*nix and *BSD": two words with a star, not a pair
+            continue
+        said = before.rstrip("\"'\u201d\u2019)")          # 'it's fine." *a soft laugh*'
+        done = not re.search(r"\w", said) or said[-1] in ".!?~\u2026\ufe0f" or unicodedata.category(said[-1]) == "So"
+        aside = not re.search(r"\w", after) or before[-1:] in ("-", "\u2013", "\u2014")
+        if done or _I_DO.match(m.group(1)) or (aside and _SHE_DOES.match(m.group(1))):
+            return fact, True
+        if literal:
+            continue
+        if spaced or fact[start - 1].isalnum() or after[:1].isalnum():
+            return fact, True       # neither one cleanly: not something to rewrite
+        drop += [start, end - 1]
+    return "".join(c for i, c in enumerate(fact) if i not in drop), False
+
+
+def plain(fact):
+    """The fact as it's kept: "Ryan really *hates* Windows" without the stars."""
+    return _stars(str(fact or "").strip())[0]
+
+
+def _nothing(text):
+    """The extractor's way of saying there's nothing to keep: NONE, or "NONE."."""
+    return str(text or "").strip(" .*").upper() in ("", "NONE")
+
+
+def _unfit(fact):
+    """Why this can't be a fact, whoever says it; "" when it can."""
+    if _nothing(fact):
+        return "it was empty"
+    if len(fact) > _MAX_FACT_CHARS:
+        return f"it's too long (keep it under {_MAX_FACT_CHARS} characters, one sentence)"
+    if "\n" in fact:  # a real fact is one line - multi-line means a leaked reply
+        return "it's more than one line"
+    if any(tell in fact.lower() for tell in _VOICE_TELLS) or _stars(fact)[1]:
+        return "it reads like part of your reply, not a fact"
+    return ""
+
+
 def why_not(fact):
     """Why add_fact would turn this fact away, in words she can repeat;
     "" when it wouldn't on these grounds (it may still be known already)."""
-    fact = str(fact or "").strip()
-    if not fact or fact.upper() == "NONE":
+    fact = plain(fact)
+    if _nothing(fact):
         return "it was empty"
     try:
         from mind import forgetting
@@ -513,34 +578,17 @@ def why_not(fact):
                     "remembered again, call remember_fact with again: true")
     except Exception:
         pass
-    if len(fact) > _MAX_FACT_CHARS:
-        return f"it's too long (keep it under {_MAX_FACT_CHARS} characters, one sentence)"
-    if "\n" in fact:
-        return "it's more than one line"
-    if any(tell in fact.lower() for tell in _VOICE_TELLS) or _ACTION.search(fact):
-        return "it reads like part of your reply, not a fact"
-    return ""
+    return _unfit(fact)
 
 
 def _looks_like_valid_fact(fact: str) -> bool:
-    if not fact or fact.upper() == "NONE":
-        return False
-    if len(fact) > _MAX_FACT_CHARS:
-        return False
-    if "\n" in fact:  # a real fact is one line - multi-line means a leaked reply
-        return False
-    lowered = fact.lower()
-    if any(tell in lowered for tell in _VOICE_TELLS):
-        return False
-    if _ACTION.search(fact):  # "*giggles* Of course~": a reply, not a fact
-        return False
-    return True
+    return not _unfit(plain(fact))
 
 
 def add_fact(fact: str, subject: str = "", since: str = "", sure: bool = True, again: bool = False) -> bool:
     """Returns True if the fact was stored, False if rejected or already
     known - the remember_fact tool reports that back to the model."""
-    fact = fact.strip()
+    fact = plain(fact)
     if not _looks_like_valid_fact(fact):
         return False
     guest = _guest()
@@ -665,7 +713,7 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
     # in /facts was invisible before this line.
     logbook.info("longterm", "extractor said%s: %s", " (you asked)" if asked else "", line[:200])
 
-    if line.upper() == "NONE":
+    if _nothing(line):
         return
 
     parts = [p.strip() for p in line.split("|")]
@@ -696,9 +744,10 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
     # the old one stays under /facts retired to restore. The new one is
     # still marked not sure until it comes up again.
     if verb == "REPLACE" and len(parts) >= 3:
-        old, new = parts[1], parts[-1]
+        old, new = parts[1], plain(parts[-1])
 
-        if not _looks_like_valid_fact(new):
+        if _unfit(new):
+            _not_kept(new)
             return
 
         # Exact echo first; the fuzzy matcher when the model reworded
@@ -717,7 +766,7 @@ def _extract_fact_sqlite(model, user_text, answer, asked=False):
 
             return
 
-        add_fact(new, since=since, sure=sure, again=again)  # couldn't place the old one - degrade to coexist
+        _keep(new, since=since, sure=sure, again=again)  # couldn't place the old one - degrade to coexist
 
         return
 
@@ -745,10 +794,15 @@ def _keep(fact, subject="", since="", sure=True, again=False):
     The reason is asked for only after it's turned away: `again` (you asked
     for it) lifts a forget that why_not would still name."""
     if add_fact(fact, subject, since, sure=sure, again=again):
-        logbook.info("longterm", "kept%s: %r", "" if sure else " (not sure)", fact)
+        logbook.info("longterm", "kept%s: %r", "" if sure else " (not sure)", plain(fact))
     else:
-        reason = why_not(fact) or "known already, or nothing changed"
-        logbook.info("longterm", "not kept (%s): %r", reason, fact)
+        _not_kept(fact)
+
+
+def _not_kept(fact):
+    """A fact the extractor found and this turned away, in the log: nobody
+    sees it otherwise."""
+    logbook.info("longterm", "not kept (%s): %r", why_not(fact) or "known already, or nothing changed", str(fact)[:300])
 
 
 def _extract_fact(model, user_text, answer, asked=False):
@@ -797,8 +851,8 @@ def _extract_fact(model, user_text, answer, asked=False):
         logbook.info("longterm", "fact extraction failed: %s", e)
         return  # extraction failing shouldn't ever break the conversation
 
-    if _looks_like_valid_fact(result):
-        add_fact(result)
+    if not _nothing(result):
+        _keep(result)
 
 
 def extract_in_background(model, user_text, answer, asked=False):

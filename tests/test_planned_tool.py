@@ -155,7 +155,7 @@ class WholeTurn(unittest.TestCase):
             turns._last_raw["exchanges"] = list(exchanges)
             return answer
 
-        def follow(payload, base, answer, model, on_text, on_sentence, prefix, nudge):
+        def follow(payload, base, answer, model, on_text, on_sentence, prefix, nudge, take=False):
             sent.append(nudge)
             return answer + "\n\n(looked: an empty plaza)"
 
@@ -181,7 +181,7 @@ class WholeTurn(unittest.TestCase):
         answer, sent = self.turn(THINKING, MADE_UP)
         self.assertEqual(len(sent), 1)
         self.assertIn("city__realiti_look", sent[0])
-        self.assertIn("say so plainly", sent[0])
+        self.assertIn("go by what your tools really showed", sent[0])
         self.assertTrue(answer.endswith("(looked: an empty plaza)"))
 
     def test_a_turn_that_did_call_is_left_alone(self):

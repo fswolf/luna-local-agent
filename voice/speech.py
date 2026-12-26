@@ -304,8 +304,9 @@ class Player:
         self._always = always
 
     def say(self, sentence):
+        """Queue it. False when it won't be heard (her voice is off, or you stopped her)."""
         if self._stop.speaking.is_set() or not (self._always or voice_on()):
-            return
+            return False
 
         if self._thread is None:
             ui.set_status("Speaking...")
@@ -322,6 +323,7 @@ class Player:
                 self._listener.start()
 
         self._inbox.put(sentence)
+        return True
 
     def wait(self):
         """Block until everything queued has been spoken."""

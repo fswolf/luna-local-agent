@@ -52,6 +52,7 @@ def _hers(fn):
 )
 @_hers
 def _remember_fact(fact, since="", again=False):
+    fact = longterm.plain(fact)         # as it's kept, so that's what she's told
     if longterm.add_fact(fact, since=since, again=_yes(again)):
         return f"Saved: {fact}" + _date_note(since) + _reminder_offer(fact)
 

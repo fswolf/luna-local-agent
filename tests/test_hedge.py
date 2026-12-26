@@ -187,7 +187,8 @@ class NotInHerHistory(unittest.TestCase):
 class CheckingAfterTheReply(unittest.TestCase):
     """A check that runs after she has answered (the grounding check, the
     second look's 'go and look') asks only for what changed: the reply is
-    already on screen and heard, and she used to retell all of it."""
+    already heard, and she used to retell all of it. One nobody has heard yet
+    is written again in its place (tests/test_takes_over.py)."""
 
     def test_grounding_check_asks_only_for_the_change(self):
         from mind import grounding
@@ -201,8 +202,13 @@ class CheckingAfterTheReply(unittest.TestCase):
                 mock.patch.object(second_look.livefeed, "emit"), \
                 mock.patch.object(second_look, "_follow_through", return_value="done") as follow:
             second_look._ground("GPU at 8%.", "GPU at 8%.", None, {"tools": [{}], "messages": []},
+                                [], "m", None, lambda s: None)
+            self.assertIn(second_look._ONLY_WHAT_CHANGED, follow.call_args[0][-1])
+            self.assertFalse(follow.call_args[1]["take"])
+            second_look._ground("GPU at 8%.", "GPU at 8%.", None, {"tools": [{}], "messages": []},
                                 [], "m", None, None)
-        self.assertIn(second_look._ONLY_WHAT_CHANGED, follow.call_args[0][-1])
+        self.assertIn(second_look._IN_ITS_PLACE, follow.call_args[0][-1])
+        self.assertTrue(follow.call_args[1]["take"])
 
     def test_second_look_asks_only_for_the_change(self):
         import inspect

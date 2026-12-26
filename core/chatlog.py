@@ -34,7 +34,9 @@ KEEP = 2000                 # messages kept; older ones drop off the front
 _lock = threading.Lock()
 _log = []                   # message dicts, oldest first
 _next = {"id": 1}
-_open = {"id": None, "raw": "", "sent": 0}   # the reply being written: its raw text, how much was sent
+# the reply being written: its raw text, how much was sent, and whether its text was
+# swapped partway (the pieces sent don't add up to it any more)
+_open = {"id": None, "raw": "", "sent": 0, "swapped": False}
 _subs = set()
 _tag = contextvars.ContextVar("chatlog_tag", default=None)
 _active = {"tag": None}
@@ -113,7 +115,7 @@ def began(speaker):
     with _lock:
         msg = _new(role, "")
         msg["partial"] = True
-        _open.update(id=msg["id"], raw="", sent=0)
+        _open.update(id=msg["id"], raw="", sent=0, swapped=False)
         event = dict(msg, t="message", done=False)
     _send(event)
 
@@ -131,12 +133,17 @@ def extended(text):
         msg = _find(_open["id"])
         if msg is not None:
             msg["text"] = shown
+        if _open["swapped"]:
+            return
         event = {"t": "delta", "id": _open["id"], "text": piece}
     _send(event)
 
 
 def replaced(text):
-    """The final, cleaned text of the open reply (sent with its closing event)."""
+    """The open reply's text, taken over: its final, cleaned text, or partway,
+    a reply written in place of the first (llm/second_look.py). A device can
+    only add pieces to what it has, so it gets the whole text with the
+    closing event and no more pieces before that."""
     with _lock:
         if _open["id"] is None:
             return
@@ -144,12 +151,13 @@ def replaced(text):
         msg = _find(_open["id"])
         if msg is not None:
             msg["text"] = _visible(_open["raw"])
+        _open.update(sent=len(_visible(_open["raw"])), swapped=True)
 
 
 def ended():
     with _lock:
         mid = _open["id"]
-        _open.update(id=None, raw="", sent=0)
+        _open.update(id=None, raw="", sent=0, swapped=False)
         if mid is None:
             return
         msg = _find(mid)
@@ -167,7 +175,7 @@ def ended():
 def cleared():
     with _lock:
         _log.clear()
-        _open.update(id=None, raw="", sent=0)
+        _open.update(id=None, raw="", sent=0, swapped=False)
     _send({"t": "clear"})
 
 
