@@ -428,7 +428,7 @@ PAGE = r"""<!DOCTYPE html>
   }
   .item:hover { background: var(--panel); }
   .item.sel { background: var(--panel2); border-left-color: var(--accent); }
-  .item .l1 { display: flex; gap: 7px; align-items: center; font-size: 12px; color: var(--dim); }
+  .item .l1 { display: flex; flex-wrap: wrap; gap: 3px 7px; align-items: center; font-size: 12px; color: var(--dim); }
   .item .l1 .t, .sure { font-variant-numeric: tabular-nums; }
   .item .l1 .sure { margin-left: auto; border: 0; padding: 0; font-size: 11.5px; }
   .item .you { margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -547,19 +547,6 @@ PAGE = r"""<!DOCTYPE html>
   .dfoot .sp { flex: 1; }
   #status { position: fixed; bottom: 12px; right: 16px; font-size: 13px; color: var(--ok); opacity: 0; transition: opacity .3s; }
   #back { display: none; }
-
-  .cols { display: flex; flex-direction: column; }
-  .col { display: contents; }
-  .you { order: 1; } .offered { order: 2; } .said { order: 3; } .thought { order: 4; } .note { order: 5; } .dfoot { order: 6; }
-  @media (min-width: 1300px) {
-    /* side by side, each scrolling by itself: the reply stays put while you read the thinking */
-    #detail { display: flex; flex-direction: column; overflow: hidden; padding: 18px 0 0; }
-    .dhead, .flagbox { margin-left: 28px; margin-right: 28px; }
-    .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--line); }
-    .col { display: block; overflow-y: auto; padding: 0 28px 50px; }
-    .col + .col { border-left: 1px solid var(--line); }
-    .col > section:first-child { border-top: 0; }
-  }
 
   @media (max-width: 880px) {
     main { grid-template-columns: 1fr; }
@@ -873,12 +860,8 @@ function detail(r) {
 
   // a job's step, a task or a greeting is the app's prompt, not something you said
   const yours = ["typed", "voice", "station", "discord", "touch", "rethink", "correction", "", null, undefined].includes(r.source);
-  // Two columns where there's room (the css), one below that, in the order it happened:
-  // what you said, the tools, the reply, the thinking, your note.
-  const cols = el("div", "cols"), left = el("div", "col"), right = el("div", "col");
-  cols.append(left, right); d.appendChild(cols);
-  section(left, "you", yours ? "You said" : "Prompt").body.appendChild(folded(text(r.user_text)));
-  offered(right, r);
+  section(d, "you", yours ? "You said" : "Prompt").body.appendChild(folded(text(r.user_text)));
+  offered(d, r);
 
   // The reply and the thinking, each once: as words, or with how sure the model was of every
   // token in the same place (the button). The tokens come on their own, a few KB compressed
@@ -886,7 +869,7 @@ function detail(r) {
   const scored = r.n_tokens > 0;
   let asked = null;
   const runs = () => asked = asked || fetch("api/tokens?id=" + r.id).then(x => x.json());
-  const said = section(left, "said", "Reply");
+  const said = section(d, "said", "Reply");
   if (r.conf != null) said.side.appendChild(surePill(r));
   twoWays(said, "sure.said", scored, () => [text(r.answer || "(nothing)")], async () => {
     const {runs: rs, branch} = await runs();
@@ -899,7 +882,7 @@ function detail(r) {
     return [legend(), box, info, out];
   });
 
-  const thought = section(right, "thought", "Thinking"), tk = tokens(r), over = S.budget && tk > S.budget * 0.6;
+  const thought = section(d, "thought", "Thinking"), tk = tokens(r), over = S.budget && tk > S.budget * 0.6;
   thought.side.appendChild(el("span", "pill" + (over ? " warn" : ""), `~${k(tk)} tokens` + (S.budget ? ` of ${k(S.budget)}` : "")));
   if (r.highlight) { const c = el("div", "decided"); c.title = "where the thinking ended up"; c.appendChild(marked(r.highlight)); thought.body.appendChild(c); }
   if (!r.reasoning.trim()) thought.body.appendChild(el("div", "tokinfo", "no thinking this turn: it's here for its flags"));
@@ -916,7 +899,7 @@ function detail(r) {
     return out.length > 2 ? out : [el("div", "tokinfo", "(no thinking tokens were reported)")];
   });
 
-  const nb = section(left, "note", "Your note").body;
+  const nb = section(d, "note", "Your note").body;
   const note = el("textarea", "note"); note.id = "note"; note.placeholder = "Anything to remember about this turn";
   note.value = r.note;
   note.onchange = async () => { r.note = note.value; await api("note", {id: r.id, note: note.value}); flash("note saved"); };
@@ -932,7 +915,7 @@ function detail(r) {
   const del = el("button", "danger", "delete");
   del.onclick = async () => { if (!confirm("Delete this turn?")) return;
     await api("delete", {id: r.id}); S.sel = null; S.newest = -1; load(); };
-  foot.append(copy, del); left.appendChild(foot);
+  foot.append(copy, del); d.appendChild(foot);
   d.scrollTop = 0;
 }
 // What the turn could call: the groups routing added, open for their tools; the ones that
