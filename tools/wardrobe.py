@@ -13,7 +13,7 @@ set's colours. The page reports what there is (outfits.json)."""
 import random
 import re
 
-from . import tool
+from . import routing, tool
 
 
 def _now():
@@ -199,6 +199,22 @@ def _take_off(items, look, start):
             unknown.append(item)
         look.off |= {p for p in pieces if p in look.outer() or p in look.shared}
     return unknown
+
+
+def _what_there_is():
+    """What this portrait has to wear, for matching what's said to this tool (tools/routing.py ABOUT_NOW):
+    "take off your bra" matches a wardrobe that says it holds one."""
+    from life import clothes
+
+    got = clothes.current()
+    pieces = {clothes.kind(p) for ps in (got.get("pieces") or [], *(got.get("outfit_pieces") or {}).values()) for p in ps}
+    names = sorted(pieces) + sorted(set(got.get("outfits") or []) - pieces - {"clothes"})
+    sets = sorted(got.get("sets") or [])
+    return ((f"You have: {', '.join(names)}." if names else "")
+            + (f" Underwear sets: {', '.join(sets)}." if sets and pieces & set(clothes.UNDER) else "")).strip()
+
+
+routing.ABOUT_NOW["Wardrobe"] = _what_there_is
 
 
 @tool(

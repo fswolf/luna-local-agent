@@ -9,7 +9,8 @@ included):
 
 1. Core groups always travel (tools.core: time, math, reminders, memory, shell,
    help - her own manual). Files goes wherever Shell goes (TOGETHER).
-2. The groups closest in meaning to what was said, through the
+2. The groups closest in meaning to what was said (tools.route_groups of
+   them, out of those not going already), through the
    embedding server (embedmem: llama-server or LM Studio, whatever
    EMBED_URL points at). "Is the tower up?" brings Network because it
    means network, not because of a word list.
@@ -131,11 +132,22 @@ ABOUT = {
 }
 
 
+# {group: function giving a line more}, for what a group is about right now: the
+# Wardrobe's is the clothes the portrait has (tools/wardrobe.py). '' when there's nothing.
+ABOUT_NOW = {}
+
+
 def _doc(group, entries):
-    """What a group is about, for matching: its name, what it's for (ABOUT)
+    """What a group is about, for matching: its name, what it's for (ABOUT, ABOUT_NOW)
     and the first sentence of each of its tools' descriptions."""
     first = [(e["spec"]["function"]["description"] or "").split(". ")[0] for e in entries]
     about = f"{ABOUT[group]} " if group in ABOUT else ""
+    try:
+        now = ABOUT_NOW[group]() if group in ABOUT_NOW else ""
+    except Exception as e:
+        logbook.warn("tools", "what %s has now couldn't be read: %s", group, e)
+        now = ""
+    about += f"{now} " if now else ""
     return (f"{group}. {about}" + " ".join(first))[:_DOC_CHARS]
 
 
@@ -156,9 +168,12 @@ def _meaning(query, docs):
     return {by_doc[d]: s for s, d in ranked if d in by_doc}
 
 
-def _best(by, n):
-    """The n groups most like what was said."""
-    return {g for _s, g in sorted((s, g) for g, s in by.items())[-n:]}
+def _best(by, n, going=()):
+    """The n groups most like what was said, of those not going already. Picked from all of
+    them, groups that go on every turn took places: "take off your bra please" was sent Lists
+    and no Wardrobe, two of its three picks spent on groups it had (2026-12-26). In that log 91
+    of 173 turns got one group more, or none, where tools.route_groups said three."""
+    return {g for _s, g in sorted((s, g) for g, s in by.items() if g not in going)[-n:]}
 
 
 def _with_partners(keep, groups):
@@ -181,12 +196,13 @@ def groups_for(query, pool, group_of):
         groups.setdefault(group_of(name), []).append(entry)
     core = set(getattr(config, "TOOLS_CORE", ["Time", "Math", "Reminders", "Memory", "Shell", "Help"]))
     top = max(1, int(getattr(config, "TOOLS_ROUTE_GROUPS", 3)))
-    if not str(query or "").strip() or len(groups) <= top + len(core & set(groups)):
+    going = _with_partners(core & set(groups), groups)
+    if not str(query or "").strip() or len(groups) <= top + len(going):
         return None
     scores = _meaning(query, {g: _doc(g, e) for g, e in groups.items()})
     if scores is None:
         return None
-    return _with_partners((core & set(groups)) | _best(scores, top), groups)
+    return _with_partners(going | _best(scores, top, going), groups)
 
 
 def choose(query, pool, group_of, previous="", quiet=False):
@@ -208,7 +224,12 @@ def choose(query, pool, group_of, previous="", quiet=False):
     # Few enough groups that routing would save nothing: send them all.
     if not str(query or "").strip():
         return set(pool)
-    if len(groups) <= top + len(core & set(groups)):
+    # what goes whatever was said: core, pulled in, used lately, and what comes with those
+    going = (core | extra) & set(groups)
+    going |= {g for g, t in _state["used"].items() if g in groups and _state["turn"] - t < sticky}
+    going = _with_partners(going, groups)
+
+    if len(groups) <= top + len(going):
         _record(routed=False, why="few", sent=set(groups))
         return set(pool)
 
@@ -220,13 +241,11 @@ def choose(query, pool, group_of, previous="", quiet=False):
         _record(routed=False, why="server", sent=set(groups))
         return set(pool)
 
-    keep = (core | extra) & set(groups)
-    keep |= {g for g, t in _state["used"].items() if g in groups and _state["turn"] - t < sticky}
-    keep |= _best(scores, top)
+    keep = going | _best(scores, top, going)
 
     if str(previous or "").strip():
         before = _meaning(previous, docs)    # usually cached: it was last turn's query
-        keep |= _best(before, 1) if before else set()
+        keep |= _best(before, 1, going) if before else set()
 
     keep = _with_partners(keep, groups)
 
