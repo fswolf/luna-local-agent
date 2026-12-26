@@ -178,5 +178,99 @@ class ChangeOutfit(unittest.TestCase):
         self.assertEqual(self.sent[0]["set"], "ocean")
 
 
+SAID = [        # what it has on, what's off of it, its answer in free time, what goes on
+        ('clothes', (), 'nightgown, cherry', 'nightgown, cherry'),
+        ('clothes', (), 'the nightie, ocean', 'nightgown, ocean'),
+        ('clothes', (), 'The **nightgown**, cherry, bra, panties', 'nightgown, cherry'),
+        ('clothes', (), 'ocean nightgown, cherry bra, mint panties', 'nightgown, ocean'),
+        ('clothes', (), 'nightgown, cherry bra, cherry panties', 'nightgown, cherry'),
+        ('clothes', (), 'nightgown with nothing under it', 'nightgown with nothing under it, cherry'),
+        ('clothes', (), 'ocean nightgown and nothing else', 'nightgown with nothing under it, ocean'),
+        ('clothes', (), 'nightgown, panties', 'nightgown without the bra, cherry'),
+        ('clothes', (), 'nightgown, no bra', 'nightgown without the bra, cherry'),
+        ('clothes', (), 'nightgown without bra and panties, mint', 'nightgown with nothing under it, mint'),
+        ('clothes', (), 'ocean bra, mint panties', 'just underwear, ocean bra, mint panties'),
+        ('clothes', (), 'just my underwear', 'just underwear, cherry'),
+        ('clothes', (), 'ocean bra and panties', 'just underwear, ocean'),
+        ('clothes', (), 'just my socks', 'nothing'),
+        ('clothes', (), 'nothing at all', 'nothing'),
+        ('clothes', (), 'nothing but my panties', 'just panties, cherry'),
+        ('nightgown', (), 'clothes, white', 'clothes, white'),
+        ('nightgown', (), 'back to my everyday clothes', 'clothes, cherry'),
+        ('nightgown', (), 'tired of the nightie, back to my clothes, ocean', 'clothes, ocean'),
+        ('nightgown', (), 'out of the nightgown and into my clothes', 'clothes, cherry'),
+        ('nightgown', (), 'same', 'nightgown, cherry'),
+        ('nightgown', (), 'stay as I am', 'nightgown, cherry'),
+        ('clothes', (), 'nothing says holiday cheer like something sparkling and cozy', None),
+        ('clothes', (), "I'll go naked", 'nothing'),
+        ('clothes', (), 'nothing', 'nothing'),
+        ('clothes', (), 'because I feel like the nightie, ocean', 'nightgown, ocean'),
+        ('nightgown', (), "I think I'll stay as I am", 'nightgown, cherry'),
+        ('nightgown', (), 'no change', 'nightgown, cherry'),
+        ('nightgown', (), 'keep the nightgown but in ocean', 'nightgown, ocean'),
+        ('clothes', (), 'not the nightgown', 'clothes, cherry'),
+        ('nightgown', (), 'not the nightgown, just panties', 'just panties, cherry'),
+        ('clothes', (), 'The same nightie as last night, sakura', 'nightgown, sakura'),
+        ('clothes', (), 'Wearing: nightgown, cherry set', 'nightgown, cherry'),
+        ('clothes', (), 'nightgown (cherry), nothing underneath', 'nightgown with nothing under it, cherry'),
+        ('clothes', (), "I'd like the cherry nightgown with matching bra and panties", 'nightgown, cherry'),
+        ('nightgown', (), 'top, bra, panties', 'clothes, cherry'),
+        ('nightgown', ('bra', 'panties'), 'keep the nightgown', 'nightgown with nothing under it, cherry'),
+        ('nightgown', (), 'From cherry to midnight tonight.', 'nightgown, midnight'),
+        ('nightgown', ('bra', 'panties'), 'mint', 'nightgown with nothing under it, mint'),
+        ('nightgown', ('nightgown',), 'lavender', 'just underwear, lavender'),
+        ('clothes', ('top', 'bra', 'panties'), 'mint', 'just underwear, mint'),
+        ('nightgown', (), 'no socks', 'nightgown, cherry'),
+        ('clothes', (), 'top and panties', 'clothes without the bra, cherry'),
+        ('clothes', (), 'clothes, cherry bra, ocean panties', 'clothes, cherry, ocean panties'),
+        ('clothes', (), 'nightgown, cherry - because my clothes feel stuffy', 'nightgown, cherry'),
+        ('clothes', (), 'hmm, something cute', None),
+        ('clothes', (), '', None),
+        ('clothes', (), 'Nightgown, bra, panties, socks', 'nightgown, cherry'),
+        ('clothes', (), 'my nightgown over the lavender bra and panties', 'nightgown, lavender'),
+        ('clothes', (), 'I want to wear the nightgown in sakura', 'nightgown, sakura'),
+        ('nightgown', (), 'bra', 'just bra, cherry'),
+        ('clothes', ('top',), 'dressed', 'clothes, cherry'),
+        ('clothes', (), 'clothes with nothing under it', 'clothes with nothing under it'),
+]
+
+
+class InItsOwnWords(unittest.TestCase):
+    """choose(): free time's answer, however it's put."""
+
+    def got(self, outfit, off):
+        return {"wearing": "dressed", "off": list(off), "pieces": (["nightgown"] if outfit == "nightgown" else ["top"]) + ["socks", "bra", "panties"],
+                "set": "cherry", "sets": ["white", "midnight", "sakura", "mint", "lavender", "cream", "espresso", "cherry", "ocean"],
+                "outfit": outfit, "outfits": ["clothes", "nightgown"], "not_tame": ["nightgown"],
+                "outfit_pieces": {"clothes": ["top"], "nightgown": ["nightgown"]}, "colours": {}}
+
+    def test_what_it_says_is_what_goes_on(self):
+        from tools import wardrobe
+
+        for outfit, off, said, want in SAID:
+            with mock.patch.object(wardrobe, "_now", lambda: self.got(outfit, off)):
+                look = wardrobe.choose(said)
+                self.assertEqual(wardrobe.wearing(look) if look else None, want, said)
+                if look and look.outfit == "nightgown" and {"nightgown", "bra", "panties"} <= set(look.on()):
+                    self.assertEqual(look.colours, {}, said)       # all three on: one set
+
+    def test_nothing_is_nothing(self):
+        # socks only come off by name (outfits.json "keep")
+        for said, on in (("nothing", ["socks"]), ("naked", ["socks"]), ("nothing, no socks", []), ("naked, without my socks", []),
+                         ("no socks", ["nightgown", "bra", "panties"])):
+            with mock.patch.object(wardrobe, "_now", lambda: self.got("nightgown", ())):
+                self.assertEqual(wardrobe.choose(said).on(), on, said)
+
+    def test_everything_it_has_is_in_front_of_it_in_no_order(self):
+        from life import clothes
+        from tools import wardrobe
+
+        with mock.patch.object(wardrobe, "_now", lambda: self.got("clothes", ())), mock.patch.object(clothes, "_tame", return_value=False):
+            seen = [wardrobe.wardrobe() for _ in range(40)]
+        for word in ("clothes", "nightgown", "bra", "panties", "socks", "ocean", "none of it", "stay as you are"):
+            self.assertIn(word, seen[0])
+        self.assertEqual({s.split(":")[0].splitlines()[0] for s in seen}, {"- clothes", "- nightgown"})      # neither always first
+
+
 if __name__ == "__main__":
     unittest.main()

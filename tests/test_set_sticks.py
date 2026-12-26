@@ -73,13 +73,13 @@ class FreeTimePutsItOn(unittest.TestCase):
 
     def test_naked_and_picking_a_set(self):
         done, emit = self.wear("bare", PIECES, "midnight")
-        emit.assert_called_once_with("outfit", set="midnight", on=["bra", "panties"], show=True)
-        self.assertEqual(done["title"], "midnight")
+        emit.assert_called_once_with("outfit", look=True, outfit="", set="midnight", colours={}, off=["top", "bottoms"], show=True)
+        self.assertEqual(done["title"], "just underwear, midnight")
 
     def test_keeping_the_set_she_has_off(self):
         done, emit = self.wear("bare", PIECES, "sakura")
-        emit.assert_called_once_with("outfit", set="sakura", on=["bra", "panties"], show=True)
-        self.assertEqual(done["note"], "put it back on")
+        emit.assert_called_once_with("outfit", look=True, outfit="", set="sakura", colours={}, off=["top", "bottoms"], show=True)
+        self.assertEqual(done["title"], "just underwear, sakura")
 
     def test_keeping_the_set_she_has_on(self):
         done, emit = self.wear("underwear", ["top", "bottoms"], "sakura")

@@ -59,7 +59,7 @@ class HerCallOnThePage(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
-    def calls(self, *calls):
+    def calls(self, *calls, by=lambda *a: wardrobe._change_outfit(*a)):
         """Each call on what the page last reported: [(what the tool said, the page's step)], the start first."""
         events, steps = [], on_the_page({"events": []})[0]
         said = [""]
@@ -67,7 +67,7 @@ class HerCallOnThePage(unittest.TestCase):
             clothes._going["look"] = {}
             clothes.report(steps[-1]["reports"][-1][1])
             self.sent.clear()
-            said.append(wardrobe._change_outfit(*args))
+            said.append(by(*args))
             self.assertEqual(len(self.sent), 1, args)
             events += self.sent
             steps = on_the_page({"events": events})[0]
@@ -99,6 +99,26 @@ class HerCallOnThePage(unittest.TestCase):
             self.assertIn(wardrobe._Look(clothes.known()).says(), said)
         # each piece comes off with its own gesture
         self.assertEqual(got[4][1]["played"], ["bra_off", "panties_off"])
+
+    def test_a_day_of_its_own_picks(self):
+        # free time (mind/freetime.py): what it says it wants on is what the page ends up in
+        got = self.calls(("nightie, cherry",), ("ocean nightgown with nothing under it",), ("white bra, ocean panties",),
+                         ("cherry nightgown, white bra, mint panties",), ("nothing at all",), ("my clothes",), ("just my underwear, ocean",),
+                         by=wardrobe.pick)
+        looks = [(s["look"]["outfit"], s["look"]["set"], s["look"]["colours"], s["look"]["off"]) for _, s in got[1:]]
+        self.assertEqual(looks, [
+            ("nightgown", "cherry", {}, []),
+            ("nightgown", "ocean", {}, ["bra", "panties"]),
+            ("nightgown", "ocean", {"bra": "white"}, ["nightgown"]),
+            ("nightgown", "cherry", {}, []),                                    # all three on: one set
+            ("nightgown", "cherry", {}, ["bra", "nightgown", "panties"]),
+            ("clothes", "cherry", {}, []),
+            ("clothes", "ocean", {}, ["top"]),
+        ])
+        for (said, changed), step in got[1:]:
+            clothes._going["look"] = {}
+            clothes.report(step["reports"][-1][1])
+            self.assertEqual((wardrobe.wearing(wardrobe._Look(clothes.known())), changed), (said, True))
 
     def test_words_alone_change_nothing(self):
         # she answered "I'm not feeling it right now" to the first, and it came off anyway (2026-11-28);

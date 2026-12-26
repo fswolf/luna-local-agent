@@ -17,22 +17,21 @@ picks one and says why:
             searched on the web, then a few lines on what she found
             (only with web_search.enabled)
   journal   a few lines on how her day's going
-  wear      which underwear set to have on, a new one or keeping the one
-            she has (only on a model with sets, outfits.json "sets"); the
-            pictures on the bra and panties, and the pieces themselves back
-            on if they were off. Nothing comes off. She's always asked which:
-            her reason is never read as the pick. On a model with more than
-            one outfit (outfits.json "outfits": her everyday clothes, a
-            nightgown) it's what to wear:
-            an outfit and the set under it, and while she's in the mood (the
-            rule her take-off tags follow, never on stream) also the
-            nightgown with nothing under it or just her underwear. The
-            nightgown suits the evening before her bedtime and the early
-            morning after it: she's told so then, and the choice is still hers
+  wear      what to have on (only on a model with underwear sets or more than
+            one outfit): any outfit, any pieces, in any set, all of it or none,
+            or stay as she is. She's asked, and her answer is what goes on
+            (tools/wardrobe.py choose); nothing says what would suit the hour
+            or her mood. Two limits: a nightgown, bra and panties worn
+            together are one set, and in tame mode (streaming) it's her
+            everyday clothes
   dress     put her clothes back on (only while some are off, on the
             open portrait or as it was left): left undressed after a
             scene, she gets dressed when she feels like it - or doesn't
   rest      nothing at all
+
+It's hers to spend: she's told how things are (the time, her mood, how long
+since he said anything and how that conversation ended) and never what to do
+about it.
 
 self.free_time_choices is the menu. What she did and why is kept in
 agent/notebook.db (/freetime lists it), and anything but a rest is noted
@@ -57,8 +56,7 @@ CHOICES = {
     "library": "look up something you got curious about lately, in your offline library",
     "make": "make something: a step on your own project, in its folder",
     "journal": "write a few lines in your journal",
-    "wear": "pick which underwear set to have on",
-    "wear_looks": "pick what to wear: an outfit and the underwear set under it",
+    "wear": "decide what to have on",
     "dress": "put your clothes back on",
     "rest": "rest and do nothing for a while",
 }
@@ -237,30 +235,66 @@ def _mood():
 
 
 def _lately():
-    """A couple of her notes on recent conversations, short."""
+    """A couple of her notes on recent conversations, short, and how the last one ended."""
     lines = []
     for ep in (notebook.episodes(limit=2) or []):
         lines.append("- " + " ".join(str(ep.get("summary") or "").split())[:300])
+    ago, said = _last_talk()
+    if said:
+        lines.append(f"How the last one ended, {ago} ago:\n" + "\n".join(said))
     return "\n".join(lines)
 
 
-def _choice_prompt(choices):
+LAST_TALK_HOURS = 24        # older than this, her notes are what's left of it
+
+
+def _last_talk():
+    """(how long ago he last said something, the last few lines of it); ("", []) with nothing recent."""
+    from core import history
+
+    me, him = config.AGENT_NAME, config.USER_NAME or "the user"
+    talk = [m for m in history.get_messages_full() if m.get("role") in ("user", "assistant")
+            and isinstance(m.get("content"), str) and m["content"].strip()]
+    # not her own reminders going off, which are stored as said to her
+    his = [m for m in talk if m["role"] == "user" and not m["content"].startswith("(")]
+    try:
+        minutes = (datetime.now() - datetime.fromisoformat(his[-1]["timestamp"])).total_seconds() / 60
+    except (IndexError, KeyError, TypeError, ValueError):
+        return "", []
+    if not 0 <= minutes < LAST_TALK_HOURS * 60:
+        return "", []
+    n = round(minutes) if minutes < 90 else round(minutes / 60)
+    ago = f"about {n} {'minute' if minutes < 90 else 'hour'}{'' if n == 1 else 's'}"
+    return ago, [f"{me if m['role'] == 'assistant' else him}: {' '.join(m['content'].split())[:220]}" for m in talk[-4:]]
+
+
+def _now_parts():
+    """How things are with her right now: who she is, when it is, how she feels, how long
+    it's been quiet and what was said. Facts to go by, or not; never what to make of them."""
     from core import timeutil
 
-    name = config.AGENT_NAME
     persona = " ".join(str(getattr(config, "PERSONALITY", "") or "").split())[:_PERSONA]
-    mood = _mood()
+    mood, lately, ago = _mood(), _lately(), _last_talk()[0]
+    parts = [f"You are {config.AGENT_NAME}." + (f" {persona}" if persona else ""),
+             f"It's {timeutil.describe_day().splitlines()[0]}." + (f" You're feeling {mood}." if mood else ""),
+             "Nobody's talking to you right now, so this time is yours to spend however you like."
+             + (f" {config.USER_NAME or 'The user'} last said something {ago} ago." if ago else "")]
+    if lately:
+        parts.append("Your notes on recent conversations:\n" + lately)
+    return parts
+
+
+def _choice_prompt(choices):
     path, _ = _reading()
-    # She picked journal seven times running: the example answer was a journal one, her
-    # last answers were in front of her word for word to copy, the menu was in the same
-    # order every time and the call ran cool. Now the order changes (rest stays last),
-    # the example is another choice, and her last ones are listed by name only.
-    order = [c for c in choices if c != "rest"]
-    random.shuffle(order)
-    order += [c for c in choices if c == "rest"]
+    # Nothing here leans on the choice. She picked journal seven times running while the
+    # example answer was a journal one, her last answers were in front of her word for
+    # word and the menu was always in the same order: so the order changes every time,
+    # there's no example answer, and her last ones are listed by name only. The same
+    # thing several times running is hers to do: nobody suggests a change.
+    order = random.sample(choices, len(choices))
     offers = []
     for c in order:
-        line = CHOICES["wear_looks"] if c == "wear" and _outfits() else CHOICES[c]
+        line = CHOICES[c]
         if c == "read" and path:
             line += f" (you're partway through {_title(path)})"
         if c == "dress":
@@ -270,21 +304,11 @@ def _choice_prompt(choices):
             line += f" (#{p['id']} {p['title']}" + (f": {p['goal']}" if p["goal"] else "") + ")"
         offers.append(f"- {c}: {line}")
     last = [r["what"] for r in recent_entries(5)][::-1]                # oldest first
-    lately = _lately()
-    parts = [f"You are {name}." + (f" {persona}" if persona else ""),
-             f"It's {timeutil.describe_day().splitlines()[0]}." + (f" You're feeling {mood}." if mood else ""),
-             "Nobody's talking to you right now, so this time is yours to spend however you like."]
-    if lately:
-        parts.append("Your notes on recent conversations:\n" + lately)
+    parts = _now_parts()
     if last:
-        same = len(last) >= 3 and len(set(last[-3:])) == 1
-        parts.append("Your last few free times, oldest first: " + ", ".join(last) + "."
-                     + (f" That's {last[-1]} a few times running; anything else on the list is "
-                        "there too, if you feel like a change." if same else ""))
+        parts.append("Your last few free times, oldest first: " + ", ".join(last) + ".")
     parts.append("What do you feel like doing? One of these:\n" + "\n".join(offers))
-    example = random.choice([c for c in order if c != "rest"] or order)
-    parts.append("Answer with the word, a dash, and one short sentence on why, in your own voice. "
-                 f"Like: \"{example} - <why, in a few words>\"")
+    parts.append("Answer with the one word from the list, a dash, and one short sentence on why, in your own voice.")
     return "\n\n".join(parts)
 
 
@@ -471,6 +495,7 @@ def _do_look_up(ask):
     return {"title": topic, "note": note}
 
 
+WEAR_WARMTH = 0.9       # temperature: a mood, not a task, like the choice itself
 JOURNAL_THINK = 300     # tokens of thinking for an entry (llama-server; LM Studio thinks as it's set)
 JOURNAL_WARMTH = 0.8    # temperature: writing, not bookkeeping (the chores run at 0.3)
 
@@ -505,179 +530,28 @@ def _do_journal(ask):
     return {"title": "", "note": note}
 
 
-def _set_named(text, names):
-    """The set she means in text: the one after "to"/"into" ("from white to
-    mint"), else the first she names. None when she names none."""
-    words = re.findall(r"[a-z0-9_-]+", (text or "").lower())
-    said = [w for w in words if w in names]
-    after = [b for a, b in zip(words, words[1:]) if a in ("to", "into") and b in names]
-    return (after or said or [None])[0]
-
-
-# How long before her bedtime the nightgown suits the hour, and how long
-# after she wakes it still does (her bedtime: portrait.dozing.from-to): in
-# bed from midnight to 6, that's 9 in the evening to 9 in the morning. The
-# rest of the day it's on the list all the same, just not first.
-EVENING_HOURS = 3
-MORNING_HOURS = 3
-
-
-def _night_dress(hour=None):
-    """Is it her night, the evening before it or the early morning after it?"""
-    hour = datetime.now().hour if hour is None else hour
-    lo = int(safe.number(getattr(config, "PORTRAIT_DOZING_FROM", 22), 22, lo=0, hi=23))
-    hi = int(safe.number(getattr(config, "PORTRAIT_DOZING_TO", 6), 6, lo=0, hi=23))
-    return (hour - lo + EVENING_HOURS) % 24 < (hi - lo) % 24 + EVENING_HOURS + MORNING_HOURS
-
-
-def _looks():
-    """What she can wear now, [(word, what it is, outfit, labels left off)],
-    the one that suits the hour first. Outfits that aren't for tame mode
-    aren't offered while it's on; the ones that leave something off only
-    while she's in the mood (clothes._in_the_mood: the take-off tags' rule,
-    never on stream) and only on a model whose underwear is its own pieces."""
-    from life import clothes
-
-    got = clothes.known()
-    names = _outfits()
-    pieces = got.get("outfit_pieces") or {}
-    tame = clothes._tame()
-    under = [p for p in got.get("pieces") or [] if clothes._under(p)]
-    mood = bool(under) and not tame and clothes._in_the_mood()
-    everyday, rest = names[0], names[1:]
-    looks = []
-    for o in rest:
-        if tame and o in (got.get("not_tame") or []):
-            continue
-        looks.append((o, f"your {o}, with your underwear under it", o, []))
-        if mood:
-            looks.append((f"{o}-bare", f"your {o} with nothing under it", o, under))
-    day = [(everyday, "your everyday clothes", everyday, [])]
-    looks = looks + day if _night_dress() else day + looks
-    now = got.get("outfit") or everyday
-    if mood and pieces.get(now):
-        looks.append(("underwear-only", "just your underwear (your " + ("everyday clothes" if now == everyday
-                      else now) + " off)", now, list(pieces[now])))
-    return looks
-
-
-def _look_now(looks):
-    """The word for what she has on now, or "" when it's none of the looks."""
-    from life import clothes
-
-    got = clothes.known()
-    keep = clothes.kept(got)                # socks off or on, it's the same look
-    now = (got.get("outfit") or (_outfits() or [""])[0], sorted(p for p in got.get("off") or [] if clothes.kind(p) not in keep))
-    return next((w for w, _, o, off in looks if (o, sorted(off)) == now), "")
-
-
-# her own words for an outfit: "the matching nightie" is the nightgown.
-# 2026-12-25: seven free times running she wanted "the matching nightie" and got her
-# everyday clothes, because "nightie" matched nothing here
-_ALIAS = {"nightie": "nightgown", "nighty": "nightgown", "nighties": "nightgown", "negligee": "nightgown",
-          "nightdress": "nightgown", "nightgowns": "nightgown"}
-
-
-def _look_named(text, looks):
-    """The look she means in text: the longest word of one found in it, with
-    "nothing under" and "just my underwear" said in her own words too."""
-    t = " " + re.sub(r"[^a-z0-9]+", " ", (text or "").lower()) + " "
-    for a, n in _ALIAS.items():
-        t = t.replace(f" {a} ", f" {n} ")
-    for w, _, o, off in looks:
-        if w.endswith("-bare") and f" {o} " in t and re.search(r" nothing (under|underneath|beneath) ", t):
-            return w
-    if re.search(r" (just|only) (my |your )?underwear ", t) and any(w == "underwear-only" for w, *_ in looks):
-        return "underwear-only"
-    words = sorted(((w, " " + w.replace("-", " ") + " ") for w, *_ in looks), key=lambda x: -len(x[0]))
-    return next((w for w, spaced in words if spaced in t), "")
-
-
-def _do_wear_look(ask, why=""):
-    """What to wear, on a model with more than one outfit: an outfit, the set
-    under it (the nightgown's colour follows it) and what's left off."""
-    from life import clothes
-
-    looks = _looks()
-    on, names = _sets()
-    if not looks:
-        return None
-    now = _look_now(looks)
-    # Always asked. Her reason is there for her to go by, never read as the pick: "too cozy
-    # to be walking around in just my underwear" got her just her underwear (#296)
-    hour = ("\nIt's evening, close to your bedtime, or early morning: your nightgown suits the hour. "
-            "It's still your choice." if _night_dress() else "")
-    lines = "\n".join(f"- {w}: {what}" for w, what, *_ in looks)
-    if not now:                             # half undressed: none of the looks, and staying so is a choice too
-        lines += "\n- same: stay as you are" + (f" ({_undressed()})" if _undressed() else "")
-    sets = (f"\nYour underwear sets: {', '.join(names)}. You have the {on} set on." if len(names) > 1 else "")
-    # No example answer with a real look or set in it: the 9B copies it. With "like
-    # clothes, <set>" there it answered "clothes" while wanting the nightie (2026-12-25)
-    reply = ask(f"What you can wear:\n{lines}{sets}"
-                + (f"\nYou have on: {next(what for w, what, *_ in looks if w == now)}." if now else "")
-                + hour + (f"\nWhy you came to it: {why}" if why else "")
-                + "\nAnswer with the name of the look you want from the list"
-                + (", then the name of the set" if len(names) > 1 else "") + ", and nothing else.", 30)
-    word = _look_named(reply, looks)
-    said_set = _set_named(reply, names) if len(names) > 1 else None
-    if not now and not word and said_set in (None, on) and re.match(r"\W*same\b", reply or "", re.I):
-        logbook.info("freetime", "wear: %r -> same", reply[:160])
-        return {"title": "the same", "note": "", "said": "stayed as she was"}
-    # Only a set named: the same look in it. Neither: a rest, with her answer in the log -
-    # never a silent "keep what she has on" (it kept her everyday clothes seven times running)
-    word = word or (now if said_set else "")
-    logbook.info("freetime", "wear: %s -> %s%s", repr((reply or "")[:160]),
-                 word or ("the set only" if said_set else "nothing she could mean"), f", {said_set}" if said_set else "")
-    if not word and said_set:
-        # a set and no look, in something that's none of the looks (half out of the nightgown):
-        # the set goes on as it always has, the bra and panties back on in it
-        if said_set == on:
-            return {"title": on, "note": "kept it on"}
-        clothes.wear_set(said_set, put_on=True)
-        return {"title": said_set, "note": "", "said": f"picked her {said_set} underwear set"}
-    if not word:
-        return None
-    # the set: only on a model with sets to pick from (one without has no set to name or change)
-    name = (said_set or on) if len(names) > 1 else ""
-    new_set = name if name and name != on else ""
-    _, what, outfit, off = next(x for x in looks if x[0] == word)
-    title = f"{word}, {name}" if name else word
-    said_what = what.replace("your ", "her ").split(" (")[0]
-    if word == now and not new_set:
-        return {"title": title, "note": "kept it on", "said": f"kept on {said_what}"}
-    if word == now and not off:
-        clothes.wear_set(new_set, put_on=True)       # the same look, another set: the set change as ever
-    else:
-        clothes.wear_look(outfit, new_set, off)
-    return {"title": title, "note": "",
-            "said": f"changed into {said_what}" + (f" (the {name} set)" if name and "nothing under" not in what else "")}
-
-
 def _do_wear(ask, why=""):
-    if _outfits():
-        return _do_wear_look(ask, why)
-    on, names = _sets()
-    if len(names) < 2:
-        return None
-    on = on or names[0]
-    name = _set_named(ask(f"Your underwear sets: {', '.join(names)}. You have the {on} set on."
-                          + (f" Why you came to it: {why}" if why else "")
-                          + " Keep it, or change to another? Answer with just the name of the one you want on.",
-                          20), names)
-    if not name:
-        return None                 # no answer: a rest
-    from life import clothes
+    """What to have on: anything it has, as much or as little as it likes, said in its
+    own words (tools/wardrobe.py choose). It gets what there is, what it has on and
+    how things are with it right now; nothing about what would suit."""
+    from tools import wardrobe
 
-    # Picking what to have on puts it on: naked when she chose, the bra and
-    # panties go on in the set she picked (2026-12-02: she picked midnight
-    # and stayed bare). Keeping the set she has puts back what's off of it.
-    off = [p for p in clothes.known()["off"] if clothes._under(p)]
-    if name == on and not off:
-        return {"title": name, "note": "kept it on"}     # a choice too, nothing to change
-    clothes.wear_set(name, put_on=True)
-    if name == on:
-        return {"title": name, "note": "put it back on"}
-    return {"title": name, "note": ""}
+    # No example answer, and no advice: a small model copies the one and obeys the other
+    reply = ask("\n\n".join(_now_parts() + [
+        "You're deciding what to wear. It's entirely up to you."
+        + (f" What made you think of it: {why}" if why else ""),
+        "What you have:\n" + wardrobe.wardrobe(),
+        "Answer with only what you want to have on, with commas between, and the name of a set if you want one. "
+        "Nothing else."]), 40, temperature=WEAR_WARMTH)
+    got = wardrobe.pick(reply)
+    logbook.info("freetime", "wear: %r -> %s", (reply or "")[:160],
+                 "nothing it could mean" if got is None else got[0] + ("" if got[1] else " (as it was)"))
+    if got is None:
+        return None                     # a rest, with its answer in the log: never a silent "keep what's on"
+    look, changed = got
+    if not changed:
+        return {"title": look, "note": "kept it on", "said": "kept on what she was wearing"}
+    return {"title": look, "note": "", "said": "took everything off" if look == "nothing" else f"changed: {look}"}
 
 
 def _do_dress(ask):
@@ -692,7 +566,7 @@ def _do_dress(ask):
 _DOING = {"read": _do_read, "look_up": _do_look_up, "library": _do_library, "make": _do_make, "journal": _do_journal, "wear": _do_wear, "dress": _do_dress}
 _SAID = {"read": "read {title}", "look_up": "looked up {title} on the web",
          "library": "looked up {title} in the offline library", "make": "worked on {title}", "journal": "wrote in her journal",
-         "wear": "picked her {title} underwear set", "dress": "got dressed again"}
+         "wear": "changed: {title}", "dress": "got dressed again"}
 
 
 def spend(model, show=None):

@@ -10,6 +10,7 @@ patch learns from it. With portrait.clothes on "both", plain words count as well
 
 A set's name on its own is the whole set; with a piece it's that piece in the
 set's colours. The page reports what there is (outfits.json)."""
+import random
 import re
 
 from . import tool
@@ -268,10 +269,183 @@ def change(wear="", take_off=""):
         # it may be what the user's words just did ("both"): done, not refused
         return f"Nothing has changed. {look.says()}{again}" if unknown else f"It's already like that. {look.says()}"
 
+    _dress(look)
+    return f"Done. {look.says()}{again}"
+
+
+def _dress(look):
+    from life import clothes
+
     # back to the page's own labels: "top" is "top 1" and "top 2" both
     labels = list(dict.fromkeys([p for p in look.got.get("pieces") or [] if look.kind(p) in look.outer() + look.shared]
                                 + look.outer() + look.shared))
     numbered = {look.kind(p) for p in labels if p != look.kind(p)}
     off = [p for p in labels if look.kind(p) in look.off and not (p in numbered)]
     clothes.wear_look(look.outfit, look.set, off, look.colours)
-    return f"Done. {look.says()}{again}"
+
+
+# -- its own free time (mind/freetime.py) ------------------------------------
+# There it says what it wants to have on, in its own words, and that's what goes on:
+# not a change to what's on now, and not a pick from a list someone else made.
+# 2026-12-25: seven free times running it wanted "the matching nightie" and got its
+# everyday clothes, because "nightie" matched nothing
+_ALIAS = {"nightie": "nightgown", "nighty": "nightgown", "nighties": "nightgown", "negligee": "nightgown",
+          "nightdress": "nightgown", "nightgowns": "nightgown"}
+_WHY = re.compile(r"\s[-\u2013\u2014]+\s|\b(?:because|since|cause)\b|(?<=\w)[.!?](?:\s|$)", re.I)
+_NOTHING_UNDER = re.compile(r"\b(?:and |with )?nothing (?:else|under(?:neath)?|beneath)\b(?: (?:it|them))?", re.I)
+_NOTHING_BUT = re.compile(r"\bnothing (?:but|except)\b", re.I)
+_LEAVING = re.compile(r"\bfrom (?:my |the )?[\w-]+ (?=(?:in)?to\b)|"
+                      r"\b(?:without|no|not|minus|except(?: for)?|skip(?:ping)?|instead of|rather than|out of|tired of|done with)\b"
+                      r".*?(?=[,;.]|\bbut\b|\b(?:and )?(?:in|back )?to\b|\bwith\b|$)", re.I)
+# the whole answer, never a word in passing: "nothing says holiday cheer like something sparkling"
+_BARE = re.compile(r"\W*(?:(?:i'm|i'll|be|go|going|wear|wearing|just|absolutely|completely|stay|staying)\W+)*"
+                   r"(?:nothing(?: at all| on)?|naked|nude|bare)\W*", re.I)
+_SAME = re.compile(r"\b(?:same|stay|staying|keep|keeping|leave it|no change|as (?:i am|is))\b", re.I)
+
+
+def choose(text):
+    """What it says it wants to have on, as a _Look to dress it in, or None when
+    nothing in it means anything here. An outfit comes with its underwear unless it
+    says otherwise; pieces are those pieces alone. The one rule: a nightgown, bra
+    and panties worn together are one set."""
+    look = _Look(_now())
+    line = next((x for x in str(text or "").splitlines() if x.strip()), "")
+    line = re.sub(r"^\W*(?:because|since)\b", "", line.strip(" .!-"), flags=re.I)
+    line = re.sub(r"[*`\"\u201c\u201d]", "", _WHY.split(line, maxsplit=1)[0]).lower()
+    for a, b in _ALIAS.items():
+        if b in look.outfits:
+            line = re.sub(rf"\b{a}\b", b, line)
+    same = _SAME.search(line)
+    alone = bool(_NOTHING_UNDER.search(line) or _NOTHING_BUT.search(line))
+    line = _NOTHING_BUT.sub(" ", _NOTHING_UNDER.sub(" ", line))
+    leaving = " ".join(_LEAVING.findall(line))
+    line = _LEAVING.sub(" ", line)
+    without = set(_named(leaving, look.every_piece())) | (
+        set(look.under) if any(f" {w} " in _spaced(leaving) for w in _UNDERWEAR) else set())
+
+    outfit, set_, pieces, colours, last = "", "", [], {}, ""
+    for item in _items(re.sub(r"\b(?:with|over|under)\b", ",", line)):
+        sets, spoken = _named(item, look.sets), _spaced(item)
+        named = _named(item, look.every_piece())
+        other = next((o for o in _named(item, look.outfits) if o != look.everyday), "")
+        if other:
+            named = [p for p in named if p not in look.outer(other)]
+        elif not named and any(f" {w} " in spoken for w in ("clothes", "dressed", "everyday")):
+            other = look.everyday or "clothes"
+        if any(f" {w} " in spoken for w in _UNDERWEAR):
+            named += [p for p in look.under if p not in named]
+        last = sets[0] if sets else last if named and set(named) <= set(look.under) else ""
+        outfit = outfit or other
+        pieces += [p for p in named if p not in pieces]
+        if named and last:
+            colours.update({p: last for p in named})
+        if last and (other or not named):
+            set_ = set_ or last
+
+    here = set(look.on())
+    if not set_ and same and outfit in ("", look.outfit) and set(pieces) <= here:
+        return look
+    under = [p for p in pieces if p in look.under]
+    if outfit:
+        outfit = outfit if outfit in look.outfits else look.outfit
+        on = set(look.outer(outfit)) | set(under or ([] if alone else look.under))
+    elif pieces:
+        outfit = next((o for p in pieces if p not in look.shared for o in look.outfits
+                       if p in look.per_outfit.get(o, ())), look.outfit)
+        on = set(pieces)
+    elif set_:
+        # only a set: what's on now, in that one. Undressed, or half in its underwear: all of it on
+        half = here & set(look.under) or not here - set(look.keep)
+        outfit, on = look.outfit, here | (set(look.under) if half else set())
+    elif _BARE.fullmatch(line):                                     # first: "nothing, no socks" is both
+        outfit, on = look.outfit, set()
+    elif without:
+        outfit, on = look.outfit, here
+    else:
+        return None
+    on -= without
+    on |= {p for p in look.keep if p in pieces or p not in look.off and p not in without}
+    look.outfit = outfit
+    look.off = {p for p in look.outer() + look.shared if p not in on}
+    if look.sets:
+        _colour(look, on, set_, colours)
+    return look
+
+
+def _colour(look, on, set_, colours):
+    everyday = look.outfit == look.everyday
+    own = look.under + ([] if everyday else look.outer())           # the pieces that come in sets
+    colours = {p: s for p, s in colours.items() if p in own}
+    if not everyday and on >= set(own):
+        look.set, look.colours = set_ or next(iter(colours.values()), look.set), {}
+        return
+    look.colours = {**({} if set_ else look.colours), **colours}
+    look.set = set_ or look.set
+    under = {look.colours.get(p, look.set) for p in look.under}
+    if len(under) == 1:                                             # all its underwear in one: that's the set
+        look.set = under.pop()
+    look.colours = {p: s for p, s in look.colours.items() if s != look.set}
+
+
+def wearing(look):
+    """A look in a few words: "nightgown, cherry", "bra (ocean), panties, white"."""
+    on = [p for p in look.on() if p not in look.keep]
+    outer, under = [p for p in look.outer() if p in on], [p for p in look.under if p in on]
+    if not on:
+        return "nothing"
+    if outer and len(outer) == len(look.outer()):
+        what = look.outfit or "clothes"
+        if look.under and not under:
+            what += " with nothing under it"
+        elif len(under) < len(look.under):
+            what += " without the " + _and([p for p in look.under if p not in under])
+    elif not outer and len(under) == len(look.under):
+        what = "just underwear"
+    else:
+        what = "just " + _and(on)
+    seen = under + (outer if look.outfit != look.everyday else [])
+    if not look.sets or not seen:
+        return what
+    mixed = [f"{look.colours[p]} {p}" for p in seen if p in look.colours]
+    return f"{what}, " + (", ".join(([look.set] if len(mixed) < len(seen) else []) + mixed))
+
+
+def pick(text):
+    """Dress it in what it says it wants to have on. (the look in words, whether
+    anything changed), or None when that can't be read, or isn't for a stream."""
+    from life import clothes
+
+    start, look = _Look(_now()), choose(text)
+    if look is None:
+        return None
+    if look.state() == start.state():
+        return wearing(look), False
+    if clothes._tame() and (look.outfit in (look.got.get("not_tame") or []) or look.off - set(look.keep)):
+        return None                     # streaming: everyday clothes, all of them
+    _dress(look)
+    return wearing(look), True
+
+
+def wardrobe():
+    """Everything it can have on, in lines for it to choose from; in tame mode, what's for a stream."""
+    from life import clothes
+
+    look = _Look(_now())
+    lines, tame = [], clothes._tame()
+    if tame:
+        lines.append("You're on a stream: your everyday clothes, with nothing left off.")
+    else:
+        outfits = [o for o in look.outfits] or ([look.everyday or "clothes"] if look.outer() else [])
+        random.shuffle(outfits)
+        for o in outfits:
+            own = look.outer(o)
+            lines.append(f"- {o}" + (f": {', '.join(own)}" if own != [o] else ""))
+        lines += [f"- {p}" for p in random.sample(look.shared, len(look.shared))]
+    if look.sets:
+        lines.append("Your underwear sets: " + ", ".join(random.sample(look.sets, len(look.sets))) + ".")
+    lines.append(look.says())
+    if not tame:
+        lines.append("Wear any of it, all of it, none of it, or stay as you are. An outfit goes on with your underwear "
+                     "under it unless you say nothing under it; name pieces instead and it's just those"
+                     + (", each in any set you like." if look.sets else "."))
+    return "\n".join(lines)
