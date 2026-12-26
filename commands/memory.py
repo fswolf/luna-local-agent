@@ -290,6 +290,11 @@ def handle(text):
                            else f"No note {words[2]} marked wrong.")
             return True
 
+        # the bugs its steps fixed, as training examples (training/fixes.py)
+        if len(words) >= 2 and words[1] == "collect":
+            _collect(words[2:])
+            return True
+
         # background work on a project's folder (mind/worker.py)
         if len(words) >= 2 and words[1] in ("work", "stop", "folder", "check", "role", "undo", "allow", "disallow", "keep"):
             _project_work(text, words)
@@ -304,12 +309,17 @@ def handle(text):
                 return True
 
             if words[1] == "show":
+                from training import fixes
+
                 log = projects.entries(n)
+                found = fixes.summary(p, projects.steps(n, fixes.STEPS))
                 ui.add_message("system", "\n".join(
                     [projects.render(p, recent=0)]
                     + ([f"   role while working on it: {p['role']}"] if p["role"] else [])
                     + [f"  [{e['id']}] {e['at'][:16].replace('T', ' ')}  {e['kind']}: {e['text']}" for e in log[-30:]]
                     + ([] if log else ["  (nothing recorded yet)"])
+                    + ([f"  {found['new']} fix{'es' if found['new'] != 1 else ''} not collected as training "
+                        f"examples yet: /projects collect {n}"] if found["new"] else [])
                     + (["  /projects wrong <note> hides a wrong note from her; /projects unplan "
                         f"{n} clears her plan; the memory page's Projects tab edits it."] if log or p["next"] else [])))
                 return True
@@ -352,7 +362,8 @@ def handle(text):
                + (f"  - next: {p['next']}" if p["next"] and p["status"] != "done" else "") for p in rows]
             + ["/projects show <n> for the log; done|pause|resume|drop|unplan <n> to steer; "
                "wrong <note> hides a wrong note (right <note> undoes it); "
-               "folder|check|work|stop <n> for work in the background. The Projects page "
+               "folder|check|work|stop <n> for work in the background; "
+               "collect <n> turns its fixes into training examples. The Projects page "
                "(Tab, pages) does all of this with buttons."]))
         return True
 
@@ -532,6 +543,51 @@ def _conclusions(word):
                  "concludes about them: said (you told her) or inferred (her read). /conclusions <name> (or me) "
                  "lists them; why <n>, wrong <n>, restore <n>.")
     return "\n".join(lines)
+
+
+def _collect(words):
+    """/projects collect [<n> | stop]: the bugs a project's steps fixed, as training examples
+    (training/fixes.py). Without a number: how far it is, and which projects have some."""
+    from mind import projects
+    from training import fixes
+
+    say = lambda line: ui.add_message("system", line)
+
+    if words and words[0] == "stop":
+        ok, said = fixes.stop()
+        say(f"{said[0].upper()}{said[1:]}.")
+        return
+
+    if words:
+        n = _id(words[0]) if words[0].lstrip("#").isdigit() else None
+        p = projects.get(n) if n is not None else None
+        if not p:
+            say(f"No project {words[0]}. /projects collect <n>, or /projects collect stop.")
+            return
+
+        def done(line, added):
+            say(f"Project {n}: {line}" + (" /examples next goes through them." if added else ""))
+
+        ok, said = fixes.start(n, done)
+        say(f"Project {n}: {said}. It says here when it's done; /projects collect shows how far it is, "
+            "/projects collect stop ends it." if ok else f"Project {n}: not started, {said}.")
+        return
+
+    at, line = fixes.running()
+    lines = []
+    for p in projects.projects():
+        found = fixes.summary(p, projects.steps(p["id"], fixes.STEPS))
+        if found["all"]:
+            lines.append(f"{p['id']:>3}. {p['title']}: {found['new']} not collected yet, of {found['all']} "
+                         f"fix{'es' if found['all'] != 1 else ''}")
+            if found["line"] and not found["running"]:
+                lines.append(f"      last time: {found['line']}")
+    if not lines:
+        say("Nothing to collect yet: no project has a step that turned a failing check into a passing one.")
+        return
+    say("\n".join(([f"Collecting from project {at}: {line}."] if at is not None else [])
+                  + ["Fixes to collect as training examples:"] + lines
+                  + ["/projects collect <n> starts it, /projects collect stop ends it. What it finds waits for you: /examples next."]))
 
 
 def _changes(p, steps):

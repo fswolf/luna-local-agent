@@ -106,8 +106,10 @@ function card(r) {
   return `<div class="ex ${s}" data-id="${esc(r.id)}">
     <div class="meta"><span class="badge ${s}">${WORD[s]}</span>${r.copied ? `<span class="badge copy" title="${esc(`${r.copied.run} words in a row from ${r.copied.back === 1 ? "the last reply" : r.copied.back + " replies back"}, ${Math.round(r.copied.share * 100)}% of this reply copied: \u201c${r.copied.text}\u201d. A self-copying reply teaches the copying.`)}">self-copy: ${r.copied.run} words</span>` : ""}
       <select data-kind>${["habit", "gesture"].map(k => `<option${k === r.kind ? " selected" : ""}>${k}</option>`).join("")}</select>
-      <span>${esc(r.source)} · ${esc(r.when)} · ${esc(r.model)}</span></div>
-    <div class="who">You said</div><div class="said">${esc(r.said)}</div>
+      <span>${[r.source, r.when, r.model].filter(Boolean).map(esc).join(" · ")}</span></div>
+    ${r.fix ? `<div class="who">Found in project #${esc(r.fix.project)} (${esc(r.fix.title)}), step ${esc(r.fix.step)}. ${esc(
+      `It took ${r.fix.steps} step${r.fix.steps === 1 ? "" : "s"} and ${r.fix.calls} tool calls. ${r.fix.lines} of the ${r.fix.of} changed lines ${r.fix.lines === 1 ? "was" : "were"} needed; this is the short way to the same fix, really run on a copy of the project.`)}</div>` : ""}
+    <div class="who">${r.fix ? "The job" : "You said"}</div><div class="said">${esc(r.said)}</div>
     ${r.original ? `<div class="who">${r.followed ? "Luna said first, before she was sent back (learned as a reply not to give)" : "Luna said"}</div><div class="was">${esc(r.original)}</div>` : ""}
     ${r.note ? `<div class="who">Your note (she rewrote it from this)</div><div class="was">${esc(r.note)}</div>` : ""}
     ${(r.steps || []).length ? `<details open><summary>${r.followed && stateOf(r) !== "bad" ? "the tools she used once she was sent back, as if she'd done it straight away" : "the tools it used"} (what came back is never learned)</summary>

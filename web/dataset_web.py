@@ -4,7 +4,8 @@
 
 Every example kept with /good or /fix (and, later, the gesture-tagged
 ones), newest first: your message, her reply, your version if you fixed
-it. Approve, mark bad (a reply not to give: KTO learns from it, like a
+it. The Projects page's Collect examples adds its own here too, waiting
+(training/fixes.py). Approve, mark bad (a reply not to give: KTO learns from it, like a
 thumbs down), drop (kept, but never trained on either way), edit the reply,
 or delete
 it for good. The prompt she was answering is there too, folded away.
@@ -39,7 +40,7 @@ def _row(r):
             "model": r.get("model"), "approved": r.get("approved"), "state": dataset.state(r),
             "said": said, "reply": r.get("reply"),
             "original": r.get("original"), "followed": bool(r.get("followed")),
-            "note": r.get("note"),
+            "note": r.get("note"), "fix": r.get("fix"),
             "context": [m for m in msgs if m.get("role") != "system"][:-1],
             "steps": _steps(r.get("rounds")),
             "system": f"{system}\n\n{note}" if note else system,

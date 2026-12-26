@@ -773,6 +773,11 @@ function card(p) {
     if (p.branch) st.append(pill("", p.branch, "the git branch its work goes on"));
     body.append(st);
   }
+  if (p.collect && p.collect.line) {
+    const c = el("div", "hint collect", p.collect.running ? "Collecting examples: " + p.collect.line : p.collect.line + " ");
+    if (!p.collect.running) { const a = el("a", "", "Examples"); a.href = "../examples/"; c.append(a); }
+    body.append(c);
+  }
   // tabs: work, log, edit; one open at a time, none at first
   const tabs = el("div", "tabs"), panel = el("div", "panel");
   const defs = [...(p.game ? [] : [["work", "Background work"]]), ...(p.folder && !p.game ? [["allowed", "Allowed"]] : []),
@@ -801,6 +806,17 @@ function card(p) {
     kb.onchange = () => act({action: "keep_open", id: p.id, on: kb.checked});
     keep.append(kb, " Keep open");
     acts.append(keep);
+  }
+  if (p.collect && p.collect.running) {
+    acts.append(btn("Stop collecting", "danger", () => act({action: "collect_stop", id: p.id})));
+  } else if (p.collect) {
+    // bugs its steps fixed, as training examples (training/fixes.py); approved on the Examples page
+    const c = btn("Collect examples" + (p.collect.new ? ` (${p.collect.new})` : ""), "", () => act({action: "collect", id: p.id}),
+      p.collect.all ? "Finds each step that got a failing check to pass, cuts the change down to what mattered, and puts it on " +
+                      "the Examples page for you to approve. Works on a copy; the project isn't touched."
+                    : "Nothing to collect yet: no step here has turned a failing check into a passing one.");
+    c.disabled = !p.collect.all || p.collect.busy;
+    acts.append(c);
   }
   if (p.status === "active") acts.append(btn("Pause", "", () => act({action: "status", id: p.id, status: "paused"})),
                                          btn("Done", "", () => act({action: "status", id: p.id, status: "done"})));

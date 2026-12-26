@@ -544,6 +544,31 @@ def from_lesson(lesson, row_id, answer, model=""):
     return example
 
 
+def add_fix(system, asked, rounds, tools, reply, fix):
+    """A bug that was fixed in a project's background work, cut down to the short way there
+    (training/fixes.py): the calls were really made and gave these results. It waits for you on the
+    examples page (approved None). fix says where it's from: the project, the step, how long it took."""
+    example = {
+        "id": uuid.uuid4().hex[:12],
+        "when": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "model": "",
+        "kind": "habit",
+        "source": "fix found",
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": asked}],
+        "rounds": rounds,
+        "tools": tools,
+        "reply": reply,
+        "original": None,
+        "approved": None,
+        "fix": fix,
+    }
+    with _lock:
+        os.makedirs(FOLDER, exist_ok=True)
+        with open(FILE, "a", encoding="utf-8") as f:
+            f.write(json.dumps(example, ensure_ascii=False) + "\n")
+    return example
+
+
 def _followed(turn, reply, bad):
     """A sent-back turn's example fields. Kept as good (or with your version):
     the calls of every pass and her answer after them (or yours), with what she

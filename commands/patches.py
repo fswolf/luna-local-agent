@@ -11,6 +11,8 @@ import os
 
 import ui
 
+_shown = {"id": None}        # the example /examples next or show put up last: approve, bad and drop mean it
+
 
 def _short(text, n=70):
     text = " ".join(str(text).split())
@@ -62,8 +64,12 @@ def handle(text):
             + " any more.")
         return True
 
-    if text == "/examples":
+    if text == "/examples" or text.startswith("/examples "):
         from training import dataset
+
+        if text[len("/examples"):].strip():
+            _examples(text[len("/examples"):].strip())
+            return True
 
         c = dataset.counts()
         lines = ["Examples for her patches (agent/dataset/, never committed):"]
@@ -72,10 +78,11 @@ def handle(text):
                          f"{n['waiting']} waiting, {n['dropped']} dropped")
         lines.append("/good keeps her last reply, /fix <better> keeps your version, /unrate takes it back. "
                      "A first patch wants 300 to 500.")
+        lines.append(_EXAMPLES_HELP)
         try:
             from web import dataset_web
 
-            lines.append(f"Look through them: {dataset_web.url()}")
+            lines.append(f"Or in the browser: {dataset_web.url()}")
         except Exception:
             pass
         ui.add_message("system", "\n".join(lines))
@@ -127,6 +134,126 @@ def handle(text):
         return True
 
     return False
+
+
+_EXAMPLES_HELP = ("/examples next shows the oldest one waiting, then /examples approve, bad or drop is about that one. "
+                  "/examples list [waiting|approved|bad|dropped|all] [habit|gesture]; show|prompt <id>; "
+                  "approve|bad|drop|delete <id> [<id> ...]; edit <id> <the reply it should be>; "
+                  "kind <id> habit|gesture. The start of an id is enough.")
+_LISTED = 40
+
+
+def _examples(rest):
+    """/examples and its subcommands: what the Examples page does (web/dataset_web.py), typed."""
+    from training import dataset
+
+    say = lambda line: ui.add_message("system", line)
+    word, _, arg = rest.partition(" ")
+    word, arg = word.lower(), arg.strip()
+    rows = dataset.examples()                          # oldest first
+
+    def one(start):
+        """The example whose id starts so, or None (said)."""
+        found = [r for r in rows if str(r.get("id")).startswith(start.lower().lstrip("#"))] if start.strip("#") else []
+        if len(found) == 1:
+            return found[0]
+        say(f"No example {start}." if not found else f"{len(found)} examples start with {start}: type more of the id.")
+        return None
+
+    if word == "next":
+        waiting = [r for r in rows if dataset.state(r) == "waiting"]
+        if not waiting:
+            say("No examples are waiting.")
+            return
+        _shown["id"] = waiting[0]["id"]
+        say(_example(waiting[0]) + f"\n\n{len(waiting)} waiting. /examples approve, bad or drop is about this one; "
+            "/examples edit " + waiting[0]["id"][:6] + " <reply> changes its answer first.")
+    elif word == "list":
+        asked = arg.lower().split()
+        states = [w for w in asked if w in ("waiting", "approved", "bad", "dropped")]
+        kinds = [w for w in asked if w in dataset.KINDS]
+        if len(states) + len(kinds) + ("all" in asked) != len(asked):
+            say(_EXAMPLES_HELP)
+            return
+        if not states and "all" not in asked:
+            states = ["waiting"]
+        found = [r for r in reversed(rows) if (not states or dataset.state(r) in states) and (not kinds or r.get("kind") in kinds)]
+        say("\n".join([f"Examples, {' '.join(states + kinds) or 'all'} ({len(found)}), newest first:"]
+                      + [f"  {r['id'][:6]}  {dataset.state(r):8}  {r.get('kind')}, {r.get('source')}  {_short(r.get('reply') or '', 80)}"
+                         for r in found[:_LISTED]]
+                      + ([f"  ... and {len(found) - _LISTED} more"] if len(found) > _LISTED else [])))
+    elif word in ("show", "prompt"):
+        row = one(arg) if arg else next((r for r in rows if r["id"] == _shown["id"]), None)
+        if row:
+            _shown["id"] = row["id"]
+            say(_example(row, prompt=word == "prompt"))
+        elif not arg:
+            say(f"/examples {word} <id>")
+    elif word in ("approve", "bad", "drop", "delete"):
+        starts = arg.split()
+        if not starts and (word == "delete" or not _shown["id"]):      # for good: only one you named
+            say(f"/examples {word} <id>" + ("" if word == "delete" else ", or /examples next first."))
+            return
+        do = {"approve": dataset.approve, "bad": dataset.mark_bad, "drop": dataset.drop, "delete": dataset.remove}[word]
+        said = {"approve": "approved", "bad": "marked bad (a reply not to give)", "drop": "dropped (kept, never trained on)",
+                "delete": "deleted for good"}[word]
+        chosen = [one(s) for s in starts] if starts else [r for r in rows if r["id"] == _shown["id"]]
+        done = [r["id"][:6] for r in chosen if r and do(r["id"])]
+        if any(r and r["id"] == _shown["id"] for r in chosen):
+            _shown["id"] = None                        # a second /examples approve isn't about it any more
+        if done:
+            left = sum(dataset.state(r) == "waiting" for r in dataset.examples())
+            say(f"{', '.join(done)} {said}. {left} waiting" + (": /examples next." if left else "."))
+        elif not starts:
+            say("That example is gone.")
+    elif word == "edit":
+        start, _, reply = arg.partition(" ")
+        if not reply.strip():
+            say("/examples edit <id> <the reply it should be>")
+            return
+        row = one(start)
+        if row:
+            dataset.update(row["id"], reply=reply)
+            _shown["id"] = row["id"]
+            say(f"{row['id'][:6]}'s answer changed; it's {dataset.state(row)}"
+                + (": /examples approve keeps it." if dataset.state(row) == "waiting" else "."))
+    elif word == "kind":
+        start, _, kind = arg.partition(" ")
+        if kind.strip().lower() not in dataset.KINDS:
+            say(f"/examples kind <id> {'|'.join(dataset.KINDS)}")
+            return
+        row = one(start)
+        if row:
+            dataset.update(row["id"], kind=kind.strip().lower())
+            say(f"{row['id'][:6]} is a {kind.strip().lower()} example now.")
+    else:
+        say(_EXAMPLES_HELP)
+
+
+def _example(r, prompt=False):
+    """One example to read, as the Examples page shows it; prompt: with everything the model saw before it."""
+    from web import dataset_web
+
+    row, fix = dataset_web._row(r), r.get("fix")
+    out = [f"Example {row['id'][:6]}  [{row['state']}]  {row['kind']}, {row['source']}, {str(row['when'])[:16].replace('T', ' ')}"]
+    if fix:
+        out.append(f"Found in project #{fix['project']} ({fix['title']}), step {fix['step']}. It took {fix['steps']} "
+                   f"step{'s' if fix['steps'] != 1 else ''} and {fix['calls']} tool calls; {fix['lines']} of the "
+                   f"{fix['of']} changed lines mattered.")
+    if prompt:
+        out += ["", "The prompt:", row["system"].strip()]
+        out += [f"{m.get('role')}: {m.get('content')}" for m in row["context"]]
+    out += ["", "The job:" if fix else "You said:", row["said"].strip()]
+    if row["original"]:
+        out += ["", "The model said:", str(row["original"])]
+    if row["note"]:
+        out += ["", "Your note:", str(row["note"])]
+    if row["steps"]:
+        out += ["", "Tools used:"] + [x for s in row["steps"] for x in ("", s)]
+    out += ["", "The answer (what is learned):" if row["state"] != "bad" else "The answer (a reply not to give):", str(row["reply"])]
+    if row["copied"]:
+        out += ["", "It copies earlier replies in the same conversation."]
+    return "\n".join(out)
 
 
 _EVAL_HELP = ("/eval run [label] scores the loaded model against the eval set; /eval compare the last two "

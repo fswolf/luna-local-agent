@@ -16,6 +16,8 @@ import os
 import secrets
 import shutil
 
+from core import logbook
+
 NAME = "projects"
 KEY = secrets.token_urlsafe(24)       # this run's; a POST without it is refused
 HISTORY_STEPS = 300                    # work steps a project's history sends (all that are kept)
@@ -70,6 +72,7 @@ def _project(p, running):
 
     home = os.path.expanduser("~")
     folder = p["workspace"] or ""
+    steps = projects.steps(p["id"], HISTORY_STEPS)
     return {
         "id": p["id"], "title": p["title"], "goal": p["goal"], "status": p["status"], "next": p["next"],
         "updated": p["updated"][:16].replace("T", " "), "retired": bool(p["retired"]),
@@ -84,8 +87,22 @@ def _project(p, running):
         "allow": allow.rules(p),
         "recipe": _draft(p),
         "ongoing": bool(p["ongoing"]),
-        "n_steps": len(projects.steps(p["id"], HISTORY_STEPS)),
+        "n_steps": len(steps),
+        "collect": _collect(p, steps),
     }
+
+
+def _collect(p, steps):
+    """The Collect examples button (training/fixes.py): what there is to collect, how it's going; or None."""
+    if not p["workspace"] or not steps:
+        return None
+    try:
+        from training import fixes
+
+        return fixes.summary(p, steps)
+    except Exception as e:
+        logbook.warn("projects", "the examples to collect couldn't be counted: %s", e)
+        return None
 
 
 def history(project_id=None):
@@ -342,6 +359,9 @@ def _act(data):
         said = worker.begin(pid, data.get("steps") or None)
         p = projects.get(pid)
         return p["steps_left"] > 0, said
+    if action in ("collect", "collect_stop"):         # its fixes, as training examples
+        from training import fixes
+        return fixes.start(pid) if action == "collect" else fixes.stop()
     if action == "stop":
         projects.set_work(pid, steps_left=0)
         return True, "background work stopped" + (" (the step running now finishes first)"
