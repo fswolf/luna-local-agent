@@ -2,6 +2,8 @@
 holds (2026-12-26: "take off your bra please" three times, never with change_outfit in the list)."""
 import os
 import sys
+import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -12,6 +14,7 @@ import config  # noqa: E402
 import tools  # noqa: E402
 from core import turnctx  # noqa: E402
 from life import clothes  # noqa: E402
+from mind import embedmem  # noqa: E402
 from tools import routing  # noqa: E402
 
 CORE = ["Time", "Math", "Reminders", "Memory", "Shell", "Help"]
@@ -56,6 +59,44 @@ class Picks(unittest.TestCase):
         with mock.patch.object(routing, "_meaning", side_effect=AssertionError("asked for nothing")), turnctx.begin():
             routing.begin_turn()
             self.assertEqual(routing.choose("hi", few, lambda n: n, quiet=True), set(few))
+
+
+class AVagueGroupDoesntWinEverything(unittest.TestCase):
+    """The score is how much more a group matches what was said than it matches small talk."""
+    DOCS = {"Vague": "vague", "Wardrobe": "clothes", "Email": "mail"}
+    # what a description, or something said, is made of: [anything, clothes, mail]
+    TEXT = {"vague": [.9, .1, .1], "clothes": [.1, .6, 0], "mail": [.2, 0, .6], "take off your bra": [.6, .6, 0]}
+
+    def setUp(self):
+        self.embedded = []
+        for m in (mock.patch.dict(embedmem._state, up=True, checked=time.monotonic() + 1e6, model="m"),
+                  mock.patch.object(embedmem, "_usual", {}), mock.patch.object(embedmem, "_queries", {}),
+                  mock.patch.object(embedmem, "DB_FILE", os.path.join(tempfile.mkdtemp(), "e.db")),
+                  mock.patch.object(embedmem, "_embed", self.embed)):
+            m.start()
+            self.addCleanup(m.stop)
+
+    def embed(self, texts):
+        self.embedded += texts
+        return [next((v for t, v in self.TEXT.items() if x.endswith(t)), [.7, .05, .05]) for x in texts]
+
+    def test_the_specific_one_wins(self):
+        plain = embedmem.rank("take off your bra", list(self.DOCS.values()), routing.ROUTE_INSTRUCT)
+        self.assertEqual(plain[0][1], "vague")                                       # as it was
+        got = routing._meaning("take off your bra", self.DOCS)
+        self.assertEqual(max(got, key=got.get), "Wardrobe")
+
+    def test_small_talk_is_embedded_once(self):
+        for said in ("take off your bra", "hello there", "and now?"):
+            routing._meaning(said, self.DOCS)
+        self.assertEqual(sum(t.endswith("good morning") for t in self.embedded), 1)
+        with mock.patch.object(embedmem, "_usual", {}):                              # after a restart
+            routing._meaning("hi again", self.DOCS)
+        self.assertEqual(sum(t.endswith("good morning") for t in self.embedded), 1)
+
+    def test_without_them_it_still_routes(self):
+        with mock.patch.object(embedmem, "usual", return_value=None):
+            self.assertEqual(set(routing._meaning("take off your bra", self.DOCS)), set(self.DOCS))
 
 
 class WhatTheWardrobeHolds(unittest.TestCase):

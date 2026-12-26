@@ -151,9 +151,24 @@ def _doc(group, entries):
     return (f"{group}. {about}" + " ".join(first))[:_DOC_CHARS]
 
 
+# Things people say that need no tool in particular. How well a group matches these is how
+# well it matches anything, and that comes off its score (_meaning): like zeroing a scale.
+SMALL_TALK = (
+    "good morning", "hey, how are you?", "I'm back", "thank you", "haha that's funny", "yes please",
+    "ok, go ahead", "no, not that one", "what do you think?", "I'm tired today", "can you do something for me?",
+    "tell me more about that", "why did you say that?", "that's a good idea", "please do it now",
+    "I had a long day at work", "are you sure?", "that didn't work", "what was that again?", "I like it",
+    "sorry, I was busy", "let's try something else", "what should we do next?", "goodnight",
+)
+
+
 def _meaning(query, docs):
-    """{group: similarity to what was said}, or None when the embedding
-    server can't answer - and then the turn isn't routed at all."""
+    """{group: how much more it matches what was said than it matches anything}, or None
+    when the embedding server can't answer - and then the turn isn't routed at all.
+
+    By the plain score a vaguely described group beat a specific one whatever was said: "Ask a
+    bigger model" went on 115 of 177 turns and Wardrobe, the lowest of all to begin with,
+    missed "take off your bra for me" (2026-12-26). Without the usual scores, the plain ones."""
     try:
         from mind import embedmem
 
@@ -165,7 +180,8 @@ def _meaning(query, docs):
         return None
 
     by_doc = {d: g for g, d in docs.items()}
-    return {by_doc[d]: s for s, d in ranked if d in by_doc}
+    usual = embedmem.usual(list(docs.values()), SMALL_TALK, ROUTE_INSTRUCT) or {}
+    return {by_doc[d]: s - usual.get(d, 0.0) for s, d in ranked if d in by_doc}
 
 
 def _best(by, n, going=()):
@@ -255,8 +271,9 @@ def choose(query, pool, group_of, previous="", quiet=False):
             held=set(_t().hidden), pulled=set())
 
     if not quiet:
-        logbook.info("tools", "routed: %s (hidden: %s)", ", ".join(sorted(keep)),
-                     ", ".join(sorted(_t().hidden)) or "none")
+        best = sorted(((s, g) for g, s in scores.items() if g not in going), reverse=True)[:top + 2]
+        logbook.info("tools", "routed: %s (hidden: %s) best matches: %s", ", ".join(sorted(keep)),
+                     ", ".join(sorted(_t().hidden)) or "none", ", ".join(f"{g} {s:+.2f}" for s, g in best))
 
     return {n for n in pool if group_of(n) in keep}
 

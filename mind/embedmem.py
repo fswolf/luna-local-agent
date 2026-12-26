@@ -193,6 +193,40 @@ def cosine(a, b):
 _queries = {}
 
 
+def _prefix(instruct=None):
+    """What goes in front of a query: the task, for a model that takes one (Qwen3-Embedding:
+    the configured prefix starts "Instruct:"); any other model gets the configured prefix."""
+    prefix = config.EMBED_QUERY_PREFIX
+    return instruct if instruct and prefix.startswith("Instruct:") else prefix
+
+
+_usual = {}         # (model, prefix, the queries, fact) -> its score for them
+
+
+def usual(facts, queries, instruct=None):
+    """{fact: its average score over these queries}, or None when it can't be done. Some texts
+    are close to nearly anything (a vague one) and some to little (a specific one), and rank()
+    can't tell that from a match: this is what to take off a score so it can. Worked out once
+    a fact; the queries' vectors are kept like a fact's, so they're embedded once ever."""
+    facts, queries = list(dict.fromkeys(facts)), tuple(queries)
+    if not facts or not queries or not available():
+        return None
+    about = (_state["model"], _prefix(instruct), queries)
+    try:
+        if len(_usual) > 500:                       # descriptions changed many times over
+            _usual.clear()
+        new = [f for f in facts if (*about, f) not in _usual]
+        if new:
+            asked = list(_vectors([about[1] + q for q in queries]).values())
+            vectors = _vectors(new)
+            for f in new:
+                _usual[(*about, f)] = sum(cosine(vectors[f], q) for q in asked) / len(asked)
+        return {f: _usual[(*about, f)] for f in facts}
+    except Exception as e:
+        logbook.warn("embed", "usual scores failed: %s", e)
+        return None
+
+
 def _query_vector(query, instruct=None):
     """One turn ranks facts, lessons and past sessions against the same
     words - embed them once, not three times.
@@ -201,9 +235,7 @@ def _query_vector(query, instruct=None):
     configured prefix starts "Instruct:"). Looking for tools is a different
     question from looking for facts about the user, and the model answers
     the question it's asked. Any other model gets the configured prefix."""
-    prefix = config.EMBED_QUERY_PREFIX
-    if instruct and prefix.startswith("Instruct:"):
-        prefix = instruct
+    prefix = _prefix(instruct)
     key = (_state["model"], prefix, query)
     vector = _queries.get(key)
 
