@@ -432,7 +432,7 @@ def prompt(p, ws, changes=""):
         "",
         _seeing_line(),
         "",
-        "Do ONE small step toward the goal, then stop:",
+        f"Do ONE small step toward the goal, then stop. You have {_rounds()} rounds of tool calls for it:",
         "1. Look before you change anything: search_files, list_files, read_file. Don't guess "
         "what a file says.",
         "2. Change files with edit_file for small changes and write_file for new files. Keep what "

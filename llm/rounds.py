@@ -117,6 +117,7 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
     request = _asked(payload)        # what this turn was asked, for the review of a coding turn's change
     _round = -1
     made_room = 0                    # results cut to fit so far this turn (said once, llm/compact.py)
+    notes_round = False              # a work step's extra round, for its notes (mind/coding.py last_notes)
 
     while True:
         # A chat turn working in a project's folder gets the worker's budget
@@ -124,12 +125,15 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
         rounds = coding.rounds(rounds)
         _last_raw["round_limit"] = rounds
         _round += 1
-        if _round >= rounds:
-            _last_raw["ran_out"] = True
-            break
         # Stopped (HOME, !stop) - while a tool ran, or before the turn
         # even got the model: no new round.
-        if interrupts.current().generating.is_set():
+        stopped = interrupts.current().generating.is_set()
+        if _round >= rounds:
+            _last_raw["ran_out"] = True
+            if stopped or notes_round or not coding.last_notes(payload):
+                break
+            notes_round = _last_raw["rounds_fed"] = True         # asked mid-turn: not a training example
+        elif stopped:
             return " ".join(said).strip()
 
         _last_raw["tool_rounds"] = _round + 1
@@ -303,6 +307,12 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
             })
             _last_raw["rounds"].append({"role": "tool", "tool_call_id": call.get("id", ""),
                                         "name": name, "content": result})
+
+        # nearly out of rounds: said where it's read next. Only in the prompt, so the
+        # turn's record (training examples, a step's Changes tab) keeps the tool's own words
+        note = coding.rounds_left(rounds - _round - 1, rounds, payload)
+        if note and payload["messages"][-1].get("role") == "tool":
+            payload["messages"][-1]["content"] = f"{payload['messages'][-1]['content']}{note}"
 
         # more_tools, or a hidden tool called by name, attached a group:
         # the next round gets the longer list.

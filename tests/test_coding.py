@@ -310,5 +310,82 @@ class InTheRounds(Boxed):
         self.assertTrue(rounds._last_raw["rounds_fed"])                  # and it isn't kept for training
 
 
+class RunningOut(Base):
+    """A step is told when it's nearly out of tool rounds, and never ends on the limit
+    without its notes: the next step starts from them and nothing else."""
+
+    SPEC = [{"type": "function", "function": {"name": n}} for n in ("read_file", "edit_file", "update_project")]
+
+    def run_step(self, choose, budget=15, stop_at=None, refuse=False, **turn):
+        """choose(nth request) -> the tool to call, or words to answer with."""
+        self.asked, self.ran = [], []
+
+        def answer(payload, narrator=None):
+            if refuse and payload.get("tool_choice"):
+                raise RuntimeError("tool_choice isn't supported")
+            n = len(self.asked)
+            self.asked.append({"last": str(payload["messages"][-1].get("content")), "choice": payload.get("tool_choice"),
+                               "tools": [t["function"]["name"] for t in payload.get("tools") or ()]})
+            if stop_at == n:
+                interrupts.current().generating.set()
+            got = choose(n, self.asked[-1])
+            if got not in ("read_file", "edit_file", "update_project"):
+                return {"content": got}
+            return {"content": "", "tool_calls": [{"id": f"c{n}", "type": "function",
+                                                   "function": {"name": got, "arguments": "{}"}}]}
+
+        payload = {"model": "m", "messages": [{"role": "user", "content": "one step"}], "tools": list(self.SPEC)}
+        turn = turn or {"job": "project #7", "workspace": self.ws, "max_rounds": budget}
+        with mock.patch.object(rounds, "_chat_completion", side_effect=answer), \
+                mock.patch.object(rounds.tools, "call", side_effect=lambda name, a: self.ran.append(name) or f"{name} result"), \
+                mock.patch.object(rounds.tools, "refresh", return_value=None), mock.patch.object(rounds, "_log_tool_call"), \
+                mock.patch.object(rounds.compact, "fit", return_value=0), \
+                interrupts.using(kind="work"), turnctx.begin(**turn):
+            return rounds._tool_rounds(payload, "m")
+
+    def test_told_near_the_end_and_a_round_for_its_notes(self):
+        self.run_step(lambda n, a: "update_project" if a["choice"] else "read_file" if a["tools"] else "Where I got to.")
+        self.assertEqual(self.ran, ["read_file"] * 15 + ["update_project"])
+        said = [a["last"] for a in self.asked]
+        self.assertNotIn("left in this step", " ".join(said[:10]))                 # plenty left: nothing said
+        for n, left in ((10, "5 rounds"), (13, "2 rounds"), (14, "1 round ")):
+            self.assertIn(f"[{left}", said[n])
+            self.assertIn("aren't written yet", said[n])
+        notes = self.asked[15]
+        self.assertEqual((notes["tools"], notes["choice"]), (["update_project"], "required"))
+        self.assertIn("next step should carry on", notes["last"])
+        self.assertEqual(rounds._last_raw["exchanges"][-2]["result"], "read_file result")   # the record has the tool's own words
+
+    def test_notes_written_already(self):
+        self.run_step(lambda n, a: "update_project" if n == 3 else "read_file" if a["tools"] else "Done.")
+        self.assertEqual(len(self.ran), 15)                                          # no extra round
+        self.assertIn("[1 round of tool calls left in this step]", self.asked[14]["last"])
+
+    def test_a_step_that_ends_by_itself(self):
+        self.run_step(lambda n, a: "read_file" if n < 2 else "All good.")
+        self.assertEqual(self.ran, ["read_file"] * 2)
+        self.assertEqual(len(self.asked), 3)
+
+    def test_you_come_back_on_its_last_round(self):
+        self.run_step(lambda n, a: "read_file", stop_at=14)
+        self.assertEqual(len(self.asked), 15)                                       # cut off: nothing more is asked
+
+    def test_a_server_without_tool_choice(self):
+        self.run_step(lambda n, a: "update_project" if a["tools"] == ["update_project"] else "read_file" if a["tools"] else "x",
+                      budget=3, refuse=True)
+        self.assertEqual(self.ran, ["read_file"] * 3 + ["update_project"])
+
+    def test_other_turns(self):
+        for turn in ({"job": "a game", "max_rounds": 6}, {"source": "typed"}):
+            self.run_step(lambda n, a: "read_file" if a["tools"] else "Out of steps.", **turn)
+            self.assertNotIn("update_project", self.ran)
+            self.assertFalse(any("of tool calls left" in a["last"] for a in self.asked))
+        with mock.patch.object(coding, "current", return_value={7: {}}), mock.patch.object(coding, "final_check", return_value=""), \
+                mock.patch.object(coding, "rounds", return_value=9):
+            self.run_step(lambda n, a: "read_file" if a["tools"] else "Out of steps.", source="typed")
+        self.assertIn("[1 round of tool calls left in this turn]", self.asked[8]["last"])     # a coding turn in the chat: how many
+        self.assertNotIn("update_project", self.ran)
+
+
 if __name__ == "__main__":
     unittest.main()

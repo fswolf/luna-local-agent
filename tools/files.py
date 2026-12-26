@@ -687,17 +687,24 @@ SEARCH_HITS = 60          # matching lines handed back, at most
 _SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build", ".cache"}
 
 
-def _search_rg(rg, pattern, full, glob, literal):
+PER_FILE = 20             # of them from one file
+
+
+def _search_rg(rg, pattern, full, globs, literal):
     """(path, line number, text) from ripgrep: hidden files and what
-    .gitignore ignores are skipped, binary files too."""
+    .gitignore ignores are skipped, binary files too. None when it couldn't."""
+    folder = full if os.path.isdir(full) else ""
     argv = [rg, "--no-heading", "--with-filename", "--line-number", "--color", "never",
-            "--max-columns", "300", "--max-count", "20", "--max-filesize", "2M", "-i"]
+            "--max-columns", "300", "--max-count", str(PER_FILE + 1), "--max-filesize", "2M", "-i"]
     argv += ["--fixed-strings"] if literal else []
-    argv += ["--glob", glob] if glob else []
-    argv += ["-e", pattern, "--", full]
+    for g in globs:
+        argv += ["--glob", g]
+    # from inside the folder: a filter with a path in it (assets/js/game.js) is matched from where
+    # ripgrep runs, and run from anywhere else it never matched a thing
+    argv += ["-e", pattern, "--", "." if folder else full]
     try:
-        done = subprocess.run(argv, capture_output=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
+        done = subprocess.run(argv, capture_output=True, timeout=30, cwd=folder or None)
+    except (OSError, subprocess.SubprocessError, ValueError):
         return None
     if done.returncode not in (0, 1):
         return None
@@ -706,43 +713,103 @@ def _search_rg(rg, pattern, full, glob, literal):
         path, _, rest = line.partition(":")
         num, _, text = rest.partition(":")
         if num.isdigit():
-            out.append((path, int(num), text))
+            out.append((os.path.normpath(os.path.join(folder, path)), int(num), text))
         if len(out) > SEARCH_HITS * 4:
             break
     return out
 
 
-def _search_py(pattern, full, glob, literal):
-    """The same without ripgrep: a walk, skipping hidden folders and the
-    usual build and dependency folders."""
+def _walk(full, globs=()):
+    """Every file under full (or just full) that isn't hidden, in a build or dependency folder,
+    or left out by the filter: what's searched without ripgrep."""
     import fnmatch
 
-    try:
-        rx = re.compile(re.escape(pattern) if literal else pattern, re.IGNORECASE)
-    except re.error:
-        rx = re.compile(re.escape(pattern), re.IGNORECASE)
-    out = []
+    if os.path.isfile(full):
+        yield full
+        return
+    want = [b for g in globs for b in _braces(g)]
     for root, dirs, names in os.walk(full):
         dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in _SKIP_DIRS)
         for name in sorted(names):
-            if name.startswith(".") or (glob and not fnmatch.fnmatch(name, glob)):
+            if name.startswith("."):
                 continue
-            path = os.path.join(root, name)
-            try:
-                if os.path.getsize(path) > 2 * 1024 * 1024:
-                    continue
-                with open(path, "rb") as f:
-                    data = f.read()
-            except OSError:
+            rel = os.path.relpath(os.path.join(root, name), full).replace(os.sep, "/")
+            if want and not any(fnmatch.fnmatch(rel if "/" in g else name, g) for g in want):
                 continue
-            if not _is_text(data):
+            yield os.path.join(root, name)
+
+
+def _braces(glob):
+    """*.{js,html} as *.js and *.html (fnmatch has no braces)."""
+    m = re.search(r"\{([^{}]*)\}", glob)
+    return [b for part in m.group(1).split(",") for b in _braces(glob[:m.start()] + part + glob[m.end():])] if m else [glob]
+
+
+def _search_py(pattern, full, globs, literal):
+    """The same without ripgrep. None when the pattern isn't one."""
+    try:
+        rx = re.compile(re.escape(pattern) if literal else pattern, re.IGNORECASE)
+    except re.error:
+        return None
+    out = []
+    for path in _walk(full, globs):
+        try:
+            if os.path.getsize(path) > 2 * 1024 * 1024:
                 continue
-            for n, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
-                if rx.search(line):
-                    out.append((path, n, line[:300]))
-            if len(out) > SEARCH_HITS * 4:
-                return out
+            with open(path, "rb") as f:
+                data = f.read()
+        except OSError:
+            continue
+        if not _is_text(data):
+            continue
+        found = 0
+        for n, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
+            if rx.search(line):
+                out.append((path, n, line[:300]))
+                found += 1
+                if found > PER_FILE:
+                    break
+        if len(out) > SEARCH_HITS * 4:
+            break
     return out
+
+
+def _filters(files, full):
+    """The files she asked for, as patterns from the searched folder: a name (game.js), a
+    pattern (*.js), an ending (js), a folder, or a path, from this folder, from ~ or from the
+    folder above. Several with commas."""
+    out = []
+    for p in re.split(r"[,;]\s*(?![^{]*\})", str(files or "").strip()):
+        p = p.strip().strip("\"'").replace("\\", "/")
+        if not p:
+            continue
+        if p.startswith(("~", "/")):
+            real = os.path.realpath(os.path.expanduser(p))
+            p = os.path.relpath(real, full) if real.startswith(full + os.sep) else p.lstrip("~/")
+        while p.startswith("./"):
+            p = p[2:]
+        parts = p.rstrip("/").split("/")
+        for n in range(len(parts) - 1, 0, -1):          # site/assets/js/game.js, searching site
+            if (full + "/").endswith("/" + "/".join(parts[:n]) + "/"):
+                parts = parts[n:]
+                break
+        p = "/".join(parts)
+        if not p or p in (".", "*", "**"):
+            return []
+        there = os.path.join(full, p)
+        if os.path.isdir(there):
+            out += [p + "/**", "**/" + p + "/**"]
+        elif re.fullmatch(r"\.?\w{1,5}", p) and not os.path.exists(there):
+            out.append("*." + p.lstrip("."))
+        elif "/" in p:
+            out += [p, "**/" + p.removeprefix("**/")]
+        else:
+            out.append(p)
+    return out
+
+
+# what makes a text worth trying as a pattern when nothing has it word for word
+_PATTERN_SIGNS = re.compile(r"[\\|*+?^$()\[\]{}]")
 
 
 @tool(
@@ -752,10 +819,10 @@ def _search_py(pattern, full, glob, literal):
     "number. Use it to find where something is defined or used before reading or "
     "editing, instead of reading every file.",
     {
-        "text": {"type": "string", "description": "What to look for. Plain text unless regex is true."},
+        "text": {"type": "string", "description": "What to look for: plain text, or a pattern like keydown|keyup."},
         "path": {"type": "string", "description": "Folder to search (or one file). ~ means home."},
-        "files": {"type": "string", "description": "Only file names like this, e.g. '*.js'. Optional."},
-        "regex": {"type": "boolean", "description": "true if text is a regular expression. Default false."},
+        "files": {"type": "string", "description": "Only these files: '*.js', 'game.js' or 'assets/js/game.js'. Optional."},
+        "regex": {"type": "boolean", "description": "true if text can only be a regular expression. Optional: a pattern is noticed."},
     },
     required=("text", "path"),
     available=_can_read,
@@ -776,26 +843,53 @@ def _search_files(text, path, files="", regex=False):
     if not _ask_read("search", full):
         return denial("The user didn't allow that - not searched. Don't retry.")
 
-    literal = str(regex).lower() not in ("true", "1", "yes")
-    glob = str(files or "").strip()
-    rg = shutil.which("rg")
-    hits = _search_rg(rg, text, full, glob, literal) if rg else None
-    if hits is None:
-        hits = _search_py(text, full, glob, literal) if os.path.isdir(full) else []
-        if not hits and os.path.isfile(full):
-            hits = _search_py(text, os.path.dirname(full), os.path.basename(full), literal)
+    notes = []
+    if "\n" in text.strip():
+        # a line at a time is how files are searched: the line that says the most
+        text = max((x.strip() for x in text.splitlines()), key=len)
+        notes.append(f"Searched for one line of that: {text}")
+    globs = _filters(files, full) if os.path.isdir(full) else []
+    target = full
+    if globs and os.path.isfile(os.path.join(full, globs[0])):
+        target, globs = os.path.join(full, globs[0]), []        # that one file, also when git ignores it
+    elif globs and next(_walk(full, globs), None) is None:
+        notes.append(f"No file here matches {files!r}, so this looked in all of them.")
+        globs = []
 
-    kept = []
+    rg = shutil.which("rg")
+
+    def look(literal):
+        hits = _search_rg(rg, text, target, globs, literal) if rg else None
+        return hits if hits is not None else _search_py(text, target, globs, literal) or []
+
+    # As asked, then the other way before saying it isn't there: she writes keydown|keyup or
+    # movePlayer\\(\\) and leaves regex out, and "No match" for code that was there cost whole
+    # steps (82 of her first 171 searches, 2026-12-22 to 25)
+    literal = str(regex).lower() not in ("true", "1", "yes")
+    hits = look(literal)
+    if not hits and _PATTERN_SIGNS.search(text):
+        hits = look(not literal)
+        if hits:
+            notes.append("Nothing has exactly that text, so it was read as a pattern." if literal else
+                         "Nothing matches that as a pattern, so it was read as plain text.")
+
+    kept, counts = [], {}
     for where, num, line in hits:
         try:
             resolve(where)          # the deny list has its say on every file
         except Refused:
             continue
-        kept.append(f"{_display(os.path.realpath(where))}:{num}: {line.strip()}")
+        shown = _display(os.path.realpath(where))
+        counts[shown] = counts.get(shown, 0) + 1
+        if counts[shown] <= PER_FILE:
+            kept.append(f"{shown}:{num}: {line.strip()}")
+    head = "".join(f"({n})\n" for n in notes)
     if not kept:
-        return f"No match for {text!r} in {_display(full)}" + (f" ({glob})" if glob else "") + "."
-    more = "\n... more matches left out - narrow the folder or the files" if len(kept) > SEARCH_HITS else ""
-    return "\n".join(kept[:SEARCH_HITS]) + more
+        return head + f"No match for {text!r} in {_display(full)}" + (f" ({files})" if globs or target != full else "") + "."
+    many = [f for f, n in counts.items() if n > PER_FILE]
+    more = "\n... more matches left out - narrow the folder or the files" if len(kept) > SEARCH_HITS else \
+        f"\n... only the first {PER_FILE} in {', '.join(many)}: search for something longer" if many else ""
+    return head + "\n".join(kept[:SEARCH_HITS]) + more
 
 
 @tool(

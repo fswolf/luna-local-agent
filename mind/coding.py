@@ -277,6 +277,49 @@ def rounds(base):
     return max(base, worker._rounds())
 
 
+LOW = 5                    # tool rounds left when a turn starts being told how many
+
+
+def _step_notes(payload):
+    """Is this a project's own work step that hasn't written its notes yet? The next step
+    knows only what they say."""
+    from llm.streaming import _last_raw
+
+    offered = {(t.get("function") or {}).get("name") for t in payload.get("tools") or () if isinstance(t, dict)}
+    return bool(turnctx.current().workspace) and "update_project" in offered \
+        and "update_project" not in (_last_raw.get("called") or ())
+
+
+def rounds_left(left, budget, payload):
+    """A line for the last result of a round, once few are left: how many, and that a step's
+    notes aren't written. '' otherwise. 52 of the first 84 steps on a project ran out of rounds
+    without a word of it, and 46 of those left no notes (2026-12-22 to 25)."""
+    if left <= 0 or left > max(1, min(LOW, budget // 3)):
+        return ""
+    step = turnctx.current().workspace
+    if not step and not current():
+        return ""
+    line = f"{left} round{'s' if left != 1 else ''} of tool calls left in this {'step' if step else 'turn'}"
+    if _step_notes(payload):
+        line += "; your notes for the next step (update_project) aren't written yet"
+    return f"\n\n[{line}]"
+
+
+def last_notes(payload):
+    """A work step used its last round and wrote no notes: one more, for those alone. True when
+    payload was set up for it."""
+    if not _step_notes(payload):
+        return False
+    payload["tools"] = [t for t in payload["tools"] if (t.get("function") or {}).get("name") == "update_project"]
+    payload["tool_choice"] = "required"
+    payload["messages"].append({"role": "user", "content":
+                                "(This step is out of tool calls. The last thing is your notes: call update_project now "
+                                "with tried (what you did and what happened), found (what you learned) and next (where the "
+                                "next step should carry on). It starts from what you write here and nothing else.)"})
+    logbook.info("coding", "%s: out of rounds with no notes, one more to write them", turnctx.current().job)
+    return True
+
+
 def final_check(room=True):
     """The turn is about to answer. For each project it changed that has a
     check: run it. Returns what to tell the turn about a failure when
