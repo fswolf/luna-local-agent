@@ -9,6 +9,7 @@ included):
 
 1. Core groups always travel (tools.core: time, math, reminders, memory, shell,
    help - her own manual). Files goes wherever Shell goes (TOGETHER).
+   Code and Projects go when the turn is about them (WORK).
 2. The groups closest in meaning to what was said (tools.route_groups of
    them, out of those not going already), through the
    embedding server (embedmem: llama-server or LM Studio, whatever
@@ -41,10 +42,17 @@ _state = {"turn": 0, "used": {}}           # group -> turn it was last used
 # half her turns on a website (54 of 113) she had run_command and no read_file
 # or edit_file: she read with cat and edited with sed, then kept doing it on
 # the turns that did have them, since a small model copies its own history.
-# Code goes with Files (so with Shell too: Shell is checked first): the code tools
-# are how files of code get read without reading them whole. Projects goes with
-# Code: a coding turn keeps its plan (update_plan) and its project's log.
-TOGETHER = {"Shell": ("Files",), "Files": ("Code",), "Code": ("Projects",)}
+TOGETHER = {"Shell": ("Files",), "Code": ("Projects",), "Projects": ("Code",)}
+
+# The groups of a working turn: the code tools are how files of code
+# get read without reading them whole, and a coding turn keeps its plan (update_plan) and its
+# project's log. They go when what was said is about one of these or files (_best), when one of
+# these or files was used in the last few turns, or while the chat's plan is unfinished. They
+# came with Files at first, so with Shell, so on every turn: about 2,000 tokens each time, for
+# one use in 106 turns (2026-12-26). Project steps and free time have their own list
+# (mind/worker.py WORK_TOOLS) and aren't routed.
+WORK = ("Code", "Projects")
+WORK_SIGNS = ("Files", *WORK)
 
 # What happened on your last turn, for the tools pane: whether it was
 # routed (or why not) and which groups went, stayed back or were pulled
@@ -188,8 +196,14 @@ def _best(by, n, going=()):
     """The n groups most like what was said, of those not going already. Picked from all of
     them, groups that go on every turn took places: "take off your bra please" was sent Lists
     and no Wardrobe, two of its three picks spent on groups it had (2026-12-26). In that log 91
-    of 173 turns got one group more, or none, where tools.route_groups said three."""
-    return {g for _s, g in sorted((s, g) for g, s in by.items() if g not in going)[-n:]}
+    of 173 turns got one group more, or none, where tools.route_groups said three.
+
+    Code and Projects (WORK) take none of the places: they come as well when one of them, or
+    Files, matches what was said at least as well as the last group picked."""
+    picks = sorted((s, g) for g, s in by.items() if g not in going and g not in WORK)[-n:]
+    least = picks[0][0] if picks else float("-inf")
+    work = set(WORK) & set(by) if any(by[g] >= least for g in WORK_SIGNS if g in by) else set()
+    return {g for _s, g in picks} | work
 
 
 def _with_partners(keep, groups):
@@ -199,6 +213,17 @@ def _with_partners(keep, groups):
         if group in keep:
             keep |= set(partners) & set(groups)
     return keep
+
+
+def _planning():
+    """Whether the chat has an unfinished plan: the prompt says to tick it off with update_plan."""
+    try:
+        from mind import plan
+
+        return bool(plan.prompt_block())
+    except Exception as e:
+        logbook.warn("tools", "the chat's plan couldn't be read: %s", e)
+        return False
 
 
 def always(groups):
@@ -246,9 +271,10 @@ def choose(query, pool, group_of, previous="", quiet=False):
     if not str(query or "").strip():
         return set(pool)
     # what goes whatever was said: core, pulled in, used lately, and what comes with those
-    going = (core | extra) & set(groups)
-    going |= {g for g, t in _state["used"].items() if g in groups and _state["turn"] - t < sticky}
-    going = _with_partners(going, groups)
+    lately = {g for g, t in _state["used"].items() if _state["turn"] - t < sticky}
+    if lately & set(WORK_SIGNS) or _planning():
+        lately |= set(WORK)
+    going = _with_partners((core | extra | lately) & set(groups), groups)
 
     if len(groups) <= top + len(going):
         _record(routed=False, why="few", sent=set(groups))
