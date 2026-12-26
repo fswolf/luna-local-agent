@@ -6,8 +6,8 @@ opens http://127.0.0.1:8791. The list down the left is every turn the
 model thought about, newest first; whatever is selected is laid out on
 the right: what you said, the tools it could call, the reply, and the
 scratchpad itself, round by round, verbatim. Each part folds away by its
-heading, and the reply and the thinking show their confidence token by
-token in place (the button), rather than a second time underneath. Arrow
+heading, and the reply and the thinking each have their confidence, token
+by token, in a fold of its own underneath. Arrow
 through the list and the right side follows.
 
 While the assistant is running the page keeps itself current, so it
@@ -462,13 +462,14 @@ PAGE = r"""<!DOCTYPE html>
   .shut .sbody { display: none; }
   .shut .shead { margin-bottom: 0; }
   .shut { padding-bottom: 10px; }
+  section.how { border-top: 0; padding-top: 0; }   /* belongs to the part above it */
   .sside { display: flex; align-items: center; gap: 8px; margin-left: auto; }
   .txt { white-space: pre-wrap; word-break: break-word; }
   .you .txt { font-size: 15.5px; }
   .folded .txt { max-height: 9.6em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
   .folded.whole .txt { max-height: none; -webkit-mask-image: none; mask-image: none; }
   .folded button { margin-top: 6px; }
-  .said .sbody > div > .txt { color: var(--t-c-a8d8b8); border-left: 3px solid var(--ok); padding-left: 14px; line-height: 1.6; }
+  .said .sbody > .txt { color: var(--t-c-a8d8b8); border-left: 3px solid var(--ok); padding-left: 14px; line-height: 1.6; }
   .decided { color: var(--t-c-b9aee0); font-style: italic; margin-bottom: 10px; }
   .flagbox { background: color-mix(in srgb,var(--t-bad) 9%,var(--t-bg)); border-radius: 8px; padding: 8px 12px; margin: 0 0 14px; }
   .flagbox div { font-size: 13px; color: var(--t-c-e8b8c8); }
@@ -863,15 +864,16 @@ function detail(r) {
   section(d, "you", yours ? "You said" : "Prompt").body.appendChild(folded(text(r.user_text)));
   offered(d, r);
 
-  // The reply and the thinking, each once: as words, or with how sure the model was of every
-  // token in the same place (the button). The tokens come on their own, a few KB compressed
-  // that only this view needs, and only for a turn from llama-server.
+  // The reply and the thinking as words, and under each its confidence: how sure the model was
+  // of every token, folded away until you open it. The tokens come on their own when it's
+  // opened, a few KB compressed, and only for a turn from llama-server.
   const scored = r.n_tokens > 0;
   let asked = null;
-  const runs = () => asked = asked || fetch("api/tokens?id=" + r.id).then(x => x.json());
+  const runs = () => asked = asked || fetch("api/tokens?id=" + r.id).then(x => x.json()).catch(e => { asked = null; throw e; });
   const said = section(d, "said", "Reply");
   if (r.conf != null) said.side.appendChild(surePill(r));
-  twoWays(said, "sure.said", scored, () => [text(r.answer || "(nothing)")], async () => {
+  said.body.appendChild(text(r.answer || "(nothing)"));
+  if (scored) confidence(d, "said", "Reply confidence", async () => {
     const {runs: rs, branch} = await runs();
     const info = el("div", "tokinfo", "Hover a coloured word to see what it nearly said instead. Click it to choose."), out = el("div", "branches"), box = el("div", "tokbox");
     rs.forEach((run, ri) => run.forEach((t, ti) => {
@@ -886,8 +888,9 @@ function detail(r) {
   thought.side.appendChild(el("span", "pill" + (over ? " warn" : ""), `~${k(tk)} tokens` + (S.budget ? ` of ${k(S.budget)}` : "")));
   if (r.highlight) { const c = el("div", "decided"); c.title = "where the thinking ended up"; c.appendChild(marked(r.highlight)); thought.body.appendChild(c); }
   if (!r.reasoning.trim()) thought.body.appendChild(el("div", "tokinfo", "no thinking this turn: it's here for its flags"));
-  else twoWays(thought, "sure.thought", scored, () => scratchpad(r), async () => {
-    const {runs: rs} = await runs(), info = el("div", "tokinfo"), out = [legend(), info];
+  else thought.body.append(...scratchpad(r));
+  if (scored && r.reasoning.trim()) confidence(d, "thought", "Thinking confidence", async () => {
+    const {runs: rs} = await runs(), info = el("div", "tokinfo", "Hover a coloured word to see what it nearly thought instead."), out = [legend(), info];
     rs.forEach((run, i) => {
       const thinking = run.filter(t => t[1] === "t");
       if (!thinking.length) return;
@@ -1047,27 +1050,26 @@ function folded(t) {
 }
 function text(t) { const e = el("div", "txt"); e.appendChild(marked(t)); return e; }
 // A part of the turn: its heading folds it away, and stays that way for the next one.
-function section(parent, key, title) {
+// open: whether it starts open; onopen: called each time it's shown.
+function section(parent, key, title, open = true, onopen = null) {
   const box = el("section", key), head = el("div", "shead"), name = el("button", "sname", title), side = el("span", "sside"), body = el("div", "sbody");
-  const show = on => { box.classList.toggle("shut", !on); name.setAttribute("aria-expanded", on); };
+  const show = on => { box.classList.toggle("shut", !on); name.setAttribute("aria-expanded", on); if (on && onopen) onopen(body); };
   name.onclick = () => { const on = box.classList.contains("shut"); show(on); keep("open." + key, on); };
-  show(kept("open." + key, true));
+  show(kept("open." + key, open));
   head.append(name, side); box.append(head, body); parent.appendChild(box);
   return {box, side, body, name};
 }
-// The same thing as words or with its confidence, one at a time, by a button in the heading.
-function twoWays(sec, key, can, words, sure) {
-  const at = el("div"); sec.body.appendChild(at);
-  const draw = async on => {
-    const now = at.dataset.now = String(Math.random());
-    const parts = on ? await sure().catch(() => words()) : words();
-    if (at.dataset.now === now) at.replaceChildren(...parts);
+// The confidence of the part above it, in a fold of its own: read the first time it's opened.
+function confidence(parent, of, title, draw) {
+  let drawn = false;
+  const fill = async body => {
+    if (drawn) return;
+    drawn = true;
+    body.replaceChildren(el("div", "tokinfo", "reading…"));
+    try { body.replaceChildren(...await draw()); }
+    catch (e) { drawn = false; body.replaceChildren(el("div", "tokinfo", "The tokens couldn't be read. Fold this and open it again to retry.")); }
   };
-  if (!can) { draw(false); return; }
-  const b = el("button", null, "confidence"); b.title = "how sure the model was of each token";
-  const set = on => { b.classList.toggle("on", on); draw(on); };
-  b.onclick = () => { const on = !b.classList.contains("on"); keep(key, on); set(on); };
-  sec.side.appendChild(b); set(kept(key, false));
+  section(parent, "how how-" + of, title, false, fill);
 }
 function legend() {
   const lg = el("div", "legend", "how sure of each token:");
