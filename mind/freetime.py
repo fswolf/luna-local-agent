@@ -515,18 +515,19 @@ def _set_named(text, names):
 
 
 # How long before her bedtime the nightgown suits the hour, and how long
-# after she wakes it still does (her bedtime: portrait.dozing.from-to). Free
-# time never runs in the night itself (reflect._free_time_due).
+# after she wakes it still does (her bedtime: portrait.dozing.from-to): in
+# bed from midnight to 6, that's 9 in the evening to 9 in the morning. The
+# rest of the day it's on the list all the same, just not first.
 EVENING_HOURS = 3
-MORNING_HOURS = 2
+MORNING_HOURS = 3
 
 
 def _night_dress(hour=None):
-    """Is it the evening before her bedtime or the early morning after it?"""
+    """Is it her night, the evening before it or the early morning after it?"""
     hour = datetime.now().hour if hour is None else hour
     lo = int(safe.number(getattr(config, "PORTRAIT_DOZING_FROM", 22), 22, lo=0, hi=23))
     hi = int(safe.number(getattr(config, "PORTRAIT_DOZING_TO", 6), 6, lo=0, hi=23))
-    return (lo - hour) % 24 in range(1, EVENING_HOURS + 1) or (hour - hi) % 24 in range(MORNING_HOURS)
+    return (hour - lo + EVENING_HOURS) % 24 < (hi - lo) % 24 + EVENING_HOURS + MORNING_HOURS
 
 
 def _looks():

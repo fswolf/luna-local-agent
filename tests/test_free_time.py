@@ -475,9 +475,10 @@ class Doing(Base):
             emit.assert_not_called()
 
     def test_nightgown_hours(self):
-        with mock.patch("config.PORTRAIT_DOZING_FROM", 22, create=True), \
-                mock.patch("config.PORTRAIT_DOZING_TO", 6, create=True):
-            self.assertEqual([h for h in range(24) if freetime._night_dress(h)], [6, 7, 19, 20, 21])
+        for bed, up, day in ((0, 6, range(9, 21)), (22, 6, range(9, 19)), (1, 9, range(12, 22))):
+            with mock.patch("config.PORTRAIT_DOZING_FROM", bed, create=True), \
+                    mock.patch("config.PORTRAIT_DOZING_TO", up, create=True):
+                self.assertEqual([h for h in range(24) if not freetime._night_dress(h)], list(day))
 
     def test_a_look_picked_with_the_portrait_closed(self):
         from life import clothes
