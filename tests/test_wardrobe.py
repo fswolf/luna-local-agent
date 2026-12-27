@@ -8,7 +8,8 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import tests.offline  # noqa: F401,E402
 
-from life import clothes  # noqa: E402
+from core import turnctx  # noqa: E402
+from life import clothes, clothes_words  # noqa: E402
 from tools import wardrobe  # noqa: E402
 from web import livefeed  # noqa: E402
 
@@ -52,23 +53,50 @@ class ChangeOutfit(unittest.TestCase):
             self.on_her(off=bare)
             self.assertEqual(self.call(wear)[1], look, wear)
 
-    def test_a_piece_in_a_sets_colours(self):
-        for wear, look in (("ocean bra", ("clothes", "cherry", {"bra": "ocean"}, [])),           # the panties stay cherry
-                           ("ocean blue bra", ("clothes", "cherry", {"bra": "ocean"}, [])),
-                           ("the night sky panties", ("clothes", "cherry", {"panties": "night-sky"}, [])),
-                           ("ocean bra and panties", ("clothes", "ocean", {}, [])),              # all of it: the set
-                           ("ocean", ("clothes", "ocean", {}, [])),
-                           ("ocean underwear", ("clothes", "ocean", {}, []))):
-            self.on_her()
-            self.assertEqual(self.call(wear)[1], look, wear)
+    def test_one_set_for_everything_on(self):
+        """The model's own colour for a piece is the colour of all of it: it never mixes them itself."""
+        for wear, look in (("ocean bra", ("clothes", "ocean", {}, [])), ("the night sky panties", ("clothes", "night-sky", {}, [])),
+                           ("ocean bra and panties", ("clothes", "ocean", {}, [])), ("ocean", ("clothes", "ocean", {}, [])),
+                           ("ocean underwear", ("clothes", "ocean", {}, [])), ("ocean nightgown", ("nightgown", "ocean", {}, [])),
+                           ("night sky bra, ocean nightgown", ("nightgown", "ocean", {}, []))):     # the outfit's comes first
+            for said in ("", "put your bra and panties back on"):
+                self.on_her()
+                with turnctx.begin(said=said):
+                    self.assertEqual(self.call(wear)[1], look, wear)
         self.on_her(off=("top",))                               # a white shirt isn't the white set's
         self.assertEqual(self.call("white top")[1], ("clothes", "cherry", {}, []))
-        self.on_her(colours={"bra": "ocean"})
-        self.assertEqual(self.call("ocean panties")[1], ("clothes", "ocean", {}, []))
-        self.on_her(colours={"bra": "ocean"})
-        said, look = self.call("cherry bra")
-        self.assertEqual(look, ("clothes", "cherry", {}, []))
+        self.on_her("nightgown", ("bra",), colours={"panties": "ocean"})       # mixed, and a set by name: all of it
+        self.assertEqual(self.call("cherry nightgown")[1], ("nightgown", "cherry", {}, ["bra"]))
+
+    def test_a_piece_in_the_colour_the_user_asked_for(self):
+        for said, wear, look in (
+                ("put on your ocean bra", "ocean bra", ("clothes", "cherry", {"bra": "ocean"}, [])),        # the panties stay cherry
+                ("Your blue bra please", "ocean bra", ("clothes", "cherry", {"bra": "ocean"}, [])),         # its name for blue
+                ("the night sky panties", "night-sky panties", ("clothes", "cherry", {"panties": "night-sky"}, [])),
+                ("ocean socks", "ocean socks", ("clothes", "cherry", {"socks": "ocean"}, [])),
+                ("ocean bra and panties", "ocean bra and panties", ("clothes", "ocean", {}, [])),           # all of the underwear: the set
+                ("your ocean nightgown", "ocean nightgown", ("nightgown", "ocean", {}, [])),                # an outfit takes the rest with it
+                ("the ocean nightgown and your cherry bra", "ocean nightgown, cherry bra", ("nightgown", "ocean", {"bra": "cherry"}, []))):
+            self.on_her()
+            with turnctx.begin(said=said):
+                self.assertEqual(self.call(wear)[1], look, said)
+        for was, wear, look in (({"bra": "ocean"}, "ocean panties", ("clothes", "ocean", {}, [])),
+                                ({"bra": "ocean"}, "cherry bra", ("clothes", "cherry", {}, []))):
+            self.on_her(colours=was)
+            with turnctx.begin(said=f"your {wear}"):
+                said, got = self.call(wear)
+            self.assertEqual(got, look, wear)
         self.assertIn("cherry bra, cherry panties", said)
+
+    def test_the_users_words_are_the_ones_that_count(self):
+        """What the turn starts with, not what's in the prompt; and not a job's or a greeting's."""
+        for source, heard in (("typed", True), ("voice", True), ("greeting", False), ("job:x", False)):
+            with turnctx.begin(source=source):
+                clothes_words.from_user("Put on your Night-Sky bra")
+                self.assertEqual(clothes_words.named_colour("night-sky"), heard, source)
+                self.assertFalse(clothes_words.named_colour("ocean"), source)
+        with turnctx.begin():
+            self.assertFalse(clothes_words.named_colour("night-sky"))          # the next turn starts with nothing
 
     def test_taking_off(self):
         for outfit, take_off, off in (("clothes", "dress", ["top"]), ("clothes", "bra", ["bra"]),
@@ -189,7 +217,7 @@ SAID = [        # what it has on, what's off of it, its answer in free time, wha
         ('clothes', (), 'nightgown, panties', 'nightgown without the bra, cherry'),
         ('clothes', (), 'nightgown, no bra', 'nightgown without the bra, cherry'),
         ('clothes', (), 'nightgown without bra and panties, mint', 'nightgown with nothing under it, mint'),
-        ('clothes', (), 'ocean bra, mint panties', 'just underwear, ocean bra, mint panties'),
+        ('clothes', (), 'ocean bra, mint panties', 'just underwear, ocean'),
         ('clothes', (), 'just my underwear', 'just underwear, cherry'),
         ('clothes', (), 'ocean bra and panties', 'just underwear, ocean'),
         ('clothes', (), 'just my socks', 'nothing'),
@@ -222,7 +250,7 @@ SAID = [        # what it has on, what's off of it, its answer in free time, wha
         ('clothes', ('top', 'bra', 'panties'), 'mint', 'just underwear, mint'),
         ('nightgown', (), 'no socks', 'nightgown, cherry'),
         ('clothes', (), 'top and panties', 'clothes without the bra, cherry'),
-        ('clothes', (), 'clothes, cherry bra, ocean panties', 'clothes, cherry, ocean panties'),
+        ('clothes', (), 'clothes, cherry bra, ocean panties', 'clothes, cherry'),
         ('clothes', (), 'nightgown, cherry - because my clothes feel stuffy', 'nightgown, cherry'),
         ('clothes', (), 'hmm, something cute', None),
         ('clothes', (), '', None),
@@ -251,8 +279,24 @@ class InItsOwnWords(unittest.TestCase):
             with mock.patch.object(wardrobe, "_now", lambda: self.got(outfit, off)):
                 look = wardrobe.choose(said)
                 self.assertEqual(wardrobe.wearing(look) if look else None, want, said)
-                if look and look.outfit == "nightgown" and {"nightgown", "bra", "panties"} <= set(look.on()):
-                    self.assertEqual(look.colours, {}, said)       # all three on: one set
+                if look:
+                    self.assertEqual(look.colours, {}, said)       # whatever is on: one set
+
+    def test_its_own_picks_of_one_day(self):
+        """2026-12-26: without the bra the nightgown was cream and the panties cherry."""
+        from tools import wardrobe
+
+        got = dict(self.got("nightgown", ()), set="lavender")
+        for said, off, set_ in (("lavender nightgown, cherry bra, cherry panties, lavender socks", set(), "lavender"),
+                                ("lavender panties, cream nightgown, socks", {"bra"}, "cream"),
+                                ("nightgown, cherry panties", {"bra"}, "cherry"), ("nightgown, socks, panties", {"bra"}, "cherry")):
+            with mock.patch.object(wardrobe, "_now", lambda: got):
+                look = wardrobe.choose(said)
+            self.assertEqual((look.outfit, look.off, look.set, look.colours), ("nightgown", off, set_, {}), said)
+            got = dict(got, off=list(look.off), set=look.set)
+        # a piece he asked for in another colour matches again with its next pick
+        with mock.patch.object(wardrobe, "_now", lambda: dict(got, colours={"panties": "ocean"})):
+            self.assertEqual(wardrobe.choose("nightgown, panties").colours, {})
 
     def test_nothing_is_nothing(self):
         # socks only come off by name (outfits.json "keep")

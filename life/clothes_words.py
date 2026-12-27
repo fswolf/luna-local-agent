@@ -36,6 +36,19 @@ def chosen():
     _turn["chosen"] = True
 
 
+_PLAIN = re.compile(r"\b(?:white|black|gr[ae]y|red|pink|orange|yellow|green|blue|purple|violet|brown|beige|gold|silver)\b", re.I)
+
+
+def named_colour(set_):
+    """Whether the user's own message names this set, or a plain colour the model found it for
+    ("blue": ocean). Not the prompt: what's remembered in it names colours too."""
+    from core import turnctx
+
+    said = re.sub(r"[-_]", " ", turnctx.current().said)
+    name = re.escape(re.sub(r"[-_]", " ", str(set_)))
+    return bool(_PLAIN.search(said) or re.search(rf"\b{name}\b", said, re.I))
+
+
 # -- the thing named -------------------------------------------------------
 # a word people use -> the piece it is (a model's own label comes first)
 _PIECE = {"top": "shirt blouse tshirt tee jacket vest sweater hoodie", "tie": "necktie collar",
@@ -246,8 +259,11 @@ def _change(on, off, who, text):
 
 def from_user(text, source=""):
     """The user's message, as its turn starts."""
+    from core import turnctx
     from life import clothes
 
+    if (source or turnctx.current().source) in SOURCES:
+        turnctx.current().said = str(text or "")
     if not _counts(source):
         return
     try:

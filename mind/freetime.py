@@ -18,11 +18,11 @@ picks one and says why:
             (only with web_search.enabled)
   journal   a few lines on how her day's going
   wear      what to have on (only on a model with underwear sets or more than
-            one outfit): any outfit, any pieces, in any set, all of it or none,
+            one outfit): any outfit, any pieces, all of it or none, in any set,
             or stay as she is. She's asked, and her answer is what goes on
             (tools/wardrobe.py choose); nothing says what would suit the hour
-            or her mood. Two limits: a nightgown, bra and panties worn
-            together are one set, and in tame mode (streaming) it's her
+            or her mood. Two limits: whatever she has on is all in one
+            set, and in tame mode (streaming) it's her
             everyday clothes
   dress     put her clothes back on (only while some are off, on the
             open portrait or as it was left): left undressed after a

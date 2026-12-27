@@ -8,8 +8,8 @@ she only describes doesn't happen, and it's a missed call: thumbs down, and the
 patch learns from it. With portrait.clothes on "both", plain words count as well
 (life/clothes_words.py), through change() here: one way to dress her, not two.
 
-A set's name on its own is the whole set; with a piece it's that piece in the
-set's colours. The page reports what there is (outfits.json)."""
+Everything on is in one set: naming one changes all of it, unless the user asked
+for a piece in a colour of its own. The page reports what there is (outfits.json)."""
 import random
 import re
 
@@ -164,24 +164,32 @@ def _put_on(items, look):
 
 
 def _put_on_pieces(later, look):
-    everyday = look.outer(look.everyday)
+    """The pieces on, and what they're in: one set for everything on. Only a piece the user
+    asked for in a colour of its own is in another (2026-12-26: it isn't left to the model to
+    match its clothes). A set for the outfit itself ("cherry nightgown") is the set for all of it."""
+    from life import clothes_words
+
+    everyday, mains, own = look.outer(look.everyday), [], {}
     for pieces, set_ in later:
-        whole = set_ and (not pieces or set(pieces) >= set(look.under))
         for p in pieces or look.under:
             other = next((o for o in look.outfits if o != look.outfit and p in look.per_outfit.get(o, ())), None)
             if other and p not in look.outer() and p not in look.shared:
                 look.change_into(other, only=[p])             # a piece of another outfit: that one on its own
             look.off.discard(p)
-            if set_ and not whole and p not in everyday:      # a "white shirt" isn't in the white set
-                look.colours[p] = set_
-                if set_ == look.set:
-                    del look.colours[p]
-        if whole:
-            look.set, look.colours = set_, {}
-    # each piece of underwear put in the same set, one by one: that's the set
-    under = {look.colours.get(p) for p in look.under}
-    if look.under and len(under) == 1 and None not in under:
-        look.set, look.colours = under.pop(), {}
+        tinted = [p for p in pieces if p not in everyday]     # a "white shirt" isn't in the white set
+        if not set_ or pieces and not tinted:
+            continue
+        if tinted and all(p in look.shared for p in tinted) and clothes_words.named_colour(set_):
+            own.update({p: set_ for p in tinted})
+        else:
+            mains.append((any(p in look.shared for p in tinted), set_))        # the outfit's, or a whole set, first
+    main = min(mains, key=lambda m: m[0])[1] if mains else ""
+    under = {{**look.colours, **own}.get(p) for p in look.under}
+    if not main and own and len(under) == 1 and None not in under:
+        main, own = under.pop(), {}                           # all of the underwear in one, even piece by piece: that's the set
+    if main:
+        look.set, look.colours = main, {}
+    look.colours = {p: c for p, c in {**look.colours, **own}.items() if c != look.set}
 
 
 def _take_off(items, look, start):
@@ -226,7 +234,8 @@ routing.ABOUT_NOW["Wardrobe"] = _what_there_is
         "wear": {
             "type": "string",
             "description": "What to put on, with commas between: a piece ('bra'), several ('bra, panties, nightgown'), "
-                           "an underwear set by its name for all of it, the set's name and a piece for just that piece, "
+                           "an underwear set by its name for all of it, the set's name and a piece only when the user asks "
+                           "for that piece in it, "
                            "'dressed' for your everyday clothes, or 'list' for what you have.",
         },
         "take_off": {
@@ -322,8 +331,8 @@ _SAME = re.compile(r"\b(?:same|stay|staying|keep|keeping|leave it|no change|as (
 def choose(text):
     """What it says it wants to have on, as a _Look to dress it in, or None when
     nothing in it means anything here. An outfit comes with its underwear unless it
-    says otherwise; pieces are those pieces alone. The one rule: a nightgown, bra
-    and panties worn together are one set."""
+    says otherwise; pieces are those pieces alone. The one rule: whatever is on is
+    all in one set."""
     look = _Look(_now())
     line = next((x for x in str(text or "").splitlines() if x.strip()), "")
     line = re.sub(r"^\W*(?:because|since)\b", "", line.strip(" .!-"), flags=re.I)
@@ -384,23 +393,15 @@ def choose(text):
     look.outfit = outfit
     look.off = {p for p in look.outer() + look.shared if p not in on}
     if look.sets:
-        _colour(look, on, set_, colours)
+        _colour(look, set_, colours)
     return look
 
 
-def _colour(look, on, set_, colours):
-    everyday = look.outfit == look.everyday
-    own = look.under + ([] if everyday else look.outer())           # the pieces that come in sets
-    colours = {p: s for p, s in colours.items() if p in own}
-    if not everyday and on >= set(own):
-        look.set, look.colours = set_ or next(iter(colours.values()), look.set), {}
-        return
-    look.colours = {**({} if set_ else look.colours), **colours}
-    look.set = set_ or look.set
-    under = {look.colours.get(p, look.set) for p in look.under}
-    if len(under) == 1:                                             # all its underwear in one: that's the set
-        look.set = under.pop()
-    look.colours = {p: s for p, s in look.colours.items() if s != look.set}
+def _colour(look, set_, colours):
+    """One set for everything on: the one it named, the first of them if it named more, or the one it's in."""
+    own = look.under + ([] if look.outfit == look.everyday else look.outer())           # the pieces that come in sets
+    look.set = set_ or next((s for p, s in colours.items() if p in own), look.set)
+    look.colours = {}
 
 
 def wearing(look):
@@ -462,6 +463,6 @@ def wardrobe():
     lines.append(look.says())
     if not tame:
         lines.append("Wear any of it, all of it, none of it, or stay as you are. An outfit goes on with your underwear "
-                     "under it unless you say nothing under it; name pieces instead and it's just those"
-                     + (", each in any set you like." if look.sets else "."))
+                     "under it unless you say nothing under it; name pieces instead and it's just those."
+                     + (" All of it is in one set." if look.sets else ""))
     return "\n".join(lines)

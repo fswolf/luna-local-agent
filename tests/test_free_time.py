@@ -364,10 +364,10 @@ class Doing(Base):
                      look(outfit="nightgown", set="ocean", colours={}, off=["nightgown"]), "just underwear, ocean"),
                     ("nightgown", "clothes, no tie", look(outfit="clothes", set="cherry", colours={}, off=["tie"]), None),
                     ("clothes", "ocean bra, white panties",
-                     look(outfit="clothes", set="cherry", colours={"bra": "ocean", "panties": "white"}, off=["top", "tie", "bottoms"]), None),
+                     look(outfit="clothes", set="ocean", colours={}, off=["top", "tie", "bottoms"]), "just underwear, ocean"),
                     ("clothes", "nothing at all",
                      look(outfit="clothes", set="cherry", colours={}, off=["top", "tie", "bottoms", "bra", "panties"]), "nothing"),
-                    # the one rule: all three on are one set, however she says it
+                    # the one rule: whatever is on is one set, however she says it
                     ("clothes", "ocean nightgown, white bra, cherry panties",
                      look(outfit="nightgown", set="ocean", colours={}, off=[]), "nightgown, ocean"),
                     ("clothes", "nightgown, white bra, ocean panties",

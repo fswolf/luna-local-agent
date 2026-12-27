@@ -57,6 +57,7 @@ class Turn:
     workspace: Optional[str] = None    # a project's own work turn (mind/worker.py): changes and commands
                                        # inside this folder don't ask (mind/workspace.py)
     coding: Optional[dict] = None      # a chat turn working in a project's folder (mind/coding.py)
+    said: str = ""                     # the user's own message, bare (life/clothes_words.py named_colour)
     prompt: Optional[list] = None      # the messages the model has in front of it, as a tool runs (tools/unseen.py)
 
 

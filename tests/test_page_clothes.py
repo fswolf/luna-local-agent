@@ -16,6 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import tests.offline  # noqa: F401,E402
 
+from core import turnctx  # noqa: E402
 from life import clothes  # noqa: E402
 from tools import wardrobe  # noqa: E402
 from web import livefeed  # noqa: E402
@@ -75,8 +76,9 @@ class HerCallOnThePage(unittest.TestCase):
 
     def test_an_evening_of_calls(self):
         # his requests of 2026-12-25, as calls
-        got = self.calls(("nightgown",), ("ocean",), ("", "nightgown"), ("", "bra, panties"), ("ocean bra",),
-                         ("cherry panties, nightgown",), ("", "everything"), ("bra",), ("dressed",))
+        with turnctx.begin(said="put on your cherry panties and the nightgown"):      # a colour he asked for: on that piece
+            got = self.calls(("nightgown",), ("ocean",), ("", "nightgown"), ("", "bra, panties"), ("ocean bra",),
+                             ("cherry panties, nightgown",), ("", "everything"), ("bra",), ("dressed",))
         looks = [(s["look"]["outfit"], s["look"]["set"], s["look"]["colours"], s["look"]["off"]) for _, s in got]
         self.assertEqual(looks, [
             ("clothes", "white", {}, []),
@@ -109,8 +111,8 @@ class HerCallOnThePage(unittest.TestCase):
         self.assertEqual(looks, [
             ("nightgown", "cherry", {}, []),
             ("nightgown", "ocean", {}, ["bra", "panties"]),
-            ("nightgown", "ocean", {"bra": "white"}, ["nightgown"]),
-            ("nightgown", "cherry", {}, []),                                    # all three on: one set
+            ("nightgown", "white", {}, ["nightgown"]),                          # always one set: the first it named
+            ("nightgown", "cherry", {}, []),
             ("nightgown", "cherry", {}, ["bra", "nightgown", "panties"]),
             ("clothes", "cherry", {}, []),
             ("clothes", "ocean", {}, ["top"]),
