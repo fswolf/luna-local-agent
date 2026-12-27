@@ -71,13 +71,19 @@ class PlannedInPlainWords(unittest.TestCase):
                          "I'll answer without reading the file"):
             self.assertEqual(self.plan(thinking), "", thinking)
 
-    def test_change_outfit_is_never_a_second_pass(self):
-        # 2026-12-25: sent back for change_outfit, she called it and wrote her whole reply out
-        # again, and both were kept. The portrait changes her from his words, so it's left out.
+    def test_change_outfit_is_followed_up_only_when_it_was_decided(self):
         import tools.wardrobe  # noqa: F401  (registers it)
         offered = {"change_outfit", "read_file"}
-        self.assertEqual(_planned_step([{"text": "Let me put on the ocean blue underwear set now."}], offered, []), "")
-        self.assertEqual(_planned_not_called([{"text": "I should call change_outfit with ocean"}], "x", offered, []), "")
+        def back(thinking, called=()):
+            return _planned_not_called([{"text": thinking}], "*types out the command* There~", offered, list(called))
+        self.assertEqual(back("Let me call the tool now. I should use change_outfit to make this happen."), "change_outfit")
+        # hers to turn down, or never thought of: nobody pushes
+        for thinking in ("He wants me to change into my cherry set. I should describe the process playfully.",
+                         "I don't want to use change_outfit tonight, I'm comfy.",
+                         "I should tease him instead of using change_outfit."):
+            self.assertEqual(back(thinking), "", thinking)
+            self.assertEqual(_planned_step([{"text": thinking}], offered, []), "", thinking)
+        self.assertEqual(back("I should use change_outfit", [{"name": "change_outfit"}]), "")
         # asked for it isn't her deciding on it: only "let me", "I'll"... count
         self.assertEqual(_planned_step([{"text": "He's asking me to read both files."}], offered, []), "")
         self.assertEqual(_planned_step([{"text": "Let me read both files first"}], offered, []), "read both files")

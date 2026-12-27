@@ -26,7 +26,7 @@ FIRST = ("*perks up* Of course, love! I had a look and your inbox is all quiet t
          "I wrote her something warm, too: *a soft click as the email goes through* there, Merry Christmas to her~")
 PLAN = "He wants two things. I should use check_email first, then send_email."
 WHOLE = "Your inbox is empty tonight, love. I've written to Lumen as well, and that one's sent~"
-SPEC = [{"type": "function", "function": {"name": n, "parameters": {}}} for n in ("check_email", "send_email", "read_file")]
+SPEC = [{"type": "function", "function": {"name": n, "parameters": {}}} for n in ("check_email", "send_email", "read_file", "change_outfit")]
 RESULT = {"check_email": "No unread email in INBOX.", "send_email": "Sent.", "read_file": "<footer>2024</footer>"}
 
 
@@ -133,6 +133,22 @@ class Turn(unittest.TestCase):
         self.assertNotIn("Not from", str(back))
         self.assertNotIn("soft click", str(back))
         self.assertEqual(back[-1]["content"], WHOLE)
+
+    def test_clothes_it_decided_to_change_and_only_wrote_about(self):
+        # 2026-12-27, asked three times: "Let me call the tool now", then *types out the proper command*
+        new = "*slips into the cherry set, smoothing the straps* There, all changed for you~ How do I look?"
+        answer = self.turn((["change_outfit"], ""), ([], new), asked="please put on your cherry bra and panties",
+                           first="*types out the proper tool command with a sweet smile* All done, just the cherry pieces now~",
+                           plan="I should use change_outfit with the proper parameters. Let me call this tool properly.")
+        self.assertEqual(answer, new)                               # one reply, not two
+        self.assertEqual(" ".join(self.said), new)
+        self.assertEqual([x["name"] for x in self.kept["tools"]], ["change_outfit"])
+        self.assertIn("planned to use change_outfit", self.notes[0])
+        self.assertIn("unless you decided against it", self.notes[0])
+        # never thought of it, or turned it down: the reply stands
+        for plan in ("I should describe the process playfully.", "I don't want to use change_outfit tonight."):
+            self.assertEqual(self.turn(first="Mm, not tonight~", plan=plan, asked="put on your cherry bra"), "Mm, not tonight~")
+            self.assertEqual(self.notes, [])
 
     def test_the_first_stays_up_until_the_new_one_is_under_way(self):
         self.turn((["check_email", "send_email"], ""), ([], WHOLE))

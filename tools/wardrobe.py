@@ -244,8 +244,6 @@ routing.ABOUT_NOW["Wardrobe"] = _what_there_is
         },
     },
     available=_has_clothes,
-    # No second pass: sent back, she wrote her whole reply out again and both were kept (2026-12-25)
-    follow=False,
 )
 def _change_outfit(wear="", take_off=""):
     from life import clothes_words

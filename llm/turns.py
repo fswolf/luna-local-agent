@@ -663,7 +663,8 @@ def _ask(text, model, on_text=None, on_sentence=None,
             payload, base_messages, answer, model, on_text, speech, "",
             f"(Not from {config.USER}, and nothing new has been said: your thinking planned to use "
             f"{planned}, but you didn't call it, so what your reply describes didn't come from it. "
-            f"Call it now, and do anything else {config.USER} asked for in this message that isn't done yet. "
+            f"Call it now, and do anything else {config.USER} asked for in this message that isn't done yet, "
+            "unless you decided against it. "
             + (f"{_IN_ITS_PLACE})" if take else
                "Then say in a sentence or two what it actually showed and what you did, and if that's not "
                "what you described, say so plainly. Your reply is already out: don't repeat it.)"),

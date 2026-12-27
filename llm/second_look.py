@@ -136,12 +136,11 @@ def _planned_not_called(thinking, answer, offered, called):
     city__realiti_look"), not a scene in place of it."""
     if called:
         return ""
-    import tools
     from mind.thoughtlog import decided
 
     plan = "\n".join(str(t.get("text") or "") for t in thinking or () if isinstance(t, dict))
     said = str(answer or "").lower()
-    for name in sorted(n for n in offered or () if tools.followed(n)):
+    for name in sorted(offered or ()):
         word = re.compile(rf"(?<![\w]){re.escape(name.lower())}(?![\w])")
         if decided(plan, name) and not word.search(said):
             return name
@@ -161,8 +160,6 @@ def _planned_step(thinking, offered, called):
     plan = "\n".join(str(t.get("text") or "") for t in thinking or () if isinstance(t, dict))
     found = []
     for name in offered or ():
-        if not tools.followed(name):
-            continue
         pattern = tools.plans_for(name)
         for hit in (pattern.finditer(plan) if pattern else ()):
             # the clause it's in, from its last sentence or clause break

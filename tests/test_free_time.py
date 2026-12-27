@@ -350,9 +350,14 @@ class Doing(Base):
     def test_what_she_says_is_what_goes_on(self):
         """Her free time is hers: anything she has, at any hour and in any mood, and
         nothing in front of her that says what would suit."""
+        from core import timeutil
         from life import clothes
         from web import livefeed
 
+        # the day line says "evening" of an evening, which isn't leaning on anything
+        day = mock.patch.object(timeutil, "describe_day", return_value="Sunday, 27 December 2026, 10:00")
+        day.start()
+        self.addCleanup(day.stop)
         look = lambda **k: mock.call("outfit", look=True, show=True, **k)
         with mock.patch.object(clothes, "_open", return_value=True), mock.patch.object(clothes, "_tame", return_value=False), \
                 mock.patch.object(clothes, "_in_the_mood", return_value=False), mock.patch.object(livefeed, "emit") as emit:
