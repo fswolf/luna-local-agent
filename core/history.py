@@ -214,7 +214,7 @@ def get_messages_full() -> list:
 MAX_STORED_RESULT = 200
 # ...but an answer from a bigger model is asked for to be used, often a turn later. Cut to 200,
 # a working script was lost before "try again with what you learned" (2026-12-27).
-KEPT_LONGER = {"ask_bigger_model": 2000}
+KEPT_LONGER = {"ask_bigger_model": 6000}
 
 
 def _stored_result(name, result):

@@ -212,7 +212,7 @@ class KeptAnswer(unittest.TestCase):
         kept, short = (c["result"] for c in history._stored_calls(calls))
         self.assertEqual(kept, answer)
         self.assertEqual(len(short), history.MAX_STORED_RESULT)
-        self.assertEqual(len(history._stored_result("ask_bigger_model", "y" * 9000)), 2000)
+        self.assertEqual(len(history._stored_result("ask_bigger_model", "y" * 9000)), 6000)
 
 
 class Page(Base):

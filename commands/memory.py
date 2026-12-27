@@ -595,7 +595,8 @@ def _asked(back):
         lines = [f"{turn['timestamp'][:19].replace('T', ' ')}  {said[:90]}{'...' if len(said) > 90 else ''}"]
         for a in thoughtlog.asked(turn["id"]):
             lines += ["", f"To {a['label']} ({a.get('model', '?')}, {a.get('seconds', 0)}s)", f"Why: {a.get('why') or '(no reason given)'}",
-                      f"Question: {a.get('question', '')}", *([f"Code sent:\n{a['code']}"] if a.get("code") else []),
+                      f"Question: {a.get('question', '')}",
+                      *([f"Sent along: the last {a['carried']} asked before it, and the answers"] if a.get("carried") else []), *([f"Code sent:\n{a['code']}"] if a.get("code") else []),
                       f"{'Answer' if a.get('ok') else 'Failed'}:\n{a.get('answer', '')}"]
         return "\n".join(lines if len(lines) > 1 else lines + ["  The question wasn't logged for this turn."])
     return "No turn that far back asked a bigger model." if back else "No turn has asked a bigger model yet."

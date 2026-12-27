@@ -3,6 +3,7 @@ No network: the call itself is replaced.
 
     python -m unittest discover tests        (from the repo folder)
 """
+import json
 import os
 import sys
 import unittest
@@ -25,6 +26,12 @@ def setUpModule():
     _LOG["dir"] = tempfile.mkdtemp()
     _LOG["patch"] = mock.patch.object(ask, "_log_file", lambda: os.path.join(_LOG["dir"], "asks.jsonl"))
     _LOG["patch"].start()
+
+
+def empty_log():
+    """No questions asked before this test: they'd go along with its own (ask._earlier)."""
+    if os.path.exists(ask._log_file()):
+        os.remove(ask._log_file())
 
 
 def tearDownModule():
@@ -277,7 +284,7 @@ class WhyItCameBackEmpty(unittest.TestCase):
     def test_room_to_think_and_answer(self):
         _out, post = self.call("claude", {"content": [{"type": "text", "text": "Use a bot."}], "stop_reason": "end_turn"})
         self.assertEqual(post.call_args.args[2]["max_tokens"], 4096)
-        self.assertEqual(ask.MAX_TOKENS, 4096)
+        self.assertEqual(ask.MAX_TOKENS, 8192)
 
     def test_thinking_only_out_of_room(self):
         err, _ = self.call("claude", {"content": [{"type": "thinking", "thinking": "", "signature": "s"}],
@@ -411,6 +418,7 @@ class FromAWorkStep(unittest.TestCase):
             p.start()
         ask._used.update(day="", count=0)
         ask._alone.update(day="", count=0)
+        empty_log()
         ask.on_user_text("")
         ask.start()
 
@@ -482,6 +490,90 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class FollowUps(unittest.TestCase):
+    """The last questions to the same model go along, with its answers (2026-12-27: "ask Claude again"
+    reached Claude as a stranger's question)."""
+
+    def setUp(self):
+        self.sent, self.auto = [], {"provider": "claude", "models": {}, "daily_cap": 30, "max_tokens": 600,
+                                    "auto": True, "auto_daily": 5}
+        for p in (mock.patch.object(ask, "_call", lambda prov, q, earlier=(): self.sent.append((prov, list(earlier)))
+                                    or f"answer {len(self.sent)}"),
+                  mock.patch.object(ask, "_key", lambda p: "k"), mock.patch.object(ask, "_lewd", lambda: False),
+                  mock.patch.object(ask, "settings", lambda: self.auto), mock.patch.object(ask, "_stuck", lambda turn: True)):
+            p.start()
+            self.addCleanup(p.stop)
+        ask._used.update(day="", count=0)
+        ask._alone.update(day="", count=0)
+        empty_log()
+        ask.start()
+        self.addCleanup(ask.stop)
+
+    def chat(self, said, question):
+        ask.on_user_text(said)
+        with turnctx.begin(source="typed"):
+            return ask._run(question)
+
+    def step(self, question, project=4):
+        ask.on_user_text("")
+        with turnctx.begin(source=f"job:project #{project}", private=False, job=f"project #{project}", workspace="/tmp/x",
+                           project_id=project):
+            return ask._run(question, why="stuck")
+
+    def aged(self, hours):
+        """Every question in the log, that much older."""
+        from datetime import datetime, timedelta
+        rows = ask.recent(99)
+        with open(ask._log_file(), "w") as f:
+            for e in rows:
+                e["at"] = (datetime.fromisoformat(e["at"]) - timedelta(hours=hours)).isoformat(timespec="seconds")
+                f.write(json.dumps(e) + "\n")
+
+    def test_chat_carries_the_last_two(self):
+        for q in ("a car?", "add windows", "and lights", "and a spoiler"):
+            self.chat("ask claude", q)
+        self.assertEqual([e for _p, e in self.sent], [
+            [], [("a car?", "answer 1")], [("a car?", "answer 1"), ("add windows", "answer 2")],
+            [("add windows", "answer 2"), ("and lights", "answer 3")]])
+        self.assertEqual([e["carried"] for e in ask.recent(4)], [0, 1, 2, 2])
+        self.assertIn("sent along: the last 2 asked before it", ask._shown(ask.recent(1)[0]))
+
+    def test_never_to_another_model_or_between_chat_and_projects(self):
+        self.chat("ask claude", "a private thing")
+        self.step("why NaN?")
+        self.chat("ask grok", "what's new?")
+        self.step("another project's", project=7)
+        self.assertEqual([e for _p, e in self.sent], [[], [], [], []])
+        self.chat("ask claude", "more")
+        self.assertEqual(self.sent[-1], ("claude", [("a private thing", "answer 1")]))
+
+    def test_a_projects_next_step_remembers(self):
+        self.step("why NaN?")
+        self.aged(10)                                                     # overnight
+        self.step("still NaN")
+        self.assertEqual(self.sent[-1][1], [("why NaN?", "answer 1")])
+        self.assertEqual(ask.recent(1)[0]["who"], "on its own, stuck")    # its own step's first, not a follow-up
+        self.aged(30)
+        self.step("days later")
+        self.assertEqual(self.sent[-1][1], [])
+
+    def test_chat_forgets_after_a_while_and_a_failed_one_never_goes(self):
+        self.chat("ask claude", "a car?")
+        self.aged(4)
+        self.chat("ask claude", "a heat pump?")
+        self.assertEqual(self.sent[-1][1], [])
+        ask._record("claude", "broke", "HTTP 529", False, 1.0)
+        self.chat("ask claude", "again?")
+        self.assertEqual(self.sent[-1][1], [("a heat pump?", "answer 2")])
+
+    def test_the_answer_is_for_doing_what_was_asked(self):
+        out = self.chat("ask claude for a script and run it", "a script")
+        self.assertIn("running it, do that now with your tools. Then tell the user", out)
+        self.assertIn("give the complete code", ask.SYSTEM)
+        from core import history
+        self.assertEqual(history._stored_result("ask_bigger_model", out), "Claude answered:\nanswer 1")
+
+
 class CodeFromTheProject(unittest.TestCase):
     """A work step's question carries the real lines, read from the project's files (2026-12-23:
     a step "pasted" a loop() and key handlers that weren't in game.js, then chased the difference)."""
@@ -508,6 +600,7 @@ class CodeFromTheProject(unittest.TestCase):
             self.addCleanup(p.stop)
         ask._used.update(day="", count=0)
         ask._alone.update(day="", count=0)
+        empty_log()
         ask.on_user_text("")
         ask.start()
         self.addCleanup(ask.stop)

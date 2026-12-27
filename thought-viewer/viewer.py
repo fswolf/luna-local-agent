@@ -946,7 +946,9 @@ function asks(d, r) {
       const box = el("div", "askbox");
       const line = (what, words, cls) => { if (words) box.append(el("div", "ofwhat", what), el("div", "askt" + (cls || ""), words)); };
       line("To", `${a.label} (${a.model}), ${String(a.at).slice(11)}`);
-      line("Why", a.why); line("Question", a.question); line("Code sent", a.code, " code");
+      line("Why", a.why); line("Question", a.question);
+      if (a.carried) line("Sent along", `the last ${a.carried} asked before it, and the answers`);
+      line("Code sent", a.code, " code");
       line(a.ok ? "Answer" : "Failed", a.answer, a.ok ? " ans" : " bad");
       b.appendChild(box);
     }

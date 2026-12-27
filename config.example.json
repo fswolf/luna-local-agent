@@ -333,7 +333,7 @@
             "daily_cap": 30,
             "auto": false,
             "auto_daily": 5,
-            "max_tokens": 600,
+            "max_tokens": 8192,
             "models": {}
         },
         "jellyfin": {

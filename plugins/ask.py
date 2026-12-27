@@ -4,8 +4,9 @@
     "ask Grok what's new in Fedora 45"
     "ask your big brother ..."              (the default provider)
 
-She sends one short question, gets a short answer, and tells you in her
-own words. She's still herself; the bigger model is a reference book.
+She sends one question, gets an answer (a few lines, or the whole code when
+she asks for code), does what you wanted with it, and tells you in her own
+words. She's still herself; the bigger model is a reference book.
 
 Only when you ask, on purpose. A small model either never calls a tool
 or calls it every turn, so the tool runs only on a turn where your own
@@ -14,7 +15,8 @@ guest's or a stranger's turn, not stream chat, Discord, a job or a game,
 not while she's lewd (aroused), and only so many a day.
 
 Only the question leaves the machine: no prompt, memories, people files
-or conversation. Turns that call tools never become patch examples, so
+or conversation. With it go her last couple of questions to the same model and
+its answers (EARLIER), so "ask Claude to add windows" is a follow-up. Turns that call tools never become patch examples, so
 a bigger model's words never train her.
 
 On her own (off by default, /ask auto on): when she's stuck on a
@@ -50,9 +52,8 @@ Settings, config.json plugins.ask:
     daily_cap   30 questions a day, all providers together
     auto        false: true lets her ask on her own when stuck (/ask auto on)
     auto_daily  5 of those a day, at most
-    max_tokens  4096 (Claude only): room to think and answer. Claude thinks by
-                default and the thinking counts toward this; the answer itself
-                is kept short by the instructions. The others get no limit.
+    max_tokens  8192 (Claude only): room to think and answer. Claude thinks by
+                default and the thinking counts toward this. The others get no limit.
 """
 import json
 import os
@@ -85,20 +86,25 @@ _NAMES = {"claude": "claude", "grok": "grok", "chatgpt": "openai", "chat gpt": "
 # "ask Claude", "ask your big brother", "check with Grok"
 _ASKED = re.compile(r"\b(?:ask|check with)\s+(?:your\s+|my\s+)?(big\s+brother|claude|grok|chat\s?gpt|gpt|openai|deep\s?seek)\b", re.I)
 SYSTEM = ("You're answering a question from a small AI assistant running on someone's own computer, "
-          "which asks you when it doesn't know. Answer the question directly in under 150 words of plain "
+          "which asks you when it doesn't know. Answer the question directly in under 300 words of plain "
           "text: no markdown, no lists unless they're needed, no follow-up questions. It'll pass it on "
-          "in its own words.")
+          "in its own words. When it asks for code, the limit is off: give the complete code, as long as "
+          "it needs to be, ready to run as written, in one ``` block, with anything to say about it outside.")
+EARLIER = 2                 # her last questions to the same model that go along with a new one...
+EARLIER_CHAT = 3 * 3600     # ...from your chat, this recent (seconds)
+EARLIER_PROJECT = 24 * 3600  # ...or from the same project's steps
 ASK_WINDOW = 180            # seconds your "ask Claude" stays good for
 PER_MESSAGE = 2             # questions per message of yours (a follow-up, at most)
 PER_WORK_STEP = 3           # a project's work step: a question and two follow-ups, one conversation
 CODE_MAX = 6000             # characters of a project's code a work step's question carries (ask_bigger_model code)
 CODE_LINES = 200            # lines from one file at most
 CODE_PIECES = 4             # file:lines pieces in one question
-MAX_QUESTION = 1000
+MAX_QUESTION = 2000
+TIMEOUT = 180               # seconds to wait: a whole script takes a while to write
 # Claude's room to think and answer. Current Claude models think by default and
 # the thinking counts toward max_tokens: at 600, a question worth thinking about
 # used it all up and came back as a thinking block with no answer.
-MAX_TOKENS = 4096
+MAX_TOKENS = 8192
 
 LOG_KEPT = 500             # questions kept in asks.jsonl
 _sent = threading.local()  # .entry: what this thread's last ask() sent, None when it sent nothing
@@ -143,7 +149,7 @@ def _model(provider):
 # ---------------------------------------------------------------------------
 # The call
 # ---------------------------------------------------------------------------
-def _post(url, headers, body, timeout=60):
+def _post(url, headers, body, timeout=TIMEOUT):
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
                                  headers={"Content-Type": "application/json", **headers})
     try:
@@ -160,8 +166,8 @@ def _post(url, headers, body, timeout=60):
 
 def _call(provider, question, earlier=()):
     """The bigger model's answer, as text. Raises with a reason: why it came
-    back empty (out of room, declined), never just "empty". earlier: this
-    work step's questions and answers so far, [(q, a)], so a follow-up is a
+    back empty (out of room, declined), never just "empty". earlier: the
+    questions and answers before it, [(q, a)] (_earlier), so a follow-up is a
     conversation and not a stranger's question."""
     key, model, limit = _key(provider), _model(provider), settings()["max_tokens"]
     said = []
@@ -228,12 +234,13 @@ def _log_file():
     return os.path.join(config.AGENT_DIR, "asks.jsonl")
 
 
-def _record(provider, question, answer, ok, seconds, why="", who="", code=""):
+def _record(provider, question, answer, ok, seconds, why="", who="", code="", carried=0):
     """One question sent, written down (asks.jsonl). Returns the entry."""
     turn = turnctx.current()
     entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "provider": provider, "model": _model(provider),
              "who": who or "asked directly", "why": " ".join(str(why or "").split())[:500],
              "question": question, "code": code, "answer": answer, "ok": bool(ok), "seconds": round(seconds, 1),
+             "carried": carried,                 # how many earlier questions and answers went along
              "source": turn.source or "", "job": turn.job or "", "project": turn.project_id}
     path = _log_file()
     try:
@@ -252,6 +259,15 @@ def _record(provider, question, answer, ok, seconds, why="", who="", code=""):
         logbook.warn("ask", "couldn't write %s: %s", path, e)
     _sent.entry = entry
     return entry
+
+
+def _earlier(provider, project=None):
+    """[(question, answer)]: the last EARLIER answered by the same model, from your own chat or
+    from this project's steps, oldest first. Code a step attached is left out: it's from before."""
+    since = (datetime.now() - timedelta(seconds=EARLIER_PROJECT if project else EARLIER_CHAT)).isoformat(timespec="seconds")
+    mine = [e for e in recent(LOG_KEPT) if e.get("ok") and e.get("provider") == provider and str(e.get("at", "")) >= since
+            and (e.get("project") == project if project else not e.get("project") and not e.get("job"))]
+    return [(str(e.get("question") or ""), str(e.get("answer") or "")) for e in mine[-EARLIER:]]
 
 
 def during(turn):
@@ -301,6 +317,7 @@ def _shown(entry, full=True):
              for l in code.splitlines() if l.startswith("--- ") and ", lines" in l]
     return "\n".join([head, f"  why: {entry.get('why') or '(no reason given)'}",
                       f"  asked: {entry.get('question', '')}"]
+                     + ([f"  sent along: the last {entry['carried']} asked before it, and the answers"] if entry.get("carried") else [])
                      + ([f"  code sent: {'; '.join(files)}"] if files else [])
                      + [f"  {'answer' if entry.get('ok') else 'failed'}: {answer}"])
 
@@ -331,11 +348,11 @@ def ask(provider, question, why="", who="", earlier=(), code=""):
         answer = _call(provider, question + (f"\n\nThe code, attached from the project's files as they are now:\n{code}" if code else ""), earlier)
     except Exception as e:
         logbook.warn("ask", "%s: %s", provider, e)
-        _record(provider, question, str(e), False, time.time() - started, why, who, code)
+        _record(provider, question, str(e), False, time.time() - started, why, who, code, len(earlier))
         return False, f"{PROVIDERS[provider]['label']} didn't answer ({e})"
     logbook.info("ask", "%s (%s) answered in %.1fs: %s", provider, _model(provider), time.time() - started,
                  question[:120])
-    _record(provider, question, answer, True, time.time() - started, why, who, code)
+    _record(provider, question, answer, True, time.time() - started, why, who, code, len(earlier))
     return True, answer
 
 
@@ -485,15 +502,16 @@ def _run(question="", why="", code="", **_ignored):
         if not provider:
             return "The user didn't ask you to ask anyone."   # a new message came in meanwhile
         _asked["left"] -= 1
-    ok, text = ask(provider, question, why=reason, who="you asked for it")
+    ok, text = ask(provider, question, why=reason, who="you asked for it", earlier=_earlier(provider))
     _show_last()
     label = PROVIDERS[provider]["label"]
     if not ok:
         return f"Couldn't ask {label}: {text}. Tell the user you're stuck."
     # your own conversation sends only the question: code is attached in a project's work step alone
     note = " The code field was left out: only a project's work step attaches code." if code else ""
-    return (f"{label} answered:\n{text}\n\n(Tell the user what {label} said, in your own words and "
-            f"your own voice, and that you asked {label}.{note})")
+    return (f"{label} answered:\n{text}\n\n(If the user asked for something to be done with the answer, like "
+            f"running it, do that now with your tools. Then tell the user what {label} said, in your own words "
+            f"and your own voice, and that you asked {label}.{note})")
 
 
 def _show_last():
@@ -519,15 +537,17 @@ def _run_alone(question, why="", code=""):
             return (f"Nothing was sent: the code field didn't work ({bad}). Give it as file:lines inside the "
                     "project, like assets/js/game.js:380-430, or leave it out.")
     before = getattr(turn, "asked_alone", 0) if turnctx.active() else 0
-    earlier = list(getattr(turn, "ask_thread", ())) if work else []
+    # a step's own questions carry the code they were asked with (ask_thread); its first one starts
+    # from what the project's last steps asked
+    earlier = list(getattr(turn, "ask_thread", None) or _earlier(provider, turn.project_id if work else None))
     if turnctx.active():
         turn.asked_alone = before + 1
     if not before:
         with _lock:
             _alone["count"] += 1
-    logbook.info("ask", "asked %s on her own%s: %s", provider, " (a follow-up)" if earlier else "",
+    logbook.info("ask", "asked %s on her own%s: %s", provider, " (a follow-up)" if work and before else "",
                  " ".join(str(question or "").split())[:300])
-    ok, text = ask(provider, question, why=why, who="on its own, stuck" + (", a follow-up" if earlier else ""),
+    ok, text = ask(provider, question, why=why, who="on its own, stuck" + (", a follow-up" if work and before else ""),
                    earlier=earlier, code=attached)
     _show_last()
     if not ok:
@@ -566,8 +586,9 @@ def _register_tool():
         "ask_bigger_model",
         "Ask a bigger AI one short question: when the user says to ('ask Claude', 'ask your big "
         "brother'), or, if switched on, when stuck on a script or sysadmin problem you already tried "
-        "with your tools (in a project's work step, up to three: it remembers the earlier ones). "
-        "No personal details. Tell the user the answer in your own words.",
+        "with your tools (in a project's work step, up to three). It remembers your last couple of "
+        "questions, and writes whole scripts when you ask for code. No personal details. Do what the "
+        "user wanted with the answer, then tell them in your own words.",
         {"question": {"type": "string", "description": "Complete on its own."},
          "why": {"type": "string", "description": "Why you're asking: what you need to know, and what you "
                                                   "already tried. One sentence."},
