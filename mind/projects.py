@@ -69,7 +69,8 @@ CREATE TABLE IF NOT EXISTS projects (
     recipe     TEXT NOT NULL DEFAULT '',     -- a recipe drafted from it when done, waiting for you, JSON (mind/learn.py)
     ongoing    INTEGER NOT NULL DEFAULT 0,   -- kept open: the agent's done finishes a piece, not the project (finish_piece)
     undone     TEXT NOT NULL DEFAULT '',     -- the last step's undone change and why, for the step after (mind/worker.py)
-    next_by    TEXT NOT NULL DEFAULT ''      -- who set the next step: 'you', 'harness', or '' (the agent itself)
+    next_by    TEXT NOT NULL DEFAULT '',     -- who set the next step: 'you', 'harness', or '' (the agent itself)
+    play       TEXT NOT NULL DEFAULT ''      -- free play, and since when: no goal, plan, next step or review (mind/worker.py)
 );
 CREATE TABLE IF NOT EXISTS entries (
     id         INTEGER PRIMARY KEY,
@@ -111,7 +112,8 @@ _WORK_COLS = (("workspace", "TEXT NOT NULL DEFAULT ''"), ("check_cmd", "TEXT NOT
               ("last_check", "TEXT NOT NULL DEFAULT ''"), ("role", "TEXT NOT NULL DEFAULT ''"),
               ("plan", "TEXT NOT NULL DEFAULT ''"), ("allow", "TEXT NOT NULL DEFAULT ''"),
               ("recipe", "TEXT NOT NULL DEFAULT ''"), ("ongoing", "INTEGER NOT NULL DEFAULT 0"),
-              ("undone", "TEXT NOT NULL DEFAULT ''"), ("next_by", "TEXT NOT NULL DEFAULT ''"))
+              ("undone", "TEXT NOT NULL DEFAULT ''"), ("next_by", "TEXT NOT NULL DEFAULT ''"),
+              ("play", "TEXT NOT NULL DEFAULT ''"))
 
 
 def _migrate(conn):
@@ -176,7 +178,8 @@ def enabled():
 
 # ---------------------------------------------------------------------------
 _NAMES = ("id", "created", "updated", "title", "goal", "status", "next", "retired",
-          "workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role", "plan", "allow", "recipe", "ongoing", "undone", "next_by")
+          "workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role", "plan", "allow", "recipe", "ongoing", "undone", "next_by",
+          "play")
 _COLS = ", ".join(_NAMES)
 
 
@@ -413,6 +416,12 @@ def lookups(limit=500):
     return out[:limit]
 
 
+def set_play(project_id, on):
+    """Free play on or off. Its goal, plan and next step are kept as they are, only not
+    shown to it, so turning this off gives the project back as it was."""
+    return set_work(project_id, play=_now() if on else "")
+
+
 def finish_piece(project_id, what):
     """A kept-open project (ongoing) said done: that piece of work is finished,
     the project isn't. It stays active, the log gets a finished entry (where
@@ -442,7 +451,7 @@ def restore(project_id):
 
 
 _WORK_FIELDS = {"workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role", "plan",
-                "allow", "recipe", "ongoing", "undone"}
+                "allow", "recipe", "ongoing", "undone", "play"}
 MAX_ROLE = 600          # characters: a few lines, not a second persona
 UNDONE_MAX = 3000       # characters of an undone step's change kept for the next step
 
@@ -501,6 +510,8 @@ def render(project, recent=3):
 
     if project["status"] != "active":
         head += f" [{project['status']}]"
+    elif project.get("play"):
+        head += " [free play: yours, for whatever you like, nothing to finish]"
     elif project.get("ongoing"):
         head += " [kept open: done finishes the current piece of work, not the project]"
 
@@ -519,10 +530,10 @@ def render(project, recent=3):
         if e["kind"] != "next":
             lines.append(f"   {e['kind']}: {e['text']}")
 
-    if project["next"]:
+    if project["next"] and not project.get("play"):
         lines.append(f"   next: {project['next']}")
 
-    if project.get("plan"):
+    if project.get("plan") and not project.get("play"):
         from . import plan
 
         steps = plan._parse(project["plan"])

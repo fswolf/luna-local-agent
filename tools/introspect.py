@@ -693,7 +693,7 @@ def _update_project(project, tried="", found="", decided="", next="", status="")
         wrote.append("next")
 
     kept_open = ""
-    if status == "done" and p["ongoing"] and p["status"] == "active":
+    if status == "done" and (p["ongoing"] or p["play"]) and p["status"] == "active":
         from mind import worker
 
         if worker.running() != p["id"]:

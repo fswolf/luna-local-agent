@@ -362,6 +362,8 @@ def prompt(p, ws, changes="", run=True):
     """The whole of what a work step is told. Plain words: it has to work
     on whatever model is loaded. run: one of a run of steps you gave it, not
     a single one in its free time."""
+    if p.get("play"):
+        return play_prompt(p, ws)
     check = p["check_cmd"]
     if check:
         state = {1: "it passed last time", 0: "it FAILED last time"}.get(p["check_ok"], "it hasn't run yet")
@@ -454,6 +456,28 @@ def prompt(p, ws, changes="", run=True):
         "Then reply with one short line saying what you did.",
     ]
     return "\n".join(lines)
+
+
+def play_prompt(p, ws):
+    """What a free play step is told: it's its own time. With the work prompt, 14 turns of
+    "work on something you feel like" went into one script, 6 of them on what the review
+    said about it (2026-12-26). No ideas in it: a small model copies an example."""
+    did = [e for e in projects.entries(p["id"]) if e["kind"] == "tried" and e["at"] >= p["play"]][-LOG_RECENT:]
+    lines = ["This is your free time. Nobody is waiting on anything and there's no goal to meet.", "",
+             f"This folder is yours: {_show(ws)}. You can write and run whatever you like in it. "
+             "Nothing outside it can be read or changed."]
+    if p.get("role"):
+        lines += ["", f"Who you are here: {p['role']}"]
+    if p["next"] and p["next_by"] == "you":
+        lines += ["", f"The user left you a note: {p['next']}"]
+    if did:
+        lines += ["", "What you did here before, oldest first:"] + [f"  {e['text']}" for e in did]
+    return "\n".join(lines + [
+        "", "What's in the folder:", _tree(ws), "",
+        "Make something new, go back to something old, look something up, or leave it for today. "
+        "It doesn't have to be useful or finished.", "", _seeing_line(), "",
+        f"You have {_rounds()} rounds of tool calls. Before you stop, use update_project (project {p['id']}, tried) "
+        "to leave yourself a line about what you did."])
 
 
 def _no_change_line(p):
@@ -799,6 +823,8 @@ def step(project_id, respond=None, quiet_end=False):
             result = "committed"
         stuck = 0 if further and not failed else stuck + (0 if cut else 1)
 
+    if p["play"]:
+        stuck = 0                              # leaving it for today is fine
     left = p["steps_left"] - (0 if cut and result == "nothing" else 1)
     fields = {"steps_left": max(0, left), "stuck": stuck,
               # shown to the next step only (prompt), then gone
@@ -813,6 +839,14 @@ def step(project_id, respond=None, quiet_end=False):
         files=files, said=_last_line(said) if said else "", check_ok=step_ok, check_line=step_line,
         calls=outcome.get("calls", 0), seconds=took, error=failed,
         trace=outcome.get("trace") or [], asks=_asks(p["id"], started_at) + outcome.get("lookups", []))
+
+    if p["play"]:
+        # nothing to finish or review, and what it said is next isn't a chore for the next time
+        if p["status"] == "done":
+            projects.set_status(p["id"], "active")
+        if p["next"]:
+            projects.set_next(p["id"], "")
+        p = projects.get(project_id)
 
     if p["status"] == "done":
         if result == "undone":

@@ -518,6 +518,80 @@ class InBackgroundWork(unittest.TestCase):
         self.assertIn("This project stays open", self.worker.prompt(projects.get(self.pid), self.ws))
         self.assertIn("kept open", projects.render(projects.get(self.pid)))
 
+    def play(self, change):
+        """One free time step, the way mind/freetime.py takes it. (what it returned, the prompt it got)"""
+        told = []
+        def respond(text, p, ws):
+            told.append(text)
+            with by_step(ws):
+                change(ws, p)
+            return "played", {"ran": True}
+        projects.set_work(self.pid, steps_left=1)
+        return self.worker.step(self.pid, respond=respond, quiet_end=True), told[0]
+
+    def test_free_play_is_told_its_free_time_and_nothing_of_work(self):
+        projects.log(self.pid, "tried", "a chore from before")
+        projects.set_work(self.pid, plan=json.dumps([{"text": "a plan step", "done": False}]))
+        projects.set_next(self.pid, "deal with what the review found", by="harness")
+        with mock.patch.object(projects, "_now", return_value="2030-01-01T10:00:00"):
+            projects.set_play(self.pid, True)
+        with mock.patch.object(projects, "_now", return_value="2030-01-01T11:00:00"):
+            projects.log(self.pid, "tried", "drew a map")
+            projects.log(self.pid, "found", "a fact")
+        p = projects.get(self.pid)
+        told = self.worker.prompt(p, self.ws, "ok.txt | 4 ++++", run=False)
+        for there in ("This is your free time", "drew a map", "ok.txt", f"project {self.pid}, tried", "leave it for today"):
+            self.assertIn(there, told)
+        for work in ("Goal", "goal toward", "ONE small step", "Work steps left", "Check command", "AGENTS.md current", "plan",
+                     "review found", "Planned next step", "a chore from before", "++++", "a fact"):
+            self.assertNotIn(work, told)
+        shown = projects.render(p)
+        self.assertIn("free play", shown)
+        self.assertNotIn("next:", shown)
+        # a note from the user is passed on, once
+        projects.set_next(self.pid, "make me a poem?", by="you")
+        self.assertIn("The user left you a note: make me a poem?", self.play(lambda ws, p: None)[1])
+        self.assertNotIn("poem?", self.play(lambda ws, p: None)[1])
+        # off: the project it was
+        projects.set_play(self.pid, False)
+        told = self.worker.prompt(projects.get(self.pid), self.ws)
+        self.assertIn("ONE small step toward the goal", told)
+        self.assertIn("a plan step", told)
+
+    def test_free_play_has_nothing_to_finish_or_get_stuck_on(self):
+        def plays(ws, p):
+            with open(os.path.join(ws, "map.txt"), "w") as f:
+                f.write("here\n")
+            projects.log(p["id"], "tried", "drew a map")
+            projects.set_next(p["id"], "another map")
+            projects.set_status(p["id"], "done")
+        projects.set_work(self.pid, check_cmd="")
+        projects.set_play(self.pid, True)
+        with mock.patch.object(review, "_ask", return_value="- map.txt: no title") as ask:
+            self.assertEqual(self.play(plays)[0], "committed" if shutil.which("git") else "kept")
+            for _ in range(8):                                            # leaving it for today, day after day
+                self.play(lambda ws, p: None)
+        ask.assert_not_called()
+        learn.draft_soon.assert_not_called()
+        p = projects.get(self.pid)
+        self.assertEqual((p["status"], p["next"], p["stuck"]), ("active", "", 0))
+        self.assertIn("drew a map", self.play(lambda ws, p: None)[1])
+
+    def test_free_play_from_the_page_and_the_console(self):
+        from commands import memory
+        from web import projects_web
+
+        self.assertTrue(projects_web._act({"action": "free_play", "id": self.pid, "on": True})[0])
+        self.assertTrue(projects_web._project(projects.get(self.pid), None)["play"])
+        with mock.patch.object(memory.ui, "add_message") as said:
+            for line, on in ((f"/projects play {self.pid} off", False), (f"/projects play {self.pid}", True)):
+                memory._project_work(line, line.split())
+                self.assertEqual(bool(projects.get(self.pid)["play"]), on)
+            projects.set_work(self.pid, play="", workspace="")
+            memory._project_work(line, line.split())
+            self.assertFalse(projects.get(self.pid)["play"])               # nowhere to play
+            self.assertIn("no folder", said.call_args[0][1])
+
     def test_the_base_of_work_in_an_existing_repo(self):
         def git(*args):
             return subprocess.run(["git", "-C", self.ws, "-c", "user.name=t", "-c", "user.email=t@t", *args],

@@ -300,7 +300,7 @@ def handle(text):
             return True
 
         # background work on a project's folder (mind/worker.py)
-        if len(words) >= 2 and words[1] in ("work", "stop", "folder", "check", "role", "undo", "allow", "disallow", "keep"):
+        if len(words) >= 2 and words[1] in ("work", "stop", "folder", "check", "role", "undo", "allow", "disallow", "keep", "play"):
             _project_work(text, words)
             return True
 
@@ -661,6 +661,7 @@ _WORK_HELP = ("/projects folder <n> <path> gives a project a folder to work in; 
               "/projects allow <n> [writes | <command> | <command> *] lets the chat do that there without asking, "
               "/projects disallow <n> [writes | <command> | all] takes it back; "
               "/projects keep <n> [off] keeps it open: the agent's done finishes a piece of work, not the project; "
+              "/projects play <n> [off] makes it free play: the agent's own time in that folder, with no goal, plan or review; "
               "/projects changes <n> lists its work steps: what each changed, its commit, the check.")
 
 
@@ -722,6 +723,15 @@ def _project_work(text, words):
         ui.add_message("system", f"Project {n} is kept open: when the agent says it's done, that piece of work is "
                        f"finished and the project stays active. /projects done {n} finishes it." if on
                        else f"Project {n} isn't kept open any more: the agent's done finishes it.")
+    elif words[1] == "play":
+        on = rest.lower() not in ("off", "no", "false")
+        if on and not p["workspace"]:
+            ui.add_message("system", f"Project {n} has no folder: /projects folder {n} <path> first.")
+            return
+        projects.set_play(n, on)
+        ui.add_message("system", f"Project {n} is free play: the agent does what it likes in its folder, with no goal, plan, "
+                       f"next step or review. /projects play {n} off ends it." if on
+                       else f"Project {n} is a normal project again, with the goal and plan it had.")
     elif words[1] == "undo":
         from mind import coding
 

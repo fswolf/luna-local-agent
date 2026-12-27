@@ -252,7 +252,9 @@ def draft_recipe(project_id, model, piece=False):
 
 def draft_soon(project_id, model, piece=False):
     """draft_recipe on a worker thread: it's a model request, never in a turn's way."""
-    if not enabled() or not model:
+    from mind import projects
+
+    if not enabled() or not model or (projects.get(project_id) or {}).get("play"):      # free play is no recipe
         return
     threading.Thread(target=draft_recipe, args=(project_id, model, piece), daemon=True,
                      name=f"recipe-{project_id}").start()

@@ -711,7 +711,8 @@ function card(p) {
   const name = el("div", "name");
   name.append(el("span", "title", p.title), pill(...state(p)));
   if (p.folder) name.append(pill(...checkPill(p)));
-  if (p.ongoing && p.status === "active") name.append(pill("", "kept open", "the agent's done finishes a piece of work, not the project"));
+  if (p.play && p.status === "active") name.append(pill("on", "free play", "its own time: no goal, plan, next step or review"));
+  else if (p.ongoing && p.status === "active") name.append(pill("", "kept open", "the agent's done finishes a piece of work, not the project"));
   if (p.plan && p.plan.length) {
     const done = p.plan.filter(s => s.done).length;
     name.append(pill(done === p.plan.length ? "on" : "", `plan ${done}/${p.plan.length}`, "its checklist"));
@@ -805,7 +806,15 @@ function card(p) {
     kb.type = "checkbox"; kb.checked = !!p.ongoing;
     kb.onchange = () => act({action: "keep_open", id: p.id, on: kb.checked});
     keep.append(kb, " Keep open");
-    acts.append(keep);
+    // free play: the model's own time in the folder (mind/worker.py play_prompt). It has nothing to finish, so no Keep open
+    const play = el("label", "check keep"), pb = el("input");
+    play.title = "It does what it likes in this folder: no goal, plan, next step or review, and nothing to finish. " +
+                 "The goal and plan here are kept for when you turn it off.";
+    pb.type = "checkbox"; pb.checked = !!p.play;
+    pb.onchange = () => act({action: "free_play", id: p.id, on: pb.checked});
+    play.append(pb, " Free play");
+    if (p.folder) acts.append(play);
+    if (!p.play) acts.append(keep);
   }
   if (p.collect && p.collect.running) {
     acts.append(btn("Stop collecting", "danger", () => act({action: "collect_stop", id: p.id})));
