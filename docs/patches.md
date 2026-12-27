@@ -44,7 +44,7 @@ Talk as usual. When a reply is right, or you know how it should have gone:
 /good                 keep the last reply as an example, as it is
 /fix <better reply>   keep your version of the last reply instead
 /unrate               take back the rating on the last reply
-/examples             how many there are, and the page to look through them
+/examples             how many there are, and what you can do with them
 ```
 
 In the web chat, replies have a thumbs up and a thumbs down beside the copy
@@ -105,6 +105,40 @@ A turn stopped partway, out of tool rounds, or where a pass failed or took a scr
 can't be kept: it shows Copy only.
 
 A first patch wants **300 to 500** examples. There's no rush: they keep.
+
+## Examples from a project's fixes
+
+A project's [background work](projects.md#background-work) can take a dozen steps and a few wrong turns to get
+one failing check to pass. What's worth learning from it is short: what failed, where to look,
+the line that was wrong, what it should be. **Collect examples** on the project's card, or
+`/projects collect <n>`, finds each step that turned a failing check into a passing one, and for each:
+
+1. Makes a copy of the project as it was just before that step. The check has to fail there, and
+   pass with the step's change. If only a test was changed, it isn't a fix and is left out.
+2. Cuts the change down: pieces are left out for as long as the check still passes, so debug
+   lines and dead ends go.
+3. Takes the short way there for real, in the copy: run what fails, find the place, read it, make
+   the edit, run it again. Every result in the example is what the tool really gave.
+
+No model is asked anything, and the project's own folder is only read. What it finds waits on
+the examples page like any other: nothing is learned from until you approve it. A second press
+only does what's new.
+
+## From the terminal
+
+Everything the page does, typed:
+
+```
+/examples next                 read the oldest one waiting
+/examples approve | bad | drop   about the one just shown, or give ids
+/examples edit <id> <reply>    change its answer first
+/examples list [waiting|approved|bad|dropped|all] [habit|gesture]
+/examples show <id>            one of them; prompt <id> with the prompt it answered
+/examples kind <id> habit|gesture
+/examples delete <id>
+```
+
+The start of an id is enough.
 
 ## The examples page
 

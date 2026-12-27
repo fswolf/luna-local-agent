@@ -97,8 +97,9 @@ is enough.
 `/portrait gestures <mode>`, or the **gestures** row in the settings pane,
 switches between `tags`, `meaning`, `keywords` and `off`. See
 [Portrait](portrait.md#gestures) for the details of each. The avatar's clothes
-follow the same setting unless `portrait.clothes` says otherwise; see
-*The avatar's clothes* in [Companion](companion.md).
+have a setting of their own, `portrait.clothes`: by default they only change when the model
+calls `change_outfit`, whatever the gestures are set to; see
+[Companion](companion.md#how-the-conversation-changes-them).
 
 ## How one is picked
 

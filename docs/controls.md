@@ -169,17 +169,18 @@ Slash commands:
 | `/conclusions` | Stored conclusions about each person, drawn from past conversations ([memory.md](memory.md#conclusions)): `/conclusions <name>` (or `me`), `why <n>`, `wrong <n>`, `restore <n>` |
 | `/profile` | The short profile of you and each known person ([memory.md](memory.md#profiles)): `/profile <name>` (or `me`), `rebuild`, `forget <name>` |
 | `/offers` | Things the watchers have found to offer you ([offers.md](offers.md)): `/offers now`, `on`, `off`, `unmute` |
-| `/good`, `/fix <reply>` | Keep the last reply, or your better version, as an example for patches ([patches.md](patches.md)); `/examples` shows the count and the page. |
+| `/good`, `/fix <reply>` | Keep the last reply, or your better version, as an example for patches ([patches.md](patches.md)) |
+| `/examples` | How many examples there are. `/examples next` shows the oldest one waiting, then `/examples approve`, `bad` or `drop`; `list`, `show <id>`, `edit <id> <reply>`, `delete <id>` ([patches.md](patches.md#from-the-terminal)) |
 | `/retry` | The last reply again, like ↻ on the chat page |
 | `/facts` | The stored facts: `/facts all`, `/facts retired`, `/facts unsure`, `/facts log` (every change and who made it; `/facts log 42` for one fact), `/facts pin 42` (always in the prompt; `unpin`, `pinned`) |
 | `/skills` | Saved recipes: `/skills show`, `forget`, `restore <n>` |
-| `/projects` | Ongoing work: `/projects show`, `done`, `pause`, `resume`, `drop <n>`, `wrong <note>`, `unplan <n>` |
+| `/projects` | Ongoing work: `/projects show`, `done`, `pause`, `resume`, `drop <n>`, `wrong <note>`, `unplan <n>`, `work <n>`, `keep <n>`, `play <n>`, `changes <n>`, `collect <n>`; the whole list is in [projects.md](projects.md) |
 | `/situation` | The live lines added to every prompt (window, music, load, plugins, next reminder, what the avatar is holding, clothes that are off) |
 | `/outfit` | The avatar's clothes on a human model: `dressed`, `underwear`, `off <piece>`, `on <piece>`; alone, what it's wearing |
 | `/rave` | The rave set: a pacifier and a glow stick in each hand (pink and blue). `on`, `off`, or alone to swap. The fists stay closed round the sticks whatever gesture plays, and music gets the glow stick dance |
 | `/blanket` | A blanket round the avatar's shoulders: `on`, `off`, or alone to swap. It's rigged, so it moves with the arms, and it fits the human and robot models |
 | `/portrait sounds` | The sounds some gestures make: `on`, `off`, or a volume like `50%` |
-| `/portrait clothes <mode>` | How the conversation changes the avatar's clothes: `gestures` (follow the gesture setting), `tags`, `keywords`, `off` |
+| `/portrait clothes <mode>` | How the conversation changes the avatar's clothes: `model` (its own choice, with `change_outfit`), `both` (plain words too), `tags`, `gestures` (follow the gesture setting), `off` |
 | `/voice` | List voices, or switch: blends too |
 | `/context` | What every turn sends, in tokens, against the model's context length |
 | `/mouse` | Wheel scrolling vs. being able to select text |
@@ -195,7 +196,7 @@ Slash commands:
 | `/minecraft ...` | `on`, `off`, `goal <what>`, `pause`, `resume`: see [Games](games.md#minecraft) |
 | `/adventure ...` | `games`, `game <name>`, `on`, `off`, `play`, `pause`: the library of text adventures (Zork, Starcross...) in `games/`, see [Games](games.md#text-adventures) |
 | `/vibecity ...` | `on`, `off`, `play`, `pause`, `goal <what>`: the agent plays mayor in your open Vibe City window, see [Games](games.md#vibe-city) |
-| `/ask ...` | `on`, `off`, `use claude`, `auto on`/`off`, or a question: asking a bigger model, see [Asking a bigger model](ask.md) |
+| `/ask ...` | `on`, `off`, `use claude`, `auto on`/`off`, `log`, or a question: asking a bigger model, see [Asking a bigger model](ask.md) |
 | `/home ...` | `on`, `off`, `refresh`: your smart home through Home Assistant, see [Home automation](home.md) |
 | `/discord approval ...` | `auto`, `discord` or `desk`: who approves Discord's commands and file changes |
 | `/cron` | Scheduled jobs, and when each last ran |
@@ -205,6 +206,8 @@ Slash commands:
 | `/pose` | The pose studio in a window of its own |
 | `/monitor` | The live view in a window of its own |
 | `/thoughts`, `/memory` | The browser pages: the reasoning log, the memory store |
+| `/thoughts tools [n]` | The tools the last turn could call, or the one n back, and which groups were kept back |
+| `/thoughts asked [n]` | What the last turn that asked a bigger model asked, and the whole answer |
 | `/help` | Points at Tab, and says which mode you're in |
 | `/keys` | Hotkey + socket diagnostics |
 | `/clear` | Wipe the conversation and saved history |

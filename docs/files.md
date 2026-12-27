@@ -114,12 +114,35 @@ that keeps a 9B model from rewriting the wrong block with confidence.
 Spacing doesn't have to match: a small model copies `    gap: 2rem;` as
 ` gap: 2rem;`, so when the exact text isn't there, the same lines with
 their spacing ignored count too (still only if they appear once), and
-what's written goes in at the file's own indentation. When even that
+what's written goes in at the file's own indentation: when the copy was
+off by a level, or the first line lost its indentation, the new lines are moved by
+the same amount and keep their depth against each other. Line numbers copied along from
+`read_file` are taken out. When even that
 misses, the tool result shows the closest lines in the file with their numbers, so
 the next try copies the real text.
 `write_file` on an existing path is the whole-file alternative, with
 a diff. Scripts get their executable bit when the tool call says so or when the
 content starts with `#!`.
+
+### Overwriting a file
+
+A big file is read a part at a time, and older reads are cut from the prompt to make room. A
+model that then writes "the whole file" writes the part it has in front of it, and the rest
+is gone. So when `write_file` goes over a file the model has read, or any file in a
+project's folder, every line the new version leaves out has to have been seen: in a read, a
+command's output, an edit, a message. If one wasn't, nothing is written, and the result says
+which lines to read first, or to use `edit_file`. Taking lines out on purpose needs nothing
+more than having read them. A nightly job that writes its report over yesterday's isn't affected.
+
+### Searching
+
+`search_files` looks for the words as written, any case. When nothing has them, it tries them
+as a pattern (`keydown|keyup`), and the other way round, before it says there's no match. The files
+to look in can be a name (`game.js`), an ending (`*.js`, `*.{js,html}`), a folder or a path,
+several with commas, `!` in front to leave some out. If no file fits, it looks in all of
+them and says so.
+
+### After a write
 
 **Written files get checked.** After every allowed write or edit the
 file is *parsed*, never run: Python with `compile()`, shell with

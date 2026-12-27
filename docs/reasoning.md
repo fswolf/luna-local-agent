@@ -10,8 +10,12 @@ back later: yours, and also scheduled jobs, game moves and stream chat.
 
 ```bash
 /thoughts                      # the viewer, in your browser
+/thoughts tools                # the tools the last turn could call, here in the terminal
+/thoughts asked                # what the last turn that asked a bigger model asked, and the answer
 thought-viewer/start.sh        # or: python thought-viewer/viewer.py
 ```
+
+`/thoughts tools 2` and `/thoughts asked 2` are the one before that, and so on back.
 
 ## Where it comes from
 
@@ -76,12 +80,26 @@ looks back over your turns alone. A reminder or a task firing is labelled
 The viewer (127.0.0.1:8792/thoughts/, and only 127.0.0.1) is two panes. Down
 the left, every turn, newest first, grouped by day, with one line
 pulled out of each scratchpad so a session can be skimmed without
-opening anything. On the right, whichever turn is selected, laid out
-in the order you'd ask the questions: what you said, what the thinking
-concluded, what the reply actually said, any flags, and then the scratchpad
-itself, verbatim, round by round. `j`/`k` or the arrows walk the list
+opening anything. On the right, whichever turn is selected, at the full
+width of the window. Its parts, top to bottom:
+
+| Part | What's in it |
+|---|---|
+| Flags | what the review raised, when it raised anything |
+| **You said** | your message, or the **Prompt** for a job, a task or a game |
+| **Tools** | what this turn could call and what it did call: the groups [routing](tools.md#routing-picked-per-turn) added, the ones that always go, the ones kept back. Click a group for its tools; one that was called is lit. Kept for the newest 300 turns |
+| **Asked a bigger model** | only on a turn that [asked one](ask.md): who, why, the question, the whole answer |
+| **Reply** | what the agent said |
+| **Reply confidence** | the reply token by token (llama-server, [below](#token-confidence-llama-server)) |
+| **Thinking** | where it ended up, then the scratchpad itself, verbatim, round by round |
+| **Thinking confidence** | the same for the reasoning |
+| **Your note** | yours to write |
+
+Click a part's heading to fold it away. What you fold stays folded for the
+next turn, in that browser. `j`/`k` or the arrows walk the list
 and the right side follows.
-That line is the end of the thinking, not the start: a think block
+
+The line in the list is the end of the thinking, not the start: a think block
 opens by restating your question, which you already know, and ends
 with the decision, "So I'll call `get_datetime` and tell him plainly",
 which you don't. It takes the last paragraph that reads as a
@@ -106,8 +124,8 @@ Along the top:
   | cut off | the think block never closed |
   | broke character | the answer says "as an AI", "language model", "I don't have feelings": the small-model regression that shows up when the context gets crowded |
 
-  Each flag that has fired is a chip under the search box with its
-  count; click one to see only those turns.
+  The **flag** list beside the filters has each one that has fired, with its
+  count; pick one to see only those turns.
 
   The checks that read *behaviour* (was a tool called, did the answer
   hedge, did a result come back as an error) are stronger evidence
@@ -119,21 +137,23 @@ Along the top:
   tools count as date tools, so another agent with a different tool
   set or a different persona gets a review that fits it.
 * **filters**: all / used tools / voice / reminders / starred /
-  flagged, and a click on any day heading narrows to that day. Once
-  more than one model has answered, a row of model chips appears with
+  flagged / confidence / introspected / second looks, and a click on any
+  day heading narrows to that day. Once
+  more than one model has answered, a **model** list appears with
   each one's turn count and flag rate ("which model lies less", as a
-  number from your own turns) and clicking one filters to it.
+  number from your own turns), and picking one filters to it.
   *Flagged* is the one to have open after a stream; the *cut off* flag
-  chip is the one for tuning `max_tokens`.
+  is the one for tuning `max_tokens`.
 * **★ and a note** on each turn. Star the ones worth coming back to:
   *clear* leaves starred turns alone, and the note box under a turn is
   the one editable thing on the page: yours, next to the model's.
 * **~tokens**, from the length of the think block, against
   `generation.max_tokens`. It turns amber past 60%, which is the
   warning you get *before* the next long question comes back empty.
-* **the numbers**: median scratchpad length and turn time, how many
-  turns used tools, how many were cut off. The cut-off share turns
-  amber past 15% and says what to change: that is the sign that
+* **the numbers**: click the turn count for median scratchpad length and
+  turn time, how many turns used tools, how many were cut off, and the
+  model's usual confidence. A cut-off share past 15% shows beside the count
+  without opening anything, and says what to change: that is the sign that
   `generation.reasoning` is set higher than `max_tokens` leaves room
   for, and you otherwise only find it out one empty reply at a time.
 * **search**, across the thinking, what you said and the reply:
@@ -144,7 +164,8 @@ Along the top:
   plays.
 * **copy as text** puts the whole trace, flags included, on the
   clipboard for pasting into something that can tell you what went
-  wrong; **export** downloads the lot as JSON lines.
+  wrong. The **⋯** menu has **export** (the lot as JSON lines), **starred as
+  PDF** (a printable page of your starred turns), **watch live** and **clear**.
 * keys: `j`/`k` move, `s` stars, `n` jumps to the note, `/` searches,
   `Esc` clears, `[`/`]` page.
 
@@ -184,21 +205,21 @@ setup gets. The viewer shows it three ways:
   tokens, read against that model's own usual (its last 300 replies).
   Amber is its bottom 15% ("low for this model"), green its top 15%, plain in
   between; hover it for the range. A model with fewer than 30 replies
-  yet is read against 60%. The header shows the usual range of the model
-  you're looking at, and the `adaptive.rethink_below` that fits it (its
-  bottom 15%). The **confidence** filter lists only the turns that have
+  yet is read against 60%. The numbers behind the turn count at the top show the
+  usual range of the model you're looking at, and the `adaptive.rethink_below` that
+  fits it (its bottom 15%). The **confidence** filter lists only the turns that have
   this data.
-* **The reply, token by token**, coloured by the probability of each
-  piece: plain at 90%+, faint at 60-90%, amber at 30-60%, red under
+* **Reply confidence**, a fold under the reply: the reply token by token,
+  coloured by the probability of each piece: plain at 90%+, faint at 60-90%, amber at 30-60%, red under
   30%. Hover or tap a token to see the runner-ups and how
   likely it was. "around **March** 2024", with *June* at 81% beside it,
-  is the difference between knowing and guessing. The reasoning can be
-  shown the same way, round by round.
-* **Branching from a token.** Tap a token in the reply, then one of the
-  runner-ups: the same prompt goes back to the model server with
+  is the difference between knowing and guessing. **Thinking confidence**,
+  under the thinking, is the same for the reasoning, round by round.
+* **Branching from a token.** Click a token in the reply, then another word it
+  could have been: the same prompt goes back to the model server with
   the reply up to there and the runner-up in its place, and the model
   carries on. The original and where the other token would have gone
-  show side by side. It answers "was the tool call ever on the table?":
+  show side by side, and so does every other one you try. It answers "was the tool call ever on the table?":
   a `<tool_call>` at 12% beside the `*` that was written means it nearly
   happened; no call among the runner-ups means it was decided before that
   point. It's a look only: nothing goes into the conversation, the
@@ -325,7 +346,7 @@ fix it~") but no tool was called, the turn doesn't end there. The prompt
 says the step was skipped, and the step runs as a normal tool turn, carrying
 on from the reply. Small models announce more often than they act,
 and from outside it looked like a stall. The prompt says the reply is
-already out, so only what the step showed is added instead of retelling
+already out, and to say only what the step showed instead of retelling
 it. An announcement counts when it starts a sentence or a clause with
 "let me...", "I'll...", "I'm going to..." ("Say no more; I'm going to
 read the files", "...and then I'll read both"), "let's fix / add /
@@ -340,8 +361,17 @@ file just read is in the context and the edit can be the first step
 words again, the next one has to start with a tool call (`tool_choice:
 "required"`, first step only); a server that won't take that gets the pass
 without it. The first send-back can still end in "I can't do that from
-here". A
-look at someone is a moment in a scene, not a step: "let me look at
+here".
+
+Sent back, the model tends to write its whole reply again, so the new one takes the
+first one's place, on screen, in the voice and in the history: one reply, not two. The
+first stays up until the new one amounts to something, so a pass that comes back empty,
+or with a few words, leaves it standing. The new text is added after the first
+instead when part of it has already been spoken, when it was only a short promise
+of the step ("let me read the file first:"), or when there's something in it worth
+keeping: code, a table, a list, a poem.
+
+A look at someone is a moment in a scene, not a step: "let me look at
 you~" or "I'll take a long look at you" never counts.
 
 The same goes for a tool the reasoning planned and the reply then skipped:
@@ -373,7 +403,8 @@ a tool" flag is the same check, after the fact.
 
 In history a turn like that is kept as it happened: the reply, the note
 that sent the model back, the calls, the text after them. Later turns
-read it in that order. Kept as one glued reply, it read as the agent saying
+read it in that order; a reply that took the first one's place is there alone.
+Kept as one glued reply, it read as the agent saying
 everything and then saying it all again, and the model started doing exactly
 that.
 

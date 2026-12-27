@@ -16,10 +16,14 @@ hand.
 When you ask outright ("remember this", "remember that I...", "don't
 forget", "keep in mind", "make a note") and the reply came without a call to
 `remember_fact`, a background pass reads the turn and keeps what you
-asked for, unless it's stored already. A question like "do you remember
+asked for, unless it's stored already. "Remember that" points at something said
+just before, so it reads the last few messages too (six, from the past two hours), and
+the screen says what was kept, or why nothing was. A question like "do you remember
 my birthday?" doesn't count. If `remember_fact` turns a fact away, the tool result
 says why (already known, too long, reads like part of the reply), so the
-reply can say so.
+reply can say so. Two more it turns away: a bare link with nothing saying what it's for,
+since weeks later nobody knows why it was kept, and a roleplay action (`*giggles*`). A
+stressed word is fine: "Ryan really \*hates\* Windows" is kept without the stars.
 
 `forget_fact` and `update_fact` take a loose description rather than an
 index: "that thing about the bakery" is enough. When two facts are too

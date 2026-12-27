@@ -26,8 +26,9 @@ account.
   vote look for.
 - **The viewer reads each % against that model's usual.** It works out
   each model's normal from its last 300 replies: amber is its bottom 15%
-  ("low for this model"), green its top 15%. The header shows the usual range of
-  the model you're looking at and the `rethink_below` that fits it.
+  ("low for this model"), green its top 15%. Click the turn count at the top
+  for the usual range of the model you're looking at and the `rethink_below`
+  that fits it.
 - **The red "low confidence" tag** is a run of three or more coin-flip
   tokens on a number or a name: a guess at a fact. A run on wording isn't
   flagged; on a 9B that's most replies. Nor is a name or number already in
@@ -78,7 +79,7 @@ longer with `deep_budget: -1` (unlimited), so give it a limit.
 
 ## Setting it for your model
 
-1. Use it for a day. The thought viewer's header then shows the usual
+1. Use it for a day. The turn count at the top of the thought viewer then opens the usual
    range on that model and the `rethink_below` that fits it (its bottom
    15%).
 2. Set `rethink_below` to that: 0.42 for a 9B whose usual is 43-56%. At the default 0.75 a small model thinks twice on every

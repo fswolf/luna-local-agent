@@ -756,10 +756,9 @@ a whole word of the material's name, capitals as they are ("Bra" is in
 whatever it's called; anything not named stays on.
 The same file fixes a VRoid piece the code guessed wrong.
 
-Which way it changes in a conversation is `portrait.clothes` on the settings
-page: *keywords* (your plain words and the reply's written actions, the best fit for a
-small model), *tags* (the model also writes `[top_off]` and so on), *gestures*
-(follows the gestures setting) or *off*.
+In a conversation it's the model's own choice: it calls its `change_outfit` tool, or
+doesn't, so it can say no. `portrait.clothes` on the settings page can let plain words count
+as well ([below](#how-the-conversation-changes-them)).
 
 **Underwear that comes off** needs a model where the bra and panties are
 pieces of their own. VRoid paints underwear onto the skin, so a plain VRoid
@@ -791,8 +790,8 @@ keeps her socks (`"keep": ["socks"]`): the feet under them aren't finished.
 white set is built into `human.vrm` (Dot's white rose, from
 `portrait/source/templates/dot/white-rose-*.png`, put in with
 `portrait/source/fixes/swap_default_set.py`); the others (midnight sparkle, sakura
-pinstripe, mint microdot, lavender rib and cream cotton, named midnight,
-sakura, mint, lavender and cream) are pictures in `models/luna/sets/`,
+pinstripe, mint microdot, lavender rib, cream cotton, espresso, cherry and ocean, named
+midnight, sakura, mint, lavender, cream, espresso, cherry and ocean) are pictures in `models/luna/sets/`,
 listed in `human.outfits.json`. They're copies of the ones in
 `portrait/source/templates/dot/` (the bras from its `*-bra-logo-centered.png`
 files). They follow VRoid's own bra outline, which
@@ -810,10 +809,15 @@ Each picture is laid out like the model's own texture for that piece (same
 size, same UV), keyed by the piece's label. Switching only changes the
 picture: what's on or off stays as it was. Pick one in the pose studio's
 Clothes tab (**underwear set**), or `/outfit set mint` (`/outfit set` lists
-them). Or just ask: "put on the blue set" or "get dressed again" goes through
+them). Or just ask: "put on the blue set" goes through
 the `change_outfit` tool, which only knows the sets the model really has, says
-so when there's no such set, and leaves the underwear alone in tame mode. The portrait
-stores it per model. Any model can have sets
+so when there's no such set, and changes nothing in tame mode. The portrait
+stores it per model.
+
+**Everything on is one set.** Naming a set changes all of it: the bra and panties, the
+nightgown, and the socks in the sets that have a picture for them. Matching isn't left to the
+model. A single piece goes in a set of its own only when your message names that set, or
+a plain colour it was found for ("put on the red bra"): the rest stays as it is. Any model can have sets
 this way, and Cards carry them ([Cards](cards.md)). The model can also pick one in free
 time ([Learning](learning.md#free-time-what-the-model-picks)), and the
 situation line always says which set is on ("Wearing: your clothes
@@ -823,7 +827,7 @@ stream.
 
 **Outfits** are whole changes of clothes in the same model: the everyday
 clothes, and a **nightgown** on both human models (`human.vrm` and `sora.vrm`).
-The nightgown is a sheer slip over the underwear, in a colour that goes with the underwear set (each set in `outfits.json` has a `nightgown` picture next to its bra and panties, and the default white set's is in the model), with its own spring
+The nightgown is a sheer slip over the underwear, in the same set as the underwear (each set in `outfits.json` has a `nightgown` picture next to its bra and panties, and the default white set's is in the model), with its own spring
 bones so the skirt sways and swings when the avatar moves (colliders on the
 thighs, calves and hips keep it off the legs). Only the outfit being worn
 counts: changing into the nightgown takes the everyday clothes off and puts the
@@ -846,38 +850,41 @@ Change outfits in the pose studio's Clothes tab (**outfit**), the debug panel,
 "put on your nightgown" goes through `change_outfit`, which changes on screen
 (turned away, the same move as a set change), and "get dressed" puts the
 everyday clothes back on. The situation line says "Wearing: your nightgown"
-while it's on. In free time the model picks what to wear itself: its everyday
-clothes, the nightgown, and while it's in the mood (never on stream) the
-nightgown with nothing under it or just the underwear, with the nightgown
-suiting the evening and early morning ([Learning](learning.md#free-time-what-the-model-picks)). The Blender file it was made in is
+while it's on. In free time the model decides what to wear itself: any outfit, any
+pieces, all of it or none, in any set. On a stream it's the everyday clothes
+([Learning](learning.md#free-time-what-the-model-picks)). The Blender file it was made in is
 `portrait/source/assets/Nightgown/nightgown.blend`.
+
+### How the conversation changes them
 
 | How | Example |
 |---|---|
-| You ask, in plain words | take off your top, lose the tie, take off your shoes and socks, strip, get dressed, put your shirt back on; on a model with underwear pieces also take off your bra, your panties, your underwear (both), get naked; by name, an outfit or set: put on your nightgown (or nightie), wear the ocean set, change into your cherry underwear, take off your nightgown. A name is acted on by the page itself, so it happens even when the agent only describes it; any piece is found by the label `outfits.json` gives it |
-| Actions in the reply | `*slips her top off*`, `*kicks off her shoes*`, `*pulls her shirt back on*`, `*gets dressed*`, `*slips out of her panties*`, `*gets naked*` in the reply, or in the first person the way roleplay replies are written: `*unhooks my bra*`, `*slips out of my shorts*`, `*pulls my panties back into place*` |
-| A tag from the model (tags mode) | `[top_off]`, `[undress]`, `[top_on]`, `[dress]`, `[bra_off]` |
+| The model chooses | You ask, and it calls `change_outfit`: a piece, several, a set, an outfit, "dressed", "everything but the bra". It can do all of what you asked, part of it, or say no. Writing `*slips her top off*` without calling it changes nothing |
+| Your plain words (`both`) | take off your top, lose the tie, take off your shoes and socks, strip, get dressed, put your shirt back on; on a model with underwear pieces also take off your bra, your panties, your underwear (both), get naked; by name, an outfit or set: put on your nightgown (or nightie), wear the ocean set, change into your cherry underwear, take off your nightgown. They count as soon as you send them, before there's a reply to say no in; any piece is found by the label `outfits.json` gives it |
+| Actions in the reply (`both`) | `*slips her top off*`, `*kicks off her shoes*`, `*pulls her shirt back on*`, `*gets dressed*`, `*slips out of her panties*`, `*gets naked*` in the reply, or in the first person the way roleplay replies are written: `*unhooks my bra*`, `*slips out of my shorts*`, `*pulls my panties back into place*` |
+| A tag from the model (`tags`) | `[top_off]`, `[undress]`, `[top_on]`, `[dress]`, `[bra_off]` |
 | `/outfit` | `/outfit underwear`, `/outfit bare`, `/outfit dressed`, `/outfit off tie`, `/outfit on top`, `/outfit set mint`, `/outfit wear nightgown`; on its own it says what the avatar is wearing |
 | `/blanket` | `/blanket on`, `/blanket off`, or `/blanket` to swap: a plaid blanket round the shoulders that moves with the avatar |
 
-How the conversation changes them is `portrait.clothes`, set with
-`/portrait clothes <mode>` or the **clothes** row in the settings pane.
-It works the way `portrait.gestures` does, and by default follows it:
+Which of these count is `portrait.clothes`, set with
+`/portrait clothes <mode>` or the **clothes** row in the settings pane:
 
-- **gestures** (default): the same as your gesture setting. Tags gives
-  tags, meaning and keywords give keywords, off gives off.
-- **tags**: the model picks. The clothes tags that fit what's on now (at
+- **model** (default): `change_outfit` alone. The model calls it or it doesn't.
+- **both**: that, and plain words: yours, and the actions written in the reply. They go
+  through the same code as the tool, so the two never disagree about what's on. Once
+  the tool has made a change in a turn, the reply's actions are only telling it, and aren't
+  acted on again.
+- **tags**: `change_outfit`, and tags the model can write. The clothes tags that fit what's on now (at
   most four: `[undress]` and a `_off` for each piece being worn,
   `[dress]` and an `_on` for each piece that's off) go in the same prompt
-  line as the gesture tags, and are cut from the reply. Your plain
-  words and the reply's written actions still work as the fallback. Taking
+  line as the gesture tags, and are cut from the reply. Taking
   things off is only offered in your own turns, never on a tame stream,
   and only while arousal is aroused and up (the same rule as the lewd
   gestures; with mood switched off, always). Otherwise a small model can read the list as
-  something to do. Asking still works in any mood that isn't cool or
-  sulky, and a tag the model writes anyway still plays.
-- **keywords**: your plain words and the reply's written actions only. Nothing
-  goes in the prompt.
+  something to do. Asking still works in any mood, and a tag the model writes
+  anyway still plays.
+- **gestures**: follows your gesture setting. Tags gives tags, off gives off, meaning and
+  keywords give model.
 - **off**: nothing from the conversation. `/outfit` and the pose studio
   still work.
 
@@ -885,8 +892,11 @@ Putting clothes on always works. Taking them off doesn't happen:
 
 - in tame mode (and turning tame mode on dresses the avatar),
 - for stream chat, or a guest at the keyboard,
-- on your word while warmth is cool, a grudge is running or the agent has walked
-  off. Then it's up to the model: a `*slips her top off*` in the reply still counts.
+- in `both`, on your word alone while warmth is cool, a grudge is running or the agent has
+  walked off. Then it's up to the model.
+
+A model that only describes a change hasn't made one. That's a missed call: a thumbs down on it
+is what a [patch](patches.md) learns from.
 
 **Pieces are taken off, not just vanished.** Each piece that comes off
 plays the gesture that takes it off, and the piece goes at the right moment
@@ -1024,7 +1034,7 @@ engine as everything else, so what you see is what plays. Details in
 | `mood.walk_away_after` | 3 | Hostile exchanges in a row |
 | `mood.walk_away_minutes` | 10 | How long a walk-away lasts |
 | `portrait.gestures` | keywords | tags / meaning / keywords / off |
-| `portrait.clothes` | gestures | gestures (follow the row above) / tags / keywords / off |
+| `portrait.clothes` | model | model (its own choice) / both (plain words too) / tags / gestures (follow the row above) / off |
 | `portrait.chat_gestures` | true | Viewers' commands and chat reactions |
 | `portrait.touch_talk` | true | The spoken line when the avatar is touched |
 | `portrait.touch_talk_cooldown` | 12 | Seconds between spoken touch lines |

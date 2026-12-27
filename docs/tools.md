@@ -55,7 +55,7 @@ blurred here). Click a long one to read all of it.
 | `search_docs` | Your own notes, manuals and PDFs, by meaning, with the file it came from ([Knowledge](knowledge.md)) |
 | `read_manual` | Luna's manual (these docs): what it can do and the exact command or setting for it, so "how do I get you to play chess?" gets `/chess on`. Everyday words find the right page too: "can I talk to you from my phone?" finds [Stations](stations.md) |
 | `make_texture` | New textures for the 3D avatar through ComfyUI, from a template ([Textures](textures.md)) |
-| `change_outfit` | Changes the avatar into one of its outfits (the nightgown) or underwear sets by name, or back into its everyday clothes, when you ask; only on a model with outfits, sets or clothes that come off ([Companion](companion.md#the-avatars-clothes)) |
+| `change_outfit` | Changes what the avatar has on: a piece on or off, an outfit (the nightgown), an underwear set by name, or back into its everyday clothes. The model's choice: it can do all of what you ask, part of it, or none. Only on a model with outfits, sets or clothes that come off ([Companion](companion.md#the-avatars-clothes)) |
 | `send_email` | Send or reply as you: **off until you switch it on, then you approve every one** |
 | `read_page` | Open a link and read it, not just the search snippet |
 | `research` | Search, read the top pages at once, keep the parts that answer the question |
@@ -99,7 +99,13 @@ groups it seems to need:
    "check my inbox" brings Email, and "how do I extract an .mdf file?"
    brings Web, so the model looks it up instead of guessing. Without an
    embedding server nothing is routed: every tool that's on goes, as
-   before. The best `tools.route_groups` (3) by meaning go along.
+   before. The best `tools.route_groups` (3) by meaning go along, on top of
+   the groups that are going already. **Code and Projects** take none of those
+   places and don't go on every turn: they come when the message is about
+   work (one of them, or Files, matches it as well as the last group
+   picked), when a file, code or project tool was used lately, or while the chat
+   has an unfinished plan. That saves about 2,000 tokens on a turn that isn't.
+   A project's work steps and free time aren't routed: they have a list of their own.
 3. **What was just used:** a group used in the last
    `tools.sticky_turns` (3) turns stays, so "and restart it" doesn't
    lose the tool halfway through a job.
@@ -131,7 +137,9 @@ pane turns routing on and off, the same as `/set tools.routing false`.
 
 `/context` shows how many tools went out with a turn ("12 of 31
 sent"), and the log says which groups were routed and which were
-hidden.
+hidden. For one turn, `/thoughts tools` (or **Tools** in the
+[thought viewer](reasoning.md#reading-it)) shows every tool it could call,
+the groups kept back, and what it called.
 
 ## Roleplay mode
 
@@ -535,6 +543,11 @@ after a restart. They're named `<server>__<tool>`, so two servers can't collide.
 A server's own log goes to `~/.cache/ai-voice/mcp-<server>.log`, not
 over the terminal.
 
+**When a script fails.** Python sent to a server as text (Blender's `execute_blender_code`) fails
+with only a line number, and a model can't count lines. The result it gets back has the line
+itself added: `Line 35 of your code, where it failed: ...`, so it can fix that line instead of
+writing the whole script again.
+
 **Safety.** Stream chat never gets them: they aren't on the chat
 allow-list, and a tool the turn wasn't offered is refused even if a
 model names it. What a server sends back is handed to the model as outside
@@ -545,4 +558,5 @@ sentence, one tool call": "switch to my BRB scene", "clip that", "turn
 the lights down", "make me a purple wallpaper" (ComfyUI). Chains of
 several tools, or anything that means writing code against an API (a
 Blender scene, say), want a much bigger model than fits on one GPU
-today. Switch on only the servers and tools you're using.
+today. One way round it: have the script written by [a bigger model](ask.md#what-comes-back) and
+run it here ("ask Claude for a Blender script for a simple car, and run it"). Switch on only the servers and tools you're using.

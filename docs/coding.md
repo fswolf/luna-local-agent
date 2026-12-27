@@ -68,7 +68,8 @@ language itself: the real definition, the uses of that one thing and not
 of something spelled the same, type errors and misspelled names. And
 every file a coding turn writes comes back with the errors the server now
 sees in it, so a mistake is caught in the same step. Without one, the
-tools fall back to Python's parser, ctags or patterns, and say so.
+tools fall back to Python's parser, ctags or patterns, and say so, and a file that no longer
+parses (JavaScript through `node --check`, say) is still reported with the write.
 [The list of servers](projects.md#finding-the-way-around-code).
 
 ### Trying a page for real
@@ -115,10 +116,13 @@ its card on the Projects page: a click ticks or unticks a step, and
 
 - **Checkpoints and undo.** Before a turn's first change in the folder,
   the files are saved as a git checkpoint, without touching your branch
-  or your index. *"Undo that"* or `/projects undo 1` puts them back as
-  they were before that turn, one turn further back each time (30 are
-  kept), and what was there just before an undo is saved too, so nothing
+  or your index. *"Undo that"* or `/projects undo 1` takes back what
+  that turn changed, and leaves what you changed yourself in the meantime. One
+  turn further back each time (30 are kept), and what was there just before an undo is saved too, so nothing
   is lost.
+- **No blind overwrites.** A model that has read part of a file, or whose earlier read was
+  cut to make room, can't write "the whole file" over the rest. The write is refused, with
+  the lines it hasn't seen ([Files](files.md#overwriting-a-file)).
 - **The check runs before it answers.** After a turn changes files, the
   check runs. A failure goes back to it to fix, twice at most.
 - **Background steps are undone when they break things.** A step that
@@ -177,8 +181,13 @@ looping until the steps run out. Here it caught a skipped test that let
   and each "done" finishes a piece of work: reviewed, logged as finished,
   a recipe drafted from that piece, and the project stays active for the
   next one. Only you finish it, with **Done**.
+- **A folder of its own.** Tick **Free play** instead and it does what it likes there, with no
+  goal, plan or review ([Projects](projects.md#free-play)).
+- **Bugs it fixed become examples.** **Collect examples** on the card turns each step that got
+  a failing check to pass into a training example, for you to approve
+  ([Patches](patches.md#examples-from-a-projects-fixes)).
 - **What didn't goes in AGENTS.md.** When a background step is undone for
-  breaking the check, what it tried and the error go under *Mistakes not
+  breaking the check, what it changed and the error go under *Mistakes not
   to repeat*, so no later step or chat turn in that folder tries it again.
 
 ![The finished shop page project with a recipe drafted from it: build a static page from a JSON list, used when asked for a web page that lists things from a data file, four steps, with Dismiss and Save as recipe buttons](https://luna.imbored.me/assets/images/coding-recipe.png)

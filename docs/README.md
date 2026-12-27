@@ -169,7 +169,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - A tools pane showing what each schema costs, and switches to turn them off; a fresh install starts with the far-reaching ones off
 - Web search the model reaches for on its own
 - Researches properly: reads the top pages in one go and keeps the parts that answer the question
-- [Asks a bigger model](ask.md), Claude, Grok, ChatGPT or DeepSeek, when you ask for it ("ask your big brother..."), and passes the answer on in the persona's words
+- [Asks a bigger model](ask.md), Claude, Grok, ChatGPT or DeepSeek, when you ask for it ("ask your big brother..."), does what you asked with the answer, and remembers the last couple of questions for follow-ups
 - Looks things up in an [offline library](library.md) (Wikipedia and more, through Kiwix) when the internet is down or you'd rather keep it home
 - Built-in manual: ask how to do something and the model looks it up and gives the exact command
 

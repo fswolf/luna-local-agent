@@ -26,16 +26,21 @@ confidently states something false.
 
 1. Open the thought viewer: **Thoughts** in the Tab pane, `/thoughts`, or
    127.0.0.1:8792/thoughts/.
-2. Pick a turn, and find **the reply, token by token**. Tokens are coloured
-   by probability: plain 90% and up, faint 60 to 90%, amber 30 to 60%,
+2. Pick a turn, and open **Reply confidence** under the reply: the reply again,
+   token by token. Tokens are coloured by probability: plain 90% and up, faint 60 to 90%, amber 30 to 60%,
    red under 30%.
-3. **Tap a token.** The line under the reply shows the runner-ups at that spot,
-   there, with a **continue with ...** button for each.
-4. **Pick one.** The model server carries on from that point. A few seconds later
-   the two replies sit side by side: the original from there, and where the
-   other token went.
+3. **Hover a coloured token** to see what the model nearly wrote there. **Click it**
+   to choose: the words leading up to it, then every candidate at that spot, the
+   likeliest first, each with its probability as a bar. The one it wrote is
+   marked **said**.
+4. **Pick another one.** The model server carries on from that point. A few seconds
+   later the original from there and where the other token went sit side by side.
 
-Esc lets go of a tapped token, so hovering shows tokens again.
+Pick a second and a third and they line up beside the first two, so you can compare
+several ways the same reply could have gone. Pick the same one again for another try at it.
+A place further along in the reply gets a row of its own, and **close** puts a row away.
+
+Esc lets go of a clicked token, so hovering shows tokens again.
 
 ## What it's good for
 

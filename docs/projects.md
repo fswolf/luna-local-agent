@@ -73,6 +73,11 @@ files.
 /projects work <n> [steps]      worked on in the background while you're away
 /projects stop <n>              ends that; /projects stop ends it for every project
 /projects undo <n>              its files back as they were before the last chat turn changed them
+/projects keep <n> [off]        keep it open: "done" finishes a piece of work, not the project
+/projects play <n> [off]        free play: the model's own time in that folder, no goal or review
+/projects changes <n>           its work steps: what each changed, its commit, the check
+/projects collect [<n> | stop]  the bugs its steps fixed, as training examples for you to approve
+/projects allow <n> [what]      what the chat may do there without asking; disallow takes it back
 ```
 
 **The Projects page** (the menu's *Projects*, under the live monitor, or
@@ -120,8 +125,10 @@ and from the turn's first file tool or command in that folder it's a
   saved as a git checkpoint (`refs/luna/checkpoints/`), without a commit on
   your branch or anything added to your index; a folder that isn't a git
   repository becomes one. *"Undo that"* (the `undo_changes` tool) or
-  `/projects undo <n>` puts the files back as they were before that turn,
-  and removes files it made. Each undo goes one turn further back (30 are
+  `/projects undo <n>` takes back what that turn changed,
+  and removes files it made. What you changed yourself in the meantime, in an
+  editor say, stays: a file with both gets only the turn's part taken out, and
+  where both are in the same lines the file is left as it is and named. Each undo goes one turn further back (30 are
   kept), and what was there just before an undo is saved under
   `refs/luna/undone/`, so nothing is lost. Files your `.gitignore` leaves
   out aren't saved or touched. Git runs the way background work's does:
@@ -291,9 +298,14 @@ A turn with no checkpoint (no git) isn't reviewed: there's no diff to read.
   recipe** and **Dismiss**, and the chat says one is there. A project with
   no check isn't drafted from: nothing says the work was right.
 - **What didn't.** When a background step is undone because it broke a
-  check that passed before, what it tried and the error go into the
+  check that passed before, what it changed and the error go into the
   project's `AGENTS.md`, under *Mistakes not to repeat* (the newest 15),
-  so every later step and chat turn in that folder reads it.
+  so every later step and chat turn in that folder reads it. The change is
+  read from the diff (the file, the function, the line before and after), not from
+  what the step said about itself. A step that was interrupted leaves none:
+  half a change says nothing.
+- **The fixes themselves** can become training examples: [Collect
+  examples](#collecting-examples-from-the-work).
 
 `self.work_learning` false turns both off.
 
@@ -317,6 +329,32 @@ the agent's "done" finishes a piece of work instead of the project:
 That holds whoever says done: background work, free time or a chat turn.
 Only you finish a kept-open project: **Done** on its card, or
 `/projects done <n>`.
+
+## Free play
+
+Free play makes a project the model's own: a folder where it can write and run
+whatever it likes, with nothing to finish. Tick **Free play** on its card, or
+`/projects play <n>` (`/projects play <n> off` undoes it). It needs a folder.
+
+A normal work step is told the goal, the plan, the next step and what the last review
+found, and "work on something you feel like" as a goal turns into polishing one script for
+days. A free play step isn't told any of that. It's told that it's free time and nobody is
+waiting on anything, that the folder is its own, what it did there before, and what's in the
+folder. If it has a [role](#a-role), or you left it a next step, those are in there too. There's no
+review afterwards. Everything else is the same step: boxed in to the folder, committed
+to git, undone if it breaks the check when there is one.
+
+The goal, plan and next step are kept, not shown, and come back when you turn it off.
+It goes best with [free time](#in-free-time).
+
+## Collecting examples from the work
+
+When background work gets a failing check to pass, that's a bug really fixed, with the proof
+in the project's history. **Collect examples** on the project's card, or
+`/projects collect <n>`, turns those into examples for a [patch](patches.md#examples-from-a-projects-fixes).
+The number on the button is how many haven't been collected yet. `/projects collect` on its own lists
+the projects that have some and how far a run is, `/projects collect stop` ends it.
+The work is done on a copy: the project's own folder is only read.
 
 ## Background work
 
@@ -387,8 +425,9 @@ minutes), the worker (`mind/worker.py`) runs one step at a time:
    ask wasn't there when it wasn't.
 5. **It stops** when the project is marked done with the check passing
    (done with the check failing is put back to active), after
-   `self.work_stuck` (3) steps in a row that changed nothing or broke the
-   check, or when its steps run out. If none of those stuck steps searched
+   `self.work_stuck` (3) steps in a row that got nowhere, or when its steps
+   run out. A step got somewhere when it changed a file or finished a step of the
+   plan. Notes alone don't count, and the next step is told so. If none of those stuck steps searched
    or asked, help is there and it has steps left, it gets one more step first, told plainly that
    it's the last before the work stops and to look for help before changing
    more code. The reason shows on screen and in
@@ -409,9 +448,10 @@ sandbox"), and `make` joins the free-time choices
 ([Learning](learning.md#free-time-what-the-model-picks)). Each time it's picked, the project
 gets exactly one work step, the same step as above: checked, committed
 or undone. It isn't offered while the project is working through steps
-you gave it with `/projects work`. Tick **Keep open** on it
-([above](#keeping-a-project-open)) so that finishing something doesn't
-take it off the free-time menu.
+you gave it with `/projects work`. For a folder that's just the model's to
+play in, tick **Free play** on it ([above](#free-play)): no goal, plan or
+review. To keep a goal, tick **Keep open** ([above](#keeping-a-project-open))
+so that finishing something doesn't take it off the free-time menu.
 
 ### A role
 
@@ -571,7 +611,9 @@ it but never shows it on a turn again (**Right** puts it back).
 **Asks** has every question sent to a bigger model, from chat or from a
 work step, and every web lookup a work step made, newest first: who asked and
 why, the question and the answer, and the project it came from, which opens
-that project's log. A lookup keeps the search or the page, and only what the
+that project's log. The list at the top has the full **Asks**, your chat's questions
+included; the **Asks** button inside a project shows only that project's. A chat turn's
+question is also on the turn itself, in the [thought viewer](reasoning.md#reading-it). A lookup keeps the search or the page, and only what the
 step went on to use: the lines of the result that turn up again in the code
 it wrote afterwards or in what it thought after reading it. An idea it took and rewrote in its own
 words can't be traced, so that one shows the search alone.
