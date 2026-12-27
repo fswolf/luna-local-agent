@@ -4,7 +4,8 @@
 <style>
 html,body{height:100%;margin:0;background:#0e0a16;color:#e6dcff;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center}
-img{width:120px;height:120px;border-radius:50%;animation:b 2.4s ease-in-out infinite}
+/* the logo's pink dot reaches past its own circle, so nothing clips it: a slightly bigger circle is drawn behind it */
+img{width:120px;height:120px;box-sizing:border-box;padding:6px;background:radial-gradient(closest-side,#f3ecf7 calc(100% - 1px),#f3ecf700);animation:b 2.4s ease-in-out infinite}
 @keyframes b{50%{transform:scale(1.04);filter:drop-shadow(0 0 14px #c49dff66)}}
 #s{color:#9a8dbb;max-width:520px}
 #s.bad{color:#ff8a8a}
