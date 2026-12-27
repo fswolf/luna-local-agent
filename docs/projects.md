@@ -74,7 +74,7 @@ files.
 /projects stop <n>              ends that; /projects stop ends it for every project
 /projects undo <n>              its files back as they were before the last chat turn changed them
 /projects keep <n> [off]        keep it open: "done" finishes a piece of work, not the project
-/projects play <n> [off]        free play: the model's own time in that folder, no goal or review
+/projects play <n> [off]        free play: the model's own time in that folder, with its own plans
 /projects changes <n>           its work steps: what each changed, its commit, the check
 /projects collect [<n> | stop]  the bugs its steps fixed, as training examples for you to approve
 /projects allow <n> [what]      what the chat may do there without asking; disallow takes it back
@@ -333,18 +333,38 @@ Only you finish a kept-open project: **Done** on its card, or
 ## Free play
 
 Free play makes a project the model's own: a folder where it can write and run
-whatever it likes, with nothing to finish. Tick **Free play** on its card, or
+whatever it likes, with nothing it has to finish. Tick **Free play** on its card, or
 `/projects play <n>` (`/projects play <n> off` undoes it). It needs a folder.
 
 A normal work step is told the goal, the plan, the next step and what the last review
 found, and "work on something you feel like" as a goal turns into polishing one script for
-days. A free play step isn't told any of that. It's told that it's free time and nobody is
-waiting on anything, that the folder is its own, what it did there before, and what's in the
-folder. If it has a [role](#a-role), or you left it a next step, those are in there too. There's no
-review afterwards. Everything else is the same step: boxed in to the folder, committed
-to git, undone if it breaks the check when there is one.
+days. A free play step gets no goal, no "do this first" and no review. It's told that it's
+free time and nobody is waiting on anything, that the folder is its own, and what's in it.
 
-The goal, plan and next step are kept, not shown, and come back when you turn it off.
+**What it makes can be bigger than one sitting.** What it leaves itself is there next time:
+
+| | |
+|---|---|
+| Its notes | what it tried, found and decided there, the newest 12 |
+| Its own plan | with what's ticked off. It can go on with it, change it or leave it |
+| What it wanted to do next | a reminder, not an order |
+
+The plan goes when every step is ticked, and both go when it says it's done with them. Until
+then they stay, even through days of something else. They show on the project's card and in
+the chat, so you can ask what it's been making, and in the
+[free-time menu](learning.md#free-time-what-the-model-picks), so it can pick up where it was.
+
+If it has a [role](#a-role), that's in there too. A next step you set (the Edit form, or a
+"next" note on the Logs tab) reaches it as a note from you, once.
+
+Everything else is the same step: boxed in to the folder and committed to git. With a check
+command, a change that breaks it is taken back, and the next visit is told so and shown what
+the change was.
+
+**The work isn't lost.** The plan and next step the project had are put aside when you turn
+free play on, and come back when you turn it off. What it was up to in free play is put
+aside then, and is there again when you turn it back on.
+
 It goes best with [free time](#in-free-time).
 
 ## Collecting examples from the work
@@ -447,10 +467,11 @@ it a folder and an open goal ("make something you feel like in the
 sandbox"), and `make` joins the free-time choices
 ([Learning](learning.md#free-time-what-the-model-picks)). Each time it's picked, the project
 gets exactly one work step, the same step as above: checked, committed
-or undone. It isn't offered while the project is working through steps
-you gave it with `/projects work`. For a folder that's just the model's to
-play in, tick **Free play** on it ([above](#free-play)): no goal, plan or
-review. To keep a goal, tick **Keep open** ([above](#keeping-a-project-open))
+or undone. The step is told why it was picked, in the model's own words, so
+wanting to build something can lead to building that. It isn't offered while the
+project is working through steps you gave it with `/projects work`. For a folder that's
+just the model's to play in, tick **Free play** on it ([above](#free-play)): plans of its
+own, and no goal or review. To keep a goal, tick **Keep open** ([above](#keeping-a-project-open))
 so that finishing something doesn't take it off the free-time menu.
 
 ### A role

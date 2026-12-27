@@ -895,8 +895,11 @@ Putting clothes on always works. Taking them off doesn't happen:
 - in `both`, on your word alone while warmth is cool, a grudge is running or the agent has
   walked off. Then it's up to the model.
 
-A model that only describes a change hasn't made one. That's a missed call: a thumbs down on it
-is what a [patch](patches.md) learns from.
+A model that only describes a change hasn't made one. When its thinking had decided to call
+`change_outfit` and it only wrote about it, it's
+[sent back](reasoning.md#adaptive-thinking-llama-server) to really do it, as with any other tool, and the new reply takes the
+first one's place. If it decided against changing, or never thought of the tool, nothing pushes it.
+A thumbs down on that last kind is what a [patch](patches.md) learns from.
 
 **Pieces are taken off, not just vanished.** Each piece that comes off
 plays the gesture that takes it off, and the piece goes at the right moment

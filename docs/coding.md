@@ -181,8 +181,8 @@ looping until the steps run out. Here it caught a skipped test that let
   and each "done" finishes a piece of work: reviewed, logged as finished,
   a recipe drafted from that piece, and the project stays active for the
   next one. Only you finish it, with **Done**.
-- **A folder of its own.** Tick **Free play** instead and it does what it likes there, with no
-  goal, plan or review ([Projects](projects.md#free-play)).
+- **A folder of its own.** Tick **Free play** instead and it does what it likes there, with
+  plans of its own and no goal or review ([Projects](projects.md#free-play)).
 - **Bugs it fixed become examples.** **Collect examples** on the card turns each step that got
   a failing check to pass into a training example, for you to approve
   ([Patches](patches.md#examples-from-a-projects-fixes)).
