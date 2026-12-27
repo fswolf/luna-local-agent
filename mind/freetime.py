@@ -301,7 +301,17 @@ def _choice_prompt(choices):
             line += f" ({_undressed()})"
         if c == "make":
             p = _own_project()
-            line += f" (#{p['id']} {p['title']}" + (f": {p['goal']}" if p["goal"] else "") + ")"
+            if p.get("play"):               # its own time there: what it was up to, like the book it's partway through
+                from mind import plan
+
+                line = "make something, in your own folder"
+                n, step = plan.next_step(plan.get(p["id"]))
+                if n:
+                    line += f" (you're partway through a plan of yours; next in it: {step})"
+                elif p["next"] and not p["next_by"]:
+                    line += f" (you wanted to do this next: {p['next']})"
+            else:
+                line += f" (#{p['id']} {p['title']}" + (f": {p['goal']}" if p["goal"] else "") + ")"
         offers.append(f"- {c}: {line}")
     last = [r["what"] for r in recent_entries(5)][::-1]                # oldest first
     parts = _now_parts()

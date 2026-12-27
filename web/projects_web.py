@@ -86,7 +86,7 @@ def _project(p, running):
         "plan": plan._parse(p.get("plan")),
         "allow": allow.rules(p),
         "recipe": _draft(p),
-        "ongoing": bool(p["ongoing"]), "play": bool(p["play"]),
+        "ongoing": bool(p["ongoing"]), "play": bool(p["play"]), "next_by": p["next_by"],
         "n_steps": len(steps),
         "collect": _collect(p, steps),
     }
@@ -323,10 +323,10 @@ def _act(data):
         on = bool(data.get("on"))
         projects.set_work(pid, ongoing=int(on))
         return True, "kept open: a done from the agent finishes a piece of work" if on else "not kept open any more"
-    if action == "free_play":                          # its own time: no goal, plan, next step or review
+    if action == "free_play":                          # its own time and its own plans: no chores or review
         on = bool(data.get("on"))
         projects.set_play(pid, on)
-        return True, "free play: it does what it likes in there" if on else "a normal project again"
+        return True, "free play: it does what it likes in there" if on else "a normal project again, with the plan it had"
     if action == "status":
         status = data.get("status")
         if not projects.set_status(pid, status):

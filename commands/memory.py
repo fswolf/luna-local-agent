@@ -690,7 +690,7 @@ _WORK_HELP = ("/projects folder <n> <path> gives a project a folder to work in; 
               "/projects allow <n> [writes | <command> | <command> *] lets the chat do that there without asking, "
               "/projects disallow <n> [writes | <command> | all] takes it back; "
               "/projects keep <n> [off] keeps it open: the agent's done finishes a piece of work, not the project; "
-              "/projects play <n> [off] makes it free play: the agent's own time in that folder, with no goal, plan or review; "
+              "/projects play <n> [off] makes it free play: the agent's own time in that folder, with plans of its own and no goal or review; "
               "/projects changes <n> lists its work steps: what each changed, its commit, the check.")
 
 
@@ -758,9 +758,10 @@ def _project_work(text, words):
             ui.add_message("system", f"Project {n} has no folder: /projects folder {n} <path> first.")
             return
         projects.set_play(n, on)
-        ui.add_message("system", f"Project {n} is free play: the agent does what it likes in its folder, with no goal, plan, "
-                       f"next step or review. /projects play {n} off ends it." if on
-                       else f"Project {n} is a normal project again, with the goal and plan it had.")
+        ui.add_message("system", f"Project {n} is free play: the agent does what it likes in its folder and makes its own "
+                       f"plans, with no goal or review. The plan and next step it had are put aside. /projects play {n} off "
+                       "ends it and brings them back." if on
+                       else f"Project {n} is a normal project again, with the goal, plan and next step it had.")
     elif words[1] == "undo":
         from mind import coding
 

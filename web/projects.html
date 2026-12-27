@@ -711,7 +711,7 @@ function card(p) {
   const name = el("div", "name");
   name.append(el("span", "title", p.title), pill(...state(p)));
   if (p.folder) name.append(pill(...checkPill(p)));
-  if (p.play && p.status === "active") name.append(pill("on", "free play", "its own time: no goal, plan, next step or review"));
+  if (p.play && p.status === "active") name.append(pill("on", "free play", "its own time: any plan here is its own, and there's no review"));
   else if (p.ongoing && p.status === "active") name.append(pill("", "kept open", "the agent's done finishes a piece of work, not the project"));
   if (p.plan && p.plan.length) {
     const done = p.plan.filter(s => s.done).length;
@@ -733,7 +733,7 @@ function card(p) {
   }
   if (p.next) {
     const n = el("div", "nextstep"), t = el("div");
-    t.append(el("span", "k", "Next step"), p.next);
+    t.append(el("span", "k", !p.play ? "Next step" : p.next_by === "you" ? "Your note to it" : "What it wants to do next"), p.next);
     n.append(t, btn("Clear", "", () => act({action: "unplan", id: p.id}), "clear the next step, so a new one gets made"));
     body.append(n);
   }
@@ -754,7 +754,7 @@ function card(p) {
   if (p.plan && p.plan.length) {
     // the checklist: ticked off as the steps get done; a click ticks or unticks one
     const box2 = el("div", "plan"), head2 = el("div", "planhead");
-    head2.append(el("span", "k", "Plan"),
+    head2.append(el("span", "k", p.play ? "Its own plan" : "Plan"),
                  btn("Clear", "", () => act({action: "plan_clear", id: p.id}), "throw the plan away, so a new one gets written"));
     const list = el("ol", "steps");
     p.plan.forEach((s, i) => {
@@ -808,8 +808,8 @@ function card(p) {
     keep.append(kb, " Keep open");
     // free play: the model's own time in the folder (mind/worker.py play_prompt). It has nothing to finish, so no Keep open
     const play = el("label", "check keep"), pb = el("input");
-    play.title = "It does what it likes in this folder: no goal, plan, next step or review, and nothing to finish. " +
-                 "The goal and plan here are kept for when you turn it off.";
+    play.title = "It does what it likes in this folder: it makes its own plans, and there's no goal, review or anything to finish. " +
+                 "The plan and next step it has now are put aside, and come back when you turn this off.";
     pb.type = "checkbox"; pb.checked = !!p.play;
     pb.onchange = () => act({action: "free_play", id: p.id, on: pb.checked});
     play.append(pb, " Free play");

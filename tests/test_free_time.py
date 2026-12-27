@@ -258,6 +258,16 @@ class Doing(Base):
                     {"kind": "tried", "text": "made a tiny starfield in index.html"}) or "committed") as step:
             self.assertIn("make", freetime.menu())
             self.assertIn("(#5 FreeTime: make something)", freetime._choice_prompt(freetime.menu()))
+            # free play: what it was up to, like the book it's partway through
+            p.update(play="2026-12-27", next="paint the car", next_by="", plan="")
+            asked = freetime._choice_prompt(freetime.menu())
+            self.assertIn("make something, in your own folder (you wanted to do this next: paint the car)", asked)
+            self.assertNotIn("FreeTime", asked)
+            p.update(next="tidy up", next_by="you", plan='[{"text": "the wheels", "done": true}, {"text": "the roof", "done": false}]')
+            asked = freetime._choice_prompt(freetime.menu())
+            self.assertIn("(you're partway through a plan of yours; next in it: the roof)", asked)
+            self.assertNotIn("tidy up", asked)
+            p.update(play="")
             self.replies = ["make - I want to build something pretty"]
             entry = freetime.spend("m")
         step.assert_called_once_with(5, quiet_end=True, reason="I want to build something pretty")

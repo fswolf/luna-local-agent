@@ -70,7 +70,8 @@ CREATE TABLE IF NOT EXISTS projects (
     ongoing    INTEGER NOT NULL DEFAULT 0,   -- kept open: the agent's done finishes a piece, not the project (finish_piece)
     undone     TEXT NOT NULL DEFAULT '',     -- the last step's undone change and why, for the step after (mind/worker.py)
     next_by    TEXT NOT NULL DEFAULT '',     -- who set the next step: 'you', 'harness', or '' (the agent itself)
-    play       TEXT NOT NULL DEFAULT ''      -- free play, and since when: no goal, plan, next step or review (mind/worker.py)
+    play       TEXT NOT NULL DEFAULT '',     -- free play, and since when: its own time, no chores or review (mind/worker.py)
+    aside      TEXT NOT NULL DEFAULT ''      -- the plan and next step of the other way it's used, JSON (set_play)
 );
 CREATE TABLE IF NOT EXISTS entries (
     id         INTEGER PRIMARY KEY,
@@ -113,7 +114,7 @@ _WORK_COLS = (("workspace", "TEXT NOT NULL DEFAULT ''"), ("check_cmd", "TEXT NOT
               ("plan", "TEXT NOT NULL DEFAULT ''"), ("allow", "TEXT NOT NULL DEFAULT ''"),
               ("recipe", "TEXT NOT NULL DEFAULT ''"), ("ongoing", "INTEGER NOT NULL DEFAULT 0"),
               ("undone", "TEXT NOT NULL DEFAULT ''"), ("next_by", "TEXT NOT NULL DEFAULT ''"),
-              ("play", "TEXT NOT NULL DEFAULT ''"))
+              ("play", "TEXT NOT NULL DEFAULT ''"), ("aside", "TEXT NOT NULL DEFAULT ''"))
 
 
 def _migrate(conn):
@@ -179,7 +180,7 @@ def enabled():
 # ---------------------------------------------------------------------------
 _NAMES = ("id", "created", "updated", "title", "goal", "status", "next", "retired",
           "workspace", "check_cmd", "steps_left", "stuck", "branch", "check_ok", "last_check", "role", "plan", "allow", "recipe", "ongoing", "undone", "next_by",
-          "play")
+          "play", "aside")
 _COLS = ", ".join(_NAMES)
 
 
@@ -417,9 +418,23 @@ def lookups(limit=500):
 
 
 def set_play(project_id, on):
-    """Free play on or off. Its goal, plan and next step are kept as they are, only not
-    shown to it, so turning this off gives the project back as it was."""
-    return set_work(project_id, play=_now() if on else "")
+    """Free play on or off. The work and the play each have a plan and a next step of their
+    own: turning it on puts the work's aside and brings back what it was up to when it last
+    played here, turning it off is the other way round. Already that way: nothing changes."""
+    p = get(project_id)
+    if not p or bool(p["play"]) == bool(on):
+        return bool(p)
+    mine = {k: p[k] for k in ("plan", "next", "next_by")}
+    try:
+        other = json.loads(p["aside"] or "{}")
+    except ValueError:
+        other = {}
+    if not on and not p["aside"]:
+        other = mine                    # turned on before there was an aside: these are the work's
+    return _run(lambda c: c.execute("UPDATE projects SET play=?, plan=?, next=?, next_by=?, aside=? WHERE id=?",
+                                    (_now() if on else "", other.get("plan", ""), other.get("next", ""),
+                                     other.get("next_by", ""), json.dumps(mine, ensure_ascii=False),
+                                     int(project_id))).rowcount, 0) > 0
 
 
 def finish_piece(project_id, what):
@@ -511,7 +526,7 @@ def render(project, recent=3):
     if project["status"] != "active":
         head += f" [{project['status']}]"
     elif project.get("play"):
-        head += " [free play: yours, for whatever you like, nothing to finish]"
+        head += " [free play: yours, for whatever you like in your free time; the plan and next are your own]"
     elif project.get("ongoing"):
         head += " [kept open: done finishes the current piece of work, not the project]"
 
@@ -530,10 +545,10 @@ def render(project, recent=3):
         if e["kind"] != "next":
             lines.append(f"   {e['kind']}: {e['text']}")
 
-    if project["next"] and not project.get("play"):
+    if project["next"]:
         lines.append(f"   next: {project['next']}")
 
-    if project.get("plan") and not project.get("play"):
+    if project.get("plan"):
         from . import plan
 
         steps = plan._parse(project["plan"])

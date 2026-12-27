@@ -54,6 +54,7 @@ from . import workspace
 POLL = 15                  # seconds between looks for work to do
 TREE_MAX = 60              # entries of the file list in the prompt
 LOG_RECENT = 8             # log entries in the prompt
+PLAY_RECENT = 12           # ...and of its own, in free play: about four visits
 
 WORK_TOOLS = ["list_files", "search_files", "read_file", "write_file", "edit_file", "run_command",
               "update_project", "project_notes", "update_plan", "code_outline", "find_definition",
@@ -468,17 +469,32 @@ def prompt(p, ws, changes="", run=True, reason=""):
 def play_prompt(p, ws, reason=""):
     """What a free play step is told: it's its own time. With the work prompt, 14 turns of
     "work on something you feel like" went into one script, 6 of them on what the review
-    said about it (2026-12-26). No ideas in it: a small model copies an example."""
-    did = [e for e in projects.entries(p["id"]) if e["kind"] == "tried" and e["at"] >= p["play"]][-LOG_RECENT:]
-    lines = ["This is your free time. Nobody is waiting on anything and there's no goal to meet.", "",
+    said about it (2026-12-26). No ideas in it: a small model copies an example. What it
+    planned, found and wanted to do next is there, as its own to go by or not: without that
+    nothing it made could be bigger than one sitting (2026-12-27)."""
+    did = [e for e in projects.entries(p["id"])
+           if e["kind"] in ("tried", "found", "decided") and e["at"] >= p["play"]][-PLAY_RECENT:]
+    steps = plan.get(p["id"])
+    lines = ["This is your free time. Nobody is waiting on anything, and what you do with it is up to you.", "",
              f"This folder is yours: {_show(ws)}. You can write and run whatever you like in it. "
              "Nothing outside it can be read or changed."]
     if p.get("role"):
         lines += ["", f"Who you are here: {p['role']}"]
+    if p["check_cmd"]:
+        lines += ["", f"After you, the check runs here: {p['check_cmd']}. If it passed before and fails because of what "
+                      "you changed, your change is taken back."]
     if p["next"] and p["next_by"] == "you":
         lines += ["", f"The user left you a note: {p['next']}"]
     if did:
-        lines += ["", "What you did here before, oldest first:"] + [f"  {e['text']}" for e in did]
+        lines += ["", "Your own notes from before, oldest first:"] + [f"  {e['kind']}: {e['text']}" for e in did]
+    if p.get("undone"):
+        why, _, change = p["undone"].partition("\n")
+        lines += ["", f"What you changed last time was taken back, because the check failed with it ({why}). It was:",
+                  change or "(no diff kept)"]
+    if steps:
+        lines += ["", "The " + plan.for_prompt(steps), "You wrote it. Go on with it, change it, or leave it."]
+    if p["next"] and not p["next_by"]:
+        lines += ["", f"What you wanted to do next: {p['next']}"]
     lines += ["", "What's in the folder:", _tree(ws), ""]
     if reason:
         # after the folder: it wanted a car eight times running, was never told so, and
@@ -488,7 +504,8 @@ def play_prompt(p, ws, reason=""):
         "Make something new, go back to something old, look something up, or leave it for today. "
         "It doesn't have to be useful or finished.", "", _seeing_line(), "",
         f"You have {_rounds()} rounds of tool calls. Before you stop, use update_project (project {p['id']}, tried) "
-        "to leave yourself a line about what you did."])
+        "to leave yourself a line about what you did. For something bigger than one sitting, update_plan keeps your steps "
+        "and update_project next says where to pick it up; both are here next time, and status done puts them away."])
 
 
 def _no_change_line(p):
@@ -705,7 +722,7 @@ def step(project_id, respond=None, quiet_end=False, reason=""):
     if branch:
         _ok, so_far = _git(ws, f"diff --stat {_work_base(ws, branch)} HEAD")
         so_far = so_far.strip()[-1500:]
-    logged_before = len(projects.entries(p["id"]))
+    logged_before, next_before = len(projects.entries(p["id"])), p["next"]
     keep = _git_guard(ws) if branch else {}
     head_before = _head(ws) if branch else ""
     stamp_before = {} if branch else _stamp(ws)
@@ -790,14 +807,17 @@ def step(project_id, respond=None, quiet_end=False, reason=""):
         if broken:
             projects.log(p["id"], "found", "the step's new page test can never pass as written, so it's the test "
                          "that needs fixing, not the code: " + "; ".join(broken)[:300])
-            projects.set_next(p["id"], "fix the page test that can't run as written: " + broken[0][:200], by="harness")
+            if not p["play"]:                   # there it's a fact, and what's next is its own to say
+                projects.set_next(p["id"], "fix the page test that can't run as written: " + broken[0][:200], by="harness")
             _commit(ws, p, said, "a new page test that can't run as written: fixing it is next")
         else:
             projects.log(p["id"], "found", "the step's new test fails while the tests that were there still "
-                         "pass: it caught a bug in the code. Next, fix the code; don't loosen the test to make it "
-                         "pass: " + _last_line(out))
-            projects.set_next(p["id"], "make the new failing test pass by fixing the code: " + _last_line(out)[:200],
-                              by="harness")
+                         "pass: it caught a bug in the code"
+                         + (": " if p["play"] else ". Next, fix the code; don't loosen the test to make it pass: ")
+                         + _last_line(out))
+            if not p["play"]:
+                projects.set_next(p["id"], "make the new failing test pass by fixing the code: " + _last_line(out)[:200],
+                                  by="harness")
             _commit(ws, p, said, "a new test that fails: the bug it found is next")
     elif ok is False and before_ok == 1 and branch and dirty and _broke_it(p, ws, ops, mixed):
         # the check passes without the step's changes and fails with them: they're gone (_broke_it)
@@ -853,10 +873,16 @@ def step(project_id, respond=None, quiet_end=False, reason=""):
         trace=outcome.get("trace") or [], asks=_asks(p["id"], started_at) + outcome.get("lookups", []))
 
     if p["play"]:
-        # nothing to finish or review, and what it said is next isn't a chore for the next time
-        if p["status"] == "done":
+        # nothing to finish or review. Its plan and what it wants to do next are its own and stay;
+        # they go when it's through with them (every step ticked, or done said), and a note you
+        # left has been read, unless you came back before it got anywhere
+        steps, over = plan.get(p["id"]), p["status"] == "done"
+        if steps and (over or not plan.next_step(steps)[0]):
+            projects.set_work(p["id"], plan="")
+        if over:
             projects.set_status(p["id"], "active")
-        if p["next"]:
+        if p["next"] and (p["next_by"] == "you" and not (cut and result == "nothing")
+                          or over and p["next"] == next_before):
             projects.set_next(p["id"], "")
         p = projects.get(project_id)
 

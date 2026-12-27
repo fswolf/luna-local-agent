@@ -17,7 +17,7 @@ from tests.offline import FAKE  # noqa: E402,F401
 import config  # noqa: E402
 from tests.by_step import by_step  # noqa: E402
 from core import turnctx  # noqa: E402
-from mind import coding, learn, projects, review, skills, workspace  # noqa: E402
+from mind import coding, learn, plan, projects, review, skills, workspace  # noqa: E402
 
 HOME = workspace.HOME
 GIT = shutil.which("git") is not None
@@ -529,34 +529,83 @@ class InBackgroundWork(unittest.TestCase):
         projects.set_work(self.pid, steps_left=1)
         return self.worker.step(self.pid, respond=respond, quiet_end=True), told[0]
 
-    def test_free_play_is_told_its_free_time_and_nothing_of_work(self):
+    def test_free_play_is_its_own_time_with_its_own_plans(self):
         projects.log(self.pid, "tried", "a chore from before")
-        projects.set_work(self.pid, plan=json.dumps([{"text": "a plan step", "done": False}]))
+        projects.set_work(self.pid, plan=json.dumps([{"text": "a work step", "done": False}]))
         projects.set_next(self.pid, "deal with what the review found", by="harness")
         with mock.patch.object(projects, "_now", return_value="2030-01-01T10:00:00"):
             projects.set_play(self.pid, True)
         with mock.patch.object(projects, "_now", return_value="2030-01-01T11:00:00"):
             projects.log(self.pid, "tried", "drew a map")
-            projects.log(self.pid, "found", "a fact")
+            projects.log(self.pid, "decided", "the island has a volcano")
+        projects.set_play(self.pid, True)                                   # said twice: nothing forgotten
+        def told():
+            return self.worker.prompt(projects.get(self.pid), self.ws, "ok.txt | 4 ++++", run=False)
+        for there in ("This is your free time", "tried: drew a map", "decided: the island has a volcano", "ok.txt",
+                      f"project {self.pid}, tried", "leave it for today", "update_plan keeps your steps"):
+            self.assertIn(there, told())
+        for work in ("Goal", "goal toward", "ONE small step", "Work steps left", "Check command", "AGENTS.md current", "a work step",
+                     "review found", "Planned next step", "Do this first", "a chore from before", "++++", "You wrote it"):
+            self.assertNotIn(work, told())
+        # what it plans and wants next is there next time, as its own
+        plan.update(self.pid, steps=["draw the coast", "draw the volcano"], done=[1])
+        projects.set_next(self.pid, "colour the sea")
+        for there in ("plan (1/2 done)", "draw the volcano", "Go on with it, change it, or leave it",
+                      "What you wanted to do next: colour the sea"):
+            self.assertIn(there, told())
+        self.assertNotIn("Do this first", told())
+        shown = projects.render(projects.get(self.pid))                     # and it knows in the chat, too
+        for there in ("free play", "next: colour the sea", "draw the volcano"):
+            self.assertIn(there, shown)
+        # the work's plan and next step come back with the work, and the play's with the play
+        projects.set_play(self.pid, False)
+        text = told()
+        self.assertIn("a work step", text)
+        self.assertIn("Do this first (the check or a review found it, and it comes before your plan): deal with", text)
+        self.assertNotIn("colour the sea", text)
+        projects.set_play(self.pid, True)
+        self.assertIn("What you wanted to do next: colour the sea", told())
+        self.assertNotIn("a work step", told())
+
+    def test_what_it_was_up_to_in_free_play_stays_until_its_through_with_it(self):
+        projects.set_work(self.pid, check_cmd="")
+        projects.set_play(self.pid, True)
+        def plans(ws, p):
+            plan.update(p["id"], steps=["a coast", "a volcano"])
+            projects.set_next(p["id"], "the volcano")
+            projects.log(p["id"], "tried", "started an island")
+        self.play(plans)
+        for _ in range(3):                                                  # days on something else, or on nothing
+            told = self.play(lambda ws, p: projects.log(p["id"], "tried", "wrote a poem"))[1]
+            self.assertIn("a volcano", told)
+            self.assertIn("What you wanted to do next: the volcano", told)
+        self.play(lambda ws, p: plan.update(p["id"], done=[1, 2]))          # all ticked: put away
+        self.assertEqual(plan.get(self.pid), [])
+        self.assertEqual(projects.get(self.pid)["next"], "the volcano")     # that's its own to change
+        self.play(lambda ws, p: projects.set_status(p["id"], "done"))       # done with it
         p = projects.get(self.pid)
-        told = self.worker.prompt(p, self.ws, "ok.txt | 4 ++++", run=False)
-        for there in ("This is your free time", "drew a map", "ok.txt", f"project {self.pid}, tried", "leave it for today"):
-            self.assertIn(there, told)
-        for work in ("Goal", "goal toward", "ONE small step", "Work steps left", "Check command", "AGENTS.md current", "plan",
-                     "review found", "Planned next step", "a chore from before", "++++", "a fact"):
-            self.assertNotIn(work, told)
-        shown = projects.render(p)
-        self.assertIn("free play", shown)
-        self.assertNotIn("next:", shown)
+        self.assertEqual((p["status"], p["next"]), ("active", ""))
+        def ends(ws, p):                                                    # done, and already on to the next thing
+            projects.set_status(p["id"], "done")
+            projects.set_next(p["id"], "a second island")
+        self.play(ends)
+        self.assertEqual(projects.get(self.pid)["next"], "a second island")
         # a note from the user is passed on, once
         projects.set_next(self.pid, "make me a poem?", by="you")
         self.assertIn("The user left you a note: make me a poem?", self.play(lambda ws, p: None)[1])
         self.assertNotIn("poem?", self.play(lambda ws, p: None)[1])
-        # off: the project it was
+
+    def test_free_play_is_told_when_the_check_took_its_change_back(self):
+        projects.set_play(self.pid, True)
+        projects.set_work(self.pid, check_cmd="true", undone="line 3: oops\n+a broken line")
+        told = self.worker.prompt(projects.get(self.pid), self.ws, run=False)
+        for there in ("After you, the check runs here: true", "taken back, because the check failed with it (line 3: oops)", "+a broken line"):
+            self.assertIn(there, told)
+
+    def test_free_play_from_before_the_plans_were_put_aside(self):
+        projects.set_work(self.pid, play="2026-12-27T10:00:00", plan=json.dumps([{"text": "a work step", "done": False}]))
         projects.set_play(self.pid, False)
-        told = self.worker.prompt(projects.get(self.pid), self.ws)
-        self.assertIn("ONE small step toward the goal", told)
-        self.assertIn("a plan step", told)
+        self.assertEqual(plan.get(self.pid)[0]["text"], "a work step")
 
     def test_a_free_time_step_is_told_why_it_was_picked(self):
         why = "I want to refine that purple sedan"
@@ -583,7 +632,6 @@ class InBackgroundWork(unittest.TestCase):
             with open(os.path.join(ws, "map.txt"), "w") as f:
                 f.write("here\n")
             projects.log(p["id"], "tried", "drew a map")
-            projects.set_next(p["id"], "another map")
             projects.set_status(p["id"], "done")
         projects.set_work(self.pid, check_cmd="")
         projects.set_play(self.pid, True)

@@ -703,7 +703,9 @@ def _update_project(project, tried="", found="", decided="", next="", status="")
             projects.finish_piece(p["id"], what)
             wrote.append("finished")
             status = ""
-            kept_open = (" It's kept open (Keep open on its card), so this piece of work is marked finished "
+            kept_open = (" It's free play, so what you were making is marked finished and the folder stays yours."
+                         if p["play"] else
+                         " It's kept open (Keep open on its card), so this piece of work is marked finished "
                          "and the project stays active; only the user can finish it, with Done on its card.")
             _show(f"Project #{p['id']} {p['title']}: a piece of work finished; it's kept open")
             try:
