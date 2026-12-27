@@ -212,6 +212,16 @@ def get_messages_full() -> list:
 # Tool results can be long - a page of search results, a whole reminder
 # list. Only enough is kept to show the shape of the exchange.
 MAX_STORED_RESULT = 200
+# ...but an answer from a bigger model is asked for to be used, often a turn later. Cut to 200,
+# a working script was lost before "try again with what you learned" (2026-12-27).
+KEPT_LONGER = {"ask_bigger_model": 2000}
+
+
+def _stored_result(name, result):
+    text = str(result)
+    if name in KEPT_LONGER and text.endswith(")"):
+        text = text.rpartition("\n\n(")[0] or text         # what to do with it (plugins/ask.py) was for that turn
+    return text[:KEPT_LONGER.get(name, MAX_STORED_RESULT)]
 
 
 def _compact_arguments(raw, limit=MAX_STORED_RESULT):
@@ -254,7 +264,7 @@ def _stored_calls(calls):
         {
             "name": call.get("name", ""),
             "arguments": _compact_arguments(call.get("arguments", "")),
-            "result": str(call.get("result", ""))[:MAX_STORED_RESULT],
+            "result": _stored_result(call.get("name", ""), call.get("result", "")),
         }
         for call in calls or []
     ]
@@ -356,7 +366,7 @@ def record_tool_use(name, arguments, result, index=None):
     call = {
         "name": name,
         "arguments": _compact_arguments(arguments),
-        "result": str(result)[:MAX_STORED_RESULT],
+        "result": _stored_result(name, result),
     }
 
     try:

@@ -167,6 +167,9 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/offered":
             # the tools that turn could call (mind/thoughtlog.py offered), null when not kept
             self._send(200, json.dumps(_log().offered(_int(arg("id")))))
+        elif url.path == "/api/asked":
+            # what that turn asked a bigger model, and the answers (mind/thoughtlog.py asked)
+            self._send(200, json.dumps(_log().asked(_int(arg("id")))))
         elif url.path == "/api/export":
             self._send(200, _log().export(), "application/x-ndjson",
                        [("Content-Disposition",
@@ -502,6 +505,14 @@ PAGE = r"""<!DOCTYPE html>
   .legend .tk { padding: 0 5px; }
   .ofline { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; margin: 5px 0; font-size: 12.5px; }
   .ofwhat { color: var(--dim); width: 104px; flex: none; }
+  .askbox { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px 0; font-size: 13.5px; }
+  .askbox + .askbox { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 14px; }
+  .askbox .ofwhat { font-size: 12.5px; }
+  .askt { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .askt.ans { border-left: 3px solid var(--accent-dim); padding-left: 12px; }
+  .askt.code { font-family: ui-monospace, monospace; font-size: 12.5px; }
+  .askt.bad { color: var(--danger); }
+  @media (max-width: 600px) { .askbox { grid-template-columns: minmax(0, 1fr); gap: 3px 0; } .askt { margin-bottom: 8px; } }
   .ofcount { color: var(--dim); font-size: 12px; }
   .ofcount.used { color: var(--ok); }
   .ofline .pills { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
@@ -863,6 +874,7 @@ function detail(r) {
   const yours = ["typed", "voice", "station", "discord", "touch", "rethink", "correction", "", null, undefined].includes(r.source);
   section(d, "you", yours ? "You said" : "Prompt").body.appendChild(folded(text(r.user_text)));
   offered(d, r);
+  if ((r.tools || []).includes("ask_bigger_model")) asks(d, r);
 
   // The reply and the thinking as words, and under each its confidence: how sure the model was
   // of every token, folded away until you open it. The tokens come on their own when it's
@@ -923,6 +935,23 @@ function detail(r) {
 }
 // What the turn could call: the groups routing added, open for their tools; the ones that
 // always go; the ones kept back. A tool it did call is lit.
+// What the turn asked a bigger model: why, the question, the whole answer.
+function asks(d, r) {
+  const sec = section(d, "asks", "Asked a bigger model"), b = sec.body;
+  fetch("api/asked?id=" + r.id).then(x => x.json()).then(list => {
+    if (S.sel !== r.id) return;
+    if (!list.length) { b.appendChild(el("div", "tokinfo", "the question wasn't logged for this turn")); return; }
+    sec.side.append(el("span", "pill", list.length === 1 ? `${list[0].label} · ${list[0].seconds}s` : `${list.length} questions`));
+    for (const a of list) {
+      const box = el("div", "askbox");
+      const line = (what, words, cls) => { if (words) box.append(el("div", "ofwhat", what), el("div", "askt" + (cls || ""), words)); };
+      line("To", `${a.label} (${a.model}), ${String(a.at).slice(11)}`);
+      line("Why", a.why); line("Question", a.question); line("Code sent", a.code, " code");
+      line(a.ok ? "Answer" : "Failed", a.answer, a.ok ? " ans" : " bad");
+      b.appendChild(box);
+    }
+  }).catch(() => b.appendChild(el("div", "tokinfo", "couldn't be read")));
+}
 function offered(d, r) {
   const sec = section(d, "offered", "Tools"), b = sec.body;
   fetch("api/offered?id=" + r.id).then(x => x.json()).then(o => {

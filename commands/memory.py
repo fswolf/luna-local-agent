@@ -156,6 +156,10 @@ def handle(text):
         ui.add_message("system", _offered(text[len("/thoughts tools"):].strip()))
         return True
 
+    if text == "/thoughts asked" or text.startswith("/thoughts asked "):
+        ui.add_message("system", _asked(text[len("/thoughts asked"):].strip()))
+        return True
+
     if text in ("/thoughts", "/memory"):
         # Both pages live on the live monitor's server while she runs -
         # one port, no extra process. With the monitor off, the old
@@ -571,6 +575,30 @@ def _offered(back):
     if got["held"]:
         lines.append(f"  kept back: {', '.join(got['held'])}")
     return "\n".join(lines)
+
+
+def _asked(back):
+    """/thoughts asked [n]: what the last turn that asked a bigger model asked, or the one n
+    of those back, with the whole answer."""
+    from mind import thoughtlog
+
+    if back and not (back.isdigit() and int(back)):
+        return "/thoughts asked is the last turn that asked a bigger model, /thoughts asked 2 the one before it, and so on."
+    skip = int(back or 1) - 1
+    for turn in thoughtlog.rows(limit=100_000, kind="tools"):
+        if "ask_bigger_model" not in turn["tools"]:
+            continue
+        if skip:
+            skip -= 1
+            continue
+        said = " ".join(turn["user_text"].split())
+        lines = [f"{turn['timestamp'][:19].replace('T', ' ')}  {said[:90]}{'...' if len(said) > 90 else ''}"]
+        for a in thoughtlog.asked(turn["id"]):
+            lines += ["", f"To {a['label']} ({a.get('model', '?')}, {a.get('seconds', 0)}s)", f"Why: {a.get('why') or '(no reason given)'}",
+                      f"Question: {a.get('question', '')}", *([f"Code sent:\n{a['code']}"] if a.get("code") else []),
+                      f"{'Answer' if a.get('ok') else 'Failed'}:\n{a.get('answer', '')}"]
+        return "\n".join(lines if len(lines) > 1 else lines + ["  The question wasn't logged for this turn."])
+    return "No turn that far back asked a bigger model." if back else "No turn has asked a bigger model yet."
 
 
 def _collect(words):

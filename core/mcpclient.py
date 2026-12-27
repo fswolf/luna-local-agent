@@ -301,6 +301,18 @@ def _text_of(result, limit=MAX_RESULT):
     return text
 
 
+def _line_that_failed(text, arguments):
+    """The line of code a server says failed, or "". Python run from a string (Blender's
+    execute_blender_code) gives only a number, "File \\"<string>\\", line 35", and a model
+    can't count lines: it wrote the whole script again instead of fixing one."""
+    found = re.findall(r'File \\*"<string>\\*", line (\d+)', text)
+    code = max((str(v) for v in (arguments or {}).values() if isinstance(v, str)), key=len, default="").split("\n")
+    n = int(found[-1]) if found else 0
+    if not 0 < n <= len(code) or len(code) < 2 or not code[n - 1].strip():
+        return ""
+    return f"\nLine {n} of your code, where it failed: {code[n - 1].strip()[:300]}"
+
+
 def _make_runner(server, tool):
     destructive = bool(getattr(getattr(tool, "annotations", None), "destructiveHint", False))
 
@@ -338,6 +350,7 @@ def _make_runner(server, tool):
         except (TypeError, ValueError):
             limit = MAX_RESULT
         text = _text_of(result, limit)
+        text += _line_that_failed(text, arguments)
         if _field(result, "is_error", "isError", False):
             return f"Error from {server}: {text}"
 

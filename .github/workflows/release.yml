@@ -1,8 +1,7 @@
 # Builds the Luna desktop app (client/) on GitHub's machines.
 #
 #   Push a tag like v0.1.0   tests, then Linux, Windows and both Macs are built
-#                            and put on a DRAFT release: look it over, then
-#                            press Publish on GitHub.
+#                            and published as a release straight away.
 #   Actions tab -> release -> Run workflow
 #                            the same builds without a release, to try them
 #                            (downloads at the bottom of the run's page).
@@ -92,9 +91,9 @@ jobs:
           merge-multiple: true
       - name: Checksums
         run: cd out && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
-      - name: Draft release
+      - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" out/* \
-            --repo "$GITHUB_REPOSITORY" --draft --generate-notes --title "Luna $GITHUB_REF_NAME"
+            --repo "$GITHUB_REPOSITORY" --generate-notes --title "Luna $GITHUB_REF_NAME"

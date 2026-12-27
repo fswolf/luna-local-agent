@@ -366,6 +366,21 @@ def offered(row_id):
     return out
 
 
+def asked(row_id):
+    """What a turn asked a bigger model (plugins/ask.py during): [] when it didn't, or when
+    it was before the questions were logged."""
+    turn = row(row_id) or {}
+    if "ask_bigger_model" not in (turn.get("tools") or []):
+        return []
+    try:
+        from plugins import ask
+
+        return ask.during(turn)
+    except Exception as e:
+        logbook.warn("thoughts", "what a turn asked couldn't be read: %s", e)
+        return []
+
+
 def tokens_for(row_id):
     """A turn's token runs, or [] - see llm._note_tokens for the shape."""
     def read(conn):

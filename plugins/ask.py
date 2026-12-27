@@ -61,6 +61,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime, timedelta
 
 import config
 from core import logbook
@@ -251,6 +252,20 @@ def _record(provider, question, answer, ok, seconds, why="", who="", code=""):
         logbook.warn("ask", "couldn't write %s: %s", path, e)
     _sent.entry = entry
     return entry
+
+
+def during(turn):
+    """What a turn asked a bigger model, oldest first: the logged questions from the same
+    place, sent while it ran. turn: a thought log row (mind/thoughtlog.py)."""
+    try:
+        end = datetime.fromisoformat(turn["timestamp"])
+        start = end - timedelta(seconds=float(turn.get("seconds") or 0) + 2)
+    except (KeyError, TypeError, ValueError):
+        return []
+    a, b = start.isoformat(timespec="seconds"), (end + timedelta(seconds=1)).isoformat(timespec="seconds")
+    return [dict(e, label=PROVIDERS.get(e.get("provider"), {}).get("label", e.get("provider") or "?"))
+            for e in recent(LOG_KEPT)
+            if a <= str(e.get("at", "")) <= b and (e.get("source") or "") == (turn.get("source") or "")]
 
 
 def recent(n=10):

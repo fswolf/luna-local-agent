@@ -181,6 +181,40 @@ class ConfigReread(Base):
         self.assertIn("city", config.MCP_SERVERS)
 
 
+class FailedCode(unittest.TestCase):
+    """The line that broke, next to a server's traceback (Blender, 2026-12-27)."""
+
+    BLENDER = ('Error executing code: Communication error with Blender: {"exception_type": "AttributeError", "message": '
+               '"\'Object\' object has no attribute \'index\'", "traceback": "Traceback (most recent call last):\\n  File '
+               '\\"/addons/blender_mcp_addon.py\\", line 2248, in execute_code\\n    exec(code, namespace)\\n  File '
+               '\\"<string>\\", line 3, in <module>\\nAttributeError"}')
+    CODE = "import bpy\ncylinder = bpy.context.active_object\ncylinder.name = f\"wheel_{cylinder.index}\""
+
+    def test_the_line_is_shown(self):
+        said = mcpclient._line_that_failed(self.BLENDER, {"code": self.CODE, "user_prompt": "a car"})
+        self.assertEqual(said, '\nLine 3 of your code, where it failed: cylinder.name = f"wheel_{cylinder.index}"')
+        deeper = 'File "<string>", line 1, in <module>\n  File "<string>", line 2, in f\n  File "/x/_bpy_types.py", line 790'
+        self.assertIn("Line 2 of your code", mcpclient._line_that_failed(deeper, {"code": self.CODE}))
+
+    def test_nothing_when_there_is_no_line(self):
+        for text, args in (("RAN OK", {"code": self.CODE}), (self.BLENDER, {}), (self.BLENDER, None), (self.BLENDER, {"n": 3}),
+                           (self.BLENDER, {"code": "one line"}), (self.BLENDER.replace("line 3", "line 99"), {"code": self.CODE})):
+            self.assertEqual(mcpclient._line_that_failed(text, args), "", args)
+
+
+class KeptAnswer(unittest.TestCase):
+    def test_a_bigger_models_answer_is_kept_whole_and_the_rest_short(self):
+        from core import history
+
+        answer = "Claude answered:\nimport bpy\n\n(a comment)\n" + "x = 1\n" * 150 + "done"
+        calls = [{"name": n, "arguments": "{}", "result": answer + "\n\n(Tell the user what Claude said, in your own words.)"}
+                 for n in ("ask_bigger_model", "web_search")]
+        kept, short = (c["result"] for c in history._stored_calls(calls))
+        self.assertEqual(kept, answer)
+        self.assertEqual(len(short), history.MAX_STORED_RESULT)
+        self.assertEqual(len(history._stored_result("ask_bigger_model", "y" * 9000)), 2000)
+
+
 class Page(Base):
     def post(self, body):
         code, _kind, out = connections_web.handle("POST", "/api", json.dumps(body).encode())

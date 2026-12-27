@@ -1,4 +1,6 @@
-"""The tools a turn could call: the thought viewer's list and /thoughts tools (mind/thoughtlog.py offered)."""
+"""The tools a turn could call, and what it asked a bigger model: the thought viewer's
+sections, /thoughts tools and /thoughts asked (mind/thoughtlog.py offered, asked)."""
+import json
 import os
 import sys
 import tempfile
@@ -64,6 +66,29 @@ class Offered(unittest.TestCase):
         thoughtlog.record("old", [{"text": "thinking", "called": []}], "done")
         self.assertIsNone(thoughtlog.offered(thoughtlog.rows(limit=1)[0]["id"]))
         self.assertIn("weren't kept", self.say("/thoughts tools"))
+
+    def test_what_a_chat_turn_asked_a_bigger_model(self):
+        """2026-12-27: asked from plain chat, with no project to look under, there was nowhere to see it."""
+        folder = tempfile.mkdtemp()
+        run = [{"text": "thinking", "called": []}]
+        with mock.patch.object(config, "AGENT_DIR", folder):
+            for said, called in (("ask claude", ["ask_bigger_model"]), ("thanks", []), ("ask again", ["ask_bigger_model"])):
+                thoughtlog.record(said, run, "done", tools=called, seconds=30.0, source="typed")
+            again, thanks, first = (r["id"] for r in thoughtlog.rows(limit=3))
+            for turn in ((first, "2026-12-27T02:29:10"), (thanks, "2026-12-27T02:30:00"), (again, "2026-12-27T03:08:11")):
+                thoughtlog._run(lambda conn, t=turn: (conn.execute("UPDATE thoughts SET timestamp=? WHERE id=?", t[::-1]), conn.commit()), None)
+            with open(os.path.join(folder, "asks.jsonl"), "w") as f:
+                for at, source, q in (("2026-12-27T02:20:00", "typed", "before it"), ("2026-12-27T02:28:44", "typed", "a car?"),
+                                      ("2026-12-27T02:28:50", "job:project #4", "a project's"), ("2026-12-27T03:30:00", "typed", "after")):
+                    f.write(json.dumps({"at": at, "provider": "claude", "model": "m", "why": "stuck", "question": q, "code": "",
+                                        "answer": "import bpy\nx = 1", "ok": True, "seconds": 6.8, "source": source}) + "\n")
+            self.assertEqual([(a["question"], a["label"]) for a in thoughtlog.asked(first)], [("a car?", "Claude")])
+            self.assertEqual((thoughtlog.asked(thanks), thoughtlog.asked(again), thoughtlog.asked(99)), ([], [], []))
+            self.assertIn("wasn't logged", self.say("/thoughts asked"))
+            shown = self.say("/thoughts asked 2")
+            for there in ("ask claude", "To Claude (m, 6.8s)", "Why: stuck", "Question: a car?", "import bpy\nx = 1"):
+                self.assertIn(there, shown)
+            self.assertIn("No turn that far back", self.say("/thoughts asked 3"))
 
     def test_without_the_tools_loaded(self):
         i = self.turn("x", FIRST)
