@@ -384,17 +384,17 @@ def _own_project():
         return None
 
 
-def _do_make(ask):
+def _do_make(ask, why=""):
     """One work step on its free-time project (mind/worker.py): the same
     step as /projects work, checked and committed the same way, given just
-    the one step."""
+    the one step, and told why it wanted to."""
     p = _own_project()
     if p is None:
         return None
     from mind import projects, worker
 
     before = len(projects.entries(p["id"]))
-    result = worker.one_step(p["id"])
+    result = worker.one_step(p["id"], reason=why)
     if result in ("skipped", "stopped"):
         return None
     did = worker._said(p, before) or next((e["text"] for e in projects.entries(p["id"])[before:]), "")
@@ -564,6 +564,7 @@ def _do_dress(ask):
 
 
 _DOING = {"read": _do_read, "look_up": _do_look_up, "library": _do_library, "make": _do_make, "journal": _do_journal, "wear": _do_wear, "dress": _do_dress}
+_TOLD_WHY = ("wear", "make")         # what it does then goes by why it picked it
 _SAID = {"read": "read {title}", "look_up": "looked up {title} on the web",
          "library": "looked up {title} in the offline library", "make": "worked on {title}", "journal": "wrote in her journal",
          "wear": "changed: {title}", "dress": "got dressed again"}
@@ -592,7 +593,7 @@ def spend(model, show=None):
         if not what:
             logbook.info("freetime", "no choice made (offered: %s)", ", ".join(choices))
             return None
-        done = ({"title": "", "note": ""} if what == "rest" else _do_wear(ask, why) if what == "wear"
+        done = ({"title": "", "note": ""} if what == "rest" else _DOING[what](ask, why) if what in _TOLD_WHY
                 else _DOING[what](ask))
         if done is None:
             what, done = "rest", {"title": "", "note": ""}

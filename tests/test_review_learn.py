@@ -558,6 +558,26 @@ class InBackgroundWork(unittest.TestCase):
         self.assertIn("ONE small step toward the goal", told)
         self.assertIn("a plan step", told)
 
+    def test_a_free_time_step_is_told_why_it_was_picked(self):
+        why = "I want to refine that purple sedan"
+        def told(**kw):
+            projects.set_work(self.pid, steps_left=1)
+            got = []
+            self.worker.step(self.pid, respond=lambda text, p, ws: got.append(text) or ("", {"ran": True}), **kw)
+            return got[0]
+        for play in (False, True):
+            projects.set_play(self.pid, play)
+            self.assertIn(f"What made you think of it: {why}", told(quiet_end=True, reason=why))
+            self.assertNotIn("What made you think of it", told(quiet_end=True))         # picked with no reason given
+        projects.set_play(self.pid, False)
+        self.assertNotIn("What made you think of it", told())                           # your steps, not its own
+        # and with a check command it still isn't told a run is going in circles
+        projects.set_work(self.pid, check_cmd="true", stuck=1)
+        p = projects.get(self.pid)
+        with mock.patch.object(projects, "steps", return_value=[{"files": 0, "outcome": "kept"}]):
+            self.assertIn("changed no files", self.worker.prompt(p, self.ws))
+            self.assertNotIn("changed no files", self.worker.prompt(p, self.ws, run=False))
+
     def test_free_play_has_nothing_to_finish_or_get_stuck_on(self):
         def plays(ws, p):
             with open(os.path.join(ws, "map.txt"), "w") as f:

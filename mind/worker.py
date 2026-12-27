@@ -358,19 +358,24 @@ def _page_line(p, ws):
     return line
 
 
-def prompt(p, ws, changes="", run=True):
+def _picked_line(reason):
+    """Why it chose this in its free time, in its own words: said, never what to make of it."""
+    return f"You picked this yourself just now, in your free time. What made you think of it: {reason}"
+
+
+def prompt(p, ws, changes="", run=True, reason=""):
     """The whole of what a work step is told. Plain words: it has to work
     on whatever model is loaded. run: one of a run of steps you gave it, not
-    a single one in its free time."""
+    a single one in its free time; reason: why it picked that one."""
     if p.get("play"):
-        return play_prompt(p, ws)
+        return play_prompt(p, ws, reason)
     check = p["check_cmd"]
     if check:
         state = {1: "it passed last time", 0: "it FAILED last time"}.get(p["check_ok"], "it hasn't run yet")
-        run = workspace.check_command(check)
+        command = workspace.check_command(check)
         what = (" (it loads every page, runs its scripts and plays it for a few seconds with keys and "
-                "clicks, and reports every error with its file and line)") if run != check else ""
-        check_line = (f"Check command: {run}{what} ({state}). Run it yourself with run_command to see "
+                "clicks, and reports every error with its file and line)") if command != check else ""
+        check_line = (f"Check command: {command}{what} ({state}). Run it yourself with run_command to see "
                       "what fails. It also runs after your step. If it passed before your step and fails "
                       "after it because of your changes, your step is undone. A test you add that fails "
                       "because the code has the bug it tests for is kept (the tests that were there still "
@@ -388,6 +393,8 @@ def prompt(p, ws, changes="", run=True):
         f"Project #{p['id']}: {p['title']}",
         f"Goal: {p['goal'] or p['title']}",
     ]
+    if reason:
+        lines += [_picked_line(reason)]
     if p.get("role"):
         lines += [f"Your role on this project: {p['role']}",
                   "Work, decide and write your notes the way that role would. You're still yourself."]
@@ -458,7 +465,7 @@ def prompt(p, ws, changes="", run=True):
     return "\n".join(lines)
 
 
-def play_prompt(p, ws):
+def play_prompt(p, ws, reason=""):
     """What a free play step is told: it's its own time. With the work prompt, 14 turns of
     "work on something you feel like" went into one script, 6 of them on what the review
     said about it (2026-12-26). No ideas in it: a small model copies an example."""
@@ -472,8 +479,12 @@ def play_prompt(p, ws):
         lines += ["", f"The user left you a note: {p['next']}"]
     if did:
         lines += ["", "What you did here before, oldest first:"] + [f"  {e['text']}" for e in did]
+    lines += ["", "What's in the folder:", _tree(ws), ""]
+    if reason:
+        # after the folder: it wanted a car eight times running, was never told so, and
+        # went back to the one script that was there (2026-12-27)
+        lines += [_picked_line(reason), ""]
     return "\n".join(lines + [
-        "", "What's in the folder:", _tree(ws), "",
         "Make something new, go back to something old, look something up, or leave it for today. "
         "It doesn't have to be useful or finished.", "", _seeing_line(), "",
         f"You have {_rounds()} rounds of tool calls. Before you stop, use update_project (project {p['id']}, tried) "
@@ -656,10 +667,11 @@ def _args(text):
     return value if isinstance(value, dict) else {}
 
 
-def step(project_id, respond=None, quiet_end=False):
+def step(project_id, respond=None, quiet_end=False, reason=""):
     """Take one work step on a project. Returns what happened, one word:
     'committed', 'undone', 'kept', 'nothing', 'skipped', 'stopped'.
-    quiet_end: no "its work steps ran out" (free time's single steps)."""
+    quiet_end: no "its work steps ran out" (free time's single steps);
+    reason: why it picked it, then."""
     respond = respond or _respond
     p = projects.get(project_id)
 
@@ -705,7 +717,7 @@ def step(project_id, respond=None, quiet_end=False):
     if ops:
         changes.working[os.path.realpath(ws)] = ops
     try:
-        answer, outcome = respond(prompt(p, ws, so_far, run=not quiet_end), p, ws)
+        answer, outcome = respond(prompt(p, ws, so_far, run=not quiet_end, reason=reason), p, ws)
         failed = ""
     except Exception as e:
         # the model's server gave up mid-step (a tool call too long to parse, a
@@ -1076,16 +1088,16 @@ def _work_base(ws, branch):
     return parent if ok and re.fullmatch(r"[0-9a-f]{7,64}", parent) else mine[0]
 
 
-def one_step(project_id):
+def one_step(project_id, reason=""):
     """Exactly one step on a project that has no steps of its own (free
-    time's make). 'skipped' when another step is running right now."""
+    time's make; reason: why it picked that). 'skipped' when another step is running right now."""
     if not _step_lock.acquire(blocking=False):
         return "skipped"
     try:
         _state["running"] = project_id
         projects.set_work(project_id, steps_left=1)
         try:
-            return step(project_id, quiet_end=True)
+            return step(project_id, quiet_end=True, reason=reason)
         finally:
             p = projects.get(project_id)
             if p and p["steps_left"] <= 1:        # not taken (stopped early): none left over for the loop
