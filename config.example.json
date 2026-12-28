@@ -364,6 +364,12 @@
             "results": 5,
             "max_chars": 6000
         },
+        "openserp": {
+            "enabled": false,
+            "url": "http://localhost:7000",
+            "engines": "",
+            "timeout": 30
+        },
         "reader": {
             "enabled": false,
             "library": ""

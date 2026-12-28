@@ -567,6 +567,27 @@ class InBackgroundWork(unittest.TestCase):
         self.assertIn("What you wanted to do next: colour the sea", told())
         self.assertNotIn("a work step", told())
 
+    def test_free_play_off_and_on_again_keeps_its_notes_and_nothing_of_the_work(self):
+        def at(hour, do, *a, **k):
+            with mock.patch.object(projects, "_now", return_value=f"2030-01-01T{hour:02}:00:00"):
+                return do(self.pid, *a, **k)
+        projects.set_work(self.pid, undone="the work broke it\n+bad work line")
+        told = lambda: self.worker.prompt(projects.get(self.pid), self.ws, run=False)  # noqa: E731
+        at(10, projects.set_play, True)
+        self.assertNotIn("bad work line", told())
+        at(11, projects.log, "tried", "built an island")
+        at(12, projects.set_play, False)
+        self.assertIn("bad work line", told())                              # the work's, back with the work
+        at(13, projects.log, "tried", "a chore")
+        at(14, projects.set_play, True)
+        at(15, projects.log, "found", "islands float")
+        for _ in range(2):                                                  # and once more round
+            self.assertIn("tried: built an island", told())
+            self.assertIn("found: islands float", told())
+            self.assertNotIn("a chore", told())
+            at(16, projects.set_play, False)
+            at(17, projects.set_play, True)
+
     def test_what_it_was_up_to_in_free_play_stays_until_its_through_with_it(self):
         projects.set_work(self.pid, check_cmd="")
         projects.set_play(self.pid, True)

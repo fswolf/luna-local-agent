@@ -417,23 +417,44 @@ def lookups(limit=500):
     return out[:limit]
 
 
+def _aside(p):
+    try:
+        got = json.loads(p["aside"] or "{}")
+    except ValueError:
+        got = {}
+    return got if isinstance(got, dict) else {}
+
+
+def _played(p):
+    """[[from, to]]: when it was free play, "" for still. The notes from then are its own."""
+    return list(_aside(p).get("played") or [])[-20:] + ([[p["play"], ""]] if p["play"] else [])
+
+
+def play_notes(p, n):
+    """Its own last n notes on a free play project, oldest first: from this time and the times
+    before, not from the work in between."""
+    spans = _played(p)
+    return [e for e in entries(p["id"]) if e["kind"] in ("tried", "found", "decided")
+            and any(a <= e["at"] and (not b or e["at"] <= b) for a, b in spans)][-n:]
+
+
 def set_play(project_id, on):
     """Free play on or off. The work and the play each have a plan and a next step of their
     own: turning it on puts the work's aside and brings back what it was up to when it last
-    played here, turning it off is the other way round. Already that way: nothing changes."""
+    played here, turning it off is the other way round. So does a change that was taken back.
+    Already that way: nothing changes."""
     p = get(project_id)
     if not p or bool(p["play"]) == bool(on):
         return bool(p)
-    mine = {k: p[k] for k in ("plan", "next", "next_by")}
-    try:
-        other = json.loads(p["aside"] or "{}")
-    except ValueError:
-        other = {}
+    mine = {k: p[k] for k in ("plan", "next", "next_by", "undone")}
+    mine["played"] = [s for s in _played(p) if s[0] != p["play"]] + ([[p["play"], _now()]] if p["play"] else [])
+    other = _aside(p)
     if not on and not p["aside"]:
         other = mine                    # turned on before there was an aside: these are the work's
-    return _run(lambda c: c.execute("UPDATE projects SET play=?, plan=?, next=?, next_by=?, aside=? WHERE id=?",
+    return _run(lambda c: c.execute("UPDATE projects SET play=?, plan=?, next=?, next_by=?, undone=?, aside=? "
+                                    "WHERE id=?",
                                     (_now() if on else "", other.get("plan", ""), other.get("next", ""),
-                                     other.get("next_by", ""), json.dumps(mine, ensure_ascii=False),
+                                     other.get("next_by", ""), other.get("undone", ""), json.dumps(mine, ensure_ascii=False),
                                      int(project_id))).rowcount, 0) > 0
 
 

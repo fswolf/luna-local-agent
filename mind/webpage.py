@@ -50,6 +50,7 @@ import requests
 import urllib3
 
 import config
+from core import logbook
 
 # Tags whose contents are markup plumbing or page furniture, not prose.
 # Only tags with a closing tag belong here - a void tag like <meta> or
@@ -329,6 +330,60 @@ def _get(url):
     return None, "too many redirects"
 
 
+# A page reader of yours for what can't be read here, set by a plugin while it's
+# on (plugins/openserp.py, a real browser): fn(url, browser) -> (text, title,
+# final address), or raises with why not. browser: the page needs one, rather
+# than being a PDF. None: such a page can't be read, as ever.
+_reader = None
+
+# A site that turns a script away, but may let a browser in. Not 404 or 410,
+# which are gone for everyone, or 401, which wants a login.
+_TURNED_AWAY = {403, 405, 406, 409, 418, 429, 503}
+
+# A page that builds itself in the browser: a lot of script, and next to no words.
+_THIN_TEXT = 300
+_THIN_PAGE = 5_000
+
+
+def read_through(fn):
+    global _reader
+    _reader = fn
+
+
+def _elsewhere(url, why, browser=True):
+    """(text, title) from the plugin's reader, or (None, why). Only for an
+    address that's already allowed here, and checked again right before it's
+    handed over and on where it ended up: the reader sits on your network, so
+    it must never be a way round web_search.allow_local."""
+    reader = _reader
+
+    if reader is None:
+        return None, why
+
+    problem = _local_reason(url)
+
+    if problem:
+        return None, f"refused: {problem}"
+
+    try:
+        text, title, final = reader(url, browser)
+    except Exception as e:
+        logbook.info("webpage", "%s: %s, and the page reader couldn't either: %s", url[:200], why, e)
+        return None, f"{why}; the page reader couldn't read it either ({e})"
+
+    problem = _local_reason(final) if final and final != url else ""
+
+    if problem:
+        return None, f"refused: it led to {final[:200]}, and {problem}"
+
+    if not str(text or "").strip():
+        return None, why
+
+    logbook.info("webpage", "%s: %s, read through the page reader", url[:200], why)
+
+    return str(text).strip(), str(title or "").strip()
+
+
 def fetch(url, limit=None, looking_for=None):
     """Pull a page and return (text, detail) or (None, why_not).
 
@@ -347,18 +402,27 @@ def fetch(url, limit=None, looking_for=None):
     if response is None:
         return None, url
 
-    try:
-        if response.status_code != 200:
-            return None, f"the site answered {response.status_code}"
+    text, title, raw, problem, browser = "", "", b"", "", True
 
+    try:
         kind = (response.headers.get("Content-Type") or "").lower()
 
-        if kind and not any(k in kind for k in _READABLE):
-            return None, f"that's a {kind.split(';')[0]}, not a readable page"
+        if response.status_code != 200:
+            problem = f"the site answered {response.status_code}"
 
-        # Read with a ceiling rather than trusting Content-Length - it
-        # can be absent, wrong, or enormous.
-        raw = response.raw.read(_MAX_DOWNLOAD, decode_content=True) or b""
+            if response.status_code not in _TURNED_AWAY:
+                return None, problem
+        elif kind and not any(k in kind for k in _READABLE):
+            problem = f"that's a {kind.split(';')[0]}, not a readable page"
+
+            if "pdf" not in kind:
+                return None, problem
+
+            browser = False
+        else:
+            # Read with a ceiling rather than trusting Content-Length - it
+            # can be absent, wrong, or enormous.
+            raw = response.raw.read(_MAX_DOWNLOAD, decode_content=True) or b""
     except (requests.exceptions.RequestException, urllib3.exceptions.HTTPError, OSError) as e:
         # Reading .raw goes straight to urllib3, whose timeouts and broken
         # connections requests doesn't wrap: without these they escaped.
@@ -366,9 +430,36 @@ def fetch(url, limit=None, looking_for=None):
     finally:
         response.close()
 
-    if not raw:
-        return None, "the page was empty"
+    if not problem:
+        if not raw:
+            return None, "the page was empty"
 
+        text, title = _plain(kind, raw)
+
+        if not text:
+            problem = "there was no readable text on it (it may need JavaScript)"
+        elif _reader is not None and len(text) < _THIN_TEXT and len(raw) > _THIN_PAGE and b"<script" in raw.lower():
+            problem = "it had almost no text (it may need JavaScript)"
+
+    if problem:
+        better, other = _elsewhere(url, problem, browser)
+
+        if better and len(better) > len(text):
+            text, title = better, other or title
+        elif not text:
+            return None, other if better is None else problem
+
+    detail = title or urlparse(url).netloc
+
+    if len(text) > limit:
+        text, how = focus(text, looking_for, limit)
+        detail += f" ({how})"
+
+    return text, detail
+
+
+def _plain(kind, raw):
+    """(text, title) of what was downloaded."""
     body = raw.decode(_charset(kind, raw), errors="replace")
 
     if "html" in kind or body.lstrip()[:200].lower().startswith(("<!doctype", "<html")):
@@ -381,20 +472,9 @@ def fetch(url, limit=None, looking_for=None):
             # still worth having.
             pass
 
-        text, title = parser.text(), unescape(parser.title).strip()
-    else:
-        text, title = body.strip(), ""
+        return parser.text(), unescape(parser.title).strip()
 
-    if not text:
-        return None, "there was no readable text on it (it may need JavaScript)"
-
-    detail = title or urlparse(url).netloc
-
-    if len(text) > limit:
-        text, how = focus(text, looking_for, limit)
-        detail += f" ({how})"
-
-    return text, detail
+    return body.strip(), ""
 
 
 # ---------------------------------------------------------------------------

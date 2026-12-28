@@ -472,8 +472,7 @@ def play_prompt(p, ws, reason=""):
     said about it (2026-12-26). No ideas in it: a small model copies an example. What it
     planned, found and wanted to do next is there, as its own to go by or not: without that
     nothing it made could be bigger than one sitting (2026-12-27)."""
-    did = [e for e in projects.entries(p["id"])
-           if e["kind"] in ("tried", "found", "decided") and e["at"] >= p["play"]][-PLAY_RECENT:]
+    did = projects.play_notes(p, PLAY_RECENT)
     steps = plan.get(p["id"])
     lines = ["This is your free time. Nobody is waiting on anything, and what you do with it is up to you.", "",
              f"This folder is yours: {_show(ws)}. You can write and run whatever you like in it. "

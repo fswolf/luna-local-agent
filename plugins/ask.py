@@ -251,10 +251,11 @@ def _record(provider, question, answer, ok, seconds, why="", who="", code="", ca
             # trimmed now and then, not on every question
             if os.path.getsize(path) > 400_000:
                 with open(path, encoding="utf-8") as f:
-                    lines = f.readlines()[-LOG_KEPT:]
-                with open(path + ".tmp", "w", encoding="utf-8") as f:
-                    f.writelines(lines)
-                os.replace(path + ".tmp", path)
+                    lines = f.readlines()
+                if len(lines) > LOG_KEPT + 50:          # by count: whole scripts make a short log a big file
+                    with open(path + ".tmp", "w", encoding="utf-8") as f:
+                        f.writelines(lines[-LOG_KEPT:])
+                    os.replace(path + ".tmp", path)
     except OSError as e:
         logbook.warn("ask", "couldn't write %s: %s", path, e)
     _sent.entry = entry

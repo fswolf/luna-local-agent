@@ -44,7 +44,35 @@ def known_engines() -> list:
         return []
 
 
+# A search server of yours to ask before ddgs, set by a plugin while it's on
+# (plugins/openserp.py): fn(query, max_results) -> results shaped like the ones
+# here, with "engines", "asked" and "quiet" (asked, and had nothing) when it knows them. None: ddgs, as ever.
+_through = None
+
+
+def go_through(fn):
+    global _through
+    _through = fn
+
+
 def search(query: str, max_results: int = None) -> list:
+    """The web searched: through a plugin's own search server while one is on
+    (go_through), and through ddgs when there's none, it's down, or it found
+    nothing. Returns [] on any failure, never raises."""
+    max_results = max_results or config.WEB_SEARCH_MAX_RESULTS
+    through = _through
+    if through is not None:
+        try:
+            results = through(query, max_results)
+            if results:
+                return list(results)
+            logbook.info("websearch", "the search server found nothing, asking the usual engines")
+        except Exception as e:
+            logbook.warn("websearch", "the search server failed, asking the usual engines: %s", e)
+    return _ddgs_search(query, max_results)
+
+
+def _ddgs_search(query, max_results) -> list:
     """A live web search through ddgs. Returns [] on any failure
     (missing package, no internet, rate limit, timeout) instead of
     raising, so a flaky search never breaks the conversation - Luna
@@ -56,8 +84,6 @@ def search(query: str, max_results: int = None) -> list:
     which engines returned it ("engines"), so she can tell you where
     something came from and where it didn't show up.
     """
-    max_results = max_results or config.WEB_SEARCH_MAX_RESULTS
-
     # print() here painted over the screen; the log has it, and the one
     # thing you can fix yourself is said once in the conversation.
     try:
@@ -158,11 +184,12 @@ def format_results(query: str, results: list) -> str:
 def engines_note(results) -> list:
     """When results carry their engines: which were asked, and what the
     brackets mean."""
-    asked = engines()
+    asked = next((r["asked"] for r in results if r.get("asked")), None) or engines()
     if not asked or not any(r.get("engines") for r in results):
         return []
     answered = {e for r in results for e in r.get("engines", ())}
-    quiet = [e for e in asked if e not in answered]
+    # a search server says itself who had nothing: one that isn't in the brackets may only have been cut
+    quiet = next((r["quiet"] for r in results if "quiet" in r), [e for e in asked if e not in answered])
     note = (f"Searched {', '.join(asked)}. The engines in brackets returned that result; "
             "a result only some returned may be one the others leave out.")
     if quiet:
