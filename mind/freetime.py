@@ -62,6 +62,7 @@ CHOICES = {
 }
 DEFAULT_CHOICES = "read, look_up, library, make, journal, wear, dress, rest"
 PASSAGE = 3500          # characters read in one sitting (about 900 tokens)
+KEPT_ON = "kept it on"  # the note on a wear that changed nothing
 KEEP_DONE = 200         # finished files remembered, so a new one is picked next
 _PERSONA = 600          # characters of her personality in the choice prompt
 _now_running = threading.Lock()
@@ -132,6 +133,19 @@ def _undressed():
     if now["wearing"] == "partly" and now["off"]:
         return "you're without your " + clothes._join(now["off"])
     return ""
+
+
+def _has_on():
+    """What it has on now, for the wear choice; "" when that isn't known.
+    2026-12-28: nine picks in fifteen hours to put on the nightgown it already had on,
+    because nothing said so until after it had picked."""
+    try:
+        from tools import wardrobe
+
+        said = wardrobe.on_now().rstrip(".")
+    except Exception:
+        return ""
+    return said[:1].lower() + said[1:]
 
 
 def _outfits():
@@ -299,6 +313,8 @@ def _choice_prompt(choices):
             line += f" (you're partway through {_title(path)})"
         if c == "dress":
             line += f" ({_undressed()})"
+        if c == "wear" and _has_on():
+            line += f" ({_has_on()})"
         if c == "make":
             p = _own_project()
             if p.get("play"):               # its own time there: what it was up to, like the book it's partway through
@@ -560,7 +576,7 @@ def _do_wear(ask, why=""):
         return None                     # a rest, with its answer in the log: never a silent "keep what's on"
     look, changed = got
     if not changed:
-        return {"title": look, "note": "kept it on", "said": "kept on what she was wearing"}
+        return {"title": look, "note": KEPT_ON, "said": "kept on what she was wearing"}
     return {"title": look, "note": "", "said": "took everything off" if look == "nothing" else f"changed: {look}"}
 
 
@@ -578,6 +594,15 @@ _TOLD_WHY = ("wear", "make")         # what it does then goes by why it picked i
 _SAID = {"read": "read {title}", "look_up": "looked up {title} on the web",
          "library": "looked up {title} in the offline library", "make": "worked on {title}", "journal": "wrote in her journal",
          "wear": "changed: {title}", "dress": "got dressed again"}
+
+
+def _kept_on_again(what, done):
+    """Still in what it kept on last time, with nothing but rests since: said once, not
+    every hour (2026-12-28: seven of them in a row in the chat). /freetime has them all."""
+    if what != "wear" or done.get("note") != KEPT_ON:
+        return False
+    last = next((e for e in recent_entries(50) if e["what"] != "rest"), None)
+    return bool(last) and (last["what"], last["title"], last["note"]) == ("wear", done["title"][:120], KEPT_ON)
 
 
 def spend(model, show=None):
@@ -607,11 +632,12 @@ def spend(model, show=None):
                 else _DOING[what](ask))
         if done is None:
             what, done = "rest", {"title": "", "note": ""}
+        again = _kept_on_again(what, done)
         entry = add_entry(what, why, done.get("title", ""), (done.get("note") or "").strip())
         # what was on offer too: a rest is never shown, and "she didn't get
         # dressed" reads the same whether she chose not to or wasn't offered it
         logbook.info("freetime", "%s - %s (offered: %s)", what, why, ", ".join(choices))
-        if what != "rest":
+        if what != "rest" and not again:
             said = done.get("said") or _SAID[what].format(title=entry["title"])
             text = f"in her free time she {said}" + (f": {entry['note']}" if entry["note"] else "")
             from life import away

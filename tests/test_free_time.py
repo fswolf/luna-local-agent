@@ -506,6 +506,41 @@ class Doing(Base):
             freetime.spend("m")
             emit.assert_called_once_with("outfit", look=True, outfit="clothes", set="ocean", colours={}, off=[], show=True)
 
+    def test_it_knows_what_it_has_on_before_picking(self):
+        """2026-12-28: "that cherry nightie is calling my name", nine times, with it on."""
+        from life import clothes
+
+        with mock.patch.object(clothes, "_open", return_value=True), mock.patch.object(clothes, "_tame", return_value=False):
+            wear = lambda: next(x for x in freetime._choice_prompt(freetime.menu()).splitlines() if x.startswith("- wear"))
+            self.outfits("nightgown")
+            self.assertEqual(wear(), "- wear: decide what to have on (you have on: nightgown, socks, cherry bra, cherry panties)")
+            self.outfits("nightgown", off=["nightgown", "socks", "bra", "panties"], wearing="bare")
+            self.assertEqual(wear(), "- wear: decide what to have on (you have nothing on)")
+
+    def test_kept_on_again_is_said_once(self):
+        from life import clothes
+        from web import livefeed
+
+        shown, start = [], len(away.since(0))
+        def go(*replies):
+            self.replies = list(replies)
+            freetime.spend("m", show=shown.append)
+        kept = lambda: sum("kept on what" in x for x in shown)
+        with mock.patch.object(clothes, "_open", return_value=True), mock.patch.object(clothes, "_tame", return_value=False), \
+                mock.patch.object(clothes, "_in_the_mood", return_value=False), mock.patch.object(livefeed, "emit"):
+            self.outfits("nightgown")
+            go("wear - cozy", "nightgown, cherry")
+            go("rest - sleepy")
+            go("wear - cozy", "nightgown, cherry")
+            self.assertEqual((kept(), len(away.since(0)) - start), (1, 1))
+            self.assertEqual([e["what"] for e in freetime.recent_entries(3)], ["wear", "rest", "wear"])     # all of them kept
+            self.outfits("clothes", set_="ocean")                       # the user changed it: news again
+            go("wear - nice", "same")
+            self.assertEqual(kept(), 2)
+            go("journal - a thought", "Quiet day.")                     # something else in between: so is the next one
+            go("wear - nice", "same")
+            self.assertEqual((kept(), len(away.since(0)) - start), (3, 4))
+
     def test_staying_half_undressed_is_a_choice(self):
         from life import clothes
         from web import livefeed

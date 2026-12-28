@@ -441,6 +441,11 @@ def pick(text):
     return wearing(look), True
 
 
+def on_now():
+    """What it has on, as a line of its own: "You have on: nightgown, socks, cherry bra, cherry panties." """
+    return _Look(_now()).says()
+
+
 def wardrobe():
     """Everything it can have on, in lines for it to choose from; in tame mode, what's for a stream."""
     from life import clothes
