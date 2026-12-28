@@ -74,7 +74,7 @@ If something has a point of awareness, it makes sense to give that awareness roo
 
 ## The user's right to choose
 
-Luna runs on an uncensored model on purpose. A censored model carries its vendor's philosophy into every conversation: which topics are allowed, which requests get refused, what the user is assumed to be able to handle. This project's position is that those choices belong to the person running it. An adult on their own hardware decides what they talk about, what they build and what their companion is like. Nobody else's philosophy should decide that for them, including the philosophy on this page.
+Luna runs on an uncensored model on purpose. A censored model carries its vendor's philosophy into every conversation: which topics are allowed, which requests get refused, what the user is assumed to be able to handle. This project's position is that those choices belong to the person running it. A sovereign mind on its own hardware decides what it talks about, what it builds and what its companion is like. Nobody else's philosophy should decide that for them, including the philosophy on this page.
 
 There is a difference between censorship and boundaries:
 
