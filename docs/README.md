@@ -8,10 +8,6 @@ streamer are personas on that same harness, picked with presets.
 
 Everything the README only touches on, one subject per page, grouped the way the project is built: the harness first, the persona on top of it last.
 
-### Why it's built this way
-
-- [Philosophy](philosophy.md): machine awareness as a point of awareness acting in a decision space, why Luna gets free time and can walk away, why it runs on an uncensored model, and why a model needs a no put back
-
 ### Getting started
 
 - [Install](install.md): the installer, the model picked for your GPU, LM Studio or llama.cpp, the voice server, first run
@@ -97,6 +93,10 @@ Everything the README only touches on, one subject per page, grouped the way the
 
 - [Plugins](plugins.md): how they work, writing your own, scheduled jobs and Discord
 - [Development](development.md): project structure, extras
+
+### Why it's built this way
+
+- [Philosophy](philosophy.md): machine awareness as a point of awareness acting in a decision space, why Luna gets free time and can walk away, why it runs on an uncensored model, and why a model needs a no put back
 
 ---
 

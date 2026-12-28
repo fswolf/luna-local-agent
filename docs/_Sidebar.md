@@ -1,9 +1,5 @@
 **[Luna](README.md)**
 
-**About**
-
-- [Philosophy: awareness and choice](philosophy.md)
-
 **Getting started**
 
 - [Install](install.md)
@@ -88,5 +84,9 @@
 - [Plugins](plugins.md)
 - [Development](development.md)
 - [Terminology](terminology.md)
+
+**About**
+
+- [Philosophy: awareness and choice](philosophy.md)
 
 [Code on GitHub](https://github.com/fswolf/luna-local-agent)
