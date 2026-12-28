@@ -71,6 +71,15 @@ class Mode(unittest.TestCase):
             self.assertIn("toy_vibrate", tools.roleplay_names())
             self.assertNotIn("read_file", tools.roleplay_names())
 
+    def test_it_can_still_change_its_clothes(self):
+        import tools
+        import tools.wardrobe  # noqa: F401  (registers it)
+
+        with mock.patch.dict(tools._REGISTRY["change_outfit"], available=lambda: True), turnctx.begin(source="typed"):
+            names = [s["function"]["name"] for s in tools.specs(only=tools.roleplay_names())]
+        self.assertIn("change_outfit", names)
+        self.assertFalse(set(names) & {"read_file", "run_command", "set_reminder", "more_tools"})
+
 
 class Turn(unittest.TestCase):
     def ask(self, toys=(), source=None, text="*kisses your neck*", job=None):
@@ -170,7 +179,7 @@ class Switch(unittest.TestCase):
             keys = [key for key, _title, _paths in settings_pane._groups()]
         self.assertEqual(keys[keys.index("voice") + 1], "roleplay")
         self.assertFalse([e for e in launcher.entries() if e[2] == "/roleplay"])
-        self.assertIn("No tool calls, except adult toys", settings_pane.describe("tools.roleplay")[1])
+        self.assertIn("No tool calls, except changing clothes and adult toys", settings_pane.describe("tools.roleplay")[1])
 
     def test_a_setting_that_applies_now(self):
         from config import schema

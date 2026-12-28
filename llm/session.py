@@ -24,7 +24,7 @@ def roleplay():
     """Roleplay mode (tools.roleplay) for this turn: on, and the turn is your
     conversation with her (typed, said, from a station or a touch), not a
     job, a game, a reminder firing or stream chat. Such a turn goes without
-    tools but her toys', without the tool nudge and its worked example.
+    tools but her clothes' and toys', without the tool nudge and its worked example.
 
     2026-12-02: a scene kept turning into "your code, your servers, our
     midnight debugging session" - forty lines about files and reminders in

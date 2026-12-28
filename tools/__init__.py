@@ -194,7 +194,7 @@ def attach(name):
     return routing.attach_tool(name)
 
 
-# Tool groups a roleplay turn keeps (llm/session.py roleplay): her toys.
+# Tool groups a roleplay turn keeps (llm/session.py roleplay): her toys and her clothes.
 ROLEPLAY_GROUPS = ("Toys", "Lovense", "Wardrobe")
 
 

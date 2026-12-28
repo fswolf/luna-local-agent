@@ -150,6 +150,14 @@ class Turn(unittest.TestCase):
             self.assertEqual(self.turn(first="Mm, not tonight~", plan=plan, asked="put on your cherry bra"), "Mm, not tonight~")
             self.assertEqual(self.notes, [])
 
+    def test_the_same_in_roleplay_mode(self):
+        from llm import session
+
+        with mock.patch("config.TOOLS_ROLEPLAY", True, create=True):
+            with turnctx.begin(source=None):
+                self.assertTrue(session.roleplay())
+            self.test_clothes_it_decided_to_change_and_only_wrote_about()
+
     def test_the_first_stays_up_until_the_new_one_is_under_way(self):
         self.turn((["check_email", "send_email"], ""), ([], WHOLE))
         after = self.screens[len(FIRST.split(" ")):]

@@ -310,7 +310,7 @@ function presets() {
 // Normal or roleplay (tools.roleplay): one switch, shown as two cards
 const MODES = [
   [false, "Normal", "Everything: the tools for files, reminders, search and memory, and the guide to using them in the prompt. For getting things done."],
-  [true, "Roleplay", "No tool calls, except adult toys, so small models stay in the scene. No tool guide in the prompt either. Reminders, jobs and games keep their tools."]];
+  [true, "Roleplay", "No tool calls, except changing clothes and adult toys, so small models stay in the scene. No tool guide in the prompt either. Reminders, jobs and games keep their tools."]];
 function modes() {
   let on = false;
   for (const g of data.groups) for (const s of g.settings) if (s.path === "tools.roleplay") on = !!s.value;

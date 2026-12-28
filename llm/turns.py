@@ -377,7 +377,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # game's turn (clock off): its worked example is "what day is it?",
     # and a game turn starts with no history, so that question was the
     # only conversation she saw - and she answered it, every turn.
-    roleplay = session.roleplay()   # tools.roleplay: her toys' tools only, no example, no nudge
+    roleplay = session.roleplay()   # tools.roleplay: her clothes and toys only, no example, no nudge
     if session._tools_supported and not roleplay and not _has_tool_example(replayed) and turnctx.current().clock:
         messages.extend(_demonstration())
 
@@ -482,7 +482,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
     # model answers from what it had on when you said them
     clothes_words.from_user(text, source or ("chat" if context is not None else ""))
     livefeed.emit("server", model=payload["model"], backend=getattr(config, "LLM_BACKEND", ""))
-    # Roleplay mode: only her toys' tools, when one's running; none, and
+    # Roleplay mode: only her clothes, and her toys when one's running; none, and
     # it's a plain reply. Routing and its sticky groups sit it out.
     kept = tools.specs(only=tools.roleplay_names()) if session._tools_supported and roleplay else None
     use_tools = session._tools_supported and (kept is None or bool(kept))
@@ -606,7 +606,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
             break           # she ran out of steps and said so: the limit stands (llm/rounds.py)
         # Not in roleplay mode: "I'm going to make you..." is the scene, and
         # the note that sends her back is about files and edit_file, which a
-        # roleplay turn doesn't have (only her toys, when one's running)
+        # roleplay turn doesn't have (only her clothes, and toys when one's running)
         if not (remember and payload.get("tools") and looked_only and not roleplay
                 and getattr(config, "FOLLOW_THROUGH", True) and promise):
             break

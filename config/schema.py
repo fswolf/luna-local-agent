@@ -99,7 +99,7 @@ SCHEMA = {
     "tts.strip_tilde": ("bool", "Skip the ~ in words like \"Mrrp~\" so it isn't read out as \"tilde\""),
 
     # --- Roleplay (tools.roleplay, shown in a section of its own) -----------
-    "tools.roleplay": ("bool", "No tool calls, except adult toys, so small models stay in the scene. Reminders, jobs and games keep their tools"),
+    "tools.roleplay": ("bool", "No tool calls, except changing clothes and adult toys, so small models stay in the scene. Reminders, jobs and games keep their tools"),
 
     # --- Listening ----------------------------------------------------------
     "stt.mode": ("choice", "How listening works: auto (HOME starts, a pause ends it), manual (HOME starts and stops) or open (hands-free)",
