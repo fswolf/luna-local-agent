@@ -1,5 +1,9 @@
 **[Luna](README.md)**
 
+**About**
+
+- [Philosophy: awareness and choice](philosophy.md)
+
 **Getting started**
 
 - [Install](install.md)
