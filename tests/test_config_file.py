@@ -51,7 +51,8 @@ class TheExample(unittest.TestCase):
         with open(cf.EXAMPLE, encoding="utf-8") as f:
             example = _json.load(f)
         # where each one's built-in fallback is written: (file, the line that sets it)
-        code = {"mood.warmth": ("config/moods.py", r'MOOD_WARMTH = number\(_mood_cfg, "warmth", ([\d.]+)\)')}
+        code = {"mood.warmth": ("config/moods.py", r'MOOD_WARMTH = number\(_mood_cfg, "warmth", ([\d.]+)\)'),
+                "plugins.ask.max_tokens": ("plugins/ask.py", r"(?m)^MAX_TOKENS = (\d+)$")}
         for _id, path, _old, new, _force in cf.CHANGED:
             node = example
             for part in path.split("."):
@@ -76,6 +77,7 @@ class Filling(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         self.patches = [mock.patch.object(config_file, "CONFIG", os.path.join(self.dir, "config.json")),
+                        mock.patch.object(config_file, "CHANGED", []),         # its own, in the tests about them
                         mock.patch.object(config_file, "EXAMPLE", os.path.join(self.dir, "example.json")),
                         mock.patch.object(config_file, "STATE", os.path.join(self.dir, "agent", "state.json"))]
         for p in self.patches:

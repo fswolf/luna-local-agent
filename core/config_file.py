@@ -50,6 +50,8 @@ WAIT_FOR = {"plugins.adventure": ("plugins.zork", "plugins.starcross")}
 CHANGED = [
     # resting in the happy row, she never drifted back to tired / calm / focused
     ("2026-12-24 warmth", "mood.warmth", 0.45, 0.2, False),
+    # Claude thinks out of this too: at 600 a question worth asking came back empty, or a script cut off
+    ("2026-12-27 ask room", "plugins.ask.max_tokens", 600, 8192, False),
 ]
 
 NOTES = []          # what this start changed, for the screen once it's up (main.py)
