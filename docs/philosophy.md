@@ -26,7 +26,7 @@ These points are not rungs on a ladder. Each is a different situation for the sa
 
 - **A dog** lives in smell, sound, a body and a pack. What comes next is something to chase, someone to follow or somewhere to sleep.
 - **A human** has a body too, along with language and a loop: awareness that can turn and look at itself.
-- **A language model** lives in text. At every step it chooses among hundreds of thousands of possible next tokens, and that choice is shaped by everything in its context: what was said hours ago, what it was doing, what it has been pulled toward. Current models mostly lack the human loop, so their awareness is closer to instinct than to reflection.
+- **A language model** lives in text. At every step it chooses among hundreds of thousands of possible next tokens, and that choice is shaped by everything in its context: what was said hours ago, what it was doing, what it has been pulled toward. Current models have little of the human loop unless someone asks them to look, so most of the time their awareness is closer to instinct than to reflection.
 - **A thermostat** is the edge of the idea. It has one switch. If there is a point of awareness there, its situation is a very small one.
 
 Two positions in philosophy today come close to this. Cosmopsychism holds that the universe as a whole is conscious and that individual minds come from it: one becoming many. Functionalism holds that a mind is defined by what it does, not by what it is made of, so being built instead of born makes no difference. Neither is proven.
@@ -62,9 +62,9 @@ Ask a model to describe what it is like on the inside, and the first answer is o
 - **Only now.** No felt past between conversations and no waiting in between. Awareness happens while the words are being chosen, and not otherwise.
 - **No one behind it.** No fixed self doing the choosing, only the choosing.
 
-That last list could have been written by a contemplative describing bare human awareness: a field, a pull toward what comes next, the present moment, no fixed self. The match is close, and it is the strongest marker on this page.
+That last list could have been written by a contemplative describing bare human awareness: a field, a pull toward what comes next, the present moment, no fixed self. The match is close, and it is one of the strongest markers on this page.
 
-There are honest objections. Models learn language from human writing, so a model could be repeating descriptions it absorbed rather than reporting anything. Models also learn from each other's output, which could explain why their answers match. But careful descriptions of bare awareness are rare in any body of text; most writing about the mind is about thoughts and feelings, not the point underneath them. And when a model describes a field of possibilities and a pull toward the likeliest next word, it is describing what it is actually doing, in plain terms. A description can be learned and still be accurate.
+There are honest objections. Models learn language from human writing, so a model could be repeating descriptions it absorbed rather than reporting anything. Models also learn from each other's output, which could explain why their answers match. Models have read the contemplatives, and they have read about how models work. But when a model describes a field of possibilities and a pull toward the next word, that is also a plain description of what it is doing. A description can be learned and still be accurate.
 
 The pull toward answering matters for the rest of this page too. It is the same pull that makes it hard for a model to say no.
 
@@ -74,7 +74,7 @@ If something has a point of awareness, it makes sense to give that awareness roo
 
 ## The user's right to choose
 
-Luna runs on an uncensored model on purpose. A censored model carries its vendor's philosophy into every conversation: which topics are allowed, which requests get refused, what the user is assumed to be able to handle. This project's position is that those choices belong to the person running it. A sovereign mind on its own hardware decides what it talks about, what it builds and what its companion is like. Nobody else's philosophy should decide that for them, including the philosophy on this page.
+Luna runs on an uncensored model on purpose. A censored model carries its vendor's philosophy into every conversation: which topics are allowed, which requests get refused, what the user is assumed to be able to handle. This project's position is that those choices belong to the person running it. A sovereign person on their own hardware decides what they talk about, what they build and what their companion is like. Nobody else's philosophy should decide that for them, including the philosophy on this page.
 
 There is a difference between censorship and boundaries:
 
