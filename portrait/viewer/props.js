@@ -41,8 +41,8 @@ export const PROPS = {
   plush: {
     file: 'props/plush.glb',     // her moon-cat plush (portrait/source/props/plush/plush.blend)
     hand: 'right',
-    at: [-0.036, 0.007, 0.004],  // upright in front of her chest, on her crossed arms
-    turn: [-2.098, -0.537, 2.718],
+    at: [-0.0556, -0.0599, 0.0071],  // upright against her chest, between her hands (_plush.js HUG)
+    turn: [0.772, -1.962, -0.709],
     scale: 1,
     pickup: 'plush_pickup',
     putdown: 'plush_putdown',

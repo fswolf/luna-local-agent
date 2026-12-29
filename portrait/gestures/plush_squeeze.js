@@ -2,7 +2,7 @@
 // (life/plushie.py, now and then while she holds it).
 import { HUG } from './_plush.js';
 
-const TIGHT = { ...HUG, rightUpperArm: [0, 0.82, 1.0], leftUpperArm: [0, -0.82, -1.0] };
+const TIGHT = { ...HUG, rightUpperArm: [0.151, 0.51, 0.9], leftUpperArm: [0.151, -0.51, -0.9] };
 export default {
   dur: 3.0, fade: [0.4, 0.5],
   prop: 'plush',
