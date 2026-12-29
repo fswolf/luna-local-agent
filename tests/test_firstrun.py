@@ -35,7 +35,8 @@ class FirstRun(unittest.TestCase):
         self.said = []
         self.patches = [mock.patch.object(config, "AGENT_FILE", self.file),
                         mock.patch("ui.add_message", lambda who, text: self.said.append((who, text))),
-                        mock.patch("web.settings_web.preset", return_value=(True, "Companion: 8 settings changed", None))]
+                        mock.patch("web.settings_web.preset", return_value=(True, "Companion: 8 settings changed", None)),
+                        mock.patch("tools.starter_set", return_value=True)]      # it writes to the real config.json
         self.preset = self.patches[2]
         for p in self.patches:
             p.start()
