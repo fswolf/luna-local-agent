@@ -17,7 +17,7 @@ sys.path.insert(0, ROOT)
 import tests.offline  # noqa: F401,E402
 
 from life import gestures  # noqa: E402
-from mind.mood import show  # noqa: E402
+from mind.mood import show, walkaway  # noqa: E402
 
 SHE = re.compile(r"\b(?:she|hers?|herself)\b", re.I)
 SKIP = ("tests", "lab", "docs", "node_modules", "models", "knowledge", "backup", "venv", "__pycache__")
@@ -128,6 +128,8 @@ console.log(JSON.stringify(out));"""
         with mock.patch("config.USER", "Sam"):
             self.assertEqual(show._phrase("furious", ["furious with {user}"]), "furious with Sam")
             self.assertEqual(show._phrase("own", ["cross with him"]), "cross with him")      # yours: as you wrote it
+            with mock.patch.object(walkaway, "_walk", lambda: {"lines": ["Goodnight, {user}."]}), mock.patch.dict(walkaway.S.away_state, said=False):
+                self.assertEqual(walkaway.leaving_line(), "Goodnight, Sam.")
         self.assertNotRegex(json.dumps([v.get("lines") for v in json.loads(read("agent/moods.json")).get("states", {}).values()]),
                             r"\b(him|his|he|her|she)\b")
 

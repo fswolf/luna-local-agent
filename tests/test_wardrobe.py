@@ -158,7 +158,7 @@ class ChangeOutfit(unittest.TestCase):
         for args in (("cherry",), ("dressed",), ("", "nightgown"), ("list",), ()):
             said, look = self.call(*args)
             self.assertIsNone(look, args)
-            self.assertIn("It's already like that" if any(args) and args[0] != "list" else "Nothing has changed", said)
+            self.assertIn("It's already like that" if args in (("cherry",), ("dressed",)) else "Nothing has changed", said)
             self.assertIn("You have on: top, socks, cherry bra, cherry panties.", said)
 
     def test_tame_mode(self):

@@ -66,7 +66,9 @@ class He(unittest.TestCase):
         self.assertIn("'everything but loincloth'", text)
         self.assertNotRegex(text, r"\bbra\b|panties|nightgown")
         clothes._state.update(pieces=["top", "bra", "panties"])
-        self.assertIs(wardrobe._own_examples(tools._REGISTRY["change_outfit"]["spec"]), tools._REGISTRY["change_outfit"]["spec"])
+        plain = tools._REGISTRY["change_outfit"]["spec"]
+        self.assertEqual(wardrobe._own_examples(plain)["function"]["parameters"], plain["function"]["parameters"])
+        self.assertNotIn("You have:", json.dumps(plain))                  # only in the copy that's sent
 
     def test_the_tool_changes_it(self):
         with turnctx.begin(source="typed"):

@@ -1,4 +1,5 @@
 {
+ "pronouns": "she/her",
  "pieces": {"Underwear_Bra": "bra", "Underwear_Panties": "panties", "Socks": "socks", "Nightgown": "nightgown"},
  "keep": ["socks"],
  "default_outfit": "clothes",

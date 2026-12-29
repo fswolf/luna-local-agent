@@ -17,7 +17,7 @@ the thing named. It only counts when the last word of it is something to wear:
 "cherry bra" is, "cherry lipstick" and "white background" aren't.
 
 Whose clothes: in the reply "my" and the agent's own pronoun are the avatar's
-(agent.json "pronouns": *takes off his jacket* for he/him), and "your" or
+(clothes_lang.pronouns: *takes off his jacket* for he/him), and "your" or
 another pronoun is somebody else's. A file that doesn't say reads as she/her.
 """
 import re
@@ -56,14 +56,7 @@ def named_colour(set_):
 
 
 # -- the thing named -------------------------------------------------------
-# a word people use -> the piece it is (a model's own label comes first)
-_PIECE = {"top": "shirt blouse tshirt tee jacket vest sweater hoodie", "tie": "necktie collar",
-          "bottoms": "shorts skirt pants trousers jeans", "shoes": "boots sneakers heels",
-          "socks": "stockings tights", "bra": "bralette", "panties": "knickers thong briefs",
-          "nightgown": "nightie nighty nightdress negligee"}
-_PIECE = {w: piece for piece, words in _PIECE.items() for w in (piece, *words.split())}
-_OUTER = ("dress", "sundress", "gown", "frock", "clothes", "outfit", "uniform")
-_UNDER = ("underwear", "undies", "lingerie")
+# The words for each piece are in portrait/clothes.json and the model's outfits.json (life/clothes_lang.py)
 _SET = ("set", "one", "ones", "pair")
 _BEFORE = re.compile(r"^(?:(?:a|an|the|that|this|those|these|some|your|ur|my|her|own|pair|of|both|just|only)\s+)+")
 _AFTER = re.compile(r"(?:\s+(?:back|again|up|down|too|first|completely|slowly|already|instead|yourself|myself|(?:her|him|it|them)sel(?:f|ves)|"
@@ -75,9 +68,9 @@ _NOT_YOURS = re.compile(r"\b(?:my|his|her|their|our)\b")         # in the user's
 
 def _agent():
     """How the reply's own words read, for the pronouns the agent goes by."""
-    import config
+    from life import clothes_lang
 
-    return _agent_words(*(getattr(config, "AGENT_PRONOUNS", None) or ("she", "her", "her")))
+    return _agent_words(*clothes_lang.pronouns())
 
 
 @lru_cache(maxsize=8)
@@ -101,8 +94,10 @@ def _things(text, who, got, off=False, all_of_it=True, bare_set=True):
     """What's named in a piece of a sentence, as change_outfit takes it. all_of_it: "everything"
     counts. bare_set: a set's name alone does ("ocean", not only "the ocean set")."""
     import config
+    from life import clothes_lang
     from life.clothes import kind
 
+    said_for = clothes_lang.words()
     text = re.sub(rf"\b{re.escape(str(config.AGENT_NAME).lower())}\b", " ", text)
     labels = {kind(p) for p in got.get("pieces") or []}
     own = got.get("outfit_pieces") or {}
@@ -123,18 +118,22 @@ def _things(text, who, got, off=False, all_of_it=True, bare_set=True):
         named = next((s for s in sets if bare_set and spaced(s) == item or head in _SET and spaced(s) in f" {rest} "), "")
         whole = next((n for n in sorted(every | set(outfits), key=len, reverse=True)
                       if f" {item}".endswith(f" {spaced(n)}")), "")
-        piece = whole or _PIECE.get(head, "")
+        piece = whole
+        if not whole:                                       # the words before it stay: "ocean" in "ocean bralette"
+            piece, rest = clothes_lang.piece_for(item, every | set(outfits))
+        # a shirt on one that has no top is still about its clothes
+        cloth = piece or next(iter(said_for.pieces.get(head, ())), head if head in ("top", "bottoms") else "")
         if item in ("everything", "all", "it all"):
             out += ["everything" if off else "dressed"] if all_of_it else []
         elif named:
             out.append("underwear" if off else named)   # "the ocean set": all of it
-        elif head in _UNDER:
+        elif head in said_for.underwear:
             out.append(item)
-        elif piece and piece in every | set(outfits):
+        elif piece:
             # "your top" in the nightgown: what's on over the underwear
             out.append("dress" if off and piece in ("top", "bottoms") and own and piece not in labels
                        else f"{rest} {piece}".strip() if not whole else item)
-        elif head in _OUTER or piece in ("top", "bottoms"):
+        elif head in said_for.outfit or cloth in ("top", "bottoms"):
             out.append("dress" if head != "clothes" or off else "dressed")
     return out
 

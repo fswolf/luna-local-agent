@@ -8,6 +8,7 @@ import os
 import re
 import config
 from core import logbook
+from life import clothes_lang
 from web import livefeed
 
 
@@ -200,8 +201,8 @@ def portrait_config(preview=None):
             "gestures": _gesture_mode(),
             "clothes": _clothes_mode(),
             "outfit": _outfit(model),
-            # what the avatar goes by (agent.json "pronouns"): *bites his lip* is its own then
-            "pronouns": list(getattr(config, "AGENT_PRONOUNS", None) or []),
+            # what the avatar goes by (clothes_lang.pronouns): *bites his lip* is its own then
+            "pronouns": list(clothes_lang.pronouns(model)),
             "chat_gestures": bool(getattr(config, "PORTRAIT_CHAT_GESTURES", True)),
             "sounds": bool(getattr(config, "PORTRAIT_SOUNDS", True)),
             "sound_volume": float(getattr(config, "PORTRAIT_SOUND_VOLUME", 0.8)),

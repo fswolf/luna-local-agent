@@ -13,7 +13,7 @@
 // whatever its material is called, so a model that isn't VRoid's, with
 // materials like "Jacket" and "Skirt", works from that file alone.
 //
-//   pieces()          [{ id, label, on, under, shown }]  shown: on and not under something
+//   pieces()          [{ id, label, called, on, under, shown }]  shown: on and not under something
 //   set(id, on)       one piece on or off (by id or label)
 //   wear(name)        'dressed' (everything on), 'underwear' (everything but
 //                     the underwear off) or 'bare' (everything off)
@@ -35,6 +35,9 @@
 // <model>.outfits.json names the pieces: a VRoid export paints underwear on the skin, so a model only has
 // these when they were made as parts of their own). A model without them
 // works as it always did: 'underwear' takes every piece off, and so does 'bare'.
+//
+// "called" and "pronouns" there are how the clothes are talked about (life/clothes_lang.py):
+// {"called": {"top": ["dress", "sundress"]}, "pronouns": "she/her"}. The label stays "top" here.
 //
 // Underwear under clothes is hidden while they're on: it sits a hair off the
 // skin and pokes through the shorts here and there. It shows the moment what
@@ -197,7 +200,9 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
     if (any) changed();
     return true;
   }
-  const pieces = () => live().map(g => ({ id: g.id, label: g.label, on: isOn(g), under: isUnder(g), shown: isOn(g) && !covered(g) }));
+  // what a piece is called on this model (outfits.json "called": {"top": ["dress"]}), for the studio's list
+  const calledFor = g => String([].concat((file.called || {})[kind(g.label)] || [])[0] || '');
+  const pieces = () => live().map(g => ({ id: g.id, label: g.label, called: calledFor(g), on: isOn(g), under: isUnder(g), shown: isOn(g) && !covered(g) }));
 
   // -- sets: the same pieces in other textures (outfits.json "sets") ----------
   // {"sets": {"mint": {"bra": "sets/mint-bra.png", "panties": "sets/mint-panties.png"}},

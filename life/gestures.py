@@ -48,9 +48,11 @@ def _names_in(text, field):
 
 
 def _own(about):
-    """A gesture file's "about" in the avatar's own pronouns (agent.json "pronouns"). The files
+    """A gesture file's "about" in the avatar's own pronouns (clothes_lang.pronouns). The files
     say "her", which is how it stays without any: "a hand on his chest", "tilts their head"."""
-    they, them, their = getattr(config, "AGENT_PRONOUNS", None) or ("she", "her", "her")
+    from life import clothes_lang
+
+    them, their = clothes_lang.pronouns()[1:]
     if (them, their) == ("her", "her"):
         return about
     about = re.sub(r"\bherself\b", {"him": "himself", "it": "itself", "them": "themselves"}.get(them, them + "self"), about)

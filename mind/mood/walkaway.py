@@ -137,7 +137,7 @@ def leaving_line():
 
         S.away_state["said"] = True
 
-    lines = [str(x) for x in (_walk().get("lines") or []) if str(x).strip()]
+    lines = [show._named(x) for x in (_walk().get("lines") or []) if str(x).strip()]
 
     return random.choice(lines) if lines else "I'm done talking for now."
 

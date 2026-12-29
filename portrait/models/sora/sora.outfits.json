@@ -1,4 +1,11 @@
 {
+ "pronouns": "she/her",
+ "called": {
+  "top": [
+   "dress",
+   "sundress"
+  ]
+ },
  "pieces": {
   "Tops_01": "top",
   "Underwear_Bra": "bra",

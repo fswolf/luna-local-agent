@@ -147,7 +147,7 @@ def _undressed():
     if now["wearing"] == "bare":
         return "you've got nothing on"
     if now["wearing"] == "partly" and now["off"]:
-        return "you're without your " + clothes._join(now["off"])
+        return "you're without " + clothes.off_said(now)
     return ""
 
 

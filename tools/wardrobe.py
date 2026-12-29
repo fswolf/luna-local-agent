@@ -14,6 +14,8 @@ import json
 import random
 import re
 
+from life import clothes_lang
+
 from . import routing, tool
 
 
@@ -65,7 +67,7 @@ def _items(text):
     return [x for x in re.split(r"\s*(?:[,;&+/]|\band\b)\s*", str(text or "").strip().lower()) if x.strip(" .!'\"")]
 
 
-_SET_WORDS = {"the", "my", "a", "an", "in", "one", "matching", "colour", "color", "underwear", "undies", "lingerie"}
+_SET_WORDS = {"the", "my", "a", "an", "in", "one", "matching", "colour", "color"}
 
 
 def _only_a_set(item, look):
@@ -73,7 +75,7 @@ def _only_a_set(item, look):
     spoken = _spaced(item)
     for name in _named(item, look.sets):
         spoken = spoken.replace(_spaced(name), " ", 1)
-    return bool(_named(item, look.sets)) and ("set" in spoken.split() or not set(spoken.split()) - _SET_WORDS)
+    return bool(_named(item, look.sets)) and ("set" in spoken.split() or not set(spoken.split()) - _SET_WORDS - set(clothes_lang.words().underwear))
 
 
 def _apart(items, look):
@@ -89,8 +91,34 @@ def _apart(items, look):
 
 
 _ALL = ("everything", "all", "naked", "nude")
-_UNDERWEAR = ("underwear", "undies", "lingerie")
-_CLOTHES = ("dress", "clothes", "outfit")
+
+
+def _says(spoken, words):
+    return any(f" {w} " in spoken for w in words)
+
+
+def _underwear(spoken):
+    """Whether a word for all of the underwear is in it (portrait/clothes.json)."""
+    return _says(spoken, clothes_lang.words().underwear)
+
+
+def _outfit(spoken):
+    """Whether a word for the whole outfit is in it: dress, clothes, outfit..."""
+    return _says(spoken, clothes_lang.words().outfit)
+
+
+def _in_labels(items, look, on=None):
+    """What was asked for, by the pieces' labels: this model's own names for them ("dress" is
+    Sora's top), then, where nothing in it is one it has, the words people use ("nightie")."""
+    known = look.every_piece() + look.outfits + look.sets
+    out = []
+    for item in items:
+        item = clothes_lang.to_labels(item, on)
+        if not _named(item, known) and not _underwear(_spaced(item)) and not _outfit(_spaced(item)):
+            piece, rest = clothes_lang.piece_for(" ".join(re.sub(r"[-_]", " ", item).split()), look.every_piece() + look.outfits)
+            item = f"{rest} {piece}".strip() if piece else item
+        out.append(item)
+    return out
 
 
 class _Look:
@@ -118,6 +146,10 @@ class _Look:
         outfit = self.outfit if outfit is None else outfit
         return self.per_outfit.get(outfit) or [p for p in dict.fromkeys(self.pieces) if p not in self.shared]
 
+    def name(self, outfit):
+        """An outfit as it's said: Sora's "clothes" are the dress."""
+        return clothes_lang.outfit_called(outfit, self.per_outfit.get(outfit))
+
     def every_piece(self):
         return list(dict.fromkeys([p for ps in self.per_outfit.values() for p in ps] + self.pieces))
 
@@ -138,11 +170,11 @@ class _Look:
     def says(self):
         """What she has on now, in words she can go by; "" on a model that doesn't say."""
         if not self.every_piece():                  # outfits or sets, and no word on the pieces: not "nothing on"
-            what = self.outfit or (f"the {self.set} set" if self.sets and self.set else "")
+            what = self.name(self.outfit) or (f"the {self.set} set" if self.sets and self.set else "")
             return f"You have on: {what}." if what else ""
         def named(p):
             colour = self.colours.get(p) or (self.set if p in self.under and self.sets else "")
-            return f"{colour} {p}".strip()
+            return f"{colour} {clothes_lang.called(p)}".strip()
         on = self.on()
         return ("You have on: " + ", ".join(map(named, on)) + "." if on else "You have nothing on.")
 
@@ -150,9 +182,9 @@ class _Look:
 def _nothing_called(items, look):
     # The names are whoever made them (ocean, sakura), not what you'd call them:
     # the model picks the close one, and is told the names to pick from
-    have = [f"Your pieces: {', '.join(look.every_piece())}."] if look.every_piece() else []
+    have = [f"Your pieces: {', '.join(map(clothes_lang.called, look.every_piece()))}."] if look.every_piece() else []
     if len(look.outfits) > 1:
-        have.insert(0, f"Your outfits: {', '.join(look.outfits)}.")
+        have.insert(0, f"Your outfits: {', '.join(map(look.name, look.outfits))}.")
     if look.sets:
         have.append(f"Your underwear sets: {', '.join(look.sets)}.")
     what = f"There's nothing called {_and([repr(x) for x in items])}. " if items else ""
@@ -167,7 +199,7 @@ def _put_on(items, look):
         sets, spoken = _named(item, look.sets), _spaced(item)
         pieces = _named(item, look.every_piece())
         outfits = [o for o in _named(item, look.outfits) if o != look.everyday or not (pieces or sets)]
-        if any(f" {w} " in spoken for w in _UNDERWEAR):
+        if _underwear(spoken):
             pieces += [p for p in look.under if p not in pieces]
         if outfits:
             if outfits[0] == look.everyday:
@@ -179,7 +211,7 @@ def _put_on(items, look):
         elif " dressed " in spoken or (" clothes " in spoken and not pieces):
             look.change_into(look.everyday)
             look.off -= set(look.pieces) | set(look.outer())
-        elif not pieces and not sets and any(f" {w} " in spoken for w in _CLOTHES):
+        elif not pieces and not sets and _outfit(spoken):
             look.change_into(look.everyday)
             look.off -= set(look.outer())
         elif not pieces and not sets:
@@ -225,16 +257,31 @@ def _take_off(items, look, start):
     for item in items:
         spoken = _spaced(item)
         pieces = _named(item, look.every_piece())
-        if any(f" {w} " in spoken for w in _ALL):
+        if _says(spoken, _ALL):
             pieces = [p for p in look.outer(start) + look.shared if p not in look.keep]
-        elif any(f" {w} " in spoken for w in _UNDERWEAR):
+        elif _underwear(spoken):
             pieces += look.under
-        elif not pieces and (any(f" {w} " in spoken for w in _CLOTHES) or _named(item, look.outfits)):
+        elif not pieces and (_outfit(spoken) or _named(item, look.outfits)):
             pieces = look.outer(start)
         if not pieces:
             unknown.append(item)
         look.off |= {p for p in pieces if p in look.outer() or p in look.shared}
     return unknown
+
+
+def _not_on(items, start):
+    """The pieces asked off that belong to another outfit than the one on: the nightgown, in its dress."""
+    return [p for item in items for p in _named(item, start.every_piece()) if p not in start.outer() and p not in start.shared]
+
+
+def _has_to_wear():
+    """"You have: bra, dress, nightgown, panties, socks." by what they're called; "" when it isn't known."""
+    from life import clothes
+
+    got = clothes.known()
+    pieces = {clothes.kind(p) for ps in (got.get("pieces") or [], *(got.get("outfit_pieces") or {}).values()) for p in ps}
+    names = sorted(map(clothes_lang.called, pieces)) + sorted(set(got.get("outfits") or []) - pieces - {"clothes"})
+    return f"You have: {', '.join(names)}." if names else ""
 
 
 def _what_there_is():
@@ -243,25 +290,27 @@ def _what_there_is():
     from life import clothes
 
     got = clothes.current()
-    pieces = {clothes.kind(p) for ps in (got.get("pieces") or [], *(got.get("outfit_pieces") or {}).values()) for p in ps}
-    names = sorted(pieces) + sorted(set(got.get("outfits") or []) - pieces - {"clothes"})
-    sets = sorted(got.get("sets") or [])
-    return ((f"You have: {', '.join(names)}." if names else "")
-            + (f" Underwear sets: {', '.join(sets)}." if sets and any(clothes._under(p) for p in pieces) else "")).strip()
+    sets = sorted(got.get("sets") or []) if any(clothes._under(p) for p in got.get("pieces") or []) else []
+    return (_has_to_wear() + (f" Underwear sets: {', '.join(sets)}." if sets else "")).strip()
 
 
 routing.ABOUT_NOW["Wardrobe"] = _what_there_is
 
 
 def _own_examples(spec):
-    """change_outfit with examples from what this avatar has: "bra, panties" means nothing on one
-    in a shirt and boxers. One that has those (or hasn't reported) keeps the words as they are."""
+    """change_outfit with what this avatar has, by name, and examples from it: "bra, panties" means
+    nothing on one in a shirt and boxers. One that has those keeps the examples as they are."""
     from life import clothes
 
     pieces = list(dict.fromkeys(clothes.kind(p) for p in clothes.known().get("pieces") or []))
-    if not pieces or {"bra", "panties"} <= set(pieces):
+    if not pieces:
+        return spec
+    spec = json.loads(json.dumps(spec))
+    spec["function"]["description"] += " " + _has_to_wear()
+    if {"bra", "panties"} <= set(pieces):
         return spec
     pieces.sort(key=lambda p: not clothes._under(p))                 # underwear first, as in the words it stands for
+    pieces = [clothes_lang.called(p) for p in pieces]
     one, two, some = pieces[0], ", ".join(pieces[:2]), ", ".join(pieces[:3])
     text = json.dumps(spec)
     for was, own in (("'bra, panties, nightgown'", some), ("'bra, panties'", two), ("everything but bra", f"everything but {one}"), ("'bra'", one)):
@@ -302,11 +351,13 @@ def _change_outfit(wear="", take_off=""):
 def change(wear="", take_off=""):
     """What change_outfit does, and says. Plain words come here too (life/clothes_words.py)."""
     from core import turnctx
-    from life import clothes
+    from life import clothes, clothes_words
 
     wear, (take_off, *leave) = _items(wear), _EXCEPT.split(str(take_off or ""), maxsplit=1)
     take_off, leave = _items(take_off), _items(leave[0]) if leave else []        # "everything but the bra"
     start, look = _Look(_now()), _Look(_now())
+    here = start.outer() + start.shared
+    wear, take_off, leave = _in_labels(wear, look), _in_labels(take_off, look, here), _in_labels(leave, look, here)
 
     if not take_off and (not wear or wear[0] in ("list", "sets", "which", "outfits")):
         return (f"{_nothing_called([], look)} {look.says()} Nothing has changed. If you want to put one of these "
@@ -334,6 +385,12 @@ def change(wear="", take_off=""):
              "another word for it), call change_outfit again with that name now. If none fits, ask which they mean."
              if unknown else "")
     if look.state() == start.state():
+        other = [] if wear or clothes_words._turn["put_on"] else _not_on(take_off, start)
+        if other:
+            # 2026-12-29: "take off your dress" was sent as the nightgown, which wasn't on, and "It's
+            # already like that" read as done: it said the dress was off, still in it
+            return (f"Nothing has changed: you're not wearing the {_and(map(clothes_lang.called, other))}. {look.says()} "
+                    f"If they meant something you have on, call change_outfit again with its name now.{again}")
         # it may be what the user's words just did ("both"): done, not refused
         return f"Nothing has changed. {look.says()}{again}" if unknown else f"It's already like that. {look.says()}"
 
@@ -357,8 +414,6 @@ def _dress(look):
 # not a change to what's on now, and not a pick from a list someone else made.
 # 2026-12-25: seven free times running it wanted "the matching nightie" and got its
 # everyday clothes, because "nightie" matched nothing
-_ALIAS = {"nightie": "nightgown", "nighty": "nightgown", "nighties": "nightgown", "negligee": "nightgown",
-          "nightdress": "nightgown", "nightgowns": "nightgown"}
 _WHY = re.compile(r"\s[-\u2013\u2014]+\s|\b(?:because|since|cause)\b|(?<=\w)[.!?](?:\s|$)", re.I)
 _NOTHING_UNDER = re.compile(r"\b(?:and |with )?nothing (?:else|under(?:neath)?|beneath)\b(?: (?:it|them))?", re.I)
 _NOTHING_BUT = re.compile(r"\bnothing (?:but|except)\b", re.I)
@@ -380,16 +435,21 @@ def choose(text):
     line = next((x for x in str(text or "").splitlines() if x.strip()), "")
     line = re.sub(r"^\W*(?:because|since)\b", "", line.strip(" .!-"), flags=re.I)
     line = re.sub(r"[*`\"\u201c\u201d]", "", _WHY.split(line, maxsplit=1)[0]).lower()
-    for a, b in _ALIAS.items():
-        if b in look.outfits:
-            line = re.sub(rf"\b{a}\b", b, line)
+    for a, means in [*clothes_lang.words().pieces.items(), *((f"{o}s", [o]) for o in look.outfits if o != look.everyday)]:
+        b = next((o for o in means if o in look.outfits), "")
+        line = re.sub(rf"\b{re.escape(a)}\b", b, line) if b else line
     same = _SAME.search(line)
     alone = bool(_NOTHING_UNDER.search(line) or _NOTHING_BUT.search(line))
     line = _NOTHING_BUT.sub(" ", _NOTHING_UNDER.sub(" ", line))
     leaving = " ".join(_LEAVING.findall(line))
     line = _LEAVING.sub(" ", line)
+    if look.name(look.everyday) != look.everyday:               # a dress is an outfit here, like the nightgown: the underwear goes with it
+        colour = "|".join(re.escape(s) for s in look.sets) or "(?!)"                # "white dress" is what it looks like, not the white set
+        for a in clothes_lang.names()[look.kind(look.outer(look.everyday)[0])]:
+            line = re.sub(rf"(?:\b(?:{colour})\s+)?{clothes_lang._word(a)}", look.everyday, line)
+    line, leaving = clothes_lang.to_labels(line), clothes_lang.to_labels(leaving)
     without = set(_named(leaving, look.every_piece())) | (
-        set(look.under) if any(f" {w} " in _spaced(leaving) for w in _UNDERWEAR) else set())
+        set(look.under) if _underwear(_spaced(leaving)) else set())
 
     outfit, set_, pieces, colours, last, under_it = "", "", [], {}, "", False
     for item in _items(re.sub(r"\b(?:with|over|under)\b", ",", line)):
@@ -400,7 +460,7 @@ def choose(text):
             named = [p for p in named if p not in look.outer(other)]
         elif not named and any(f" {w} " in spoken for w in ("clothes", "dressed", "everyday")):
             other = look.everyday or "clothes"
-        if any(f" {w} " in spoken for w in _UNDERWEAR):
+        if _underwear(spoken):
             named += [p for p in look.under if p not in named]
         last = sets[0] if sets else last if named and set(named) <= set(look.under) else ""
         outfit = outfit or other
@@ -457,19 +517,19 @@ def wearing(look):
     if not on:
         return "nothing"
     if outer and len(outer) == len(look.outer()):
-        what = look.outfit or "clothes"
+        what = look.name(look.outfit) or "clothes"
         if look.under and not under:
             what += " with nothing under it"
         elif len(under) < len(look.under):
-            what += " without the " + _and([p for p in look.under if p not in under])
+            what += " without the " + _and([clothes_lang.called(p) for p in look.under if p not in under])
     elif not outer and len(under) == len(look.under):
         what = "just underwear"
     else:
-        what = "just " + _and(on)
+        what = "just " + _and(map(clothes_lang.called, on))
     seen = under + (outer if look.outfit != look.everyday else [])
     if not look.sets or not seen:
         return what
-    mixed = [f"{look.colours[p]} {p}" for p in seen if p in look.colours]
+    mixed = [f"{look.colours[p]} {clothes_lang.called(p)}" for p in seen if p in look.colours]
     return f"{what}, " + (", ".join(([look.set] if len(mixed) < len(seen) else []) + mixed))
 
 
@@ -506,9 +566,9 @@ def wardrobe():
         outfits = [o for o in look.outfits] or ([look.everyday or "clothes"] if look.outer() else [])
         random.shuffle(outfits)
         for o in outfits:
-            own = look.outer(o)
-            lines.append(f"- {o}" + (f": {', '.join(own)}" if own != [o] else ""))
-        lines += [f"- {p}" for p in random.sample(look.shared, len(look.shared))]
+            own, name = [clothes_lang.called(p) for p in look.outer(o)], look.name(o)
+            lines.append(f"- {name}" + (f": {', '.join(own)}" if own != [name] else ""))
+        lines += [f"- {clothes_lang.called(p)}" for p in random.sample(look.shared, len(look.shared))]
     if look.sets:
         lines.append("Your underwear sets: " + ", ".join(random.sample(look.sets, len(look.sets))) + ".")
     lines += [look.says()] if look.says() else []

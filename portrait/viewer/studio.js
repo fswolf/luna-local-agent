@@ -346,7 +346,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     for (const p of o.pieces()) {
       const box = el('input', { type: 'checkbox', checked: p.on });
       box.onchange = () => { o.set(p.id, box.checked); fillClothes(); };
-      clothesList.append(el('div', { className: 'row' }, el('label', { title: p.id }, box, ' ' + p.label)));
+      clothesList.append(el('div', { className: 'row' }, el('label', { title: p.id }, box, ' ' + (p.called ? `${p.called} (${p.label})` : p.label))));
     }
     clothesList.append(el('div', { className: 'dim', textContent: 'wearing: ' + o.state() }));
     // whole outfits (outfits.json "outfits"), when the model has more than one: only that one's pieces are listed

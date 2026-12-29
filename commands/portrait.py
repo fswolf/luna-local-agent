@@ -105,7 +105,7 @@ def handle(text):
 
         # Her clothes on a human model whose clothes come off (outfits.js on
         # the page does it; it reports back to life/clothes.py)
-        from life import clothes
+        from life import clothes, clothes_lang
 
         words = text.split()[1:]
         if words and words[0] == "set":
@@ -116,8 +116,10 @@ def handle(text):
             got = clothes.known()       # the saved record too: with the portrait closed, it opens in it
             have = got["outfits"]
             name = words[1].lower() if len(words) > 1 else ""
+            named = {clothes_lang.outfit_called(o, (got.get("outfit_pieces") or {}).get(o)): o for o in have}    # "dress" is the everyday one
+            name = name if name in have else named.get(name, name)
             if len(have) < 2 or name not in have:
-                ui.add_message("system", f"/outfit wear <outfit>: {', '.join(have)}" if len(have) > 1
+                ui.add_message("system", f"/outfit wear <outfit>: {', '.join(named)}" if len(have) > 1
                                else "This model has only the one outfit (or the portrait hasn't reported yet).")
                 return True
             from mind import mood
@@ -125,19 +127,22 @@ def handle(text):
                 ui.add_message("system", f"Not now: the {name} isn't for tame mode, which is on while streaming.")
                 return True
             clothes.wear_outfit(name)
-            ui.add_message("system", f"Changing into: {name}.")
+            ui.add_message("system", f"Changing into: {next((n for n, o in named.items() if o == name), name)}.")
             return True
         if not words:
             now = clothes.current()
             said = {"dressed": "dressed", "underwear": "in underwear", "bare": "wearing nothing",
                     "none": "on a model whose clothes don't come off",
-                    "partly": "dressed, without: " + ", ".join(now["off"])}.get(now["wearing"], "not reported yet (is the portrait open?)")
+                    "partly": "dressed, without: " + ", ".join(map(clothes_lang.called, now["off"]))}.get(now["wearing"], "not reported yet (is the portrait open?)")
             sets = (f"\n  Underwear set: {now['set']} (/outfit set <name>: {', '.join(now['sets'])})"
                     if len(now["sets"]) > 1 else "")
             if len(now["outfits"]) > 1:
-                sets += f"\n  Outfit: {now['outfit'] or now['outfits'][0]} (/outfit wear <name>: {', '.join(now['outfits'])})"
+                names = {o: clothes_lang.outfit_called(o, (now.get("outfit_pieces") or {}).get(o)) for o in now["outfits"]}
+                sets += (f"\n  Outfit: {names.get(now['outfit'], now['outfit']) or names[now['outfits'][0]]} "
+                         f"(/outfit wear <name>: {', '.join(names.values())})")
+            pieces = ", ".join(dict.fromkeys(clothes_lang.called(clothes.kind(p)) for p in now["pieces"]))
             ui.add_message("system", f"Right now: {said}.\n  /outfit dressed | underwear | bare | off <piece> | on <piece>   "
-                           "(pieces: top, tie, bottoms..., and bra, panties on a model whose underwear comes off)" + sets)
+                           + (f"(pieces: {pieces})" if pieces else "(pieces: top, tie, bottoms...)") + sets)
             return True
         piece = " ".join(words[1:]).lower()
         if words[0] == "dressed":
@@ -158,7 +163,7 @@ def handle(text):
         if words[0] in ("underwear", "bare", "off") and held:
             ui.add_message("system", f"Not now: tame mode is on while {', '.join(held)} is live, so nothing comes off.")
             return True
-        clothes.wear_pieces(**({"wear": words[0]} if words[0] in ("dressed", "underwear", "bare") else {words[0]: [piece]}))
+        clothes.wear_pieces(**({"wear": words[0]} if words[0] in ("dressed", "underwear", "bare") else {words[0]: clothes_lang.heard(piece, clothes.known())}))
         ui.add_message("system", said)
         return True
 

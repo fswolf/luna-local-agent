@@ -29,6 +29,7 @@ import time
 import zipfile
 
 import config
+from life import clothes_lang
 from web.gesture_files import gesture_file
 
 FORMAT = "luna-card"
@@ -183,6 +184,7 @@ def _set_file(f):
 def _outfits_map(data):
     """outfits.json, rebuilt from what it may hold and nothing else: "pieces"
     {part of a material name: label}, "covers" {label: [labels]}, "underwear" and "keep" [labels],
+    "called" {label: [what it's called]}, "pronouns",
     "outfits" {name: {"pieces": [labels], "tame": bool}}, "default_outfit",
     "default_name" and "sets" {name: {label: picture next to the model}}."""
     data = data if isinstance(data, dict) else {}
@@ -206,6 +208,17 @@ def _outfits_map(data):
     keep = [k for k in map(_label, data.get("keep") if isinstance(data.get("keep"), list) else []) if k][:12]
     if keep:
         out["keep"] = keep
+    # what its pieces are called, and what the avatar goes by (life/clothes_lang.py)
+    called = {}
+    for k, v in list(data["called"].items())[:24] if isinstance(data.get("called"), dict) else ():
+        said = clothes_lang._said(v)[:12]
+        if _label(k) and said:
+            called[_label(k)] = said
+    if called:
+        out["called"] = called
+    goes_by = str(data.get("pronouns") or "").strip().lower()[:40]
+    if re.match(r"^[a-z]+(?:/[a-z]+)*$", goes_by):
+        out["pronouns"] = goes_by
     # whole outfits: {name: {"pieces": [labels], "tame": false}} or {name: [labels]}
     outfits = {}
     for oname, d in list((data.get("outfits") or {}).items())[:MAX_SETS] if isinstance(data.get("outfits"), dict) else ():

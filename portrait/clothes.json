@@ -1,0 +1,52 @@
+{
+  "_about": "The words for clothes: what people say, and which piece they mean by it. There's a list for each pronoun: the avatar's own is read first, and the others stand behind it. Which one: \"pronouns\" in agent/agent.json, else \"pronouns\" in the model's own <model>.outfits.json, else she/her. Pronouns with no list of their own use they/them; you can add one (\"xe/xem\"). pieces: a piece's name in outfits.json, then the words that mean it (a word can be under two pieces: the one the model has counts). outfit: words for everything over the underwear. underwear: words for all of the underwear. What one model's own piece is called goes in its outfits.json: \"called\": {\"top\": [\"dress\", \"sundress\"]} - the first is the name it goes by, the rest mean it too. Edit freely; changes count from the next message.",
+
+  "she/her": {
+    "pieces": {
+      "top": ["shirt", "blouse", "tshirt", "tee", "jacket", "vest", "sweater", "hoodie"],
+      "tie": ["necktie", "collar"],
+      "bottoms": ["shorts", "skirt", "pants", "trousers", "jeans"],
+      "shoes": ["boots", "sneakers", "heels"],
+      "socks": ["stockings", "tights"],
+      "bra": ["bralette"],
+      "panties": ["knickers", "thong", "briefs"],
+      "nightgown": ["nightie", "nighty", "nighties", "nightdress", "night dress", "negligee"]
+    },
+    "outfit": ["dress", "sundress", "gown", "frock", "clothes", "outfit", "uniform"],
+    "underwear": ["underwear", "undies", "lingerie"]
+  },
+
+  "he/him": {
+    "pieces": {
+      "top": ["shirt", "dress shirt", "tshirt", "tee", "polo", "jacket", "blazer", "vest", "waistcoat", "sweater", "hoodie"],
+      "tie": ["necktie", "bow tie", "collar"],
+      "bottoms": ["pants", "trousers", "jeans", "slacks", "shorts", "kilt"],
+      "shoes": ["boots", "sneakers", "loafers"],
+      "socks": ["stockings"],
+      "boxers": ["boxer shorts", "boxer briefs", "trunks", "underpants", "briefs"],
+      "briefs": ["underpants", "boxers"],
+      "undershirt": ["tank top", "singlet"],
+      "nightgown": ["nightshirt", "pajamas", "pyjamas"]
+    },
+    "outfit": ["clothes", "outfit", "uniform", "suit", "dress"],
+    "underwear": ["underwear", "undies"]
+  },
+
+  "they/them": {
+    "pieces": {
+      "top": ["shirt", "blouse", "tshirt", "tee", "jacket", "blazer", "vest", "sweater", "hoodie"],
+      "tie": ["necktie", "bow tie", "collar"],
+      "bottoms": ["shorts", "skirt", "pants", "trousers", "jeans", "kilt"],
+      "shoes": ["boots", "sneakers", "heels", "loafers"],
+      "socks": ["stockings", "tights"],
+      "bra": ["bralette", "binder"],
+      "panties": ["knickers", "thong", "underpants", "briefs"],
+      "boxers": ["boxer shorts", "boxer briefs", "trunks", "underpants", "briefs"],
+      "briefs": ["underpants", "boxers"],
+      "undershirt": ["tank top", "singlet", "camisole"],
+      "nightgown": ["nightie", "nightdress", "night dress", "nightshirt", "pajamas", "pyjamas"]
+    },
+    "outfit": ["clothes", "outfit", "uniform", "dress", "suit", "gown"],
+    "underwear": ["underwear", "undies", "lingerie"]
+  }
+}

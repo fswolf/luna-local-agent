@@ -434,6 +434,13 @@ def _tame():
         return False
 
 
+def off_said(s):
+    """What's off, as it's called: "your bra and panties"."""
+    from life import clothes_lang
+
+    return "your " + _join([clothes_lang.called(p) for p in s["off"]])
+
+
 def describe():
     """Her situation line, or "" when there's nothing to say (dressed on a
     model without underwear sets, a model without separate clothes, or no
@@ -446,17 +453,28 @@ def describe():
     # a whole outfit that isn't her everyday one (the nightgown): "your nightgown", not "your clothes"
     outfits = s.get("outfits") or []
     other = s.get("outfit") if outfits and s.get("outfit") and s.get("outfit") != outfits[0] else ""
-    clothes = f"your {other}" if other else "your clothes"
-    mixed = "".join(f", {c} {p}" for p, c in s["colours"].items() if p not in {kind(x) for x in s["off"]})
+    # and everyday clothes that are one piece with a name go by it: "your dress" (2026-12-29: told
+    # "your clothes", the model took the dress it was asked about for the nightgown)
+    from life import clothes_lang
+
+    everyday = clothes_lang.outfit_called("clothes", (s.get("outfit_pieces") or {}).get(outfits[0]) if outfits else ())
+    clothes = f"your {other or everyday}"
+    one = other or everyday != "clothes"
+    mixed = "".join(f", {c} {clothes_lang.called(p)}" for p, c in s["colours"].items() if p not in {kind(x) for x in s["off"]})
     if s["wearing"] == "underwear":
         which = f" (the {s['set']} set{mixed})" if has_sets else ""
-        return f"Wearing: just your underwear{which}, {clothes} {'is' if other else 'are'} off"
+        return f"Wearing: just your underwear{which}, {clothes} {'is' if one else 'are'} off"
     if s["wearing"] == "bare":
         return f"Wearing: nothing, {clothes} and underwear are off"
     # dressed or partly: the set, unless a piece of it is off
     which = f" (underwear: the {s['set']} set{mixed})" if has_sets and not any(_under(p) for p in s["off"]) else ""
     if s["wearing"] == "partly" and s["off"]:
-        return f"Wearing: {clothes}, without your " + _join(s["off"]) + which
+        off = set(s["off"])
+        outer = [p for p in s["pieces"] if not _under(p) and kind(p) not in kept(s)]
+        if outer and off >= set(outer) and off < set(s["pieces"]) and any(map(_under, off)):       # not "your dress, without your dress and bra"
+            on = [clothes_lang.called(p) for p in s["pieces"] if p not in off]
+            return f"Wearing: just your {_join(on)}, {off_said(s)} are off"
+        return f"Wearing: {clothes}, without " + off_said(s) + which
     # fully dressed, the set is only worth saying off camera: in tame mode
     # (streaming) a line about her underwear every turn invites her to bring it up
     if s["wearing"] == "dressed" and which and not _tame():
@@ -492,8 +510,15 @@ def tag_names():
     s = current()
     names = ["dress", "undress"]
     for p in s["pieces"] or ["top", "tie", "bottoms", "shoes", "socks"]:
-        names += [_slug(p) + "_off", _slug(p) + "_on"]
+        names += [x + way for x in dict.fromkeys((_slug(p), _tag(p))) for way in ("_off", "_on")]
     return names
+
+
+def _tag(piece):
+    """A piece in a tag, as it's called: [dress_off] for Sora's top."""
+    from life import clothes_lang
+
+    return _slug(clothes_lang.called(piece))
 
 
 def _in_the_mood():
@@ -531,8 +556,8 @@ def offered(private=True):
     if private and not tame and _in_the_mood():
         if s["wearing"] not in ("underwear", "bare"):
             out.append("undress")
-        out += [_slug(p) + "_off" for p in s["pieces"] if p not in off]
-    out += [_slug(p) + "_on" for p in s["pieces"] if p in off]
+        out += [_tag(p) + "_off" for p in s["pieces"] if p not in off]
+    out += [_tag(p) + "_on" for p in s["pieces"] if p in off]
     return out[:TAGS_OFFERED]
 
 
@@ -545,7 +570,7 @@ def from_tag(name):
         ev = {"wear": "dressed" if name == "dress" else "underwear"}
     else:
         slug, way = name.rsplit("_", 1)
-        label = next((p for p in current()["pieces"] if _slug(p) == slug), slug.replace("_", " "))
+        label = next((p for p in current()["pieces"] if slug in (_slug(p), _tag(p))), slug.replace("_", " "))
         ev = {way: [label]}
     wear_pieces(src="tag", **ev)
     return True
