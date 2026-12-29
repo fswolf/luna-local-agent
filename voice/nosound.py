@@ -23,7 +23,7 @@ default = _Default()
 
 
 def _missing(*_a, **_k):
-    raise PortAudioError("PortAudio isn't installed - install it for her voice and microphone")
+    raise PortAudioError("PortAudio isn't installed - install it for the voice and microphone")
 
 
 InputStream = OutputStream = Stream = _missing

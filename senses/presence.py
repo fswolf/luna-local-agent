@@ -174,7 +174,7 @@ def status():
         lines.append(f"  someone is here{': ' + name + ' (%.2f)' % _state['who_score'] if name else ''}")
     else:
         lines.append(f"  nobody in view for {int(_tracker.nobody_for(now))} s"
-                     + (" - she's keeping quiet" if nobody_here() else ""))
+                     + (" - keeping quiet" if nobody_here() else ""))
     if _state["error"]:
         lines.append(f"  {_state['error']}")
     return lines

@@ -29,6 +29,24 @@ class Who(unittest.TestCase):
         self.assertEqual(len(base._who({"name": "x" * 99})[0]), 40)
 
 
+class Agent(unittest.TestCase):
+    """agent.json "pronouns": what the agent goes by, for an avatar that isn't a she."""
+
+    def test_read_the_same_way(self):
+        self.assertEqual(base._three("he/him"), ("he", "him", "his"))
+        self.assertEqual(base._three("it/its"), ("it", "it", "its"))
+        self.assertEqual(base._three("xe/xem/xyr"), ("xe", "xem", "xyr"))
+        for odd in (None, "", "??", 5, "male", "/", ["he"]):
+            self.assertIsNone(base._three(odd), odd)
+
+    def test_told_once_and_only_when_given(self):
+        self.addCleanup(base.apply_agent, dict(base.agent))
+        base.apply_agent({"name": "Rex", "pronouns": "he/him"})
+        self.assertEqual((config.AGENT_PRONOUNS, config.agent_line()), (("he", "him", "his"), "Your own pronouns are he/him/his.\n"))
+        base.apply_agent({"name": "Rex"})
+        self.assertEqual((config.AGENT_PRONOUNS, config.agent_line()), (None, ""))
+
+
 class Prompts(unittest.TestCase):
     def setUp(self):
         self.saved = {k: getattr(config, k) for k in ("USER", "USER_NAME", "USER_THEY", "USER_THEM", "USER_THEIR")}

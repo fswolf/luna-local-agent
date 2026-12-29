@@ -47,7 +47,7 @@ if (-not (Test-Path $py)) {
     Write-Host "Getting Luna's own Python (first run only)..."
     if (Test-Path $venv) { Remove-Item -Recurse -Force $venv }   # half-made by a run that was stopped
     & $uv venv --quiet --python 3.12 --seed $venv
-    if ($LASTEXITCODE -ne 0) { Stop-Luna "couldn't make her Python (no internet?)" }
+    if ($LASTEXITCODE -ne 0) { Stop-Luna "couldn't make Luna's Python (no internet?)" }
 }
 
 # pythonw: no console window behind her. --no-window prints the setup page's

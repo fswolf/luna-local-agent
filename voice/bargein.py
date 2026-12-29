@@ -128,7 +128,7 @@ def _watch_for_barge_in(done, stop):
                     )
                     levels["barge_baseline"] = baseline
                     logbook.debug(
-                        "barge-in", "calibrated | her level at the mic=%.4f "
+                        "barge-in", "calibrated | speech level at the mic=%.4f "
                         "(floor %.4f) | you need %.4f to cut in",
                         baseline, BARGE_IN_FLOOR,
                         baseline * margin,

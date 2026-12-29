@@ -47,6 +47,17 @@ def _names_in(text, field):
     return [q.group(2).strip().lower() for q in _QUOTED.finditer(m.group(1)) if q.group(2).strip()]
 
 
+def _own(about):
+    """A gesture file's "about" in the avatar's own pronouns (agent.json "pronouns"). The files
+    say "her", which is how it stays without any: "a hand on his chest", "tilts their head"."""
+    they, them, their = getattr(config, "AGENT_PRONOUNS", None) or ("she", "her", "her")
+    if (them, their) == ("her", "her"):
+        return about
+    about = re.sub(r"\bherself\b", {"him": "himself", "it": "itself", "them": "themselves"}.get(them, them + "self"), about)
+    # "in front of her chest" is whose; "in front of her," and "behind her" are who
+    return re.sub(r"\bher\b(?=( [a-z])?)", lambda m: their if m.group(1) else them, about)
+
+
 def builtin():
     """{name: {"about": str, "private": bool, "left": bool, "full": bool, "lewd": bool, "view": bool,
     "offer": [bands or moods], "idle": True or [bands or moods]}} for every gesture file."""
@@ -64,7 +75,7 @@ def builtin():
         except OSError:
             continue
         about = re.search(r"""^\s*about:\s*(["'])(.*?)\1""", text, re.M)
-        found[name] = {"about": about.group(2) if about else "",
+        found[name] = {"about": _own(about.group(2)) if about else "",
                        "private": bool(re.search(r"^\s*private:\s*true", text, re.M)),
                        "left": bool(re.search(r"^\s*left:\s*true", text, re.M)),
                        "full": bool(re.search(r"^\s*full:\s*true", text, re.M)),
@@ -553,7 +564,7 @@ def after_reply(said, answer, private=True):
 
     def run():
         try:
-            pick, scores = classify(f"They said: {said[:200]}\nShe answered: {answer[:500]}", private)
+            pick, scores = classify(f"They said: {said[:200]}\n{config.AGENT_NAME} answered: {answer[:500]}", private)
 
             if scores:
                 logbook.info("gestures", "%s  %s", pick or "-",

@@ -245,7 +245,7 @@ class SpeakQueueSaysSo(unittest.TestCase):
                 mock.patch("core.logbook.tell") as told:
             speech.speak_queue(inbox, stop)
         self.assertTrue(told.called)
-        self.assertIn("Couldn't play her voice", told.call_args[0][0])
+        self.assertIn("Couldn't play the voice", told.call_args[0][0])
 
 
 def _wav(seconds=0.2, rate=8000):

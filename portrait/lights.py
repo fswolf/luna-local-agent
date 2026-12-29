@@ -13,7 +13,7 @@ folder:
 
   <material>.glow.png   white where it glows, grey for dimmer, black for
                         none. Paint on it in GIMP to add or fix strips.
-  <material>.zones.png  which part of her each pixel belongs to, as flat
+  <material>.zones.png  which part of the body each pixel belongs to, as flat
                         colours (the legend is in lights.json). Zones let a
                         part light up on its own, and keep the chest and
                         groin dark on a stream.

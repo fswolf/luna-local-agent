@@ -17,7 +17,7 @@ def _hers(fn):
     """Changes made through her tools are logged as hers (factstore's audit log)."""
     @functools.wraps(fn)        # (the tool call checks the arguments against its signature)
     def run(*args, **kwargs):
-        with factstore.acting("her tools"):
+        with factstore.acting("the agent's tools"):
             return fn(*args, **kwargs)
     return run
 
@@ -340,12 +340,12 @@ def _search_history(about):
     "Ask your own memory a question and get one answer: it searches your facts, what you've "
     "concluded about people, your notes on past conversations and the conversations themselves "
     "together, and the book on your nightstand as far as you've read it. Use it for anything about the person you're talking to (or someone they know) "
-    "that isn't already in front of you - 'how does Ryan take his coffee?', 'what did Shannon "
+    "that isn't already in front of you - 'how do they take their coffee?', 'what did Sam "
     "say about her trip?' - before saying you don't know.",
     {
         "question": {
             "type": "string",
-            "description": "The question, as you'd ask yourself, e.g. 'how does Ryan take his coffee?'.",
+            "description": "The question, as you'd ask yourself, e.g. 'how do they take their coffee?'.",
         },
         "about": {
             "type": "string",

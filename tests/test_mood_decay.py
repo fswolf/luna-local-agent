@@ -263,8 +263,8 @@ class ReaderRatesYourMessage(unittest.TestCase):
             appraise.check("m", 1, say=lines.append)
         self.assertIn("2 + + happy 1", lines[1])
         self.assertIn("0 = = none 0", lines[1])
-        self.assertEqual(lines[-2], "before: affectionate 1/1, warmed her 1/1, flirty 1/1")
-        self.assertEqual(lines[-1], "   now: affectionate 0/1, warmed her 0/1, flirty 0/1")
+        self.assertEqual(lines[-2], "before: affectionate 1/1, warmer 1/1, flirty 1/1")
+        self.assertEqual(lines[-1], "   now: affectionate 0/1, warmer 0/1, flirty 0/1")
 
 
 if __name__ == "__main__":

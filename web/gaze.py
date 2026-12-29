@@ -112,7 +112,7 @@ def _gaze_loop():
         except Exception as e:
             if str(e) != said:            # once per kind of failure, not every pause
                 said = str(e)
-                logbook.exception("monitor", "where she looks: %s", e)
+                logbook.exception("monitor", "where the avatar looks: %s", e)
             last = object()
             time.sleep(5)
 

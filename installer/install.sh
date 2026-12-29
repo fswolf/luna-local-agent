@@ -47,7 +47,7 @@ with_uv() {
         fi
     fi
     echo "This system's Python is too new for some of Luna's speech packages." >&2
-    echo "uv can fetch a separate Python 3.12 for her, without touching the system's." >&2
+    echo "uv can fetch a separate Python 3.12 for Luna, without touching the system's." >&2
     offer "uv python install 3.12" || return 1
     env -u VIRTUAL_ENV uv python find --managed-python --no-project 3.12
 }

@@ -38,26 +38,26 @@ def _arousal_fade(extra):
 
 
 def _nightstand(said):
-    """/nightstand: what's on it and what she has with her. /nightstand mochi: she takes him;
+    """/nightstand: what's on it and what's out. /nightstand mochi: he comes out;
     /nightstand off mochi: he goes back; /nightstand off: all of it does."""
     if not nightstand.shows():
-        ui.add_message("system", "This portrait can't hold anything: her nightstand needs a 3D model (portrait.model).")
+        ui.add_message("system", "This portrait can't hold anything: the nightstand needs a 3D model (portrait.model).")
         return
     off, items = said.split()[:1] == ["off"], nightstand.named(said)
     mine = nightstand.have()
     if off:
         back = [i for i in (items or nightstand.out()) if nightstand.put_back(i)]
-        ui.add_message("system", f"Back on her nightstand: {nightstand.short(back)}." if back else "She doesn't have that with her."
-                       if items else "It's all on her nightstand already.")
+        ui.add_message("system", f"Put back: {nightstand.short(back)}." if back else "That isn't out."
+                       if items else "It's all on the nightstand already.")
         return
     if items:
         took = [i for i in nightstand.fits(items) if nightstand.take(i)]
-        ui.add_message("system", f"She takes {nightstand.short(took)}." if took else "She has that already.")
+        ui.add_message("system", f"Taken out: {nightstand.short(took)}." if took else "That's out already.")
         return
     now = nightstand.out()
-    ui.add_message("system", f"With her: {nightstand.short(now)}.\n"
-                   f"On her nightstand: {nightstand.short([i for i in mine if i not in now])}.\n"
-                   "She picks for herself, talking to you or in her free time. /nightstand mochi hands her something, "
+    ui.add_message("system", f"Out: {nightstand.short(now)}.\n"
+                   f"On the nightstand: {nightstand.short([i for i in mine if i not in now])}.\n"
+                   "The model picks for itself, in conversation or in free time. /nightstand mochi takes something out, "
                    "/nightstand off mochi (or off alone) puts it back.")
 
 
@@ -123,11 +123,11 @@ def _free_time(word):
     if word in ("now", "go"):
         model = getattr(sys.modules.get("__main__"), "MODEL", None)
         if freetime.busy():
-            ui.add_message("system", "She's already having some free time.")
+            ui.add_message("system", "Free time is already going.")
             return
         if not model or not freetime.menu():
             ui.add_message("system", "No model loaded." if not model else
-                           "Nothing on her free-time menu right now (self.free_time_choices).")
+                           "Nothing on the free-time menu right now (self.free_time_choices).")
             return
 
         def run():
@@ -141,16 +141,16 @@ def _free_time(word):
                 logbook.exception("freetime", "/freetime now failed")
                 ui.add_message("system", f"Free time failed: {e}")
                 return
-            ui.add_message("system", _entry_lines(entry) if entry else "She didn't pick anything.")
+            ui.add_message("system", _entry_lines(entry) if entry else "Nothing picked.")
 
-        ui.add_message("system", "She has some free time...")
+        ui.add_message("system", f"{config.AGENT_NAME} has some free time...")
         threading.Thread(target=run, daemon=True, name="free-time").start()
         return
 
     entries = freetime.recent_entries(10)
     if not entries:
         ui.add_message("system", "No free time yet. It comes every "
-                       f"{int(freetime._every())} minutes or so while she's idle (not at night); /freetime now for some now."
+                       f"{int(freetime._every())} minutes or so while nobody's talking (not at night); /freetime now for some now."
                        + ("" if freetime.on() else " It's off: /set self.free_time true"))
         return
     ui.add_message("system", "\n\n".join(_entry_lines(e) for e in entries))
@@ -169,7 +169,7 @@ def handle(text):
 
         if argument == "reset":
             mood.reset()
-            ui.add_message("system", f"Mood reset - she's {mood.label()}.")
+            ui.add_message("system", f"Mood reset: {mood.label()}.")
             return True
 
         if argument == "check" or argument.startswith("check "):
@@ -193,7 +193,7 @@ def handle(text):
             f"Arousal: {extra['arousal_band'] or 'neither'}  {_bar(extra['arousal'])} {extra['arousal']:+.2f}  "
             + _arousal_fade(extra)
             + (f" · shown as none while {', '.join(mood.tame())} is live" if mood.tame()
-               else " · shown as neither while she's cool" if hidden else ""),
+               else " · shown as neither while the mood is cool" if hidden else ""),
         ]
 
         if why:
@@ -206,7 +206,7 @@ def handle(text):
                 "Reading the exchange: last message rated "
                 + (f"{rating}/3" if rating is not None
                    else "nothing yet this session")
-                + (f", she felt {feeling}" if feeling else "")
+                + (f", the reply showed {feeling}" if feeling else "")
             )
 
         from mind.mood import heavy
@@ -232,9 +232,9 @@ def handle(text):
         word = text[len("/offers"):].strip().lower()
         if word in ("on", "off"):
             config.save_any("offers.enabled", word)
-            ui.add_message("system", f"Offers {word}." + (" She'll keep what she notices to herself." if word == "off" else ""))
+            ui.add_message("system", f"Offers {word}." + (" What's noticed isn't brought up." if word == "off" else ""))
         elif word == "unmute":
-            ui.add_message("system", f"Unmuted {offers.unmute_all()} - she may bring them up again.")
+            ui.add_message("system", f"Unmuted {offers.unmute_all()} - they may come up again.")
         elif word == "now":
             # Off the UI thread: the scan runs systemctl and reads the
             # journal, up to half a minute with the screen frozen.
@@ -261,12 +261,12 @@ def handle(text):
         word = text[len("/coffee"):].strip().lower()
 
         if word in ("", "on", "now"):
-            ui.add_message("system", "Coffee time. She picks up her mug." if nightstand.take("cup")
-                           else "She already has her coffee.")
+            ui.add_message("system", "Coffee poured." if nightstand.take("cup")
+                           else "There's a cup out already.")
         elif word in ("off", "done"):
-            ui.add_message("system", "She puts her mug down." if nightstand.put_back("cup") else "She isn't holding one.")
+            ui.add_message("system", "Coffee put away." if nightstand.put_back("cup") else "There's no cup out.")
         elif word == "sip":
-            ui.add_message("system", "A sip." if coffee.sip() else "She has no coffee - /coffee first.")
+            ui.add_message("system", "A sip." if coffee.sip() else "There's no cup out - /coffee first.")
         return True
 
     if text == "/read" or text.startswith("/read "):
@@ -275,18 +275,18 @@ def handle(text):
 
         if word in ("", "on", "now"):
             c = storybook.coming()
-            ui.add_message("system", ("She picks up her book" + (f", at {storybook.name(c)}." if c else "."))
-                           if nightstand.take("book") else "She's already reading.")
+            ui.add_message("system", ("The book is open" + (f" at {storybook.name(c)}." if c else "."))
+                           if nightstand.take("book") else "The book is open already.")
         elif word in ("notes", "note", "story"):
             ui.add_message("system", _book_notes())
         elif word.split()[0] in ("chapter", "from"):
             _bookmark(word.split()[1:])
         elif word in ("off", "done", "stop"):
-            ui.add_message("system", "She puts her book down." if nightstand.put_back("book") else "She isn't reading.")
+            ui.add_message("system", "Book put down." if nightstand.put_back("book") else "The book isn't open.")
         elif word in ("page", "turn"):
-            ui.add_message("system", "She turns a page." if reading.page(lookup=False) else "She isn't reading - /read first.")
+            ui.add_message("system", "Page turned." if reading.page(lookup=False) else "The book isn't open - /read first.")
         elif word in ("look", "up"):
-            ui.add_message("system", "She looks up at you." if reading.page(lookup=True) else "She isn't reading - /read first.")
+            ui.add_message("system", "Looked up." if reading.page(lookup=True) else "The book isn't open - /read first.")
         return True
 
     if text == "/freetime" or text.startswith("/freetime "):
@@ -296,21 +296,21 @@ def handle(text):
     if text == "/doze" or text.startswith("/doze "):
         word = text[len("/doze"):].strip().lower()
         if word in ("", "on", "now"):
-            ui.add_message("system", "She pulls her blanket round her and dozes off." if dozing.begin()
-                           else "She's already asleep.")
+            ui.add_message("system", f"{config.AGENT_NAME} dozes off under the blanket." if dozing.begin()
+                           else "Already asleep.")
         elif word in ("off", "wake", "up"):
-            ui.add_message("system", "She wakes up." if dozing.wake() else "She isn't asleep.")
+            ui.add_message("system", f"{config.AGENT_NAME} wakes up." if dozing.wake() else "Not asleep.")
         return True
 
     if text == "/plushie" or text.startswith("/plushie "):
         word = text[len("/plushie"):].strip().lower()
         if word in ("", "on", "now"):
-            ui.add_message("system", f"She picks up {plushie.NAME} and holds him close." if nightstand.take("mochi")
-                           else f"She already has {plushie.NAME}.")
+            ui.add_message("system", f"{plushie.NAME} picked up." if nightstand.take("mochi")
+                           else f"{plushie.NAME} is out already.")
         elif word in ("off", "down", "done"):
-            ui.add_message("system", f"She sets {plushie.NAME} down." if nightstand.put_back("mochi") else "She isn't holding him.")
+            ui.add_message("system", f"{plushie.NAME} put down." if nightstand.put_back("mochi") else f"{plushie.NAME} isn't out.")
         elif word in ("squeeze", "hug"):
-            ui.add_message("system", "A squeeze." if plushie.squeeze() else "She isn't holding him - /plushie first.")
+            ui.add_message("system", "A squeeze." if plushie.squeeze() else f"{plushie.NAME} isn't out - /plushie first.")
         return True
 
     if text == "/music" or text.startswith("/music "):
@@ -333,7 +333,7 @@ def handle(text):
             ui.add_message("system", musicplayer.status() + ("\n" + music.describe() if music.describe() else "")
                            + ("" if musicplayer.available() else f"\nThe music player: {musicplayer.why_unavailable()}."))
         elif not config.MUSIC_URL:
-            ui.add_message("system", "Her music listening is off: set music.url to the listening service "
+            ui.add_message("system", "Music listening is off: set music.url to the listening service "
                                      "(server/music/install.sh), e.g. /set music.url http://192.168.0.186:8795")
         elif word in ("now", "listen"):
             ui.add_message("system", "Listening...")
@@ -341,12 +341,12 @@ def handle(text):
             def go():
                 s = music.listen_now(wait=True)
                 if s and not music.describe():          # heard, but the player says nothing's playing now
-                    ui.add_message("system", f"She heard: {s['kind']}, {s['bpm']} BPM ({s['style'] or 'no style'})")
+                    ui.add_message("system", f"Heard: {s['kind']}, {s['bpm']} BPM ({s['style'] or 'no style'})")
                 else:
                     ui.add_message("system", music.describe() or f"Couldn't listen: {music._state['why'] or 'nothing heard'}")
             threading.Thread(target=go, daemon=True, name="music-now").start()
         else:
-            ui.add_message("system", music.describe() or "Nothing she's listened to is playing. /music now to listen.")
+            ui.add_message("system", music.describe() or "Nothing that's been listened to is playing. /music now to listen.")
         return True
 
     if text == "/situation":
@@ -355,7 +355,7 @@ def handle(text):
         found = situation.lines(fresh=True)
         state_word = "on" if situation.enabled() else "off (/set situation.enabled true)"
         ui.add_message("system", "\n".join(
-            [f"Situation block: {state_word}. What she'd see this turn:"]
+            [f"Situation block: {state_word}. What {config.AGENT_NAME} would be told this turn:"]
             + ([f"  - {line}" for line in found] or ["  (nothing to report)"])))
         return True
 

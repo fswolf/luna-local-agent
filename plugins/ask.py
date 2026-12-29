@@ -546,7 +546,7 @@ def _run_alone(question, why="", code=""):
     if not before:
         with _lock:
             _alone["count"] += 1
-    logbook.info("ask", "asked %s on her own%s: %s", provider, " (a follow-up)" if work and before else "",
+    logbook.info("ask", "asked %s on its own%s: %s", provider, " (a follow-up)" if work and before else "",
                  " ".join(str(question or "").split())[:300])
     ok, text = ask(provider, question, why=why, who="on its own, stuck" + (", a follow-up" if work and before else ""),
                    earlier=earlier, code=attached)

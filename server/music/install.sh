@@ -62,7 +62,7 @@ if get discogs-effnet-bsdynamic-1.onnx "$MTG/feature-extractors/discogs-effnet/d
                                                  "$HF/genre_discogs400-discogs-effnet-1.json"; then
     :
 else
-    echo "    couldn't download it: she'll still hear the tempo and beat, not the style. Run this again later."
+    echo "    couldn't download it: the tempo and beat still work, not the style. Run this again later."
 fi
 
 say "YAMNet, for music or talking (Google, Apache 2.0)"

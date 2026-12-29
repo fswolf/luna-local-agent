@@ -106,7 +106,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
   const onOff = btn('start posing', () => (st.on ? stop() : start()), 'posing: the model holds the pose you make, at the time on the timeline');
   const undoBtn = btn('↶', () => undo(), 'undo (Ctrl+Z)'), redoBtn = btn('↷', () => redo(), 'redo (Ctrl+Y)');
   // the camera, so you can check a pose from every side
-  const cam = (yaw, label) => btn(label, () => { if (orbit) { orbit.yaw = yaw; } }, 'look at her from here');
+  const cam = (yaw, label) => btn(label, () => { if (orbit) { orbit.yaw = yaw; } }, 'look from here');
   const zoom = (f, label) => btn(label, () => { if (orbit) orbit.zoom = Math.max(0.25, Math.min(4, orbit.zoom * f)); }, 'zoom');
   const openSel = loadSel();
   // blur after picking: a focused menu turns ← → into "open the next gesture"
@@ -186,7 +186,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
   }
   const poseText = el('pre', { style: 'user-select:text' });
   pages.pose.append(
-    el('div', { className: 'dim', textContent: 'click a part of her, or pick a bone · drag a ring on her (or a slider) to turn it · red x, green y, blue z, white twist. It changes the key at the time on the timeline (or makes one).' }),
+    el('div', { className: 'dim', textContent: 'click a part of the avatar, or pick a bone · drag a ring on it (or a slider) to turn it · red x, green y, blue z, white twist. It changes the key at the time on the timeline (or makes one).' }),
     row('bone', btn('◀', () => stepBone(-1), 'previous bone'), pick, btn('▶', () => stepBone(1), 'next bone')),
     el('div', { className: 'row' }, el('span', { className: 'l' }), el('label', {}, mirror, ' mirror the other side'), ' ',
        el('label', {}, showAxes, ' show rings')),
@@ -201,7 +201,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
   durN.onchange = () => { A.dur = Math.max(0.2, +durN.value || 1); time.max = A.dur; drawKeys(); };
   const keyBox = el('div', { className: 'keys' });
   pages.animate.append(
-    el('div', { className: 'dim', textContent: 'a key is her pose at one moment (the diamonds on the timeline). Posing at a time makes a key there, or changes the one that\'s there. Click a key to go to it.' }),
+    el('div', { className: 'dim', textContent: 'a key is the pose at one moment (the diamonds on the timeline). Posing at a time makes a key there, or changes the one that\'s there. Click a key to go to it.' }),
     el('div', { className: 'dim', textContent: 'keys in this gesture:' }), keyBox,
     row('length', durN, el('span', { className: 'dim', textContent: ' seconds' })),
     el('div', { className: 'row' }, btn('+ key here', () => { remember(); keyAt(st.t, true); show(); }, 'K'), btn('copy key', copyKey),
@@ -318,17 +318,17 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     savePlace.title = changed ? 'moved since it was saved: save it, or it\'s back where it was next time' : 'where it sits, for every gesture (portrait/props/props.json)';
     try { drawNow(); } catch (_) {}                    // the top save lights up for it too (not yet built at start-up)
   }
-  const propNone = el('div', { className: 'dim', textContent: 'pick a prop to put it in her hand. (Opening a gesture made with one, like coffee_pickup, brings it out by itself.)' });
+  const propNone = el('div', { className: 'dim', textContent: 'pick a prop to put it in the hand. (Opening a gesture made with one, like coffee_pickup, brings it out by itself.)' });
   pages.prop.append(
-    el('h4', { textContent: 'in her hand (every gesture)' }),
-    el('div', { className: 'dim', textContent: 'a 3D model in her hand (portrait/props/*.glb); it moves with every gesture' }),
+    el('h4', { textContent: 'in the hand (every gesture)' }),
+    el('div', { className: 'dim', textContent: 'a 3D model in the hand (portrait/props/*.glb); it moves with every gesture' }),
     row('prop', propSel, handSel),
     propNone, propBox,
-    el('div', { className: 'dim', textContent: 'on her: drag an arrow to move it, a ring to turn it (red x, green y, blue z, like the sliders) · or the sliders: x y z move it in the hand (metres), turn spins it, size scales it' }),
+    el('div', { className: 'dim', textContent: 'on the avatar: drag an arrow to move it, a ring to turn it (red x, green y, blue z, like the sliders) · or the sliders: x y z move it in the hand (metres), turn spins it, size scales it' }),
     el('div', { className: 'row' }, savePlace,
        btn('put it away', () => putAway())),
     el('h4', { textContent: 'this gesture (saved with it)' }),
-    el('div', { className: 'row' }, el('label', {}, propUses, ' made with it (in her hand when it\'s opened)')),
+    el('div', { className: 'row' }, el('label', {}, propUses, ' made with it (in the hand when it\'s opened)')),
     row('at', propAt, el('span', { className: 'dim', textContent: ' s, when it appears or goes ' }), btn('now', () => { propAt.value = st.t; propAt.onchange(); }, 'the time on the timeline')),
     el('div', { className: 'row' }, el('label', {}, propHold, ' keep the last pose while the prop is held')));
   // -- clothes page: her clothes piece by piece (outfits.js), to see them come off ----
@@ -352,7 +352,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     // whole outfits (outfits.json "outfits"), when the model has more than one: only that one's pieces are listed
     const outfitNames = o.outfits?.() || [];
     if (outfitNames.length > 1) {
-      const pick = el('select', { title: 'a whole change of clothes: she changes into it dressed' });
+      const pick = el('select', { title: 'a whole change of clothes, changed into while dressed' });
       for (const n of outfitNames) pick.add(new Option(n === o.defaultOutfit ? n + ' (everyday)' : n, n));
       pick.value = o.outfit;
       pick.onchange = () => { o.wearOutfit(pick.value); fillClothes(); };
@@ -370,14 +370,14 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     }
   }
   pages.clothes.append(
-    el('h4', { textContent: 'her clothes' }),
+    el('h4', { textContent: 'clothes' }),
     el('div', { className: 'dim', textContent: 'each piece on or off, to see how it looks. ▶ play puts back what the gesture takes off first, so it can be played again' }),
     el('div', { className: 'row' },
        btn('dressed', () => { O()?.wear('dressed'); fillClothes(); }, 'everything on'),
        btn('underwear', () => { O()?.wear('underwear'); fillClothes(); }, 'every piece off')),
     clothesList);
 
-  // picking "nothing in her hand" is you saying so: away it goes, even one the studio
+  // picking "nothing in the hand" is you saying so: away it goes, even one the studio
   // didn't get out itself (a mug left in her hand by the coffee routine or a refresh)
   propSel.onchange = () => (propSel.value ? pickProp() : putAway());
   function putAway() {
@@ -396,7 +396,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     await pr.ready;
     const cur = propSel.value || pp.name;
     propSel.textContent = '';
-    propSel.add(new Option('nothing in her hand', ''));
+    propSel.add(new Option('nothing in the hand', ''));
     for (const n of pr.names()) propSel.add(new Option(n, n));
     propSel.value = pr.names().includes(cur) ? cur : '';
     drawProp(); drawPropUse();
@@ -944,7 +944,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
     if (A.chain.length && !A.keys.length) text = `editing ${name} · a chain of ${A.chain.length}`;
     else {
       const i = A.keys.findIndex(k => near(k.t, st.t));
-      const where = !A.keys.length ? 'no keys yet: pose her to make one'
+      const where = !A.keys.length ? 'no keys yet: move a part to make one'
         : i >= 0 ? `on key ${i + 1} of ${A.keys.length}` : `between keys (${A.keys.length})`;
       text = `editing ${name} · ${st.t.toFixed(2)} s of ${A.dur} · ${where}`;
     }
@@ -1128,7 +1128,7 @@ export function createStudio({ vrm, moves, GESTURES, gesture, THREE, orbit, came
   function newGesture() {
     if (dirty && !confirm('Start a new gesture? What isn\'t saved is lost.')) return;
     stop(); remember(); A = fresh(); refreshAll(); dirty = false; drawNow(); showTab('pose');
-    say('a new gesture: pose her and the first key is made', 5000);
+    say('a new gesture: move a part and the first key is made', 5000);
   }
   function loadSel() { loadSel.el = el('select'); return loadSel.el; }
   function formToA() {

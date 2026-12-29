@@ -177,7 +177,7 @@ class Doing(Base):
         freetime.spend("m")
         items = away.since(0)
         self.assertEqual(len(items), 1)
-        self.assertIn("wrote in her journal: A quiet afternoon", items[0]["text"])
+        self.assertIn("wrote in the journal: A quiet afternoon", items[0]["text"])
         self.assertEqual(freetime.recent_entries()[0]["why"], "get today down")
 
     def test_the_hint_comes_once(self):
@@ -581,7 +581,7 @@ class Doing(Base):
         def go(*replies):
             self.replies = list(replies)
             freetime.spend("m", show=shown.append)
-        kept = lambda: sum("kept on what" in x for x in shown)
+        kept = lambda: sum("kept the same clothes on" in x for x in shown)
         with mock.patch.object(clothes, "_open", return_value=True), mock.patch.object(clothes, "_tame", return_value=False), \
                 mock.patch.object(clothes, "_in_the_mood", return_value=False), mock.patch.object(livefeed, "emit"):
             self.outfits("nightgown")
@@ -608,7 +608,7 @@ class Doing(Base):
             entry = freetime.spend("m")
             self.assertIn("You have on: nightgown, socks, cherry panties.", self.asked[-1])
             self.assertEqual((entry["what"], entry["title"]), ("wear", "nightgown without the bra, cherry"))
-            self.assertIn("kept on what she was wearing", away.since(0)[-1]["text"])
+            self.assertIn("kept the same clothes on", away.since(0)[-1]["text"])
             self.outfits("nightgown", off=["socks"], wearing="dressed")       # only the socks off: still the nightgown
             self.replies = ["wear - comfy", "nightgown, cherry"]
             self.assertEqual(freetime.spend("m")["note"], "kept it on")

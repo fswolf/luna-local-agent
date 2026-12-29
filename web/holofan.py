@@ -3,7 +3,7 @@
 Two kinds work:
 
 - An HDMI fan is just a screen: open /portrait/?fan=1 on it (black
-  background, all of her, centred). Nothing here is needed.
+  background, head to toe, centred). Nothing here is needed.
 - A WiFi fan run by the Holoscope app (P56, PD42, P42, HS56...): she is
   streamed to it live, about 15 frames a second. This file is that link.
 

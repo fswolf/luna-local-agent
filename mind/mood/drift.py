@@ -449,7 +449,7 @@ def note_denied():
 
 def note_bargein():
     """Talked over mid-sentence. Once is nothing; a run of it isn't."""
-    _nudge(energy=0.04, warmth=-0.07, why="you talked over her")
+    _nudge(energy=0.04, warmth=-0.07, why="you talked over the reply")
 
 
 # Older name, still called by anything that knows an explicit thank-you.

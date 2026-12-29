@@ -353,7 +353,7 @@ class Thumbs(unittest.TestCase):
         self.assertEqual(ex["original"], "Sure! Here's your sandwich~")
         self.assertEqual(ex["note"], "a playful no, she's not in the mood")
         self.assertTrue(ex["approved"])
-        self.assertIn("Kept her rewrite", said[0])
+        self.assertIn("Kept the rewrite", said[0])
 
     def test_a_failed_rewrite_keeps_nothing(self):
         self.turn("Sure!")

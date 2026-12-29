@@ -193,11 +193,11 @@ class Command(unittest.TestCase):
         with mock.patch("web.livefeed.emit"), mock.patch("ui.add_message") as say, \
                 mock.patch("mind.mood.tame", return_value=[]):
             portrait.handle("/outfit dressed")
-            self.assertEqual(say.call_args[0][1], "Getting her dressed.")
+            self.assertEqual(say.call_args[0][1], "Getting dressed.")
             portrait.handle("/outfit on top")
-            self.assertEqual(say.call_args[0][1], "Putting her top back on.")
+            self.assertEqual(say.call_args[0][1], "Back on: top.")
             portrait.handle("/outfit off tie")
-            self.assertEqual(say.call_args[0][1], "Taking off her tie.")
+            self.assertEqual(say.call_args[0][1], "Taken off: tie.")
             self.assertNotIn("tame", " ".join(c[0][1] for c in say.call_args_list))
 
     def test_tame_mode_holds_undressing_only(self):
@@ -207,12 +207,12 @@ class Command(unittest.TestCase):
                 mock.patch("mind.mood.tame", return_value=["twitch"]):
             portrait.handle("/outfit off top")
             emit.assert_not_called()
-            self.assertIn("tame mode while twitch is live", say.call_args[0][1])
+            self.assertIn("tame mode is on while twitch is live", say.call_args[0][1])
             portrait.handle("/outfit underwear")
             emit.assert_not_called()
             portrait.handle("/outfit dressed")
             emit.assert_called_with("outfit", wear="dressed")
-            self.assertEqual(say.call_args[0][1], "Getting her dressed.")
+            self.assertEqual(say.call_args[0][1], "Getting dressed.")
 
     def test_rave_set(self):
         from commands import portrait
@@ -556,6 +556,18 @@ import(path).then(async m => {
         self.assertEqual(self.run_js(mats, names, [], {"covers": {}}, shown=True),
                          [["top", "bottoms", "bra", "panties"]])
 
+    def test_underwear_on_any_body(self):
+        """A model in a shirt and boxers, and one whose file names its own underwear."""
+        mats = ["Shirt_mat", "Trousers_mat", "Boxers_mat"]
+        names = {"Shirt": "shirt", "Trousers": "bottoms", "Boxers": "boxers"}
+        steps = [["wear", "underwear"], ["wear", "bare"], ["wear", "dressed"]]
+        self.assertEqual(self.run_js(mats, names, steps), ["underwear", "bare", "dressed"])
+        self.assertEqual(self.run_js(mats, names, steps, shown=True),
+                         [["shirt", "bottoms"], ["boxers"], [], ["shirt", "bottoms"]])        # under the trousers till they're off
+        names = {"Shirt": "shirt", "Trousers": "bottoms", "Boxers": "loincloth"}
+        self.assertEqual(self.run_js(mats, names, steps), ["underwear", "underwear", "dressed"])        # just clothes, by itself
+        self.assertEqual(self.run_js(mats, names, steps, {"underwear": ["loincloth"]}), ["underwear", "bare", "dressed"])
+
     def test_cat_ears_are_hers_underwear_is_clothing(self):
         mats = ["Accessory_CatEar_01_CLOTH (Instance)", "N00_090_00_Underwear_Bra_CLOTH"]
         got = self.run_js(mats, {"Underwear_Bra": "bra"}, [["wear", "bare"]])
@@ -670,7 +682,7 @@ class Saved(unittest.TestCase):
                 self.assertEqual(clothes.saved("models/x/x.vrm"),
                                  {"wearing": "underwear", "off": ["top", "bottoms"], "pieces": ["top", "bottoms", "bra"],
                                   "set": "mint", "sets": ["mint"], "outfit": "", "outfits": [], "not_tame": [],
-                                  "outfit_pieces": {}, "colours": {}})
+                                  "outfit_pieces": {}, "colours": {}, "under": []})
                 many = [f"piece {i}" for i in range(10)]
                 clothes.note("partly", many, many + ["bra"], model="models/x/x.vrm")
                 self.assertEqual(clothes.saved("models/x/x.vrm")["off"], many)   # all of them, not the prompt's 8

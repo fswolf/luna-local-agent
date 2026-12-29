@@ -52,27 +52,27 @@ def _state():
     with _lock:
         last = dict(_last)
     if not last:
-        return None, "there's no reply of hers to try again"
+        return None, "there's no reply to try again yet"
     if not last["ok"]:
-        return None, ("her last reply can't be tried again (it used a tool, came with a file, "
+        return None, ("the last reply can't be tried again (it used a tool, came with a file, "
                       "went to a station, or wasn't to you)")
     try:
         from mind import mood
 
         if mood.away():
-            return None, "she's walked away for now"        # a retry mustn't get round a sulk
+            return None, f"{config.AGENT_NAME} has walked away for now"        # a retry mustn't get round a sulk
     except Exception:
         pass
     tail = history.tail(2)
     if len(tail) != 2 or tail[0] is not last["entries"][0] or tail[1] is not last["entries"][1]:
-        return None, "something came after her last reply, so it can't be tried again"
+        return None, "something came after the last reply, so it can't be tried again"
     me = config.AGENT_NAME.lower()
     with ui_lock:
         conv = list(ui.conversation)
         streaming = ui.view.streaming
     at = latest_reply(conv, me)
     if streaming is not None or at is None or conv[at][1].strip() != last["answer"].strip():
-        return None, "something came after her last reply, so it can't be tried again"
+        return None, "something came after the last reply, so it can't be tried again"
     return (last["text"], last["answer"], last["entries"], at), ""
 
 
@@ -117,7 +117,7 @@ def take():
     except Exception:
         pass
     if not history.drop(entries):
-        return None, "something came after her last reply, so it can't be tried again"
+        return None, "something came after the last reply, so it can't be tried again"
     history.save()
     transcript.withdraw()
     with ui_lock:
@@ -149,4 +149,4 @@ def put_back(undo, error):
         last = ui.conversation[-1] if ui.conversation else None
     if last is None or last[0] != me:
         ui.add_message(me, answer)
-    ui.add_message("system", f"Trying again failed ({error}); her first reply is back.")
+    ui.add_message("system", f"Trying again failed ({error}); the first reply is back.")

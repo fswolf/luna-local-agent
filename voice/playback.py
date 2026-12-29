@@ -194,7 +194,7 @@ def _start_playback(samples, rate):
 
     if time.monotonic() - _audio_warned[0] > 60:
         _audio_warned[0] = time.monotonic()
-        ui.add_message("system", f"Couldn't play her voice ({first}). The reply is on screen; "
+        ui.add_message("system", f"Couldn't play the voice ({first}). The reply is on screen; "
                                  "check the sound output device.")
 
     return False
@@ -332,7 +332,7 @@ def _play(samples, rate, stop):
         if not _start_playback(samples, rate):
             if time.monotonic() - _audio_warned[0] > 60:
                 _audio_warned[0] = time.monotonic()
-                ui.add_message("system", "Couldn't play her voice (afplay and PortAudio both refused). "
+                ui.add_message("system", "Couldn't play the voice (afplay and PortAudio both refused). "
                                          "The reply is on screen; the log has the details.")
             return True
         config.TTS_PLAYER = "portaudio"
@@ -343,7 +343,7 @@ def _play(samples, rate, stop):
             if not _afplay[1]:
                 _afplay[1] = True
                 logbook.info("speech", "PortAudio won't open the speakers - playing with afplay from now on")
-                ui.add_message("system", "Playing her voice through macOS's own player (afplay) - "
+                ui.add_message("system", "Playing the voice through macOS's own player (afplay) - "
                                          "PortAudio wouldn't open the speakers.")
             return _play_afplay(samples, rate, stop) is not False
         return True     # skipped, not interrupted: carry on with the rest

@@ -8,7 +8,7 @@ const AT = x => ({ rightUpperArm: [0, 1.0, 0.55], rightLowerArm: [0, 2.25, -0.3,
 
 export default {
   keywords: ["traces her lip", "runs a finger along her lip", "finger to her lip", "touches her lips", "pulls her lip"],
-  about: "flirty, teasing, a little heated: a fingertip drags her bottom lip down, then she bites it",
+  about: "flirty, teasing, a little heated: a fingertip drags her bottom lip down, then a bite of it",
   offer: ['slightly aroused', 'aroused'],
   idle: ['slightly aroused'],
   touch: ['mouth'], moods: ['slightly aroused', 'aroused'],

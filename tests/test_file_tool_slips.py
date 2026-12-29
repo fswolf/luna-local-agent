@@ -85,7 +85,7 @@ class StoppedMidCall(unittest.TestCase):
                 said = rounds._tool_rounds(payload, "m")
         call.assert_not_called()
         self.assertEqual(said, "")
-        self.assertEqual(logged, [("write_file", "not run - you stopped her while she was still writing it")])
+        self.assertEqual(logged, [("write_file", "not run - you stopped it while the call was still being written")])
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ def handle(text):
             open_windows = vision.windows()
 
             if not open_windows:
-                listing = "  (hyprctl listed nothing she can look at)"
+                listing = "  (hyprctl listed nothing to look at)"
             else:
                 listing = "\n".join(
                     "  {} {} - {}".format(
@@ -40,9 +40,9 @@ def handle(text):
 
             ui.add_message(
                 "system",
-                "Typed at her, \"my screen\" means the whole screen.\n"
+                "Typed, \"my screen\" means the whole screen.\n"
                 "By voice, it means the focused window (* below).\n"
-                "She can also be asked for one by name:\n"
+                "You can also ask for one by name:\n"
                 f"{listing}\n"
                 "Try: /look full | /look select | /look <name>",
             )
@@ -63,7 +63,7 @@ def handle(text):
         # it grabbed the right thing, not a turn.
         vision.take()
 
-        ui.add_message("system", f"Captured {detail}. That's what she'd see.")
+        ui.add_message("system", f"Captured {detail}. That's what the model would see.")
         return True
 
     if text == "/mic":
@@ -183,7 +183,7 @@ def handle(text):
         ui.set_voice(wanted)
         ui.add_message(
             "system",
-            f"Voice: {was} -> {wanted}. Applies to the next thing she says.",
+            f"Voice: {was} -> {wanted}. Applies to the next thing said.",
         )
         return True
 
@@ -217,7 +217,7 @@ def handle(text):
         why = hearing.why_not()
         limit = float(config.STT_AUDIO_MAX_SECONDS or 0)
         ui.add_message("system", f"Recordings: {why}" if why else
-                       "Recordings: sent with your words - her model hears how you said it"
+                       "Recordings: sent with your words - the model hears how you said it"
                        + (f" (up to {limit:g} s; longer goes as words only)" if limit > 0 else ""))
         return True
 
@@ -282,7 +282,7 @@ def _eleven_voice(wanted):
             ui.add_message("system", f"Couldn't save that: {e}")
             return
         ui.set_voice(name)
-        ui.add_message("system", f"ElevenLabs voice: {name}. Applies to the next thing she says.")
+        ui.add_message("system", f"ElevenLabs voice: {name}. Applies to the next thing said.")
 
     threading.Thread(target=work, daemon=True, name="voice-list").start()
     return True

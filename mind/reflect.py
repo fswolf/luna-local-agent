@@ -412,7 +412,7 @@ def feel_about_games(model, report=None, limit=2):
             notebook.set_game_feeling(game, title, feeling)
             written.append(feeling)
             if report:
-                report(f"How she feels about {title}: {feeling}")
+                report(f"How {title} went down: {feeling}")
     return written
 
 
@@ -970,7 +970,7 @@ def run_all(model, report=None):
             write_doc_summaries(model, report)
         except Interrupted:
             if report:
-                report("Paused - you started talking. The rest happens next time she's idle.")
+                report("Paused - you started talking. The rest happens the next quiet time.")
 
 
 NIGHT_AGAIN_HOURS = 12        # one night batch per night: not again within this
@@ -993,7 +993,7 @@ def _quiet_hours():
             return int(m.group(1)), int(m.group(2)) % 24
         if _bad_hours["said"] != raw:
             _bad_hours["said"] = raw
-            logbook.warn("reflect", "self.dream_hours %r isn't like \"2-6\" or \"any\": her bedtime instead", raw)
+            logbook.warn("reflect", "self.dream_hours %r isn't like \"2-6\" or \"any\": bedtime instead", raw)
     lo = int(safe.number(getattr(config, "PORTRAIT_DOZING_FROM", 22), 22, lo=0, hi=23))
     hi = int(safe.number(getattr(config, "PORTRAIT_DOZING_TO", 6), 6, lo=0, hi=23))
     return (lo, hi) if lo != hi else (22, 6)

@@ -139,7 +139,7 @@ def _image(name, mime, data):
         raise Refused(413, "too_big", f"Pictures can be up to {IMAGE_MAX // (1024 * 1024)} MB; "
                                       f"that one is {len(data) / (1024 * 1024):.1f} MB.")
     if sees_images() is False:
-        raise Refused(422, "no_vision", "Luna can't see pictures with the model she's running now.")
+        raise Refused(422, "no_vision", "Luna can't see pictures with the model that's running now.")
 
     try:
         from PIL import Image, ImageOps

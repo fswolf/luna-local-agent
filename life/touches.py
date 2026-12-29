@@ -232,7 +232,7 @@ def _answer(touches, cooling=False):
             if not said:
                 return
 
-            ui.add_message("system", f"(you touched her {where})")
+            ui.add_message("system", f"(you touched: {where})")
             ui.begin_message(config.AGENT_NAME.lower())
             ui.extend_message(said)
             ui.end_message()

@@ -63,7 +63,7 @@ from core import logbook
 from plugins import _game, _notecheck
 
 NAME = "gameboy"
-SUMMARY = "she plays Game Boy games (Pokemon Red/Blue and Final Fantasy Legend read as text)"
+SUMMARY = "plays Game Boy games (Pokemon Red/Blue and Final Fantasy Legend read as text)"
 
 SERVER = "gameboy"
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -176,7 +176,7 @@ def _move_old_saves():
         if os.path.isdir(SAVES):
             os.rmdir(SAVES)                     # empty: the old folder takes its place
         os.replace(OLD_SAVES, SAVES)
-        logbook.info("gameboy", "moved her saves from %s to %s", OLD_SAVES, SAVES)
+        logbook.info("gameboy", "moved the saves from %s to %s", OLD_SAVES, SAVES)
     except OSError as e:                        # another drive: shutil would copy, but a half copy is worse
         logbook.info("gameboy", "couldn't move %s to %s (%s): set plugins.gameboy.saves to the old folder, "
                      "or move it yourself", OLD_SAVES, SAVES, e)
@@ -292,11 +292,11 @@ def start(model):
     _loop.start()
     reader, sees = _reader(), _pictures()
     if reader:
-        how = "read as text" + (", and she sees the screen" if sees else " (her model can't see, so no pictures)")
+        how = "read as text" + (", and the screen is seen too" if sees else " (the model can't see, so no pictures)")
     else:
-        how = "from the screen" + ("" if sees else " - but her model can't see, so she'll be playing blind")
+        how = "from the screen" + ("" if sees else " - but the model can't see, so it'll be playing blind")
     resumed = " (a saved game is waiting)" if os.path.exists(os.path.join(_saves(), "autosave.state")) else ""
-    return True, f"gameboy: {_state['title']}, {how}{resumed}. /gameboy play lets her play on her own."
+    return True, f"gameboy: {_state['title']}, {how}{resumed}. /gameboy play lets it play on its own."
 
 
 def stop():
@@ -325,7 +325,7 @@ def status():
     if not rom:
         lines.append("  /gameboy games, then /gameboy game <number or name> (or a path)")
     elif _connected and not _state["playing"]:
-        lines.append("  /gameboy play to let her play on her own · /gameboy watch to see it")
+        lines.append("  /gameboy play to let it play on its own · /gameboy watch to see it")
     return "\n".join(lines)
 
 
@@ -391,7 +391,7 @@ def _pick(what):
         note = "\n" + note
     reader = _find_reader(os.path.abspath(path))
     return (f"gameboy: the game is {os.path.basename(path)}"
-            + (f" ({reader.NAME}, read as text)" if reader else " (no reader: she plays it from the screen)")
+            + (f" ({reader.NAME}, read as text)" if reader else " (no reader: played from the screen)")
             + note)
 
 
@@ -494,7 +494,7 @@ def _set_playing(on):
     _state["playing"] = bool(on)
     if on:
         _state["steps"] = 0
-        return ("gameboy: she's playing - a turn whenever you're quiet. /gameboy pause stops, "
+        return ("gameboy: playing - a turn whenever you're quiet. /gameboy pause stops, "
                 "/gameboy watch shows the screen.")
     _game.session_over(NAME, _state)
     return "gameboy: paused."

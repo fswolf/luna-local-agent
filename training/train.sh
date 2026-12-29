@@ -76,7 +76,7 @@ for py in "$(python3 -c 'import json;print(json.load(open("install.json")).get("
 done
 
 # --- what it's for ---------------------------------------------------------
-[ -n "$BASE" ] || lack "Set BASE in training/train.env: the safetensors version of the model she runs (a Hugging Face id or a folder)."
+[ -n "$BASE" ] || lack "Set BASE in training/train.env: the safetensors version of the model Luna runs (a Hugging Face id or a folder)."
 if [ -z "$FOR_MODEL" ]; then
     FOR_MODEL="$(cat server/llama/patches/.current_model 2>/dev/null || true)"
     [ -n "$FOR_MODEL" ] || lack "Don't know which GGUF this is for: start server/llama/start.sh once (it notes the model), or set FOR_MODEL."

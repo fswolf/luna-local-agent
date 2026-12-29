@@ -80,7 +80,7 @@ def _count_hostility(rating, warmth):
         if leaving:
             S.away_state.update(until=now + minutes * 60, said=False, hostile=0)
         elif warmth < 0:
-            logbook.info("mood", "hostile %d of %d before she walks away", S.away_state["hostile"],
+            logbook.info("mood", "hostile %d of %d before walking away", S.away_state["hostile"],
                          safe.whole(getattr(config, "MOOD_WALK_AWAY_AFTER", 3), 3, lo=1, hi=1000))
 
     if leaving:
@@ -114,7 +114,7 @@ def _stop_toys():
 
         plugins.panic(always=True)
     except Exception:
-        logbook.exception("mood", "stopping the toys when she walked away")
+        logbook.exception("mood", "stopping the toys on walking away")
 
 
 def _back(why):

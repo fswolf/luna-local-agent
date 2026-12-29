@@ -75,7 +75,7 @@ def flag(m):
     """The thought log's flag for a measure, or "" when it's a habit, not a copy."""
     if m["run"] < COPIED:
         return ""
-    where = "her last reply" if m["back"] == 1 else f"{m['back']} replies back"
+    where = "the last reply" if m["back"] == 1 else f"{m['back']} replies back"
     text = m["text"] if len(m["text"]) <= 120 else m["text"][:117] + "..."
     return (f"self-copy: {m['run']} words in a row from {where}, {round(m['share'] * 100)}% of the reply "
             f"copied: “{text}”")

@@ -49,7 +49,7 @@ button.small:hover,a.small:hover{color:var(--text);border-color:var(--accent)}
 <body>
 <main>
 <h1>Connections</h1>
-<p class="intro">Everything Luna can reach: her plugins, and the MCP servers in config.json. A switch connects or disconnects it now and is saved, so it's the same next launch. Add or change a server in config.json; it shows here without a restart. A new plugin file needs one.</p>
+<p class="intro">Everything Luna can reach: plugins, and the MCP servers in config.json. A switch connects or disconnects it now and is saved, so it's the same next launch. Add or change a server in config.json; it shows here without a restart. A new plugin file needs one.</p>
 <div id="notes"></div>
 <h2>Plugins</h2>
 <div id="plugins"><div class="empty">loading...</div></div>
@@ -127,7 +127,7 @@ function row(r) {
   if (r.last && !r.busy) box.append(el("div", "msg" + (r.last.ok ? "" : " bad"), r.last.message));
   else if (why) box.append(el("div", "msg" + (r.saved || r.kind === "broken" ? " bad" : ""), why));   // red only when it should be up
   for (const o of r.overlap)
-    box.append(el("div", "warn", `Also on: ${o.with} gives her the same tools (${o.tools.slice(0, 4).join(", ")}${o.tools.length > 4 ? ` +${o.tools.length - 4}` : ""}). She'll see each twice; switch one off.`));
+    box.append(el("div", "warn", `Also on: ${o.with} gives the same tools (${o.tools.slice(0, 4).join(", ")}${o.tools.length > 4 ? ` +${o.tools.length - 4}` : ""}). Each one shows up twice for the model; switch one off.`));
   return box;
 }
 

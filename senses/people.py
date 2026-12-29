@@ -224,15 +224,15 @@ def meet(name):
         return False, "That isn't a name."
     if is_owner(name) or load(name) is not None:
         # never a hint about who's enrolled: a name alone proves nothing
-        return False, (f"Not met: {name} is someone she already knows by face or voice, "
+        return False, (f"Not met: {name} is someone already known by face or voice, "
                        "and saying a name doesn't make someone that person.")
     now = time.monotonic()
     with _lock:
         fresh = {kind: vec for kind, (vec, at) in _unknown.items() if now - at <= MEET_WINDOW}
         if not fresh:
-            return False, ("She hasn't seen or heard anyone new in the last few minutes, "
-                           "so there's nothing to put the name to. (She can only tell someone "
-                           "is new once the owner is enrolled by face or voice.)")
+            return False, ("Nobody new has been seen or heard in the last few minutes, "
+                           "so there's nothing to put the name to. (Someone can only be told "
+                           "to be new once the owner is enrolled by face or voice.)")
         guest = next((g for k, g in _session.items() if k.lower() == name.lower()), None)
         if guest is None:
             guest = _session[name] = {"name": name, "face": [], "voice": [], "facts": []}
@@ -269,7 +269,7 @@ def keep(name):
         save({"name": guest["name"]})
     for fact in guest.get("facts") or []:
         add_fact(guest["name"], fact)
-    return True, f"Kept {guest['name']}: she'll know them after a restart too."
+    return True, f"Kept {guest['name']}: known after a restart too."
 
 
 def forget_guest(name):

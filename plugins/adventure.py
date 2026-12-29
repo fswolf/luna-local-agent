@@ -47,7 +47,7 @@ from core import logbook
 from plugins import _game, _zgame
 
 NAME = "adventure"
-SUMMARY = "her library of text adventures (Zork, Starcross, Planetfall...): /adventure games"
+SUMMARY = "a library of text adventures (Zork, Starcross, Planetfall...): /adventure games"
 
 GAMES = os.path.join(_zgame.HERE, "games")
 SAVES = os.path.join(config.AGENT_DIR, "games")      # gitignored, one folder per game (chess's too)

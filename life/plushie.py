@@ -69,7 +69,7 @@ def begin(now=None):
             return False
         _state.update(on=True, since=now, next=now + random.uniform(*SQUEEZE_EVERY))
     _emit("prop", name="plush", on=True)
-    logbook.info("plushie", "she picked up %s", NAME)
+    logbook.info("plushie", "%s picked up", NAME)
     return True
 
 
@@ -81,7 +81,7 @@ def finish(now=None):
         _state["on"] = False
         _state["ended"] = time.monotonic() if now is None else now
     _emit("prop", name="plush", on=False)
-    logbook.info("plushie", "she set %s down", NAME)
+    logbook.info("plushie", "%s set down", NAME)
     return True
 
 

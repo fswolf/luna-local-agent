@@ -200,7 +200,7 @@ def identify(audio):
         if left <= 0:
             _state["enroll"] = None
         _tell(f"Voice print {job['got']}/{job['need']} for {job['name']} ({total} stored)."
-              + (f" Next, read: \"{_line(job)}\"" if left > 0 else f" Done: she'll know {job['name']}'s voice now."))
+              + (f" Next, read: \"{_line(job)}\"" if left > 0 else f" Done: {job['name']}'s voice is known now."))
         return job["name"], 1.0
     # a name, people.STRANGER (clearly not the owner), or None (can't tell)
     return people.verdict("voice", vector, float(getattr(config, "PEOPLE_VOICE_MATCH", 0.3)))
@@ -218,7 +218,7 @@ def enroll(name, turns=ENROLL_TURNS):
     _state["enroll"] = {"name": name, "need": turns, "got": 0, "lines": lines}
     threading.Thread(target=_load, daemon=True, name="voices-load").start()
     return True, (f"Listening for {name}: {turns} lines, read out loud one at a time in a normal voice. "
-                  f"She only listens while enrolling, she won't answer them. /people cancel stops it.\n"
+                  f"They're only listened to while enrolling, never answered. /people cancel stops it.\n"
                   f"First, read: \"{_line(_state['enroll'])}\"")
 
 

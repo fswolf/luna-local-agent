@@ -356,7 +356,7 @@ class Layers(unittest.TestCase):
         text = appraise._APPRAISE_PROMPT.format(name="Luna", said="x", user="Ryan", them="him",
                                                their="his", answer="y", feelings="playful")
         self.assertIn("Ryan's own words are, his *actions* included", text)
-        self.assertIn("-1 if something in them would put her off", text)
+        self.assertIn("-1 if something in them would put Luna off", text)
         self.assertIn("how sexual Ryan's own words are", text)
         self.assertIn("affection too (hugs, cuddles", text)
         self.assertIn("done if a sexual moment just finished", text)

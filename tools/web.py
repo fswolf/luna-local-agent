@@ -76,7 +76,7 @@ def _about_self(query):
         return None
     if "says nothing about" in found:
         return None
-    logbook.info("tools", "web lookup about herself answered from the manual: %s", q[:80])
+    logbook.info("tools", "web lookup about itself answered from the manual: %s", q[:80])
     return "That's about you, so it's from your own manual, not the web.\n\n" + found
 
 

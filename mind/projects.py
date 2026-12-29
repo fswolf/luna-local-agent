@@ -317,7 +317,7 @@ def edit(project_id, title=None, goal=None, next_step=None):
     if not title:
         return "a project needs a name"
     if title.lower() != p["title"].lower() and (is_game(p["title"]) or is_game(title)):
-        return ("a game's project keeps its name: her games find their log by it" if is_game(p["title"])
+        return ("a game's project keeps its name: the game finds its log by it" if is_game(p["title"])
                 else f'"{title}" is the name a game uses for its own log')
     goal = p["goal"] if goal is None else _text(goal, MAX_GOAL)
     next_step = p["next"] if next_step is None else _text(next_step, MAX_NEXT)

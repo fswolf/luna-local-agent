@@ -1,25 +1,24 @@
-"""The book on her nightstand: The Moonlit Library, a chapter at a time.
+"""The book on the nightstand: The Moonlit Library, a chapter at a time.
 
 The story is life/books/moonlit_library.md, twelve chapters ("## Chapter One:
-The Cat in the Returns"). Each time she has the book in her hands
-(life/reading.py) she reads the next one, for real: the whole chapter in one
-model call in the background, and she writes a few sentences on what happened
-and what she made of it. The bookmark moves on when that's written, so a
-chapter you interrupted is still the next one. After the last it's back to the
-first, and she's shown what she wrote about it the time before.
+The Cat in the Returns"). Each time the book is out (life/reading.py) the model
+reads the next one, for real: the whole chapter in one call in the background,
+and it writes a few sentences on what happened and what it made of it. The
+bookmark moves on when that's written, so a chapter you interrupted is still the
+next one. After the last it's back to the first, with the old note shown.
 
-What she talks to you from is her note, not the chapter (life/reading.py
+What the model talks to you from is that note, not the chapter (life/reading.py
 describe): a chapter is about a thousand tokens and never sits in a
 conversation. Asked for more than the note has, ask_memory (mind/recall.py)
-finds the passages in the chapters she's read, and only those.
+finds the passages in the chapters read so far, and only those.
 
-The notes are kept with her free time (mind/freetime.py entries, "book"), so
+The notes are kept with the free time entries (mind/freetime.py, "book"), so
 they show in /freetime and on the journal page, and forgetting one there is
-forgetting it. The bookmark is in her notebook. /read notes shows what she's
+forgetting it. The bookmark is in the notebook. /read notes shows what's been
 written, /read chapter 3 moves the bookmark.
 
 The pages drawn on the portrait's book (portrait/source/props/book/pages.py)
-are the opening of chapter seven, whichever one she's on.
+are the opening of chapter seven, whichever one the bookmark is at.
 """
 import os
 import re
@@ -32,11 +31,11 @@ from core import logbook
 TITLE, AUTHOR = "The Moonlit Library", "E. V. Hollow"
 FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "books", "moonlit_library.md")
 
-NOTE_CHARS = 420              # her note as it's kept: it has to fit the situation line (mind/situation.py)
-BEFORE = 3                    # her notes on this many chapters before it go with the next
-THINK, WARMTH = 300, 0.8      # like her journal (mind/freetime.py): writing, not bookkeeping
+NOTE_CHARS = 420              # a note as it's kept: it has to fit the situation line (mind/situation.py)
+BEFORE = 3                    # the notes on this many chapters before it go with the next
+THINK, WARMTH = 300, 0.8      # like the journal (mind/freetime.py): writing, not bookkeeping
 
-_KEPT = "book_next"           # the bookmark, in her notebook
+_KEPT = "book_next"           # the bookmark, in the notebook
 _HEADING = re.compile(r"^## (Chapter [\w -]+): (.+)$", re.M)
 _read = {"mtime": None, "chapters": []}
 _lock = threading.Lock()
@@ -74,10 +73,10 @@ def name(c):
 
 
 # ---------------------------------------------------------------------------
-# Where she's got to, and what she's written
+# The bookmark, and the notes
 # ---------------------------------------------------------------------------
 def coming():
-    """The chapter the bookmark is at: the one she reads next. None without the book."""
+    """The chapter the bookmark is at: the one read next. None without the book."""
     from mind import notebook
 
     book = chapters()
@@ -104,7 +103,7 @@ def _entry_title(c):
 
 
 def notes():
-    """What she wrote about each chapter, the newest time she read it: {n: (at, note)}."""
+    """The note on each chapter read, the newest one: {n: (at, note)}."""
     from mind import freetime
 
     by_title = {_entry_title(c): c["n"] for c in chapters()}
@@ -132,7 +131,7 @@ def _prompt(c):
 
 
 def _tidy(note):
-    """Her note on one line, whole sentences, no longer than NOTE_CHARS."""
+    """The note on one line, whole sentences, no longer than NOTE_CHARS."""
     note = " ".join(str(note or "").split()).strip('"\u201c\u201d* ')
     if len(note) <= NOTE_CHARS and re.search(r"[.!?~\u2026][\"')\u201d]?$|[^\w\s,;:(-]$", note):
         return note
@@ -141,8 +140,8 @@ def _tidy(note):
 
 
 def read_next():
-    """She reads the chapter at the bookmark and writes her note; the bookmark goes on to
-    the next. The chapter, or None when it didn't happen (something else of hers is
+    """The model reads the chapter at the bookmark and writes its note; the bookmark goes on
+    to the next. The chapter, or None when it didn't happen (another background job is
     running, or the model can't be reached). Raises reflect.Interrupted when a turn is
     in flight: it's read another time."""
     from mind import freetime, notebook, reflect
@@ -167,7 +166,7 @@ def read_next():
     if coming()["n"] == c["n"]:                                       # (unless you moved the bookmark meanwhile)
         notebook.put(_KEPT, c["n"] % len(chapters()) + 1)
     freetime.add_entry("book", "", _entry_title(c), note)
-    logbook.info("storybook", "she read %s", name(c))
+    logbook.info("storybook", "read %s", name(c))
     return c
 
 
@@ -180,8 +179,8 @@ _HERS = re.compile(r"\b(?:your book|my book|moonlit|ink|(?:you|you've|i|i've|i'm
 
 
 def passages(question, pick):
-    """Lines from the book for a question about it: her notes, and the paragraphs that bear
-    on it from the chapters she's read, never one she hasn't got to. [] for a question about
+    """Lines from the book for a question about it: the notes, and the paragraphs that bear
+    on it from the chapters read so far, never one further on. [] for a question about
     anything else: a story about a cat has a word in common with most of them.
     pick(question, texts, limit) chooses."""
     if not _ABOUT.search(str(question or "")):

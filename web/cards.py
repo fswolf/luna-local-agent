@@ -182,7 +182,7 @@ def _set_file(f):
 
 def _outfits_map(data):
     """outfits.json, rebuilt from what it may hold and nothing else: "pieces"
-    {part of a material name: label}, "covers" {label: [labels]}, "keep" [labels],
+    {part of a material name: label}, "covers" {label: [labels]}, "underwear" and "keep" [labels],
     "outfits" {name: {"pieces": [labels], "tame": bool}}, "default_outfit",
     "default_name" and "sets" {name: {label: picture next to the model}}."""
     data = data if isinstance(data, dict) else {}
@@ -200,6 +200,9 @@ def _outfits_map(data):
             if _label(over):
                 covers[_label(over)] = unders
         out["covers"] = covers
+    under = [k for k in map(_label, data.get("underwear") if isinstance(data.get("underwear"), list) else []) if k][:12]
+    if under:
+        out["underwear"] = under
     keep = [k for k in map(_label, data.get("keep") if isinstance(data.get("keep"), list) else []) if k][:12]
     if keep:
         out["keep"] = keep

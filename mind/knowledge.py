@@ -910,8 +910,8 @@ def start():
                 os.makedirs(path, exist_ok=True)
                 with open(os.path.join(path, "README.md"), "w", encoding="utf-8") as f:
                     f.write("# Luna's knowledge\n\nPut notes, manuals, PDFs and docs in this folder "
-                            "and Luna can look things up in them.\n\nShe re-reads it every few minutes; "
-                            "/knowledge shows what she's found.\n")
+                            "and Luna can look things up in them.\n\nIt's read again every few minutes; "
+                            "/knowledge shows what was found.\n")
             except OSError:
                 pass
 
@@ -1097,7 +1097,7 @@ def status():
         try:
             n, of = len(summaries()), _readable()
             lines.append(f"  what each file covers: {n} of {of} written"
-                         + ("" if n >= of else " (more while she's idle)"))
+                         + ("" if n >= of else " (more while nobody's talking)"))
         except Exception:
             pass
 

@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests.offline import FAKE  # noqa: E402,F401  (first: no real servers)
 
+import config  # noqa: E402
 from life import nightstand, reading  # noqa: E402
 from mind import reflect  # noqa: E402
 
@@ -110,7 +111,7 @@ class Reading(unittest.TestCase):
         self.assertIn("for 5 minutes", line)
         self.assertIn("mention it only if it fits", line)
         reading.finish()
-        self.assertIn("put it down when he came back", reading.describe())
+        self.assertIn(f"put it down when {config.USER} came back", reading.describe())
         self.assertEqual(reading.describe(now=reading._state["ended"] + reading.RECENT + 1), "")
 
 

@@ -254,7 +254,7 @@ SCHEMA = {
     "portrait.gestures_offered": ("int", "In tags mode, how many gestures the model gets to pick from at once (fewer helps small models)"),
     "portrait.clothes": ("choice", "How the conversation changes the clothes on a human model. model: the model's choice alone, "
                          "it calls its change_outfit tool or doesn't, so it can say no. both: that, and keyword scanning: your plain "
-                         "words (take off your top) and written actions in the reply (*slips her top off*) change them too. Your "
+                         "words (take off your top) and written actions in the reply (*slips the top off*) change them too. Your "
                          "words then count right away, before the model can say no. tags: the model's choice, and it can also write "
                          "[top_off], [dress] and so on (taking off only in an aroused mood). gestures: follow the gestures setting "
                          "(tags or off, otherwise model). off: /outfit and the pose studio only",
@@ -380,7 +380,7 @@ SCHEMA = {
     # --- Web search ---------------------------------------------------------
     "web_search.enabled": ("bool", "Let Luna search the web"),
     "web_search.max_results": ("int", "How many search results to get (from each engine, when engines are named)"),
-    "web_search.engines": ("text", "Which search engines to ask, comma-separated: auto lets the search library pick at random. Or names: brave and mojeek (their own indexes), startpage (Google's results), duckduckgo and yahoo (Bing's), wikipedia, grokipedia. All are asked at once, and she sees which engines returned each result"),
+    "web_search.engines": ("text", "Which search engines to ask, comma-separated: auto lets the search library pick at random. Or names: brave and mojeek (their own indexes), startpage (Google's results), duckduckgo and yahoo (Bing's), wikipedia, grokipedia. All are asked at once, and the model sees which engines returned each result"),
     "web_search.fetch_pages": ("bool", "Open the web pages from a search, not just the snippets"),
     "web_search.page_max_chars": ("int", "How much of a web page Luna reads (characters, about 1000 tokens per 4000)"),
     "web_search.page_timeout": ("float", "How long to wait for a page to load (seconds)"),

@@ -29,7 +29,7 @@ _FIXED = (
     ("Memory", "facts, conclusions, notebook, journal and lessons, to add, edit or delete", "/memory", "memory/"),
     # setting her up, and help
     ("Settings", "every setting, with switches, sliders, search and presets", "/settings", "settings/"),
-    ("Connections", "her plugins and MCP servers, each switched on or off", "/connections", "connections/"),
+    ("Connections", "plugins and MCP servers, each switched on or off", "/connections", "connections/"),
     ("Help", "every command and key", "/help", "help/"),
 )
 SETUP = ("Settings", "Connections", "Help")      # the last group in her menu (web/head.js)

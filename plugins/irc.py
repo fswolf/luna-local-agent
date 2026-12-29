@@ -618,7 +618,7 @@ def start(model):
         # a model call per message for nothing. Refuse rather than
         # start something whose only symptom is a warm GPU.
         if not post and not speaks:
-            return False, ("post_replies and speak are both off - she'd "
+            return False, ("post_replies and speak are both off - it'd "
                            "answer into the void. Turn one on.")
 
         def reply(_who, answer):
@@ -648,11 +648,11 @@ def start(model):
     elif post:
         how = "in the channel, silently - nothing comes out of your speakers"
     else:
-        how = "out loud only - she never posts"
+        how = "out loud only - never posts"
 
     return True, (
         f"Joining {channel} on {block['server']} as {me}. "
-        f"She'll answer anything with \"{config.AGENT_NAME}\" in it, {how}."
+        f"Anything with \"{config.AGENT_NAME}\" in it is answered, {how}."
     )
 
 

@@ -17,9 +17,9 @@ without asking first - system packages show the exact command and wait.
     --no-system          don't install system packages, just say which are missing
     --prebuilt           with --backend llama: llama.cpp's ready-made release (Vulkan, or Metal
                          on a Mac) instead of building it; LUNA_LLAMA_TAG=b12397 pins a release
-    --only llama         just the model server and her model (her window's "Set it up for me")
+    --only llama         just the model server and its model (the "Set it up for me" button)
     --server             a headless box (no speakers, mic or keyboard of its own): no audio or
-                         keyboard packages; use her from a browser, a station or the terminal over SSH
+                         keyboard packages; use Luna from a browser, a station or the terminal over SSH
     --check              only run the health check
 """
 import argparse
@@ -371,7 +371,7 @@ PACKAGES = {
 }
 OPTIONAL_LINUX = {"grim": "screenshots for vision (Wayland)", "slurp": "picking a screen region",
                   "wl-clipboard": "the clipboard tool (Wayland)", "unrar": "importing .rar Live2D models",
-                  "frotz": "playing her text adventures, Zork and the rest (their dfrotz interpreter)"}
+                  "frotz": "playing text adventures, Zork and the rest (their dfrotz interpreter)"}
 # the command that shows an optional package is already there, when it isn't the package's name
 _PROVIDES = {"frotz": "dfrotz", "wl-clipboard": "wl-copy"}
 
@@ -589,7 +589,7 @@ def voice(state, gpu_choice):
         note("voice", True, "existing server on :8899")
         return
     if mode == "skip":
-        warn("skipped - she'll be text-only until a TTS server answers on tts.url")
+        warn("skipped - text only until a TTS server answers on tts.url")
         state["voice"] = {"mode": "none"}
         note("voice", False, "skipped")
         return
@@ -597,7 +597,7 @@ def voice(state, gpu_choice):
         url = mode[4:].rstrip("/")
         state["voice"] = {"mode": "external", "url": url}
         set_config("tts", "url", url)
-        (ok if http_ok(url + "/health") else warn)(f"pointing her at {url}")
+        (ok if http_ok(url + "/health") else warn)(f"using the one at {url}")
         note("voice", True, url)
         return
 
@@ -726,7 +726,7 @@ def backend(state):
             return
         if ARGS.prebuilt:
             good = prebuilt_llama()
-            note("model server", good, "llama.cpp (ready-made release) - ./start.sh starts it with her"
+            note("model server", good, "llama.cpp (ready-made release) - ./start.sh starts it with Luna"
                  if good else "llama.cpp download failed - see above")
             return
         if SYSTEM == "Darwin":
@@ -740,7 +740,7 @@ def backend(state):
             build_packages(kind)
         print(f"  building llama.cpp ({kind}) - this takes a few minutes")
         good = run(["bash", os.path.join(ROOT, "server", "llama", "install.sh"), kind])
-        note("model server", good, "llama.cpp built - put a model in server/llama/models; ./start.sh starts it with her"
+        note("model server", good, "llama.cpp built - put a model in server/llama/models; ./start.sh starts it with Luna"
              if good else "llama.cpp build failed - see above, then run server/llama/install.sh again")
     else:
         note("model server", False, "skipped")
@@ -1130,7 +1130,7 @@ def model(state):
     key, label, repo, file, size, mmproj, _least, ctx, lms_name = variant(m, uncensored)
     if vram:
         ok(f"{vram} GB to work with ({where})"
-           + (f", about {VOICE_GPU_GB} GB of it for her voice" if voice_gpu else ""))
+           + (f", about {VOICE_GPU_GB} GB of it for the voice" if voice_gpu else ""))
     else:
         warn(f"{where} - picking a small model that also runs on the CPU (slower)")
     print(f"  {label}: {size} GB{', with vision' if mmproj else ''}, {ctx // 1024}k context")
@@ -1162,7 +1162,7 @@ def model(state):
         _, side_on_gpu = plan(vram, extras, voice_gpu, _model_by_key(key))
         if not side_on_gpu:
             values.update(EMBED_NGL=0, RERANK_NGL=0)
-            ok("the recall models run on the CPU, so her model has the card to itself")
+            ok("the recall models run on the CPU, so the main model has the card to itself")
         if vram and vram < SMALL_CARD:
             values.update(BATCH=2048, UBATCH=512)
         _write_local_env(values)
@@ -1256,7 +1256,7 @@ def launchers(state):
     step("Launchers")
     if os.environ.get("LUNA_APP"):
         # run by the Luna app (app/bootstrap.py): it makes its own menu entry
-        ok("the Luna app starts her - nothing to add")
+        ok("the Luna app starts everything - nothing to add")
         note("launcher", True, "the Luna app")
         return
     point_app()
@@ -1413,7 +1413,7 @@ def health(state):
     if bad:
         for m, e in bad.items():
             if m == "sounddevice" and headless():
-                ok("no sound devices here (a server install): her voice goes to stations and the browser")
+                ok("no sound devices here (a server install): the voice goes to stations and the browser")
             elif m == "sounddevice":       # she starts without it (voice/nosound.py), typing only
                 warn(f"{m}: {e} - no voice or microphone until PortAudio is installed "
                      "(the system packages step's audio package)")
@@ -1427,13 +1427,13 @@ def health(state):
 
     found = existing_server(save=False)
     built = os.path.exists(os.path.join(ROOT, "server", "llama", "bin", "llama-server"))
-    idle = ("none running yet - ./start.sh starts llama.cpp with her" if built
+    idle = ("none running yet - ./start.sh starts llama.cpp with Luna" if built
             else "none running yet - build llama.cpp with server/llama/install.sh first" if state.get("backend") == "llama"
-            else "none answering yet - start yours (Ollama, LM Studio, llama.cpp...); her Connect page asks where it is")
+            else "none answering yet - start yours (Ollama, LM Studio, llama.cpp...); the Connect page asks where it is")
     (ok if found else warn)("model server: " + (f"{found['what']} at {found['base']}" if found else idle))
     v = state.get("voice", {})
     if v.get("mode") == "managed":
-        ok("voice: the launcher starts kokoro-reader with her")
+        ok("voice: the launcher starts kokoro-reader with Luna")
     elif v.get("mode") == "external":
         (ok if http_ok(v["url"] + "/health") else warn)(f"voice: {v['url']}")
 
@@ -1444,7 +1444,7 @@ def summary():
         print(f"  {G + '✓' if good else Y + '!'}{X} {name}{D}{' - ' + text if text else ''}{X}")
     start = "luna.cmd" if WIN else ("luna  (or ./start.sh)" if os.path.exists(os.path.expanduser("~/.local/bin/luna"))
                                     else "./start.sh")
-    print(f"\n  Start her with: {P}{start}{X}")
+    print(f"\n  Start Luna with: {P}{start}{X}")
     print("  Run this installer again any time to repair or update.\n")
 
 
@@ -1465,7 +1465,7 @@ def main():
     ap.add_argument("--prebuilt", action="store_true",
                     help="--backend llama: llama.cpp's ready-made release instead of building it here")
     ap.add_argument("--only", choices=["llama"],
-                    help="llama: just the model server and her model (what Luna's connect page runs)")
+                    help="llama: just the model server and its model (what Luna's connect page runs)")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--server", action="store_true",
                     help="a headless box: no audio or keyboard packages, no wake word or webcam")
@@ -1481,7 +1481,7 @@ def main():
     if ARGS.gpu != "auto":
         gpu = ARGS.gpu
     if headless():
-        ok("server install: no audio or keyboard packages - use her from a browser, a Luna Station, "
+        ok("server install: no audio or keyboard packages - use Luna from a browser, a Luna Station, "
            "or the terminal over SSH")
 
     # a model server you already run (Ollama, LM Studio...) comes first: then nothing

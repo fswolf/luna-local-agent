@@ -597,11 +597,11 @@ def describe(name):
     lines = [f"{name}: {state}", f"  {where}"]
     note = " ".join(str(spec.get("prompt") or "").split())
     if note:
-        lines.append(f"  her note: {note}")
+        lines.append(f"  note: {note}")
     if entry and entry["session"] is not None:
         shown = [t for t in entry["tools"]
                  if (not entry["only"] or t.name in entry["only"]) and t.name not in entry["skip"]]
-        lines.append(f"  {len(shown)} tools, as she sees them ({_slug(name, 20)}__<name>):")
+        lines.append(f"  {len(shown)} tools, as the model sees them ({_slug(name, 20)}__<name>):")
         lines += [f"    {t.name} - {' '.join((t.description or '').split())[:90]}" for t in shown]
     lines.append(f"/mcp {name} on|off connects or disconnects it (saved); /connections has them all.")
     return "\n".join(lines)

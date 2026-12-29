@@ -18,7 +18,7 @@ def _recent():
     "this time.",
     {},
     available=_recent,
-    why=lambda: "she hasn't offered anything lately",
+    why=lambda: "nothing has been offered lately",
 )
 def stop_offering():
     from life import offers

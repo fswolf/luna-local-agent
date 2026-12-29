@@ -299,7 +299,7 @@ def unrate(epoch=None, shown=None):
     return mark
 
 
-_NOT_WHOLE = ("that turn can't be kept as it is: its reply isn't only what her tool calls led to "
+_NOT_WHOLE = ("that turn can't be kept as it is: its reply isn't only what the tool calls led to "
               "(stopped partway, out of tool rounds, a correction added after it, a pass that failed, "
               "or a screenshot)")
 
@@ -381,10 +381,10 @@ def rate_note(epoch, shown, note, ask=None, done=None, wait=False):
         try:
             reply = (ask or _ask_local)(rewrite_messages(turn, note), turn.get("model", ""))
             if not reply:
-                raise ValueError("her model wrote nothing")
+                raise ValueError("the model wrote nothing")
             if " ".join(reply.split()) == " ".join(turn["reply"].split()):
                 # kept as it is, the reply you marked wrong would be learned as right
-                raise ValueError("her rewrite came out the same as before")
+                raise ValueError("the rewrite came out the same as before")
             with _lock:
                 # kept meanwhile (a thumbs up while she was writing)? then this is that example
                 now = _recent.get(key) or {}
@@ -393,7 +393,7 @@ def rate_note(epoch, shown, note, ask=None, done=None, wait=False):
             ex = keep("fix", reply=reply, turn=turn, kind=kind_of(reply))      # (keep marks the turn kept)
             if ex.get("id"):
                 update(ex["id"], note=note, rated="down")
-            said = f"Kept her rewrite from your note (edit it on the examples page):\n{reply}"
+            said = f"Kept the rewrite from your note (edit it on the examples page):\n{reply}"
         except Exception as e:
             with _lock:
                 if _rated.get(key) == "fix":            # back as it was: a thumbs up still shows up
@@ -435,7 +435,7 @@ def keep(source="good", reply=None, kind="habit", turn=None):
     turn = turn or last()
 
     if not turn:
-        raise ValueError("there's no turn of hers to keep yet - talk to her first")
+        raise ValueError("there's no turn to keep yet - say something first")
     if not _keepable(turn):
         raise ValueError(_NOT_WHOLE)
 

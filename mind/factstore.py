@@ -157,7 +157,7 @@ def _now():
 # ---------------------------------------------------------------------------
 # The audit log: who changed what
 # ---------------------------------------------------------------------------
-# Who's making the changes on this thread: "her tools", "extractor", "tidy",
+# Who's making the changes on this thread: "the agent's tools", "extractor", "tidy",
 # "memory page", "import", "forget". Set by whoever drives the change, with
 # acting(); a context variable, so two threads (her turn and the background
 # extractor) never mix each other's name up.
@@ -212,10 +212,13 @@ def events(limit=200, fact_id=None):
         return []
     with _lock:
         if fact_id is None:
-            return db.execute("SELECT id, at, action, fact_id, fact, detail, by FROM fact_events "
-                              "ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
-        return db.execute("SELECT id, at, action, fact_id, fact, detail, by FROM fact_events "
-                          "WHERE fact_id = ? ORDER BY id DESC LIMIT ?", (int(fact_id), int(limit))).fetchall()
+            found = db.execute("SELECT id, at, action, fact_id, fact, detail, by FROM fact_events "
+                               "ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
+        else:
+            found = db.execute("SELECT id, at, action, fact_id, fact, detail, by FROM fact_events "
+                               "WHERE fact_id = ? ORDER BY id DESC LIMIT ?", (int(fact_id), int(limit))).fetchall()
+    # rows from before 2026-12-29 say "her tools"
+    return [(*row[:-1], "the agent's tools") if row[-1] == "her tools" else row for row in found]
 
 
 def scrub_events(test):

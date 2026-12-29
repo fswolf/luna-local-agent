@@ -88,7 +88,7 @@ class Dozing(unittest.TestCase):
         self.assertEqual(names[-2:], ["wake_startle", "stretch"])
         self.assertEqual(self.kinds("doze"), [True, False])
         self.assertEqual(self.kinds("prop", name="blanket"), [True, False])
-        self.assertIn("when he woke you", dozing.describe())
+        self.assertIn(f"because {config.USER} spoke to you", dozing.describe())
 
     def test_a_blanket_put_on_by_hand_stays(self):
         with mock.patch.object(dozing, "_blanket_on", lambda: True):

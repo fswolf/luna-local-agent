@@ -10,7 +10,7 @@ export default {
   keywords: ["masturbat", "pleasures herself", "gets herself off", "touches herself until", "rubs herself",
              "brings herself", "strokes herself", "stroking herself", "rubbing herself", "working herself",
              "hand moving between her legs", "hand still moving between her legs", "fingers working faster"],
-  about: "lewd, heated: touches herself until she's spent, then out of breath",
+  about: "lewd, heated: touches herself until spent, then out of breath",
   offer: ['aroused'],   // offered to her as a [tag] in these moods (tags mode)
   private: true,      // never from stream chat
   lewd: true,         // only while aroused (moods.json "lewd" bands); never on a stream with lewd off

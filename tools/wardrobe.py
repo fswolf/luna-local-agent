@@ -10,6 +10,7 @@ patch learns from it. With portrait.clothes on "both", plain words count as well
 
 Everything on is in one set: naming one changes all of it, unless the user asked
 for a piece in a colour of its own. The page reports what there is (outfits.json)."""
+import json
 import random
 import re
 
@@ -246,10 +247,26 @@ def _what_there_is():
     names = sorted(pieces) + sorted(set(got.get("outfits") or []) - pieces - {"clothes"})
     sets = sorted(got.get("sets") or [])
     return ((f"You have: {', '.join(names)}." if names else "")
-            + (f" Underwear sets: {', '.join(sets)}." if sets and pieces & set(clothes.UNDER) else "")).strip()
+            + (f" Underwear sets: {', '.join(sets)}." if sets and any(clothes._under(p) for p in pieces) else "")).strip()
 
 
 routing.ABOUT_NOW["Wardrobe"] = _what_there_is
+
+
+def _own_examples(spec):
+    """change_outfit with examples from what this avatar has: "bra, panties" means nothing on one
+    in a shirt and boxers. One that has those (or hasn't reported) keeps the words as they are."""
+    from life import clothes
+
+    pieces = list(dict.fromkeys(clothes.kind(p) for p in clothes.known().get("pieces") or []))
+    if not pieces or {"bra", "panties"} <= set(pieces):
+        return spec
+    pieces.sort(key=lambda p: not clothes._under(p))                 # underwear first, as in the words it stands for
+    one, two, some = pieces[0], ", ".join(pieces[:2]), ", ".join(pieces[:3])
+    text = json.dumps(spec)
+    for was, own in (("'bra, panties, nightgown'", some), ("'bra, panties'", two), ("everything but bra", f"everything but {one}"), ("'bra'", one)):
+        text = text.replace(was, own if was.startswith("every") else f"'{own}'")
+    return json.loads(text)
 
 
 @tool(
@@ -271,6 +288,7 @@ routing.ABOUT_NOW["Wardrobe"] = _what_there_is
         },
     },
     available=_has_clothes,
+    now=_own_examples,
 )
 def _change_outfit(wear="", take_off=""):
     from life import clothes_words

@@ -197,7 +197,7 @@ class ZGame:
         self.state.update(model=model, tools=names, error="")
         self.loop.start()
         resumed = " (a saved game is waiting)" if os.path.exists(os.path.join(self.saves, "autosave.qzl")) else ""
-        return True, f"{self.name}: {len(names)} tools{resumed}. /{self.cmd} play lets her play on her own."
+        return True, f"{self.name}: {len(names)} tools{resumed}. /{self.cmd} play lets it play on its own."
 
     def stop(self):
         from core import mcpclient
@@ -219,7 +219,7 @@ class ZGame:
         for note in st["notes"][-5:]:
             lines.append(f"    · {note}")
         if self.connected and not st["playing"]:
-            lines.append(f"  /{self.cmd} play to let her play on her own")
+            lines.append(f"  /{self.cmd} play to let it play on its own")
         return "\n".join(lines)
 
     def command(self, text):
@@ -249,7 +249,7 @@ class ZGame:
         if saver:
             slot = f"old-{datetime.now():%Y%m%d-%H%M}"
             if not tools.call(saver, {"slot": slot}).startswith("Error"):
-                kept = f" The old game is saved as {slot} - ask her to restore {slot} to go back to it."
+                kept = f" The old game is saved as {slot} - restore {slot} goes back to it."
 
         reply = tools.call(name, {})
         if reply.startswith("Error"):
@@ -287,7 +287,7 @@ class ZGame:
                     other.set_playing(False)
             self.state["steps"] = 0
             extra = "\n" + self.open_watch() if self.settings()["watch"] else ""
-            return (f"{self.name}: she's playing - she takes a turn whenever you're quiet. "
+            return (f"{self.name}: playing - a turn whenever you're quiet. "
                     f"/{self.cmd} pause stops, /{self.cmd} watch shows the game." + extra)
         _game.session_over(self.name, self.state)
         return f"{self.name}: paused."

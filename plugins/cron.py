@@ -57,7 +57,7 @@ from core import logbook
 import tools
 
 NAME = "cron"
-SUMMARY = "scheduled jobs - she wakes up and does them"
+SUMMARY = "scheduled jobs - done on their own when they're due"
 
 JOBS_FILE = os.path.join(config.AGENT_DIR, "cron.json")
 SCRIPTS_DIR = os.path.join(config.AGENT_DIR, "jobs")
@@ -632,7 +632,7 @@ def _schedule_job(name, schedule, task, speak=True, script=""):
             f"tools: {', '.join(_tools())}", f"writes without asking in: {dirs}"]
 
     if data is not None:
-        body += ["", "each time, before her turn, the scheduler runs:"] + _script_body(job["script"], data)
+        body += ["", "each time, before the turn, the scheduler runs:"] + _script_body(job["script"], data)
 
     if not ui.ask_approval(title=f"schedule job {job['name']}", body=body,
                            note="runs on its own" + (" - the script too, without asking" if data else ""),

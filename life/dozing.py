@@ -132,7 +132,7 @@ def begin(now=None, by_hand=True):
         _emit("prop", name="blanket", on=True)
     # (unless you woke her in those few seconds)
     _later(SETTLE, lambda: _state["on"] and _state["token"] == token and _emit("doze", on=True))
-    logbook.info("dozing", "she dozed off")
+    logbook.info("dozing", "dozed off")
     return True
 
 
@@ -153,7 +153,7 @@ def wake(startle=True):
     _later(STRETCH_AFTER if startle else 0.8, lambda: _state["token"] == token and _emit("gesture", name="stretch", src="dozing"))
     if _state["blanket"]:                              # (unless she took it for herself meanwhile)
         _later(BLANKET_OFF_AFTER, lambda: _state["token"] == token and not _blanket_on() and _emit("prop", name="blanket", on=False))
-    logbook.info("dozing", "she woke up")
+    logbook.info("dozing", "woke up")
     return True
 
 
@@ -163,10 +163,10 @@ def describe(now=None):
     if _state["on"]:
         mins = int((now - _state["since"]) // 60)
         long = f"about {mins} minutes ago" if mins >= 2 else "just now"
-        return (f"You dozed off {long}, wrapped in your blanket, it being late and quiet. He just spoke and "
+        return (f"You dozed off {long}, wrapped in your blanket, it being late and quiet. Someone just spoke and "
                 "woke you: you're groggy and blinking awake - you can say so, sleepily")
     if _state["ended"] is not None and now - _state["ended"] < RECENT:
-        how = "when he woke you" if _state["startled"] else "on your own"
+        how = f"because {config.USER} spoke to you" if _state["startled"] else "on your own"
         return f"A little while ago you dozed off under your blanket; you woke {how}"
     return ""
 

@@ -187,8 +187,8 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
         if calls and interrupts.current().generating.is_set():
             for call in calls:
                 name = (call.get("function") or {}).get("name", "") or "a tool"
-                logbook.info("tools", "%s not run: stopped while she was still writing the call", name)
-                _log_tool_call(name, "not run - you stopped her while she was still writing it")
+                logbook.info("tools", "%s not run: stopped while the call was still being written", name)
+                _log_tool_call(name, "not run - you stopped it while the call was still being written")
             return " ".join(said).strip()
 
         if not calls:
@@ -357,7 +357,7 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
         _last_raw["rounds_final"] = forced.strip() or None
         return forced
     _last_raw["out_of_rounds"] = True
-    logbook.info("tools", "out of tool rounds (%d) - asking her to say where she got to", rounds)
+    logbook.info("tools", "out of tool rounds (%d) - asking for where it got to", rounds)
     forced = _force_prose(payload, on_text, on_sentence, nudge=_out_of_rounds(rounds)) or ""
     # not an answer to keep for training: it was said to a note the trainer never sees
     _last_raw["rounds_final"] = None
@@ -386,7 +386,7 @@ def _why_empty():
     if stop.speaking.is_set():
         return (
             "playback was stopped mid-reply - if you didn't press HOME, "
-            "barge-in is firing on her own voice. Check /barge and raise "
+            "barge-in is firing on its own voice. Check /barge and raise "
             "stt.barge_in_margin"
         )
 

@@ -61,7 +61,7 @@ from core import logbook
 from plugins import _game
 
 NAME = "vibecity"
-SUMMARY = "she plays mayor in your open Vibe City window"
+SUMMARY = "plays mayor in your open Vibe City window"
 
 SERVER = "vibecity"
 DEFAULT_GOAL = ("grow the town: roads, homes, shops and industry, with power and water, "
@@ -134,7 +134,7 @@ def start(model):
     _state.update(model=model, tools=names, error="", briefed=False)
     _loop.start()
 
-    return True, f"vibecity: {len(names)} tools from your game. /vibecity play hands her the mayor's office."
+    return True, f"vibecity: {len(names)} tools from your game. /vibecity play hands over the mayor's office."
 
 
 def stop():
@@ -174,7 +174,7 @@ def status():
         lines.append(f"    · {note}")
 
     if _connected and not _state["playing"]:
-        lines.append("  /vibecity play to let her run the city")
+        lines.append("  /vibecity play to let it run the city")
 
     return "\n".join(lines)
 
@@ -207,13 +207,13 @@ def _set_playing(on, goal=""):
 
     if on:
         _state["steps"] = 0
-        return f"vibecity: she's the mayor now - goal: {_goal()}. /vibecity pause stops."
+        return f"vibecity: mayor now - goal: {_goal()}. /vibecity pause stops."
 
     _game.session_over(NAME, _state)
 
     if was and _state["busy"] and settings()["pause_game"]:
         _state["pause_after_turn"] = True
-        return "vibecity: pausing - she finishes this turn, then the game pauses too."
+        return "vibecity: pausing - this turn finishes, then the game pauses too."
 
     if was and _pause_game():
         return "vibecity: paused, and so is the game."
@@ -342,12 +342,12 @@ def _step():
 
     if "PAUSED" in line.upper() or "took over" in answer.lower():
         _state["playing"] = False
-        _game.say("Vibe City: you took over, so she's paused. /vibecity play hands it back.")
+        _game.say("Vibe City: you took over, so it's paused. /vibecity play hands it back.")
     elif _state["steps"] >= _game.whole(s["max_steps"], DEFAULTS["max_steps"]):
         _state["playing"] = False
         _state["busy"] = False
         paused = _pause_game()
-        _game.say(f"Vibe City: {_state['steps']} turns - she's stopped{' and the game is paused' if paused else ''}. "
+        _game.say(f"Vibe City: {_state['steps']} turns - stopped{' and the game is paused' if paused else ''}. "
              "/vibecity play to keep going.")
 
 

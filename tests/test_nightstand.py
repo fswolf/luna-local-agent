@@ -39,7 +39,7 @@ class Base(unittest.TestCase):
                   mock.patch.object(livefeed, "emit", lambda kind, **d: self.events.append((kind, d))),
                   mock.patch.object(livefeed, "portrait_open", lambda: True),
                   mock.patch.dict(nightstand._worn, blanket=False, binky=False),
-                  mock.patch.object(nightstand, "_hers", set()), mock.patch.dict(dozing._state, on=False),
+                  mock.patch.object(nightstand, "_own", set()), mock.patch.dict(dozing._state, on=False),
                   mock.patch.object(config, "PORTRAIT_MODEL", "models/sora/sora.vrm"),
                   mock.patch.object(config, "PORTRAIT_READING", True), mock.patch.object(config, "PORTRAIT_COFFEE", True),
                   mock.patch.object(config, "PORTRAIT_PLUSHIE", True)):
@@ -270,9 +270,9 @@ class FreeTime(Base):
         entry, shown = self.go("nightstand - I want something to hug", "Mochi, blanket")
         self.assertEqual((entry["what"], entry["title"]), ("nightstand", "Mochi and the blanket"))
         self.assertEqual(nightstand.out(), ["mochi", "blanket"])
-        self.assertEqual(shown, [f"{config.AGENT_NAME} took Mochi and the blanket from her nightstand in her free time"])
+        self.assertEqual(shown, [f"{config.AGENT_NAME} took Mochi and the blanket from the nightstand in free time"])
         self.assertIn('"you" in them is Ryan): "I want something to hug"', self.asked[1])
-        self.assertIn("in her free time she took Mochi and the blanket", away.since(0)[-1]["text"])
+        self.assertIn("in your free time you took Mochi and the blanket", away.since(0)[-1]["text"])
 
     def test_it_knows_what_it_has_before_picking(self):
         nightstand.take("mochi")
@@ -283,9 +283,9 @@ class FreeTime(Base):
 
     def test_kept_is_said_once(self):
         nightstand.take("mochi")
-        self.assertEqual(self.go("nightstand - comfy", "Mochi")[1], [f"{config.AGENT_NAME} kept Mochi with her in her free time"])
+        self.assertEqual(self.go("nightstand - comfy", "Mochi")[1], [f"{config.AGENT_NAME} kept Mochi out in free time"])
         self.assertEqual(self.go("nightstand - comfy", "same")[1], [])
-        self.assertEqual(self.go("nightstand - tea time", "coffee")[1], [f"{config.AGENT_NAME} took the coffee cup from her nightstand and put Mochi back in her free time"])
+        self.assertEqual(self.go("nightstand - tea time", "coffee")[1], [f"{config.AGENT_NAME} took the coffee cup from the nightstand and put Mochi back in free time"])
 
     def test_an_answer_that_means_nothing_is_a_rest(self):
         entry, shown = self.go("nightstand - hm", "something soft")
@@ -316,23 +316,23 @@ class Commands(Base):
             def run(text):
                 self.assertTrue(life.handle(text))
                 return said.call_args[0][1]
-            self.assertIn("On her nightstand: the book, Mochi, the coffee cup, the blanket and the binky.", run("/nightstand"))
-            self.assertEqual(run("/nightstand mochi blanket"), "She takes Mochi and the blanket.")
-            self.assertEqual(run("/nightstand mochi"), "She has that already.")
-            self.assertEqual(run("/nightstand mochi book"), "She has that already.")             # one for her hands: the first
-            self.assertIn("With her: Mochi and the blanket.", run("/nightstand"))
-            self.assertEqual(run("/nightstand off mochi"), "Back on her nightstand: Mochi.")
-            self.assertEqual(run("/nightstand off"), "Back on her nightstand: the blanket.")
-            self.assertEqual(run("/nightstand off"), "It's all on her nightstand already.")
-            self.assertIn("picks up her book", run("/read"))
-            self.assertIn("picks up her mug", run("/coffee"))
+            self.assertIn("On the nightstand: the book, Mochi, the coffee cup, the blanket and the binky.", run("/nightstand"))
+            self.assertEqual(run("/nightstand mochi blanket"), "Taken out: Mochi and the blanket.")
+            self.assertEqual(run("/nightstand mochi"), "That's out already.")
+            self.assertEqual(run("/nightstand mochi book"), "That's out already.")             # one thing in the hands: the first
+            self.assertIn("Out: Mochi and the blanket.", run("/nightstand"))
+            self.assertEqual(run("/nightstand off mochi"), "Put back: Mochi.")
+            self.assertEqual(run("/nightstand off"), "Put back: the blanket.")
+            self.assertEqual(run("/nightstand off"), "It's all on the nightstand already.")
+            self.assertIn("book is open at chapter one", run("/read"))
+            self.assertIn("Coffee poured", run("/coffee"))
             self.assertEqual(nightstand.out(), ["cup"])
             self.assertIn("Mochi", run("/plushie"))
             self.assertIn("down", run("/plushie off"))
             self.said()
             from commands import portrait
 
-            self.assertTrue(portrait.handle("/blanket off"))                 # the one she dozed off under isn't on her nightstand's list
+            self.assertTrue(portrait.handle("/blanket off"))                 # the one from dozing off isn't on the nightstand's list
             self.assertEqual(self.said(), [("blanket", False)])
             with mock.patch.object(config, "PORTRAIT_MODEL", "x.face.json"):
                 self.assertIn("can't hold anything", run("/nightstand"))

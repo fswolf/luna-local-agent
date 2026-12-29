@@ -258,7 +258,7 @@ def _known():
 
         return {n.lower(): n for n in people.everyone() if n != people.STRANGER}
     except Exception:
-        logbook.exception("conclusions", "couldn't read the people she knows")
+        logbook.exception("conclusions", "couldn't read the people enrolled")
         return {}
 
 

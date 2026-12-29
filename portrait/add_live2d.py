@@ -1,4 +1,4 @@
-"""Add a Live2D model to the portrait and make it the one she uses.
+"""Add a Live2D model to the portrait and make it the one in use.
 
     python portrait/add_live2d.py ~/Downloads/1_希格雯.rar --name sigewinne
     python portrait/add_live2d.py ~/Downloads/some-model/          (a folder)
@@ -144,7 +144,7 @@ def main():
             json.dump(cfg, f, ensure_ascii=False, indent=4)
             f.write("\n")
         print(f"config.json: portrait.model = {rel_model}" + (f", roles {roles}" if roles else ""))
-        print("Restart Luna (or just reload the portrait window) to see her.")
+        print("Restart Luna (or just reload the portrait window) to see it.")
 
 
 if __name__ == "__main__":

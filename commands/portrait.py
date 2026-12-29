@@ -21,13 +21,13 @@ def _outfit_set(name):
     if not name:
         ui.add_message("system", (f"Underwear set: {now['set']}. Sets: {', '.join(names)}  (/outfit set <name>)")
                        if len(names) > 1 else "This model has no other underwear sets (outfits.json \"sets\"), "
-                                              "or her portrait isn't open.")
+                                              "or the portrait isn't open.")
         return
     if names and name not in names:
         ui.add_message("system", f"No set called {name}. Sets: {', '.join(names)}")
         return
     if not clothes._open():
-        ui.add_message("system", "Her portrait isn't open, so there's nothing to change. Open it first (/portrait).")
+        ui.add_message("system", "The portrait isn't open, so there's nothing to change. Open it first (/portrait).")
         return
     clothes.wear_set(name)
     ui.add_message("system", f"Underwear set: {name}.")
@@ -78,15 +78,15 @@ def handle(text):
         return True
 
     if text in ("/blanket", "/blanket on", "/blanket off"):
-        # her blanket round her shoulders (portrait/props/blanket.glb, worn: props.js), off her nightstand
+        # the blanket round the shoulders (portrait/props/blanket.glb, worn: props.js), off the nightstand
         from life import nightstand
 
         word = text.split()[1] if " " in text else ("off" if nightstand.is_out("blanket") else "on")
         if word == "on":
             nightstand.take("blanket")
         elif not nightstand.put_back("blanket"):
-            livefeed.emit("prop", name="blanket", on=False)            # the one she dozed off under (life/dozing.py)
-        ui.add_message("system", "Blanket round her shoulders." if word == "on" else "Blanket off.")
+            livefeed.emit("prop", name="blanket", on=False)            # the one it dozed off under (life/dozing.py)
+        ui.add_message("system", "Blanket on." if word == "on" else "Blanket off.")
         return True
 
     if text in ("/rave", "/rave on", "/rave off"):
@@ -122,32 +122,32 @@ def handle(text):
                 return True
             from mind import mood
             if mood.tame() and name in got["not_tame"]:
-                ui.add_message("system", f"Not now: the {name} isn't for tame mode, and she's in it while streaming.")
+                ui.add_message("system", f"Not now: the {name} isn't for tame mode, which is on while streaming.")
                 return True
             clothes.wear_outfit(name)
-            ui.add_message("system", f"Changing her into her {name}.")
+            ui.add_message("system", f"Changing into: {name}.")
             return True
         if not words:
             now = clothes.current()
-            said = {"dressed": "dressed", "underwear": "in her underwear", "bare": "wearing nothing",
+            said = {"dressed": "dressed", "underwear": "in underwear", "bare": "wearing nothing",
                     "none": "on a model whose clothes don't come off",
-                    "partly": "dressed, without her " + ", ".join(now["off"])}.get(now["wearing"], "not reported yet (is the portrait open?)")
+                    "partly": "dressed, without: " + ", ".join(now["off"])}.get(now["wearing"], "not reported yet (is the portrait open?)")
             sets = (f"\n  Underwear set: {now['set']} (/outfit set <name>: {', '.join(now['sets'])})"
                     if len(now["sets"]) > 1 else "")
             if len(now["outfits"]) > 1:
                 sets += f"\n  Outfit: {now['outfit'] or now['outfits'][0]} (/outfit wear <name>: {', '.join(now['outfits'])})"
-            ui.add_message("system", f"She's {said}.\n  /outfit dressed | underwear | bare | off <piece> | on <piece>   "
+            ui.add_message("system", f"Right now: {said}.\n  /outfit dressed | underwear | bare | off <piece> | on <piece>   "
                            "(pieces: top, tie, bottoms..., and bra, panties on a model whose underwear comes off)" + sets)
             return True
         piece = " ".join(words[1:]).lower()
         if words[0] == "dressed":
-            said = "Getting her dressed."
+            said = "Getting dressed."
         elif words[0] == "underwear":
-            said = "Down to her underwear."
+            said = "Down to the underwear."
         elif words[0] == "bare":
             said = "Taking everything off."
         elif words[0] in ("off", "on") and piece:
-            said = f"Taking off her {piece}." if words[0] == "off" else f"Putting her {piece} back on."
+            said = f"Taken off: {piece}." if words[0] == "off" else f"Back on: {piece}."
         else:
             ui.add_message("system", "/outfit dressed | underwear | bare | off <piece> | on <piece>")
             return True
@@ -156,7 +156,7 @@ def handle(text):
         from mind import mood
         held = mood.tame()
         if words[0] in ("underwear", "bare", "off") and held:
-            ui.add_message("system", f"Not now: she's in tame mode while {', '.join(held)} is live, so nothing comes off.")
+            ui.add_message("system", f"Not now: tame mode is on while {', '.join(held)} is live, so nothing comes off.")
             return True
         clothes.wear_pieces(**({"wear": words[0]} if words[0] in ("dressed", "underwear", "bare") else {words[0]: [piece]}))
         ui.add_message("system", said)
@@ -207,7 +207,7 @@ def handle(text):
             ui.add_message("system", f"Gesture modes: {', '.join(gestures.MODES)}.")
             return True
         ui.add_message("system", f"Portrait gestures: {gestures.mode()} "
-                       f"(tags: she picks / meaning: embedding model / keywords / off). "
+                       f"(tags: the model picks / meaning: embedding model / keywords / off). "
                        f"Chat gestures {'on' if config.PORTRAIT_CHAT_GESTURES else 'off'}.")
         return True
 
@@ -240,7 +240,7 @@ def handle(text):
             ui.add_message("system", f"Clothes modes: {', '.join(clothes.MODES)}.")
             return True
         setting = str(getattr(config, "PORTRAIT_CLOTHES", "model") or "model").lower()
-        ui.add_message("system", f"Her clothes from the conversation: {clothes.mode()}"
+        ui.add_message("system", f"Clothes from the conversation: {clothes.mode()}"
                        + (" (following gestures)" if setting == "gestures" else "")
                        + " (model: the change_outfit tool / both: that and keywords / tags: that and [tags] / "
                          "gestures: follow the gestures setting / off: /outfit only).")
@@ -253,10 +253,10 @@ def handle(text):
             config.save_setting("portrait.frame", want)
             livefeed.emit("frame", frame=want)
         elif want:
-            ui.add_message("system", "Framing: bust (head and shoulders) or full (all of her).")
+            ui.add_message("system", "Framing: bust (head and shoulders) or full (head to toe).")
             return True
         ui.add_message("system", f"Portrait framing: {config.PORTRAIT_FRAME} "
-                       "(bust: head and shoulders / full: all of her). The tools pane switches it too.")
+                       "(bust: head and shoulders / full: head to toe). The tools pane switches it too.")
         return True
 
     if text.startswith("/portrait meaning "):

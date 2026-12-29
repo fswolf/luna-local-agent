@@ -53,7 +53,7 @@ def handle(text):
             config.save_setting("camera.presence.enabled", "true" if word == "on" else "false")
             if word == "on":
                 started = presence.start()
-                ui.add_message("system", "Presence on: she'll notice when someone's in front of the camera."
+                ui.add_message("system", "Presence on: it's noticed when someone's in front of the camera."
                                if started else "Presence saved as on, but it didn't start: "
                                + " ".join(presence.status()))
             else:
@@ -73,12 +73,12 @@ def handle(text):
             name = " ".join(words[3:])
 
             if name.strip().lower() == people.STRANGER:
-                ui.add_message("system", f"\"{people.STRANGER}\" is what she calls someone she doesn't know: pick a name.")
+                ui.add_message("system", f"\"{people.STRANGER}\" is what a face or voice nobody has enrolled is called: pick a name.")
                 return True
 
             if not config.USER_NAME:
                 ui.add_message("system", "Put your own name in agent.json's user block first "
-                               "(\"user\": {\"name\": ...}): it's how she knows which enrolled person is you.")
+                               "(\"user\": {\"name\": ...}): that's how the enrolled person who is you is known.")
 
             if words[2] == "voice":
                 _ok, said = voices.enroll(name)
@@ -132,7 +132,7 @@ def handle(text):
 
         found = people.everyone()
         ui.add_message("system", "\n".join(
-            (["People she knows:"] + [f"  {n}{' (' + p['pronouns'] + ')' if p.get('pronouns') else ''}: "
+            (["People enrolled:"] + [f"  {n}{' (' + p['pronouns'] + ')' if p.get('pronouns') else ''}: "
                                        f"{len(p.get('face') or [])} face, {len(p.get('voice') or [])} voice prints, "
                                        f"{len(p.get('facts') or [])} facts"
                                        for n, p in found.items()] if found else ["Nobody enrolled yet."])

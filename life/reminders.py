@@ -734,7 +734,7 @@ def _deliver_task(model, text, missed=False):
         ui.set_status("Task due...")
         answer = llm.ask(trigger, model, source="task")
         ui.add_message(AGENT_NAME.lower(), answer)
-        _note_away("task", f"she did a task: {text} - {answer[:300]}")
+        _note_away("task", f"you did a task you'd set yourself: {text} - {answer[:300]}")
 
         if not stop.speaking.is_set():
             ui.set_status("Speaking...")

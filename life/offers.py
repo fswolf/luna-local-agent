@@ -428,7 +428,7 @@ def status():
     if st["count"] and wait > 0:
         lines.append(f"Next one no sooner than {datetime.fromtimestamp(time.time() + wait):%H:%M}.")
     if not scanned:
-        lines.append("Nothing checked yet: she looks on your next turn, or /offers now.")
+        lines.append("Nothing checked yet: that happens on your next turn, or /offers now.")
     elif not found:
         lines.append(f"Nothing to offer right now (checked {datetime.fromtimestamp(scanned):%H:%M}).")
     for offer in found:

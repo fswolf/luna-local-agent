@@ -414,7 +414,7 @@ def main(argv):
               f"{n_test} pieces held back")
         print(f"  {paths['train']}\n  {paths['test']}")
         if not chat:
-            print("  (no approved chat examples to mix in: the patch may make her narrate - "
+            print("  (no approved chat examples to mix in: the patch may make it narrate - "
                   "keep its strength low, /patches style 0.3)", file=sys.stderr)
         return 0
     if len(argv) != 1:
@@ -435,7 +435,7 @@ def main(argv):
     if bad:
         bare = no_tools(paths["train"])
         if bare:
-            print(f"  ({bare} of the ones not to give were kept before turns saved the tools she was "
+            print(f"  ({bare} of the ones not to give were kept before turns saved the tools that were "
                   f"offered: they still count, but a stall among them reads as a reply with no tools)")
     with open(paths["train"], encoding="utf-8") as f:
         longest = max((len(line) for line in f), default=0)

@@ -396,7 +396,7 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 # the sqlite file locked or broken: the page says why, the
                 # server doesn't print a traceback for every refresh
-                self._send(500, json.dumps({"error": f"couldn't read her memory: {e}"}))
+                self._send(500, json.dumps({"error": f"couldn't read the memory: {e}"}))
                 return
             self._send(200, body)
         else:
@@ -810,7 +810,7 @@ function renderNotebook() {
   const JKIND = {journal: "journal", read: "reading", look_up: "looked up", library: "library", make: "made",
                  wear: "wore", dress: "dressed", nightstand: "nightstand", book: "its book", rest: "rest"};
   // what happened, for the entries that write nothing (getting dressed, a set kept on)
-  const JDID = {dress: "got dressed again", nightstand: "had it with her", wear: "put the set on", rest: "rested", make: "worked on it (nothing logged)",
+  const JDID = {dress: "got dressed again", nightstand: "taken out", wear: "put the set on", rest: "rested", make: "worked on it (nothing logged)",
                 read: "read for a while", look_up: "looked it up (nothing came back)", library: "looked it up (nothing came back)",
                 journal: "sat down to write, and didn't"};
   const jk = document.getElementById("jkind").value, jq = document.getElementById("jsearch").value.toLowerCase();

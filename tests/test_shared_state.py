@@ -80,12 +80,12 @@ class WalkAway(unittest.TestCase):
                 exchange._apply(said, "*ears flatten*", "m")
         self.assertEqual(withdraw.call_count, 1)
         lines = [c.args[1] % c.args[2:] for c in log.call_args_list]
-        self.assertTrue(any("'0 - - hurt 0 normal' -> warmth of message 0, her warmth -1" in x for x in lines), lines)
+        self.assertTrue(any("'0 - - hurt 0 normal' -> warmth of message 0, the mood's warmth -1" in x for x in lines), lines)
 
     def test_the_reading_asks_about_insults_whatever_she_answered(self):
         from mind.mood import appraise
-        self.assertIn("insults, belittles or attacks her", appraise._APPRAISE_PROMPT)
-        self.assertIn("however she answered", appraise._APPRAISE_PROMPT)
+        self.assertIn("insults, belittles or attacks {name}", appraise._APPRAISE_PROMPT)
+        self.assertIn("however {name} answered", appraise._APPRAISE_PROMPT)
         self.assertIn("apology", appraise._APPRAISE_PROMPT)        # sorry read "0 = =" and she stayed away
 
     def test_an_apology_while_away_brings_her_back(self):

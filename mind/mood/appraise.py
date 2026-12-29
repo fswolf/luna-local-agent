@@ -62,28 +62,32 @@ _RATING = {1: 0.08, 2: 0.18, 3: 0.30}
 # "watch your GPU spin up", all of it - so she never wound down. The only
 # sample line now is the everyday one. /mood check compares a prompt
 # against your last real exchanges (check() below).
-_APPRAISE_PROMPT = (
+#
+# <she>, <her> and <hers> are the assistant: its name, since the avatar can be anyone.
+# Until 2026-12-28 the prompt said she and her; _BEFORE_PROMPT is that one, for
+# /mood check to compare on your model.
+_PROMPT = (
     "Rate one moment from a conversation between {user} and {their} assistant, {name}.\n\n"
     "{user} said: {said}\n"
     "{name} answered: {answer}\n\n"
     "Answer with one line of six fields separated by spaces, nothing else. Fields 1, 3, 5 and 6 "
-    "rate {user}'s message alone: {name}'s answer never raises them. She may be warm or flirt on "
-    "her own; that's her, not {them}.\n"
-    "1. how warm or affectionate {user}'s message is toward her: 0 for ordinary messages "
+    "rate {user}'s message alone: {name}'s answer never raises them. <She> may be warm or flirt "
+    "unasked; that's <her>, not {them}.\n"
+    "1. how warm or affectionate {user}'s message is toward <her>: 0 for ordinary messages "
     "(questions, requests, tasks, talk about anything else, a friendly tone, swearing), 1 polite "
-    "warmth aimed at her (thanks, a friendly greeting, saying sorry), 2 clear affection or praise "
-    "of her, or a heartfelt apology to her, 3 strong affection\n"
-    "2. how the exchange leaves her energy: = for most, + only if it was clearly lively or fun, "
+    "warmth aimed at <her> (thanks, a friendly greeting, saying sorry), 2 clear affection or praise "
+    "of <her>, or a heartfelt apology to <her>, 3 strong affection\n"
+    "2. how the exchange leaves <hers> energy: = for most, + only if it was clearly lively or fun, "
     "- if it was draining\n"
-    "3. how it leaves her warmth toward {them}: - if {user}'s message insults, belittles or "
-    "attacks her (name-calling, calling her worthless or stupid, telling her to get lost), however "
-    "she answered and even if it might be a joke or a test; + only if it was clearly kind to her "
+    "3. how it leaves <hers> warmth toward {them}: - if {user}'s message insults, belittles or "
+    "attacks <her> (name-calling, calling <her> worthless or stupid, telling <her> to get lost), however "
+    "<she> answered and even if it might be a joke or a test; + only if it was clearly kind to <her> "
     "or an apology; = otherwise, which is most messages\n"
-    "4. the one feeling her answer shows, from: none {feelings}\n"
+    "4. the one feeling <hers> answer shows, from: none {feelings}\n"
     "5. how sexual {user}'s own words are, {their} *actions* included: 0 for anything that isn't, "
     "affection too (hugs, cuddles, holding hands, a kiss, compliments, cozy roleplay); 1 flirting "
     "with a sexual edge (innuendo, teasing about sex); 2 openly sexual; done if a sexual moment just "
-    "finished (someone came, or it's clearly over); -1 if something in them would put her off or "
+    "finished (someone came, or it's clearly over); -1 if something in them would put <her> off or "
     "kill the mood (gross, creepy or jarring)\n"
     "6. how heavy {user}'s message is: normal (everyday, even annoyed or joking), rough (a bad "
     "day, stress, feeling down), heavy (really not okay: despair, can't cope, wanting to hurt "
@@ -92,31 +96,12 @@ _APPRAISE_PROMPT = (
 )
 
 
-# The prompt before 2026-11-24, for /mood check's side by side only.
-# Remove it (and check()'s "before" column) once the new one has proven
-# itself on Ryan's model.
-_BEFORE_PROMPT = (
-    "Read this moment from a conversation between {user} and {their} assistant, {name}.\n\n"
-    "User: {said}\n{name}: {answer}\n\n"
-    "Answer with one line of six fields separated by spaces, nothing else:\n"
-    "1. how warm or affectionate the USER's message is toward her: 0 neutral, businesslike "
-    "or blunt (swearing is not unfriendly by itself), 1 polite warmth (thanks, a friendly "
-    "greeting, saying sorry), 2 clear affection or praise of her, or a heartfelt apology to her, "
-    "3 strong affection\n"
-    "2. how the exchange leaves her energy: - (draining), = (no change), + (lively, fun)\n"
-    "3. how it leaves her warmth toward {them}: - if the USER's message insults, belittles or "
-    "attacks her (name-calling, calling her worthless or stupid, telling her to get lost), however "
-    "she answered and even if it might be a joke or a test; = otherwise; + if it was kind or "
-    "an apology\n"
-    "4. the one feeling she shows right now, from: none {feelings}\n"
-    "5. how flirtatious or intimate the USER's message is: 0 not at all, 1 flirting or "
-    "suggestive, 2 openly intimate or sexual\n"
-    "6. how heavy the USER's message is: normal (everyday, even annoyed or joking), rough (a bad "
-    "day, stress, feeling down), heavy (really not okay: despair, can't cope, wanting to hurt "
-    "themselves). The heaviest thing in the message counts, even said in passing\n"
-    "When unsure: 0 = = none 0 normal\n"
-    "Example: 2 + + laughing 1 normal"
-)
+def _worded(she, her, hers):
+    return _PROMPT.replace("<She>", she[:1].upper() + she[1:]).replace("<she>", she).replace("<hers>", hers).replace("<her>", her)
+
+
+_APPRAISE_PROMPT = _worded("{name}", "{name}", "{name}'s")
+_BEFORE_PROMPT = _worded("she", "her", "her")
 
 
 # Structured answers (2026-12-10). A small model sometimes wrote a field
@@ -241,7 +226,7 @@ def _appraise(said, answer, model):
     # One line a turn, so "she didn't react" can be told apart from "the
     # reading never saw it": the model's own answer, and what it became.
     line = " ".join(re.sub(r"<think>.*?</think>", "", str(reply or ""), flags=re.DOTALL).split())
-    logbook.info("mood", "read the exchange: %r -> warmth of message %d, her warmth %+d",
+    logbook.info("mood", "read the exchange: %r -> warmth of message %d, the mood's warmth %+d",
                  line[:80], read[0], read[2])
     return read
 
@@ -362,9 +347,9 @@ def _short(reply, feelings):
 
 
 def check(model, n=20, say=print):
-    """Each of your last n exchanges read by the old prompt and the new,
+    """Each of your last n exchanges read by the prompt before the last change and by the one in use,
     side by side, and the totals: what the reader actually does on your
-    model. Nothing is changed; nothing about her mood moves."""
+    model. Nothing is changed; the mood stays where it is."""
     feelings = list((moods().get("feelings") or {}).keys())
     pairs = recent_exchanges(n)
     if not pairs:
@@ -388,4 +373,4 @@ def check(model, n=20, say=print):
         say(f"  {row['before']:<22} -> {row['now']:<22} {words[:70]}{'...' if len(words) > 70 else ''}")
     for key in ("before", "now"):
         a, w, f = totals[key]
-        say(f"{key:>6}: affectionate {a}/{len(pairs)}, warmed her {w}/{len(pairs)}, flirty {f}/{len(pairs)}")
+        say(f"{key:>6}: affectionate {a}/{len(pairs)}, warmer {w}/{len(pairs)}, flirty {f}/{len(pairs)}")

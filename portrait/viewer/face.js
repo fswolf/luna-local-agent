@@ -143,15 +143,17 @@ const FROM_FEELING = { laughing: 'laugh', embarrassed: 'flustered', playful: 'wi
 // What she writes: *giggles*, *pouts*, a 😳. Keywords mode, like the 3D portrait.
 // Lewd first, so a soft gasp is a moan; a lewd one while she's tame falls
 // through to the next that fits.
+// OWN: the avatar's own, by its pronoun (agent.json "pronouns"; she/her when it doesn't say).
+const OWN = `(?:${cfg.pronouns?.[2] || 'her'}|my)`;
 const KEYWORDS = [
-  [/\bbites? (her|my) lip/, 'bite'], [/\bpanting\b|\bpants (softly|heavily|hard)|breathless/, 'pant'],
+  [new RegExp(`\\bbites? ${OWN} lip`), 'bite'], [/\bpanting\b|\bpants (softly|heavily|hard)|breathless/, 'pant'],
   [/\b(moan|whimper|gasps? softly)/, 'moan'],
   [/\bwink/, 'wink'], [/\b(giggl|titter|snicker)/, 'giggle'], [/\b(laugh|cackl)|😂|🤣/, 'laugh'],
   [/\bblush|😳/, 'flustered'], [/\bpout|\bhmph|😤/, 'pout'], [/\b(huff|glare|scowl)/, 'huff'],
   [/\b(gasp|startl)|😱|😮/, 'surprised'], [/\bshrug|🤷/, 'shrug'], [/\b(cr(y|ies|ying)\b|sobs?\b|sobbing|sniffl|tears? (up|well|stream|roll)|teary)|😭|😢/, 'cry'],
   [/\byawn|🥱/, 'yawn'], [/\b(kiss|smooch|mwah)|😘/, 'kiss'], [/\b(tongue|blep)|😛|😜/, 'blep'],
-  [/\bsmirk|😏/, 'smug'], [/\b(hugs?\b|cuddl|snuggl)|🤗/, 'hug'], [/\bnod/, 'nod'], [/shakes? (her|my) head/, 'no'],
-  [/\b(tilts? (her|my) head|ponder|hmm+\b)|🤔/, 'thinking'], [/\b(shy|bashful|fidget)/, 'shy'],
+  [/\bsmirk|😏/, 'smug'], [/\b(hugs?\b|cuddl|snuggl)|🤗/, 'hug'], [/\bnod/, 'nod'], [new RegExp(`shakes? ${OWN} head`), 'no'],
+  [new RegExp(`\\b(tilts? ${OWN} head|ponder|hmm+\\b)|🤔`), 'thinking'], [/\b(shy|bashful|fidget)/, 'shy'],
   [/❤|💕|😍|🥰/, 'heart'], [/\b(beam(s|ing)?|grin(s|ning)?)\b|😄|😁/, 'happy'],
 ];
 

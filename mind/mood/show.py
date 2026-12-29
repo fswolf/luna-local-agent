@@ -145,8 +145,13 @@ def _cell():
     return name, _phrase(name, _state(name).get("lines"))
 
 
+def _named(text):
+    """A line from moods.json with who you are in it: "furious with {user}"."""
+    return str(text).replace("{user}", getattr(config, "USER", "the user"))
+
+
 def _phrase(name, lines):
-    phrases = [str(p) for p in lines or [] if str(p).strip()] or [name]
+    phrases = [_named(p) for p in lines or [] if str(p).strip()] or [name]
     return phrases[S.phrasing.get(name, 0) % len(phrases)]
 
 
@@ -330,7 +335,7 @@ def line(private=True):
     # Walked away: the only turns that get here are the ones that ring on
     # their own - an alarm, a reminder. She delivers them, in character.
     if walkaway.away():
-        said = str(_walk().get("prompt") or "").strip()
+        said = _named(_walk().get("prompt") or "").strip()
 
         if said:
             return f"\n{said}\n"
@@ -343,7 +348,7 @@ def line(private=True):
 
     if not private and _public(name) != name:
         lines = _state(_public(name)).get("lines") or [_public(name)]
-        described = lines[0]
+        described = _named(lines[0])
 
     user = getattr(config, "USER", "the user")
 

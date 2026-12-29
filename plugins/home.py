@@ -329,7 +329,7 @@ def status():
     lines.append("  every change asks (ask_all)" if s["ask_all"] else
                  f"  always ask: {', '.join(asks[:8])}{' ...' if len(asks) > 8 else ''}" if asks else
                  f"  always ask: anything in {', '.join(s['ask_domains'])} (none exposed)")
-    lines.append("  what she can see: Home Assistant -> Settings -> Voice assistants -> Expose")
+    lines.append("  what the agent can see: Home Assistant -> Settings -> Voice assistants -> Expose")
 
     return "\n".join(lines)
 

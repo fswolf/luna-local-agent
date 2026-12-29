@@ -1146,7 +1146,7 @@ function renderLogs() {
   if (!LIST) { $("lg-main").replaceChildren(el("div", "hint", "Loading...")); return; }
   if (logSel == null || (logSel !== "asks" && !rows.some(p => p.id === logSel))) logSel = rows[0]?.id ?? "asks";
   const groups = [["Your projects", rows.filter(p => !p.game && !p.dropped && p.status === "active")],
-                  ["Her games", rows.filter(p => p.game && !p.dropped && p.status === "active")],
+                  ["Games", rows.filter(p => p.game && !p.dropped && p.status === "active")],
                   ["Paused and done", rows.filter(p => !p.dropped && p.status !== "active")],
                   ["Dropped", rows.filter(p => p.dropped)]];
   const counts = p => [p.n_steps && `${p.n_steps} step${p.n_steps === 1 ? "" : "s"}`,
@@ -1343,7 +1343,7 @@ async function load(force) {
   // three groups: your work, her games, and what's finished or on hold
   const groups = [
     ["Your projects", data.projects.filter(p => !p.game && p.status === "active")],
-    ["Her games", data.projects.filter(p => p.game && p.status === "active")],
+    ["Games", data.projects.filter(p => p.game && p.status === "active")],
     ["Paused and done", data.projects.filter(p => p.status !== "active")],
   ];
   const list = $("list");

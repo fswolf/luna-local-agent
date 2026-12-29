@@ -116,7 +116,7 @@ def remember(game, title, said, exchanges=(), lines=None):
 
         did = list(lines) if lines else [exchange_line(x) for x in exchanges or ()
                                          if not str(x.get("name", "")).endswith("game_note")]
-        text = "\n".join(did + ([f"she said: {_short(said, 500)}"] if str(said or "").strip() else []))
+        text = "\n".join(did + ([f"you said: {_short(said, 500)}"] if str(said or "").strip() else []))
         notebook.play_turn(game, title, text)
     except Exception:
         pass        # a memory that couldn't be written is never a reason a turn fails

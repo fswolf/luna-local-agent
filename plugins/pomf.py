@@ -393,8 +393,7 @@ def start(model):
 
     return True, (
         f"Listening to {channel}'s pomf chat (account {user_id}). "
-        f"She'll answer "
-        f"anything with \"{config.AGENT_NAME}\" in it, out loud."
+        f"Anything with \"{config.AGENT_NAME}\" in it is answered out loud."
     )
 
 

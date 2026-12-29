@@ -38,11 +38,12 @@ import config
 
 _lock = threading.Lock()
 _state = {"wearing": "", "off": [], "pieces": [], "set": "", "sets": [], "at": 0.0,
-          "outfit": "", "outfits": [], "not_tame": [], "outfit_pieces": {}, "colours": {}}
+          "outfit": "", "outfits": [], "not_tame": [], "outfit_pieces": {}, "colours": {}, "under": []}
 
 WEARING = ("dressed", "underwear", "bare", "partly", "none")
-# pieces that are underwear (outfits.js UNDER): "underwear" keeps them on, "bare" doesn't
-UNDER = ("bra", "panties")
+# pieces that are underwear (outfits.js UNDER): "underwear" keeps them on, "bare" doesn't. The
+# page says which of a model's pieces are (outfits.json can name others); this is for a record without.
+UNDER = ("bra", "panties", "boxers", "briefs", "undershirt")
 
 
 def kind(label):
@@ -51,7 +52,7 @@ def kind(label):
 
 
 def _under(label):
-    return kind(label) in UNDER
+    return kind(label) in UNDER or kind(label) in _state["under"]
 
 
 MODES = ("model", "both", "tags", "gestures", "off")
@@ -257,7 +258,7 @@ def saved(model):
             "sets": _labels(got.get("sets")), "outfit": outfit if _LABEL.match(outfit) else "",
             "outfits": _labels(got.get("outfits")), "not_tame": _labels(got.get("not_tame")),
             "outfit_pieces": _outfit_pieces(got.get("outfit_pieces")),
-            "colours": _colours(got.get("colours"))}
+            "colours": _colours(got.get("colours")), "under": _labels(got.get("under"))}
 
 
 def _save(model, record):
@@ -286,7 +287,7 @@ def restore():
             _state.update(wearing=got["wearing"], off=got["off"][:8], pieces=got["pieces"],
                           set=got["set"], sets=got["sets"], outfit=got["outfit"], outfits=got["outfits"],
                           not_tame=got["not_tame"], outfit_pieces=got["outfit_pieces"],
-                          colours=got["colours"])
+                          colours=got["colours"], under=got["under"])
 
 
 def report(data):
@@ -298,11 +299,11 @@ def report(data):
     return note(data.get("wearing"), data.get("off") or [], data.get("pieces"), data.get("set"), data.get("sets"),
                 model=data.get("model"), outfit=data.get("outfit"), outfits=data.get("outfits"),
                 not_tame=data.get("not_tame"), outfit_pieces=data.get("outfit_pieces"),
-                colours=data.get("colours"))
+                colours=data.get("colours"), under=data.get("under"))
 
 
 def note(wearing, off=(), pieces=None, set_=None, sets=None, model=None, outfit=None, outfits=None,
-         not_tame=None, outfit_pieces=None, colours=None):
+         not_tame=None, outfit_pieces=None, colours=None, under=None):
     """The page's report. wearing: dressed, underwear, bare (underwear off too,
     on a model whose underwear is its own pieces), partly, or none (a model
     without separate clothes). off: the labels of the pieces off.
@@ -312,7 +313,7 @@ def note(wearing, off=(), pieces=None, set_=None, sets=None, model=None, outfit=
     has (the everyday one first) and the ones not for tame mode (outfits.json
     "outfits"; older pages send none, which leaves them as they were).
     outfit_pieces: each outfit's own labels, {outfit: [labels]}. colours: the
-    pieces in another set's colours, {label: set}."""
+    pieces in another set's colours, {label: set}. under: the pieces that are underwear."""
     wearing = str(wearing or "").strip().lower()
     if wearing not in WEARING:
         return False
@@ -320,7 +321,8 @@ def note(wearing, off=(), pieces=None, set_=None, sets=None, model=None, outfit=
     off = _labels(off)[:8]
     allp = _labels(pieces) if pieces is not None else list(dict.fromkeys(off))
     with _lock:
-        _state.update(wearing=wearing, off=off, pieces=allp, at=time.time())
+        _state.update(wearing=wearing, off=off, pieces=allp, at=time.time(),
+                      under=list(dict.fromkeys(kind(p) for p in _labels(under))))
         if sets is not None:                 # a page that doesn't send them leaves them as they were
             now = str(set_ or "").strip().lower()
             _state.update(set=now if _LABEL.match(now) else "", sets=_labels(sets))
@@ -342,7 +344,7 @@ def note(wearing, off=(), pieces=None, set_=None, sets=None, model=None, outfit=
                                "outfit": _state["outfit"], "outfits": list(_state["outfits"]),
                                "not_tame": list(_state["not_tame"]),
                                "outfit_pieces": {k: list(v) for k, v in _state["outfit_pieces"].items()},
-                               "colours": dict(_state["colours"])})
+                               "colours": dict(_state["colours"]), "under": list(_state["under"])})
     if sets is not None:
         _follow_up(now_set, now_sets, off)
     return True

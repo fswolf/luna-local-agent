@@ -384,7 +384,7 @@ def _ask(action, full, body_lines, note=""):
     if answer == "all":
         allow_all(True)
         ui.add_message("system", "File changes won't ask again until you restart - "
-                       "/allow off turns that back off. Her own folder, ~/.config "
+                       "/allow off turns that back off. The agent folder, ~/.config "
                        "and ~/.local still ask.")
 
     return bool(answer)
@@ -614,7 +614,7 @@ def _ask_read(action, full):
         ok = bool(ui.ask_approval(
             title=f"{action} {_display(full)}",
             note=note,
-            body=[f"she wants to {action} this - nothing changes on disk"],
+            body=[f"{config.AGENT_NAME} wants to {action} this - nothing changes on disk"],
             timeout=config.FILES_APPROVAL_TIMEOUT,
         ))
 

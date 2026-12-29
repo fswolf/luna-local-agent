@@ -44,7 +44,7 @@ def _real(detail, lead="; "):
 
 
 def _event_line(event):
-    """One row of the audit log: "  11-24 09:12  #42 corrected by her tools: <fact> (was: ...)"."""
+    """One row of the audit log: "  11-24 09:12  #42 corrected by the agent's tools: <fact> (was: ...)"."""
     _id, at, action, fact_id, fact, detail, by = event
     what = f"#{fact_id} " if fact_id is not None else ""
     words = f": {fact}" if fact else (": (the words were forgotten)" if action != "unforgotten" else "")
@@ -88,7 +88,7 @@ def handle(text):
             ui.add_message(
                 "system",
                 (f"Fact #{fact_id}, every change:" if fact_id is not None else
-                 "Her memory's last changes, oldest of these first (/facts log <number> for one fact's whole history):")
+                 "The memory's last changes, oldest of these first (/facts log <number> for one fact's whole history):")
                 + f"\n{shown}")
             return True
 
@@ -99,7 +99,7 @@ def handle(text):
                 shown = "\n".join(f"  #{i} {fact}" for i, fact in listing) or "  (none)"
                 ui.add_message(
                     "system",
-                    f"Pinned ({len(listing)} of {factstore.pinned_max()}): always in front of her, and the "
+                    f"Pinned ({len(listing)} of {factstore.pinned_max()}): always in front of the model, and the "
                     f"overnight tidy-up never changes them.\n{shown}\n/facts pin <number> pins one "
                     "(the numbers are in /facts), /facts unpin <number> lets it go.")
                 return True
@@ -147,8 +147,8 @@ def handle(text):
             f"Memory: {active} active, {retired} retired"
             + (f", {factstore.forgotten_count()} forgotten for good" if factstore.forgotten_count() else "")
             + f". Newest {min(active, limit)}:\n{shown}{more}"
-            "\n/facts retired shows what's been superseded, /facts unsure what she isn't sure of, "
-            "/facts log every change and who made it, /facts pin <number> keeps one always in front of her.",
+            "\n/facts retired shows what's been superseded, /facts unsure what isn't certain, "
+            "/facts log every change and who made it, /facts pin <number> keeps one always in front of the model.",
         )
         return True
 
@@ -215,7 +215,7 @@ def handle(text):
 
             ok = (notebook.retire_lesson if words[1] == "forget"
                   else notebook.restore_lesson)(_id(words[2]))
-            done = "restored" if words[1] == "restore" else "hidden from her"
+            done = "restored" if words[1] == "restore" else "hidden from the model"
             ui.add_message("system", f"Lesson {words[2]} {done}." if ok
                            else f"No lesson {words[2]} to {words[1]}.")
             return True
@@ -226,14 +226,14 @@ def handle(text):
         if not rows:
             ui.add_message("system", "No retired lessons." if retired else
                            "No lessons yet - they come from the dream pass "
-                           "(/reflect, or on its own once a day while she's idle).")
+                           "(/reflect, or on its own once a day while nobody's talking).")
             return True
 
         ui.add_message("system", "\n".join(
             [f"{'Retired' if retired else 'Lessons'} ({len(rows)}):"]
             + [f"{l['id']:>3}. {l['text']}"
                + (f"  [from #{', #'.join(map(str, l['from']))}]" if l["from"]
-                  else "  [noted herself]" if l.get("origin") == "self" else "")
+                  else "  [its own note]" if l.get("origin") == "self" else "")
                + (f"  ×{l['hits']}" if l["hits"] else "") for l in rows]
             + ["/lessons forget <n> hides one; /lessons retired lists hidden ones."]))
         return True
@@ -259,7 +259,7 @@ def handle(text):
                 return True
 
             ok = (skills.retire if words[1] == "forget" else skills.restore)(n)
-            done = "restored" if words[1] == "restore" else "hidden from her"
+            done = "restored" if words[1] == "restore" else "hidden from the model"
             ui.add_message("system", f"Recipe {n} {done}." if ok else f"No recipe {n} to {words[1]}.")
             return True
 
@@ -268,8 +268,8 @@ def handle(text):
 
         if not rows:
             ui.add_message("system", "No retired recipes." if retired else
-                           "No recipes yet - she saves one with save_skill after a multi-step "
-                           "job goes right, or when you tell her to remember how she did it.")
+                           "No recipes yet - one is saved with save_skill after a multi-step "
+                           "job goes right, or when you ask for how it was done to be remembered.")
             return True
 
         ui.add_message("system", "\n".join(
@@ -288,13 +288,13 @@ def handle(text):
         # a note of hers that's wrong ("the lab is upstairs"): kept, marked, never shown to her again
         if len(words) == 3 and words[1] == "wrong" and words[2].lstrip("#").isdigit():
             ok = projects.mark_wrong(int(words[2].lstrip("#")))
-            ui.add_message("system", f"Note {words[2]} marked wrong - she won't see it again "
+            ui.add_message("system", f"Note {words[2]} marked wrong - the model won't see it again "
                            f"(/projects right {words[2]} undoes it)." if ok else f"No note {words[2]}.")
             return True
 
         if len(words) == 3 and words[1] == "right" and words[2].lstrip("#").isdigit():
             ok = projects.right(int(words[2].lstrip("#")))
-            ui.add_message("system", f"Note {words[2]} is back in her log." if ok
+            ui.add_message("system", f"Note {words[2]} is back in the log." if ok
                            else f"No note {words[2]} marked wrong.")
             return True
 
@@ -328,8 +328,8 @@ def handle(text):
                     + ([] if log else ["  (nothing recorded yet)"])
                     + ([f"  {found['new']} fix{'es' if found['new'] != 1 else ''} not collected as training "
                         f"examples yet: /projects collect {n}"] if found["new"] else [])
-                    + (["  /projects wrong <note> hides a wrong note from her; /projects unplan "
-                        f"{n} clears her plan; the memory page's Projects tab edits it."] if log or p["next"] else [])))
+                    + (["  /projects wrong <note> hides a wrong note from the model; /projects unplan "
+                        f"{n} clears the plan; the memory page's Projects tab edits it."] if log or p["next"] else [])))
                 return True
 
             if words[1] == "changes":
@@ -338,7 +338,7 @@ def handle(text):
 
             if words[1] == "unplan":
                 projects.set_next(n, "")
-                ok, done = True, "has no plan now - she makes a new one on her next turn"
+                ok, done = True, "has no plan now - a new one is made on the next turn"
             elif words[1] == "drop":
                 ok, done = projects.retire(n), "dropped (/projects restore brings it back)"
             elif words[1] == "restore":
@@ -356,8 +356,8 @@ def handle(text):
             rows = projects.projects()
 
         if not rows:
-            ui.add_message("system", "No projects yet - she starts one with start_project when "
-                           "you begin something that spans sessions, or ask her to track one.")
+            ui.add_message("system", "No projects yet - one is started with start_project when "
+                           "you begin something that spans sessions, or ask for one to be tracked.")
             return True
 
         order = {"active": 0, "paused": 1, "done": 2}
@@ -412,7 +412,7 @@ def handle(text):
         word = text[len("/pages"):].strip()
         if word.lower() == "rebuild":
             n = pages.rebuild_all()
-            ui.add_message("system", f"{n} page(s) will be rewritten on her next idle pass (or /reflect now).")
+            ui.add_message("system", f"{n} page(s) will be rewritten on the next idle pass (or /reflect now).")
         elif word.lower().startswith("forget "):
             gone = pages.forget(word[7:].strip())
             ui.add_message("system", f"Page on {gone} dropped." if gone else "No page by that name.")
@@ -426,7 +426,7 @@ def handle(text):
             lines = [f"{s} ({p['facts']} facts, {p['updated'][5:10]}): {p['text'][:110]}{'...' if len(p['text']) > 110 else ''}"
                      for s, p in have.items()] or ["No pages yet."]
             if waiting:
-                lines.append("Waiting for her next idle pass: " + ", ".join(waiting))
+                lines.append("Waiting for the next idle pass: " + ", ".join(waiting))
             lines.append("A subject gets a page once 3 of your facts are about it. /pages <subject> reads one; "
                          "/pages rebuild, /pages forget <subject>.")
             ui.add_message("system", "\n".join(lines))
@@ -438,7 +438,7 @@ def handle(text):
         word = text[len("/profile"):].strip()
         if word.lower() == "rebuild":
             n = profiles.rebuild_all()
-            ui.add_message("system", f"{n} profile(s) will be rewritten on her next idle pass (or /reflect now).")
+            ui.add_message("system", f"{n} profile(s) will be rewritten on the next idle pass (or /reflect now).")
         elif word.lower().startswith("forget "):
             gone = profiles.forget(word[7:].strip())
             ui.add_message("system", f"Profile of {gone} dropped." if gone else "No profile by that name.")
@@ -452,11 +452,11 @@ def handle(text):
             lines = [f"{profiles.label(p)} ({c['facts']} facts, {c['updated'][5:10]}): {c['text'][:110]}{'...' if len(c['text']) > 110 else ''}"
                      for p, c in have.items()] or ["No profiles yet."]
             if waiting:
-                lines.append("Waiting for her next idle pass: " + ", ".join(waiting))
+                lines.append("Waiting for the next idle pass: " + ", ".join(waiting))
             if not profiles.enabled():
                 lines.append("Profiles are off (self.profiles).")
-            lines.append("A profile is a few sentences she writes from someone's facts (3 or more), and it's in her "
-                         "prompt whenever she talks to them. /profile <name> (or me) reads one; /profile rebuild, "
+            lines.append("A profile is a few sentences the model writes from someone's facts (3 or more), and it's in the "
+                         "prompt whenever they're the one talking. /profile <name> (or me) reads one; /profile rebuild, "
                          "/profile forget <name>.")
             ui.add_message("system", "\n".join(lines))
         return True
@@ -486,7 +486,7 @@ def handle(text):
             return True
 
         games = notebook.play_episodes()
-        head = ("How she feels about games:\n" + "\n".join(
+        head = ("How the games went down:\n" + "\n".join(
             f"  {f['title']}: {f['feeling']}" for f in felt.values()) + "\n\n") if felt else ""
         ui.add_message("system", head + "\n\n".join(
             f"{e['id']}. {e['started'][:16].replace('T', ' ')} "
@@ -512,7 +512,7 @@ def _conclusions(word):
         if not found:
             return f"No conclusion #{cid}."
         if verb == "wrong":
-            return (f"Set aside: {found['text']}\n(she won't conclude it again; /conclusions restore {cid} undoes it)"
+            return (f"Set aside: {found['text']}\n(it won't be concluded again; /conclusions restore {cid} undoes it)"
                     if conclusions.mark_wrong(cid) else f"#{cid} is already marked wrong.")
         if verb == "restore":
             return f"Back: {found['text']}" if conclusions.restore(cid) else f"#{cid} wasn't set aside."
@@ -522,7 +522,7 @@ def _conclusions(word):
         behind = conclusions.sources_text(cid, reflect._transcript())
         for at, said, answered in behind:
             lines.append(f"  {at[:16].replace('T', ' ')}  {conclusions.label(found['person'])}: {conclusions._short(said, 160)}")
-            lines.append(f"  {' ' * 16}  her: {conclusions._short(answered, 120)}")
+            lines.append(f"  {' ' * 16}  {config.AGENT_NAME}: {conclusions._short(answered, 120)}")
         if len(behind) < len(found["sources"]):
             lines.append(f"  ({len(found['sources']) - len(behind)} of the exchanges it came from aren't in the "
                          "transcript any more)")
@@ -530,7 +530,7 @@ def _conclusions(word):
     if word:
         person = conclusions.find_person(word)
         if person is None:
-            return f"No conclusions about {word}. /conclusions lists who she has some for."
+            return f"No conclusions about {word}. /conclusions lists who there are some for."
         if not conclusions.rows(person, limit=1) and not conclusions.rows(person, retired=True, limit=1):
             return f"No conclusions about {conclusions.label(person)} yet."
         lines = [f"#{r['id']} {'said    ' if r['kind'] == 'said' else 'inferred'} {r['created'][5:10]}  {r['text']}"
@@ -547,8 +547,8 @@ def _conclusions(word):
              for p, n in have.items()] or ["No conclusions yet."]
     if not conclusions.enabled():
         lines.append("Conclusions are off (self.conclusions).")
-    lines.append("While she's idle she reads back her conversations, one person at a time, and notes what she "
-                 "concludes about them: said (you told her) or inferred (her read). /conclusions <name> (or me) "
+    lines.append("While nobody's talking the model reads back its conversations, one person at a time, and notes what it "
+                 "concludes about them: said (you told it) or inferred (its own read). /conclusions <name> (or me) "
                  "lists them; why <n>, wrong <n>, restore <n>.")
     return "\n".join(lines)
 

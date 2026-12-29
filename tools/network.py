@@ -692,7 +692,7 @@ def _watch_device(device=None, label=None, stop=False):
                                                  "nas, access control, mqtt, telnet or database."},
         "port": {"type": "integer", "description": "A port to look for instead of a kind."},
         "subnet": {"type": "string", "description": "Where to look, like 10.0.20.0/24 (private, /16 or narrower). "
-                                                   "Leave out for every subnet she knows of."},
+                                                   "Leave out for every subnet you know of."},
     },
 )
 def _hunt_device(kind=None, port=None, subnet=None):

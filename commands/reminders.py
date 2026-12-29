@@ -177,7 +177,7 @@ def handle(text):
             "system",
             "Looking for past reminders that were set by the fallback and "
             "never recorded as tool calls. Nothing new gets scheduled and "
-            "nothing she said is changed.",
+            "nothing that was said is changed.",
         )
 
         def repair():

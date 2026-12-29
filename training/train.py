@@ -468,7 +468,7 @@ def train_corpus(a, model, tok):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--kind", required=True)
-    p.add_argument("--base", required=True, help="the full-size (safetensors) version of her model")
+    p.add_argument("--base", required=True, help="the full-size (safetensors) version of the model Luna runs")
     p.add_argument("--train", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--rank", type=int, default=16)

@@ -120,7 +120,7 @@ class OnDisk(unittest.TestCase):
                 mock.patch("ui.add_message") as say:
             cmd.handle("/patches")
         text = say.call_args[0][1]
-        self.assertIn("model: her model server", text)
+        self.assertIn("model: the model server", text)
         self.assertIn("habit-qwen-9b-n14  loaded on the model server, id 0, strength 1", text)
         self.assertNotIn("none trained yet", text)
 

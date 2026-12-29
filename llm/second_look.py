@@ -602,7 +602,7 @@ def _rethink(payload, base_messages, answer, on_text, on_sentence, held=False):
 
     if corrected:
         said = _say_correction(second_text, on_sentence, held)
-        outcome = f"corrected herself - {conf:.0%} → {conf2:.0%} sure"
+        outcome = f"corrected itself - {conf:.0%} → {conf2:.0%} sure"
     elif not second_text:
         outcome = "second look came back empty - kept the first answer"
     elif same:
@@ -809,7 +809,7 @@ def _vote(payload, base_messages, answer, on_text, on_sentence, held=False):
     pool += [dict(v, first=False) for v in votes if v["text"].strip() and not v["tool"]]
 
     if len(pool) == 1:
-        outcome = ("the extra answers reached for a tool she wasn't offered - kept the first"
+        outcome = ("the extra answers reached for a tool that wasn't offered - kept the first"
                    if tool_votes else "the extra answers came back empty - kept the first")
         _log_tool_call("vote", f"{reason} → {outcome}")
         livefeed.emit("rethink", step="done", outcome=outcome)
@@ -846,7 +846,7 @@ def _vote(payload, base_messages, answer, on_text, on_sentence, held=False):
         if config.ADAPTIVE_SPEAK_CORRECTIONS:
             corrected = True
             said = _say_correction(best["text"], on_sentence, held)
-            outcome = f"corrected herself - {best['agree'] + 1} of {total} answers agree on another reply"
+            outcome = f"corrected itself - {best['agree'] + 1} of {total} answers agree on another reply"
         else:
             outcome = (f"would have corrected ({best['agree'] + 1} of {total} agree) - "
                        "speak_corrections is off")

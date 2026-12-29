@@ -252,7 +252,7 @@ def handle(text):
         sized = history.explain()
         kept = (f"\nHistory kept word for word: {sized['keep']} messages, summary up to {sized['chars']} "
                 f"characters ({sized['why'] or 'your history settings'}).")
-        steady = ("\nThe clock, the live lines, her mood and the memories picked for your message ride in a "
+        steady = ("\nThe clock, the live lines, the mood and the memories picked for your message ride in a "
                   "note on your message (llm.stable_prompt), so llama-server reuses the rest from the last turn."
                   if llm.stable_prompt() else "")
         ui.add_message(
@@ -274,7 +274,7 @@ def handle(text):
             ui.add_message("system", "File changes: " + (
                 "allowed (Write is set to allow in the tools pane - space it back to ask)"
                 if saved == "allow" else
-                "allowed without asking until restart (her own folder, ~/.config and "
+                "allowed without asking until restart (the agent folder, ~/.config and "
                 "~/.local still ask) - /allow off" if file_tools.allow_all()
                 else "every one asks. Press A on a file popup to stop asking this session.")
                 + "\nCommands: " + (
@@ -330,7 +330,7 @@ def _roleplay(arg):
         ui.add_message("system", "Roleplay mode on: no tool calls, except changing clothes, its nightstand and adult toys, so small models stay in the scene. "
                                  "Reminders, jobs and games keep their tools. /roleplay off goes back.")
     else:
-        ui.add_message("system", "Roleplay mode off: her tools are back.")
+        ui.add_message("system", "Roleplay mode off: the tools are back.")
 
 
 def _shown(path, value):

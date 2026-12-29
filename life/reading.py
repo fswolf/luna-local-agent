@@ -119,7 +119,7 @@ def begin(now=None):
         _state.update(on=True, since=now, read=None, in_turn=_busy(), next=now + random.uniform(*PAGE_EVERY),
                       away=_present() is False)
     _emit("prop", name="book_open", on=True)
-    logbook.info("reading", "she picked up her book")
+    logbook.info("reading", "book picked up")
     return True
 
 
@@ -136,7 +136,7 @@ def finish(look_up=True):
         threading.Timer(PUT_DOWN_AFTER, lambda: _state["on"] or _emit("prop", name="book_open", on=False)).start()
     else:
         _emit("prop", name="book_open", on=False)
-    logbook.info("reading", "she put her book down")
+    logbook.info("reading", "book put down")
     return True
 
 
@@ -174,9 +174,9 @@ def describe(now=None):
     if _state["on"]:
         mins = int((now - _state["since"]) // 60)
         long = f"for {mins} minutes" if mins >= 2 else "for a moment"
-        return (f"In your hands: a book you've had open {long}, {book}. He just spoke to you, so you're looking up from "
+        return (f"In your hands: a book you've had open {long}, {book}. Someone just spoke to you, so you're looking up from "
                 f"it and putting it down - mention it only if it fits. {said}{note}").strip()
-    why = "when he came back" if _state.get("back") else "a little while ago"
+    why = f"when {config.USER} came back" if _state.get("back") else "a little while ago"
     return f"A few minutes ago you were reading {book}; you put it down {why}. {said}{note}".strip()
 
 

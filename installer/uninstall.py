@@ -97,7 +97,7 @@ def main():
         if ask(f"Remove kokoro-reader ({k})? Other apps may use it.", False):
             gone(k, "kokoro-reader")
 
-    if os.path.isdir(app) and ask(f"Remove the Luna app's folder ({app}: uv, its Python and her "
+    if os.path.isdir(app) and ask(f"Remove the Luna app's folder ({app}: uv, its Python and "
                                   "packages, a few GB)?", True):
         gone(app, "the Luna app's folder")
 

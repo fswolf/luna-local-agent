@@ -208,7 +208,7 @@ class InHerHands(Base):
 
     def test_the_nightstand_says_where_she_is(self):
         storybook.move_to(3)
-        with mock.patch.object(nightstand, "changed", lambda: None), mock.patch.object(nightstand, "_hers", set()):
+        with mock.patch.object(nightstand, "changed", lambda: None), mock.patch.object(nightstand, "_own", set()):
             self.assertIn("- your book (The Moonlit Library, next: chapter three)", stand.listing())
             self.assertIn("It's open at chapter three, The Island That Wasn't There", stand._use_nightstand("book"))
         self.assertEqual(stand.choose("your book (The Moonlit Library, next: chapter three)"), ["book"])
@@ -259,9 +259,9 @@ class ByHand(Base):
         self.assertEqual(run("/read chapter three"), "The bookmark is at chapter three, The Island That Wasn't There.")
         for bad in ("/read chapter", "/read chapter 13", "/read chapter zero", "/read chapter half"):
             self.assertEqual(run(bad), "Which one? /read chapter 1 to 12.", bad)
-        with mock.patch.object(nightstand, "changed", lambda: None), mock.patch.object(nightstand, "_hers", set()):
-            self.assertEqual(run("/read"), "She picks up her book, at chapter three, The Island That Wasn't There.")
-            self.assertEqual(run("/read"), "She's already reading.")
+        with mock.patch.object(nightstand, "changed", lambda: None), mock.patch.object(nightstand, "_own", set()):
+            self.assertEqual(run("/read"), "The book is open at chapter three, The Island That Wasn't There.")
+            self.assertEqual(run("/read"), "The book is open already.")
 
 
 if __name__ == "__main__":

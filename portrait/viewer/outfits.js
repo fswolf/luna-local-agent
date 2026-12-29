@@ -30,15 +30,16 @@
 //   outfitPieces()    {outfit: [labels]}: each outfit's own pieces (not underwear or kept ones)
 //   outfitTame(name)  whether it can be worn in tame mode (streaming with lewd off)
 //
-// Underwear is a piece labelled bra or panties (<model>.outfits.json names
-// them: a VRoid export paints underwear on the skin, so a model only has
+// Underwear is a piece labelled bra, panties, boxers, briefs or undershirt
+// (UNDER), or any label the file lists itself: {"underwear": ["loincloth"]}.
+// <model>.outfits.json names the pieces: a VRoid export paints underwear on the skin, so a model only has
 // these when they were made as parts of their own). A model without them
 // works as it always did: 'underwear' takes every piece off, and so does 'bare'.
 //
 // Underwear under clothes is hidden while they're on: it sits a hair off the
 // skin and pokes through the shorts here and there. It shows the moment what
 // covers it comes off. What covers what is outfits.json "covers", by label:
-// {"top": ["bra"], "bottoms": ["panties"]} unless the file says otherwise (a
+// the bra and undershirt under the top, the rest under the bottoms, unless the file says otherwise (a
 // skirt you can see up: "covers": {"top": ["bra"]}; none: "covers": {}).
 // Hidden that way it's still on: pieces(), state() and the rest say so.
 //
@@ -59,8 +60,8 @@ const CLOTHING = /(_CLOTH|Tops?_|Bottoms?_|Onepiece|Shoes_|Socks_|Accessory_)/i;
 // Those by their capital (CatEar, Tail): "ear" in any case was in "underwear" too.
 const NOT = /_SKIN|_FACE|_EYE|_HAIR/i, HERS = /Ear|Tail|Horn|Wing/;
 const base = n => String(n || '').replace(/\s*\(Instance\)$/, '');
-// a piece that's underwear, by its label ("bra", "panties", "bra 2")
-export const UNDER = /^(?:bra|panties)(?: \d+)?$/;
+// a piece that's underwear, by its label ("bra", "boxers", "bra 2")
+export const UNDER = /^(?:bra|panties|boxers|briefs|undershirt)(?: \d+)?$/;
 
 export async function createOutfits({ THREE, vrm, url = '' }) {
   // The model's own names (<model>.outfits.json), read first: a part it names
@@ -119,10 +120,11 @@ export async function createOutfits({ THREE, vrm, url = '' }) {
   const listeners = [];
   const kind = label => String(label).replace(/ \d+$/, '');
   const isOn = g => g.on;                         // on her, even when hidden under something
-  const isUnder = g => UNDER.test(g.label);
+  const alsoUnder = new Set((Array.isArray(file.underwear) ? file.underwear : []).map(String));
+  const isUnder = g => UNDER.test(g.label) || alsoUnder.has(kind(g.label));
   // what covers what ("covers" in outfits.json), by label without its number
   let covers = file.covers;
-  if (!covers || typeof covers !== 'object' || Array.isArray(covers)) covers = { top: ['bra'], bottoms: ['panties'] };
+  if (!covers || typeof covers !== 'object' || Array.isArray(covers)) covers = { top: ['bra', 'undershirt'], bottoms: ['panties', 'boxers', 'briefs'] };
   // pieces that stay on through "underwear" and "bare" ("keep" in outfits.json,
   // by label): only taken off by name. Sora's socks: under them the feet aren't
   // finished (Ryan 2026-12-15). They don't count toward dressed / bare either.

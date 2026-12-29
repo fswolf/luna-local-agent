@@ -37,9 +37,9 @@ async function lightTour(toggle) {
     arousal: lewd ? 0.9 : 0, arousal_band: lewd ? 'very aroused' : '', tags: lewd ? ['very aroused', 'aroused', 'slightly aroused'] : [] });
   try {
     await step('light tour · at rest: dark', 2.5, () => { mood(0, 0.2); ctx.handle({ t: 'stage', status: 'Idle' }); });
-    await step('listening: her ears glow', 3, () => ctx.handle({ t: 'stage', status: 'Listening...' }));
-    await step('thinking: a sweep runs down her', 4.5, () => ctx.handle({ t: 'stage', status: 'Thinking...' }));
-    await step('talking: they pulse with her voice', 3.5, () => { ctx.handle({ t: 'stage', status: 'Speaking...' }); ctx.fakeVoice(3.2); });
+    await step('listening: the ears glow', 3, () => ctx.handle({ t: 'stage', status: 'Listening...' }));
+    await step('thinking: a sweep runs down the body', 4.5, () => ctx.handle({ t: 'stage', status: 'Thinking...' }));
+    await step('talking: they pulse with the voice', 3.5, () => { ctx.handle({ t: 'stage', status: 'Speaking...' }); ctx.fakeVoice(3.2); });
     await step('back to idle: dark again', 2, () => ctx.handle({ t: 'stage', status: 'Idle' }));
     for (const z of ['head', 'chest', 'arms', 'tummy', 'legs', 'tail'])
       await step(`a touch lights that part: ${z}`, 1.3, () => ctx.lights?.touched(z));
@@ -290,7 +290,7 @@ export function debugPanel() {
     set.onchange = () => ctx.outfits?.wearSet(set.value);
     // whole outfits (outfits.json "outfits": her clothes, a nightgown), when the model has more than one
     const outfit = document.createElement('select');
-    outfit.title = 'outfit: a whole change of clothes (she changes into it dressed)';
+    outfit.title = 'outfit: a whole change of clothes (changed into while dressed)';
     outfit.style.display = 'none';
     const fillOutfits = () => {
       const o = ctx.outfits, names = o?.outfits?.() || [];

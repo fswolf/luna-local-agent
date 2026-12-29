@@ -58,7 +58,7 @@ from core import logbook
 from plugins import _game
 
 NAME = "minecraft"
-SUMMARY = "she joins your world and plays towards a goal"
+SUMMARY = "joins your world and plays towards a goal"
 
 SERVER = "minecraft"
 PACKAGE = "github:yuniko-software/minecraft-mcp-server"
@@ -154,10 +154,10 @@ def start(model):
     _state.update(model=model, tools=names, error="")
     _loop.start()
 
-    goal = f" Goal: {_state['goal']}" if _state["goal"] else " No goal yet - ask her, or /minecraft goal <what>."
+    goal = f" Goal: {_state['goal']}" if _state["goal"] else " No goal yet - ask for something, or /minecraft goal <what>."
 
     return True, (f"minecraft: {len(names)} tools, joining {s['host']}:{s['port']} as "
-                  f"{s['username']} on her first move.{goal}")
+                  f"{s['username']} on the first move.{goal}")
 
 
 def stop():
@@ -184,7 +184,7 @@ def status():
         flag = " (paused)" if _state["paused"] else ""
         lines.append(f"  goal{flag}: {_state['goal']}  - step {_state['steps']}/{s['max_steps']}")
     else:
-        lines.append("  no goal - /minecraft goal <what>, or just ask her")
+        lines.append("  no goal - /minecraft goal <what>, or just ask")
 
     for name, spot in _spots().items():
         lines.append(f"  pinned {name}: {spot['x']}, {spot['y']}, {spot['z']}"
@@ -206,7 +206,7 @@ def command(text):
     if word == "pause":
         _state["paused"] = True
         _game.session_over(NAME, _state)
-        return "minecraft: paused - she'll stay put. /minecraft resume carries on."
+        return "minecraft: paused - staying put. /minecraft resume carries on."
 
     if word == "resume":
         _state["paused"] = False
@@ -221,7 +221,7 @@ def _set_goal(goal):
 
     if not goal or goal.lower() in ("none", "stop", "clear"):
         _state.update(goal="", notes=[], steps=0)
-        return "minecraft: goal cleared - she'll just hang around."
+        return "minecraft: goal cleared - just hanging around now."
 
     _state.update(goal=goal, notes=[], steps=0, paused=False)
     logbook.info(NAME, "goal: %s", goal)
@@ -288,7 +288,7 @@ def _step():
         _state.update(goal="", steps=0)
     elif line.upper().startswith("STUCK"):
         _state["paused"] = True
-        _game.say(f"Minecraft: she's stuck and paused - {line}. /minecraft resume to let her try again.")
+        _game.say(f"Minecraft: stuck and paused - {line}. /minecraft resume to try again.")
     elif _state["steps"] >= _game.whole(s["max_steps"], DEFAULTS["max_steps"]):
         _state["paused"] = True
         _game.say(f"Minecraft: {_state['steps']} steps on this goal - paused. /minecraft resume to keep going.")
@@ -315,7 +315,7 @@ def _register_goal_tool():
     import tools
 
     def run(goal):
-        return _set_goal(goal) + (" She'll start working on it when the conversation goes quiet."
+        return _set_goal(goal) + (" Work on it starts when the conversation goes quiet."
                                   if _state["goal"] else "")
 
     tools.register_external(

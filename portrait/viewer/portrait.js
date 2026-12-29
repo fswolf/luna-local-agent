@@ -775,14 +775,14 @@ function gesture(name, publicOnly = false, speed = 1, asked = false) {
     return true;
   }
   if (moves.playing().some(n => n.replace('_left', '') === name)) return refuse(name, 'it\'s already playing');
-  if (busyHands(name)) return refuse(name, `her hands are full: she's holding the ${props?.names().find(n => props.held(n)) || 'prop'}, and this moves her arms`);
-  if (lewdBlocked(name, asked)) return refuse(name, mind.tame ? 'it\'s lewd, and a stream with lewd off is live' : 'it\'s lewd and she isn\'t aroused');
+  if (busyHands(name)) return refuse(name, `hands full: holding the ${props?.names().find(n => props.held(n)) || 'prop'}, and this moves the arms`);
+  if (lewdBlocked(name, asked)) return refuse(name, mind.tame ? 'it\'s lewd, and a stream with lewd off is live' : 'it\'s lewd and the mood isn\'t aroused');
   // one that takes clothes off (tie_off...): only on a model with them still on, never in tame mode
   const takes = [].concat(...[].concat(GESTURES[name]?.clothes || []).map(e => [].concat(e.off || [])));
   if (takes.length && !name.startsWith('__') && (mind.tame || !outfits?.has || !takes.some(isOn)))
-    return refuse(name, mind.tame ? 'it takes clothes off, and a stream with lewd off is live' : 'it takes off clothes she isn\'t wearing');   // (the studio's own preview always plays)
+    return refuse(name, mind.tame ? 'it takes clothes off, and a stream with lewd off is live' : 'it takes off clothes that aren\'t on');   // (the studio's own preview always plays)
   // halfway out of her top: a giggle or a wave from her reply waits, it would pull her arms away
-  if (!takes.length && undressPlaying() && movesArms(name)) return refuse(name, 'she\'s halfway out of her clothes');
+  if (!takes.length && undressPlaying() && movesArms(name)) return refuse(name, 'halfway out of the clothes');
   if (name === 'wave' && !moves.hasClip('wave')) name = Math.random() < 0.7 ? 'wave' : 'wave_left';
   if (moves.play(name, publicOnly, speed)) {
     idle.next = clock.elapsedTime + rand(20, 40);
@@ -842,7 +842,7 @@ function wireOutfits(o) {
     const off = o.pieces().filter(p => !p.on);
     fetch('outfit', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: cfg.model, wearing: o.has ? o.state() : 'none', off: off.map(p => p.label),
-                             pieces: o.pieces().map(p => p.label), set: o.wearing, sets: o.sets(),
+                             pieces: o.pieces().map(p => p.label), under: o.pieces().filter(p => p.under).map(p => p.label), set: o.wearing, sets: o.sets(),
                              outfit: o.outfit, outfits: o.outfits(), not_tame: o.outfits().filter(n => !o.outfitTame(n)),
                              outfit_pieces: o.outfitPieces(), colours: o.colours }) }).catch(() => {});
   };
@@ -918,8 +918,10 @@ function undressGesture(piece) {
   return '';
 }
 function undress(pieces) {
-  // a piece ORDER doesn't know (a nightgown, a dress) is an outer layer: it comes off first
-  const list = [...new Set(pieces.map(kind))].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y));
+  // a piece ORDER doesn't know is an outer layer (a nightgown, a dress) and comes off first, or underwear (boxers): last
+  const under = new Set(outfits.pieces().filter(p => p.under).map(p => kind(p.label)));
+  const place = p => { const at = ORDER.indexOf(p); return at < 0 && under.has(p) ? ORDER.length : at; };
+  const list = [...new Set(pieces.map(kind))].sort((x, y) => place(x) - place(y));
   const token = ++undressing.token, waited = new Set();
   const next = () => {
     if (token !== undressing.token || !outfits || mind.tame) return;   // dressed again, or tame mode came on
@@ -1161,10 +1163,14 @@ const gmode = { mode: cfg.gestures || 'keywords', chat: cfg.chat_gestures !== fa
 let ACTS = [];
 let lewdUntil = 0, lewdPlaying = '';   // a lewd gesture from her words is playing until then (actOut)
 function buildActs() {
-  // a keyword written in the third person matches the first too, the way she
-  // writes in a roleplay: "rubs herself" is "rub myself" as well, "her legs" "my legs"
+  // Keywords are written as "her legs", "rubs herself". They match the avatar's own pronoun
+  // (agent.json "pronouns", she/her when it doesn't say), and the first person, as in a
+  // roleplay: "his legs", "my legs", "rub myself". A keyword already written as his matches too.
+  const [, them, their] = cfg.pronouns?.length === 3 ? cfg.pronouns : ['she', 'her', 'her'];
+  const self = `(?:(?:${them}|${their})sel(?:f|ves)|myself)`, own = `(?:${their}|my)`;
+  const anyone = `(?:her|${their})`;
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')
-    .replace(/\bherself\b/g, '(?:herself|myself)').replace(/\bher\b/g, '(?:her|my)')
+    .replace(new RegExp(`\\b(?:her|${them}|${their})self\\b`, 'g'), self).replace(new RegExp(`(?<![:|(])\\b${anyone}\\b(?!sel)`, 'g'), own)
     .replace(/^([a-z]+)s(?=\\s)/, (m, w) => `(?:${w}s|${w}${w.endsWith('e') ? '|' + w.slice(0, -1) : ''})`);   // "touches" or "touch", "strokes" or "stroke"
   const lists = Object.entries(GESTURE_KEYWORDS).concat((cfg.clips || []).filter(c => c.keywords).map(c => [c.name, c.keywords]));
   ACTS = [];

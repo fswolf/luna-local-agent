@@ -31,7 +31,7 @@ import config
 _REGISTRY = {}
 
 
-def tool(name, description, properties, required=(), available=None, why=None, plans=None):
+def tool(name, description, properties, required=(), available=None, why=None, plans=None, now=None):
     """Register a function as a callable tool.
 
     `plans` is a pattern for how her thinking says she'll use it, in plain
@@ -43,6 +43,9 @@ def tool(name, description, properties, required=(), available=None, why=None, p
 
     `available` is checked each turn - a tool whose dependencies aren't
     installed is simply not offered.
+
+    `now` is given the tool's spec each time it's offered and returns it as it
+    should read this turn (change_outfit's examples: what this avatar wears).
     """
     def decorator(fn):
         _REGISTRY[name] = {
@@ -50,6 +53,7 @@ def tool(name, description, properties, required=(), available=None, why=None, p
             "plans": re.compile(plans, re.IGNORECASE) if plans else None,
             "available": available or (lambda: True),
             "why": why or (lambda: ""),
+            "now": now,
             "spec": {
                 "type": "function",
                 "function": {
@@ -66,6 +70,17 @@ def tool(name, description, properties, required=(), available=None, why=None, p
         return fn
 
     return decorator
+
+
+def _spec(entry):
+    """A tool as it's offered right now."""
+    try:
+        return entry["now"](entry["spec"]) if entry.get("now") else entry["spec"]
+    except Exception:
+        from core import logbook
+
+        logbook.exception("tools", "wording a tool failed")
+        return entry["spec"]
 
 
 def plans_for(name):
@@ -146,11 +161,11 @@ def specs(only=None, query=None, previous="", quiet=False):
     pool = _pool(only)
 
     if query is None:
-        return [entry["spec"] for entry in pool.values()]
+        return [_spec(entry) for entry in pool.values()]
 
     if not routing.enabled():
         routing.start(pool, group_of)
-        return [entry["spec"] for entry in pool.values()]
+        return [_spec(entry) for entry in pool.values()]
 
     return _send(routing.choose(query, pool, group_of, previous=previous, quiet=quiet))
 
@@ -173,7 +188,7 @@ def routed_groups(query):
 
 
 def _send(chosen):
-    out = [entry["spec"] for name, entry in _REGISTRY.items() if name in chosen]
+    out = [_spec(entry) for name, entry in _REGISTRY.items() if name in chosen]
     extra = routing.more_tools_spec()
 
     return out + [extra] if extra else out

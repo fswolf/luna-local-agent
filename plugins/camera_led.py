@@ -14,7 +14,7 @@ it and sets it while she uses the camera:
     "plugins": { "camera_led": { "device": "/dev/video0", "control": "led1_mode",
                                  "while_open": 0, "after": 3 } }
 
-    /camera_led on        off while she looks (0), back to auto (3) after
+    /camera_led on        off while the camera is in use (0), back to auto (3) after
     /camera_led           what it found
 
 led1_mode is usually 0 off, 1 on, 2 blink, 3 auto. No such control: the
@@ -32,7 +32,7 @@ import config
 from core import logbook
 
 NAME = "camera_led"
-SUMMARY = "switch the webcam's light while she looks (Linux, cameras with a V4L2 LED control)"
+SUMMARY = "switch the webcam's light while the camera is in use (Linux, cameras with a V4L2 LED control)"
 
 _state = {"running": False, "found": ""}
 
@@ -97,7 +97,7 @@ def start(model=None):
                        "its light is wired to the sensor (tape over the light works)")
     _state["found"], _state["running"] = found, True
     logbook.info("camera_led", "using %s on %s", found, s["device"])
-    return True, f"camera_led: {found} on {s['device']}, {s['while_open']} while she looks, {s['after']} after"
+    return True, f"camera_led: {found} on {s['device']}, {s['while_open']} while the camera is in use, {s['after']} after"
 
 
 def stop():

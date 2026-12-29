@@ -14,6 +14,6 @@ export default {
     angry: [[0, 0], [0.3, 0.3], [2.6, 0.2]],
     ou: [[0, 0], [0.3, 0.25], [2.2, 0.25], [2.6, 0]],         // the pout
   },
-  about: "hmph: chin up, turns her head away from a pat she didn't want, a small pout",
+  about: "hmph: chin up, turns her head away from an unwanted pat, a small pout",
   touch: ['head'], moods: ['cool', 'grudge'],
 };

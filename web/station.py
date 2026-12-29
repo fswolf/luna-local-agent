@@ -1348,9 +1348,9 @@ def _setup_page(code):
 <meta name=viewport content="width=device-width,initial-scale=1"><title>Set up Luna</title><style>{_STYLE}</style></head>
 <body><main>
 <h1>Talk to Luna from here</h1>
-<p>Two steps, once. After that this device opens straight to her.</p>
+<p>Two steps, once. After that this device opens straight to Luna.</p>
 <div class=card><h2>1. Trust Luna's certificate</h2>
-<p>Phones only allow the microphone on secure pages. Luna made her own certificate on your PC
+<p>Phones only allow the microphone on secure pages. Luna made its own certificate on your PC
 (its key never leaves it), and this device needs to trust it once. It can only vouch for
 addresses on a home network, never for a real website.</p>
 <p><a class=btn href="/luna-ca.crt">Download the certificate</a></p>

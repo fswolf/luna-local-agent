@@ -319,7 +319,7 @@ def _tell(new):
         for d in new:
             mac = "" if d["mac"].startswith("ip:") else f" [{d['mac']}]"
             ui.add_message("system", f"New on the network: {_label(d)} at {d['ip']}{mac}. "
-                                     "Tell her what it is and she'll remember it.")
+                                     "Say what it is and it'll be remembered.")
     except Exception:
         pass
 
@@ -392,7 +392,7 @@ def describe(show="all", query=None, subnet=None):
     rows, last = devices()
     if not rows:
         return ("The network map is empty." + ("" if _setting("NETMAP_ENABLED", False) else
-                " It's off: switch on network_map.enabled in settings and she maps the network in her idle time."))
+                " It's off: switch on network_map.enabled in settings and the network is mapped while nobody's talking."))
     remembered = _remembered()
     online = lambda d: _online(d, last)  # noqa: E731
     if subnet:

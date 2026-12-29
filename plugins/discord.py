@@ -48,7 +48,7 @@ from core import interrupts
 from core import logbook
 
 NAME = "discord"
-SUMMARY = "remote access - the owner talks to her from Discord"
+SUMMARY = "remote access - the owner talks to Luna from Discord"
 
 CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/discord.json")
 MAX_CHUNK = 1900  # Discord's limit is 2000
@@ -216,7 +216,7 @@ def _ask_in_discord(kind, title, body, guarded):
     if not guarded:
         warn = ""
     elif kind == "write" and "outside content" not in "\n".join(str(b) for b in body):
-        warn = "\n**This is her own code or a config folder.**"
+        warn = "\n**This is the agent's own code or a config folder.**"
     elif kind in ("read", "web", "command"):
         warn = "\n**This turn has read outside content - check it's something you asked for.**"
     else:
@@ -524,7 +524,7 @@ def command(text):
     mode = rest.strip().lower()
 
     if mode not in APPROVAL_MODES:
-        return (f"discord approval is {_mode()}. auto = no asking, discord = she asks in "
+        return (f"discord approval is {_mode()}. auto = no asking, discord = it asks in "
                 "the chat (reply y/n), desk = the popup here. /discord approval <mode>")
 
     config._store(f"plugins.{NAME}.approval", mode)
@@ -534,8 +534,8 @@ def command(text):
         block["approval"] = mode
 
     extra = {"auto": " - commands and file changes from Discord run without asking "
-                     "(her own folder and config folders still ask in the chat).",
-             "discord": " - she'll ask in the chat; reply y or n.",
-             "desk": " - she'll ask on this screen; from your phone that times out as a no."}[mode]
+                     "(the agent folder and config folders still ask in the chat).",
+             "discord": " - it asks in the chat; reply y or n.",
+             "desk": " - it asks on this screen; from your phone that times out as a no."}[mode]
 
     return f"discord approval: {mode} (saved){extra}"

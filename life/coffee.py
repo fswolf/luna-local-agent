@@ -71,7 +71,7 @@ def begin(now=None):
         _state.update(on=True, since=now, sips=0, sip_at=now + random.uniform(*FIRST_SIP))
     if not refill:
         _emit("prop", name="mug", on=True)
-    logbook.info("coffee", "she poured another" if refill else "she picked up her coffee")
+    logbook.info("coffee", "poured another" if refill else "coffee picked up")
     return True
 
 
@@ -82,7 +82,7 @@ def finish():
             return False
         _state["on"] = False
     _emit("prop", name="mug", on=False)
-    logbook.info("coffee", "she put her coffee down after %d sips", _state["sips"])
+    logbook.info("coffee", "coffee put down after %d sips", _state["sips"])
     return True
 
 

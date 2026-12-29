@@ -619,7 +619,7 @@ def _do_wear(ask, why=""):
         return None                     # a rest, with its answer in the log: never a silent "keep what's on"
     look, changed = got
     if not changed:
-        return {"title": look, "note": KEPT_ON, "said": "kept on what she was wearing"}
+        return {"title": look, "note": KEPT_ON, "said": "kept the same clothes on"}
     return {"title": look, "note": "", "said": "took everything off" if look == "nothing" else f"changed: {look}"}
 
 
@@ -642,8 +642,8 @@ def _do_nightstand(ask, why=""):
     taken, back, now = got
     title = nightstand.short(now)
     if not taken and not back:
-        return {"title": title, "note": KEPT_ON, "said": f"kept {title} with her" if now else "left it all on her nightstand"}
-    said = " and ".join(([f"took {nightstand.short(taken)} from her nightstand"] if taken else [])
+        return {"title": title, "note": KEPT_ON, "said": f"kept {title} out" if now else "left it all on the nightstand"}
+    said = " and ".join(([f"took {nightstand.short(taken)} from the nightstand"] if taken else [])
                         + ([f"put {nightstand.short(back)} back"] if back else []))
     return {"title": title, "note": "", "said": said}
 
@@ -661,8 +661,8 @@ _DOING = {"read": _do_read, "look_up": _do_look_up, "library": _do_library, "mak
           "nightstand": _do_nightstand}
 _TOLD_WHY = ("wear", "make", "nightstand")         # what it does then goes by why it picked it
 _SAID = {"read": "read {title}", "look_up": "looked up {title} on the web",
-         "library": "looked up {title} in the offline library", "make": "worked on {title}", "journal": "wrote in her journal",
-         "wear": "changed: {title}", "dress": "got dressed again", "nightstand": "had {title} with her"}
+         "library": "looked up {title} in the offline library", "make": "worked on {title}", "journal": "wrote in the journal",
+         "wear": "changed: {title}", "dress": "got dressed again", "nightstand": "had {title} out"}
 
 
 def _kept_on_again(what, done):
@@ -708,13 +708,13 @@ def spend(model, show=None):
         logbook.info("freetime", "%s - %s (offered: %s)", what, why, ", ".join(choices))
         if what != "rest" and not again:
             said = done.get("said") or _SAID[what].format(title=entry["title"])
-            text = f"in her free time she {said}" + (f": {entry['note']}" if entry["note"] else "")
+            text = f"in your free time you {said}" + (f": {entry['note']}" if entry["note"] else "")
             from life import away
 
             away.note("free time", text)
             if show:                     # the hint once a run, not on every line
-                show(f"{config.AGENT_NAME} {said} in her free time"
-                     + ("" if _hinted.is_set() else " (/freetime to see what she made of it)"))
+                show(f"{config.AGENT_NAME} {said} in free time"
+                     + ("" if _hinted.is_set() else " (/freetime has the rest)"))
                 _hinted.set()
         return entry
     finally:

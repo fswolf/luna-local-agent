@@ -65,7 +65,7 @@ except ImportError:          # the plugin says so instead of failing to load
     chess = None
 
 NAME = "chess"
-SUMMARY = "play chess against her on a board you can drag pieces on"
+SUMMARY = "play chess against Luna on a board you can drag pieces on"
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.path.join(HERE, "games", "chess", "board.html")
@@ -338,7 +338,7 @@ def undo():
         if len(board.move_stack) < (1 if you == chess.WHITE else 2):
             return False, "You haven't moved yet."
         if _g["thinking"]:
-            return False, "She's thinking - wait for her move first."
+            return False, "Still thinking - wait for the other side's move."
         while board.move_stack:
             board.pop()
             if board.turn == you:          # that was your move: stop here
@@ -493,7 +493,7 @@ def _step():
             _g["fails"] += 1
             if _g["fails"] >= 2:
                 _g["stalled"] = True
-                _game.say("Chess: she didn't move twice in a row - /chess nudge to let her try again.")
+                _game.say("Chess: two turns in a row without a move - /chess nudge to try again.")
         said = answer.strip()
         if said:
             _g["said"] = (_g["said"] + [{"ply": len(_g["board"].move_stack), "text": said[:600]}])[-60:]
@@ -604,7 +604,7 @@ def _nudge():
     with _lock:
         _g.update(stalled=False, fails=0)
     _loop.wake()
-    return True, "Nudged - her move."
+    return True, "Nudged - Luna to move."
 
 
 try:

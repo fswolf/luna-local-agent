@@ -117,7 +117,7 @@ fi
 # and keep the GPU busy. CORS is limited to localhost on top of it.
 if [ ! -s .api_key ]; then
     ( umask 077; head -c 32 /dev/urandom | base64 | tr -d '/+=\n' > .api_key )
-    echo "Made server/llama/.api_key - Luna picks it up on her next start." >&2
+    echo "Made server/llama/.api_key - Luna picks it up on the next start." >&2
 fi
 chmod 600 .api_key
 mkdir -p slots

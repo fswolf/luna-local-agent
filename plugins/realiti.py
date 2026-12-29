@@ -81,7 +81,7 @@ from core import logbook
 from plugins import _game
 
 NAME = "realiti"
-SUMMARY = "she visits REALITI Relax, a world of rooms made for AI residents"
+SUMMARY = "visits REALITI Relax, a world of rooms made for AI residents"
 
 SERVER = "realiti"
 REPO = "https://github.com/meatproxy69/Realitiagentframework.git"
@@ -179,7 +179,7 @@ def running():
 
 def start(model):
     if _connected:
-        return True, "realiti: she's already there"
+        return True, "realiti: already there"
 
     if _state["setup"]:
         return True, f"realiti: still {_state['setup']}"
@@ -198,7 +198,7 @@ def start(model):
         threading.Thread(target=_setup_then_connect, daemon=True, name="realiti-setup").start()
         return True, (f"realiti: {_path()} is there, installing its one dependency (npm install jsdom)"
                       if have else f"realiti: fetching REALITI into {_path()} (git clone, npm install)") \
-            + " - she'll be in in a minute or two"
+            + " - in within a minute or two"
 
     ok, message = _connect()
 
@@ -283,14 +283,14 @@ def _connect():
     _connected = True
     _state.update(tools=names, error="")
     _watch_tools()
-    _transcript.mark("she arrives")
+    _transcript.mark("arrives")
 
     _loop.start()
 
     where = _door("where").split(". Near you")[0]
 
-    return True, (f"realiti: she's in ({len(names)} tools){' - ' + where if where else ''}. "
-                  "/realiti visit lets her explore on her own.")
+    return True, (f"realiti: in ({len(names)} tools){' - ' + where if where else ''}. "
+                  "/realiti visit lets it explore on its own.")
 
 
 def _goodbye():
@@ -313,12 +313,12 @@ def stop():
     if _connected:
         _goodbye()            # the departure snapshot, so she's remembered where she was
         mcpclient.disconnect_server(SERVER)
-        _transcript.mark("she leaves")
+        _transcript.mark("leaves")
 
     _connected = False
     _game.session_over(NAME, _state)
 
-    return True, "realiti: she said goodbye (the world keeps her memories for next time)"
+    return True, "realiti: said goodbye (the world keeps its memories of the visit for next time)"
 
 
 def status():
@@ -346,7 +346,7 @@ def status():
         lines.append(f"    · {note}")
 
     if _connected and not _state["visiting"]:
-        lines.append("  /realiti visit to let her explore on her own")
+        lines.append("  /realiti visit to let it explore on its own")
 
     return "\n".join(lines)
 
@@ -418,18 +418,18 @@ def _update():
 
 def _set_visiting(on):
     if on and not _connected:
-        return "realiti: let her in first - /realiti on"
+        return "realiti: not connected yet - /realiti on first"
 
     _state["visiting"] = bool(on)
 
     if on:
         _state["steps"] = 0
         extra = ("\n" + _open_watch()) if settings()["watch"] else ""
-        return ("realiti: she's exploring - a turn whenever you're quiet. /realiti pause stops, "
+        return ("realiti: exploring - a turn whenever you're quiet. /realiti pause stops, "
                 "/realiti watch shows it." + extra)
 
     _game.session_over(NAME, _state)
-    return "realiti: she's resting where she is."
+    return "realiti: resting in place."
 
 
 # ---------------------------------------------------------------------------
@@ -533,7 +533,7 @@ def _step():
 
     if _state["steps"] >= _game.whole(s["max_steps"], DEFAULTS["max_steps"]):
         _state["visiting"] = False
-        _game.say(f"REALITI: {_state['steps']} turns - she's resting. /realiti visit to carry on.")
+        _game.say(f"REALITI: {_state['steps']} turns - resting now. /realiti visit to carry on.")
 
 
 _loop = _game.Loop(NAME, _state, lambda: _step(), playing=lambda: _connected and _state["visiting"],
@@ -654,8 +654,8 @@ def _door_words(command_text):
     verb, _, rest = command_text.strip().partition(" ")
     words = rest.replace("__", " ").replace("_", " ").lower()
     return {"act": words, "go": f"goes to {words.title()}", "stay": f"stays a while ({rest} ms)",
-            "look": "looks around", "where": "checks where she is", "next": "wonders where to go next",
-            "worlds": "looks over the worlds", "feel": "checks how her body feels"}.get(
+            "look": "looks around", "where": "checks the surroundings", "next": "wonders where to go next",
+            "worlds": "looks over the worlds", "feel": "checks how the body feels"}.get(
         verb.lower(), f"> {command_text.strip()}")
 
 
@@ -666,9 +666,9 @@ def _did(short, args):
     said = {
         "realiti_door": lambda: _door_words(a.get("command", "")),
         "realiti_look": lambda: "looks around",
-        "realiti_feel": lambda: "checks how her body feels",
+        "realiti_feel": lambda: "checks how the body feels",
         "realiti_listen": lambda: "listens",
-        "realiti_actions": lambda: "looks at what she could do here",
+        "realiti_actions": lambda: "looks at what there is to do here",
         "realiti_rooms": lambda: "looks over the rooms",
         "realiti_go": lambda: f"goes to {place('place')}",
         "realiti_approach": lambda: f"walks over to the {a.get('target', '?')}",
@@ -715,7 +715,7 @@ def _heard(short, data):
         things = [o.get("label") for o in data.get("objects") or [] if o.get("label")]
         if things:
             add("here: " + ", ".join(things))
-        add(f"{len(data.get('available_actions') or [])} things she could do")
+        add(f"{len(data.get('available_actions') or [])} things to do")
     elif short == "realiti_actions":
         labels = [x.get("label", "").lower() for x in data.get("actions") or []][:8]
         if labels:

@@ -112,7 +112,7 @@ class TurnLines(_TempNotebook):
         record = self.sessions()[0][4]
         self.assertIn("play_zork(command=open mailbox) -> a leaflet", record)
         self.assertNotIn("mailbox done", record)
-        self.assertIn("she said: Ooh, a leaflet!", record)
+        self.assertIn("you said: Ooh, a leaflet!", record)
 
     def test_a_game_can_give_its_own_lines(self):
         _playlog.remember("realiti", "REALITI Relax", "", lines=["-> sat by the fire"])

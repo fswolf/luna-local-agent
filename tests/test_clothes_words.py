@@ -141,13 +141,13 @@ LUNA_HER = {
 
 class Reading(unittest.TestCase):
     def test_pieces(self):
-        for who, cases in (("you", CASES_YOU), ("her", CASES_HER)):
+        for who, cases in (("you", CASES_YOU), ("agent", CASES_HER)):
             for text, want in cases.items():
                 on, off = clothes_words.read(text, who, PIECES)
                 self.assertEqual(" ".join(["on " + ", ".join(on)] * bool(on) + ["off " + ", ".join(off)] * bool(off)), want, text)
 
     def test_outfits_and_sets(self):
-        for who, cases in (("you", LUNA_YOU), ("her", LUNA_HER)):
+        for who, cases in (("you", LUNA_YOU), ("agent", LUNA_HER)):
             for text, want in cases.items():
                 on, off = clothes_words.read(text, who, LUNA)
                 self.assertEqual(f"{', '.join(on)} | {', '.join(off)}".strip() if on or off else "", want, text)
@@ -159,7 +159,30 @@ class Reading(unittest.TestCase):
         acts = list(gestures.actions(text))
         self.assertEqual(len(acts), 3)
         self.assertEqual(acts[1:], ["A smirk.", "winks"])
-        self.assertEqual([a for a in acts if any(clothes_words.read(a, "her", LUNA))], [])
+        self.assertEqual([a for a in acts if any(clothes_words.read(a, "agent", LUNA))], [])
+
+    def test_whatever_it_goes_by(self):
+        """Every case above written for a he, a they, an it and a xe reads as it does for a she."""
+        import re
+
+        bodies = {("he", "him", "his"): "her", ("they", "them", "their"): "his", ("it", "it", "its"): "his", ("xe", "xem", "xyr"): "her"}
+        for (they, them, their), other in bodies.items():
+            own = lambda t: re.sub(r"\bherself\b", them + "self", re.sub(r"\bshe\b", they, re.sub(r"\bher\b", their, t)))
+            with mock.patch("config.AGENT_PRONOUNS", (they, them, their)):
+                for cases, got in ((CASES_HER, PIECES), (LUNA_HER, LUNA)):
+                    for said in cases:
+                        with mock.patch("config.AGENT_PRONOUNS", None):
+                            want = clothes_words.read(said, "agent", got)
+                        self.assertEqual(clothes_words.read(own(said), "agent", got), want, own(said))
+                for said in (f"pulls {other} top over {other} head", f"unhooks {other} bra", f"slips out of {other} bra"):
+                    self.assertEqual(clothes_words.read(said, "agent", PIECES), ([], []), said)          # somebody else's
+
+    def test_said_in_the_first_person(self):
+        self.assertEqual(clothes_words.read("slips the top off my shoulders", "agent", PIECES), ([], ["top"]))
+        self.assertEqual(clothes_words.read("slips the tie off your neck", "agent", PIECES), ([], []))
+        with mock.patch("config.AGENT_PRONOUNS", ("he", "him", "his")):
+            self.assertEqual(clothes_words.read("strips down to his boxers", "agent", {"pieces": ["shirt", "boxers"]}), ([], ["dress"]))
+            self.assertEqual(clothes_words.read("kicks off his boxers", "agent", {"pieces": ["shirt", "boxers"]}), ([], ["boxers"]))
         # a stray star (566-583 in the log): nothing said becomes an action
         self.assertEqual(gestures.actions("~gasp* I slip my dress off, it *is* fancy *smiles*"), ["is", "smiles"])
 

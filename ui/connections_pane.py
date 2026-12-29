@@ -69,7 +69,7 @@ def _detail(r):
     """The line under a row, if it has one: (style, text)."""
     if r["overlap"]:
         o = r["overlap"][0]
-        return "class:warn", f"also on: {o['with']} gives her the same tools ({', '.join(o['tools'][:3])}" \
+        return "class:warn", f"also on: {o['with']} gives the same tools ({', '.join(o['tools'][:3])}" \
                              f"{'...' if len(o['tools']) > 3 else ''}) - switch one off"
     if r["last"] and not r["busy"]:
         return ("class:dim" if r["last"]["ok"] else "class:warn"), r["last"]["message"]

@@ -378,7 +378,7 @@ def _may_broadcast(channel_name, text):
     if turn.approver is not None:
         return bool(turn.approver("send", title, body, False))
     import ui
-    return bool(ui.ask_approval(title=title, body=body, note="she wants to send this on her own",
+    return bool(ui.ask_approval(title=title, body=body, note=f"{config.AGENT_NAME} wants to send this on its own",
                                 timeout=config.FILES_APPROVAL_TIMEOUT))
 
 
@@ -652,7 +652,7 @@ def start(model=None):
     owners = len(settings()["owner_nodes"])
     return True, (f"mesh is on: {_name(_my_id())} ({_my_id()}), {len(_nodes())} nodes, channels "
                   + ", ".join(n for _, n in channels())
-                  + ("" if owners else ". No owner_nodes set, so she answers nobody's direct messages"))
+                  + ("" if owners else ". No owner_nodes set, so nobody's direct messages are answered"))
 
 
 def stop():

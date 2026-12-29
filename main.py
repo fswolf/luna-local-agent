@@ -137,9 +137,9 @@ def _load_speech():
     from voice import nosound
 
     if nosound.MISSING:
-        ui.add_message("system", "PortAudio isn't installed on this computer, so she can't hear or speak "
+        ui.add_message("system", "PortAudio isn't installed on this computer, so there's no microphone or voice "
                                  "yet - typing works. Install it (portaudio19-dev on Ubuntu, portaudio-devel "
-                                 "on Fedora, portaudio on Arch) and start her again.")
+                                 "on Fedora, portaudio on Arch) and start Luna again.")
     try:
         load_models()
         ui.set_status("Idle")
@@ -157,18 +157,18 @@ def _load_speech():
         # perfectly healthy server reported itself offline, with an
         # empty reason, because nothing had looked yet.
         if not speech.tts_ok and config.TTS_PROVIDER == "elevenlabs":
-            ui.add_message("system", f"Her ElevenLabs voice isn't ready: {speech.tts_error or 'no answer'}. "
-                                     "She'll stay silent until it is.")
+            ui.add_message("system", f"The ElevenLabs voice isn't ready: {speech.tts_error or 'no answer'}. "
+                                     "Replies are text only until it is.")
         elif not speech.tts_ok and config.TTS_PROVIDER == "openai":
             ui.add_message("system", f"No speech server answering the OpenAI speech API at {TTS_URL} - start "
-                                     "one or she'll stay silent."
+                                     "one, or replies are text only."
                                      f"{f' ({speech.tts_error})' if speech.tts_error else ''}")
         elif not speech.tts_ok:
             ui.add_message(
                 "system",
                 f"No TTS server answering at {TTS_URL} - start one "
-                "(kokoro-reader's kokoro_server.py by default) or she'll "
-                f"stay silent.{f' ({speech.tts_error})' if speech.tts_error else ''}",
+                "(kokoro-reader's kokoro_server.py by default), or replies are "
+                f"text only.{f' ({speech.tts_error})' if speech.tts_error else ''}",
             )
 
         if wakeword.enabled() and not wakeword.load():

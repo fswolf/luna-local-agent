@@ -19,7 +19,7 @@ class Pinned(unittest.TestCase):
         use_temp_facts(self, self.dir)
         from mind import factstore, longterm
         self.s, self.lt = factstore, longterm
-        with factstore.acting("her tools"):
+        with factstore.acting("the agent's tools"):
             for f in ("Ryan's wife is Shannon", "The VM is at 192.168.0.186", "Ryan likes Zork",
                       "Ryan streams on Fridays", "Ryan's cat is called Mew"):
                 factstore.add(f)
@@ -67,7 +67,7 @@ class Pinned(unittest.TestCase):
     def test_you_or_she_can_change_it_and_the_pin_follows(self):
         s = self.s
         s.pin_row(self.ids["The VM is at 192.168.0.186"])
-        with s.acting("her tools"):
+        with s.acting("the agent's tools"):
             self.assertTrue(s.replace("The VM is at 192.168.0.186", "The VM is at 192.168.0.190"))
         self.assertEqual(s.pinned_facts(), ["The VM is at 192.168.0.190"])
 

@@ -36,7 +36,7 @@ class Log(unittest.TestCase):
 
     def test_each_kind_of_change(self):
         s = self.store
-        with s.acting("her tools"):
+        with s.acting("the agent's tools"):
             s.add("Ryan has a Radeon card", sure=False)
             s.confirm("Ryan has a Radeon card")
             s.set_since("Ryan has a Radeon card", "2026-11")
@@ -47,8 +47,8 @@ class Log(unittest.TestCase):
             s.restore_row(2)
             s.set_row(2, "Ryan has an RX 9070 XT", "hardware")
         self.assertEqual([(a, i, by) for a, i, _f, _d, by in self.log()], [
-            ("added", 1, "her tools"), ("confirmed", 1, "her tools"), ("dated", 1, "her tools"),
-            ("corrected", 1, "her tools"), ("replaced", 2, "her tools"), ("retired", 1, "her tools"),
+            ("added", 1, "the agent's tools"), ("confirmed", 1, "the agent's tools"), ("dated", 1, "the agent's tools"),
+            ("corrected", 1, "the agent's tools"), ("replaced", 2, "the agent's tools"), ("retired", 1, "the agent's tools"),
             ("retired", 2, "memory page"), ("restored", 2, "memory page"), ("edited", 2, "memory page")])
         details = {(a, i): d for a, i, _f, d, _by in self.log()}
         self.assertEqual(details[("added", 1)], "not sure")
@@ -69,21 +69,21 @@ class Log(unittest.TestCase):
 
     def test_who_is_per_thread(self):
         s, seen = self.store, []
-        with s.acting("her tools"):
+        with s.acting("the agent's tools"):
             t = threading.Thread(target=lambda: seen.append(s._by.get()))
             t.start()
             t.join()
             s.add("Ryan likes tea")
         s.add("Ryan likes coffee")
         self.assertEqual(seen, [""])            # a new thread starts as nobody, not as her
-        self.assertEqual([by for *_, by in self.log()], ["her tools", "unknown"])
+        self.assertEqual([by for *_, by in self.log()], ["the agent's tools", "unknown"])
 
     def test_a_forget_keeps_the_date_and_none_of_the_words(self):
         s = self.store
         s.add("Ryan works at the bakery")
         s.update("Ryan works at the bakery", "Ryan works at the bakery downtown")
         s.add("Ryan likes tea")
-        with s.acting("her tools"):
+        with s.acting("the agent's tools"):
             s.remove("Ryan works at the bakery downtown")
         self.assertNotIn("bakery", self.words())
         self.assertEqual([(a, i, f) for a, i, f, _d, _by in self.log(fact_id=1)],
@@ -108,10 +108,10 @@ class Log(unittest.TestCase):
     def test_unforgetting_is_logged(self):
         s = self.store
         s.bury(self.fg.marks("Ryan works at the bakery"))
-        with s.acting("her tools"):
+        with s.acting("the agent's tools"):
             self.assertTrue(s.add("Ryan works at the bakery", again=True))
         self.assertEqual([(a, by) for a, _i, _f, _d, by in self.log()],
-                         [("unforgotten", "her tools"), ("added", "her tools")])
+                         [("unforgotten", "the agent's tools"), ("added", "the agent's tools")])
         s.bury(self.fg.marks("Ryan likes tea"))
         s.unbury_all()
         self.assertEqual(self.log()[-1][0], "unforgotten")
@@ -141,7 +141,7 @@ class Callers(unittest.TestCase):
     def test_her_tool(self):
         import tools
         self.assertIn("Saved", tools._REGISTRY["remember_fact"]["run"](fact="Ryan likes tea"))
-        self.assertEqual(self.store.events()[0][2:], ("added", 1, "Ryan likes tea", "", "her tools"))
+        self.assertEqual(self.store.events()[0][2:], ("added", 1, "Ryan likes tea", "", "the agent's tools"))
 
     def test_the_memory_page(self):
         import importlib.util

@@ -58,7 +58,7 @@ venv="$data/venv"
 if [ ! -x "$venv/bin/python" ]; then
     say "Getting Luna's own Python (first run only)..."
     rm -rf "$venv"                     # half-made by a run that was stopped
-    "$uv" venv --quiet --python 3.12 --seed "$venv" >&3 2>&3 || stop "couldn't make her Python (no internet?)"
+    "$uv" venv --quiet --python 3.12 --seed "$venv" >&3 2>&3 || stop "couldn't make Luna's Python (no internet?)"
 fi
 
 case " $* " in
@@ -66,5 +66,5 @@ case " $* " in
 esac
 # On its own: closing the terminal (or macOS's Terminal window) mustn't stop a setup halfway
 nohup "$venv/bin/python" "$root/app/bootstrap.py" "$@" >>"$data/launcher.log" 2>&1 </dev/null &
-[ -t 1 ] && echo "Luna's starting - her window opens in a moment, and this one can close."
+[ -t 1 ] && echo "Luna's starting - the window opens in a moment, and this one can close."
 exit 0

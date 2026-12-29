@@ -274,7 +274,7 @@ def _speak(body):
     # and a message of yours cuts it short (respond() stops whoever holds
     # it). A moment's wait covers the replay just stopped above letting go.
     if not assistant._turn.acquire(timeout=REPLAY_WAIT):
-        return _json(409, {"error": "she's in the middle of something - try again once she's done"})
+        return _json(409, {"error": "busy with something else - try again in a moment"})
 
     stop = interrupts.open("replay")
     assistant._hold(stop)

@@ -1,10 +1,10 @@
-"""What she has with her from her nightstand, by her own choice (life/nightstand.py).
+"""What the model has with it from its nightstand, by its own choice (life/nightstand.py).
 
-Her book, Mochi the plushie, her coffee cup, her blanket and her binky. In a
+A book, Mochi the plushie, a coffee cup, a blanket and a binky. In a
 conversation this tool is what takes one or puts it back, the way change_outfit is
-what changes her clothes (tools/wardrobe.py): she calls it, or writes that she
-hugs him and nothing on screen changes. In her free time she's asked, and says
-in her own words what she wants to have with her (pick, listing)."""
+what changes the clothes (tools/wardrobe.py): the model calls it, or writes that it
+hugs him and nothing on screen changes. In free time it's asked, and says in its
+own words what it wants to have with it (pick, listing)."""
 import random
 import re
 
@@ -62,7 +62,7 @@ def _use_nightstand(take="", put_back=""):
 
     missing = [i for i in wanted if i not in mine]
     wanted = [i for i in wanted if i in mine]
-    room = nightstand.fits(wanted)                                  # one thing in her hands: the first it named
+    room = nightstand.fits(wanted)                                  # one thing in the hands: the first it named
     wanted, no_room = room, [i for i in wanted if i not in room]
 
     did = [i for i in back if i not in wanted and nightstand.put_back(i)]
@@ -176,7 +176,7 @@ def choose(text):
 
 
 def pick(text):
-    """Have with her what she says she wants. (taken, put back, what's out now), or None
+    """Have out what the model says it wants. (taken, put back, what's out now), or None
     when that can't be read."""
     from life import nightstand
 
@@ -188,7 +188,7 @@ def pick(text):
 
 
 def listing():
-    """What's on it and what she has, in lines for her to choose from. In no order: the
+    """What's on it and what's out, in lines to choose from. In no order: the
     first one said is the one a small model takes."""
     from life import nightstand
 

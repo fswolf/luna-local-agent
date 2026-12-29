@@ -59,7 +59,7 @@ def _parts():
 
 @tool(
     "make_texture",
-    "Generate a texture for a part of her 3D model from its template, through ComfyUI: "
+    "Generate a texture for a part of your 3D model from its template, through ComfyUI: "
     "clothing fabric, irises, skin details. part is a preset name (bra, panties, irises, ...); "
     "description is what it should look like. Saves PNGs the user loads in VRoid; takes "
     "about half a minute each.",

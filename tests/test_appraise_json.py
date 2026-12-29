@@ -102,12 +102,16 @@ class Structured(unittest.TestCase):
         for bad in (answer(flirt=5), answer(energy="?"), answer(heavy="meh"), answer(affection=9), "{}", "nope"):
             self.assertIsNone(appraise._as_line(bad), bad)
 
-    def test_the_old_prompt_is_left_alone(self):
-        """/mood check's before column asks the old way, always as a line."""
-        with mock.patch("requests.post", lambda url, headers=None, json=None, timeout=None:
-                        (self.sent.append(json), Reply("0 = = none 0 normal"))[1]):
-            appraise._ask(appraise._BEFORE_PROMPT, "hi", "hi", "m")
-        self.assertNotIn("response_format", self.sent[0])
+    def test_nobody_is_a_she(self):
+        """The avatar can be anyone: the assistant goes by its name. /mood check still has the wording before that."""
+        words = r"(?i)\b(she|her|hers|he|him|his)\b"
+        filled = lambda t: t.format(name="Rex", user="Sam", them="them", their="their", said="hi", answer="hi", feelings="happy")
+        self.assertNotRegex(filled(appraise._APPRAISE_PROMPT), words)
+        self.assertIn("leaves Rex's energy", filled(appraise._APPRAISE_PROMPT))
+        self.assertIn("leaves her energy", filled(appraise._BEFORE_PROMPT))
+        for prompt in (appraise._APPRAISE_PROMPT, appraise._BEFORE_PROMPT):
+            self.assertNotIn("<", prompt)
+            self.assertIn(appraise._LINE_ASK, prompt)                  # both asked the same way
 
 
 if __name__ == "__main__":

@@ -69,7 +69,7 @@ def show(raw):
 
 def main():
     sys.stdout.write(f"\033]0;Luna in REALITI\007{DIM}Luna in REALITI - watching {PATH}\n"
-                     f"Ctrl+C closes this window; she carries on.{RESET}\n\n")
+                     f"Ctrl+C closes this window; the visit carries on.{RESET}\n\n")
 
     while not os.path.exists(PATH):
         time.sleep(1)

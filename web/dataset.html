@@ -110,17 +110,17 @@ function card(r) {
     ${r.fix ? `<div class="who">Found in project #${esc(r.fix.project)} (${esc(r.fix.title)}), step ${esc(r.fix.step)}. ${esc(
       `It took ${r.fix.steps} step${r.fix.steps === 1 ? "" : "s"} and ${r.fix.calls} tool calls. ${r.fix.lines} of the ${r.fix.of} changed lines ${r.fix.lines === 1 ? "was" : "were"} needed; this is the short way to the same fix, really run on a copy of the project.`)}</div>` : ""}
     <div class="who">${r.fix ? "The job" : "You said"}</div><div class="said">${esc(r.said)}</div>
-    ${r.original ? `<div class="who">${r.followed ? "Luna said first, before she was sent back (learned as a reply not to give)" : "Luna said"}</div><div class="was">${esc(r.original)}</div>` : ""}
-    ${r.note ? `<div class="who">Your note (she rewrote it from this)</div><div class="was">${esc(r.note)}</div>` : ""}
-    ${(r.steps || []).length ? `<details open><summary>${r.followed && stateOf(r) !== "bad" ? "the tools she used once she was sent back, as if she'd done it straight away" : "the tools it used"} (what came back is never learned)</summary>
+    ${r.original ? `<div class="who">${r.followed ? "Luna said first, before being sent back (learned as a reply not to give)" : "Luna said"}</div><div class="was">${esc(r.original)}</div>` : ""}
+    ${r.note ? `<div class="who">Your note (the reply was rewritten from this)</div><div class="was">${esc(r.note)}</div>` : ""}
+    ${(r.steps || []).length ? `<details open><summary>${r.followed && stateOf(r) !== "bad" ? "the tools used once it was sent back, as if that had come straight away" : "the tools it used"} (what came back is never learned)</summary>
       <pre>${esc(r.steps.join("\n\n"))}</pre></details>` : ""}
-    <div class="who">${stateOf(r) === "bad" ? "What she said (learned as a reply not to give)" : r.note ? "Her rewrite (what is learned)" : r.original ? "Your version (what is learned; what Luna said above is learned as one not to give)" : (r.steps || []).length ? "The answer after the tools (what is learned)" : "The reply (what is learned)"}</div>
+    <div class="who">${stateOf(r) === "bad" ? "What Luna said (learned as a reply not to give)" : r.note ? "The rewrite (what is learned)" : r.original ? "Your version (what is learned; what Luna said above is learned as one not to give)" : (r.steps || []).length ? "The answer after the tools (what is learned)" : "The reply (what is learned)"}</div>
     <textarea data-reply>${esc(r.reply)}</textarea>
     <details><summary>the conversation before (${(r.context || []).length} turns) and the prompt</summary>
       ${ctx ? `<pre>${esc(ctx)}</pre>` : ""}<pre>${esc(r.system)}</pre></details>
     <div class="acts">
       <button data-act="approve">Approve</button>
-      <button data-act="bad" title="A reply not to give: training learns from it, like a thumbs down. A version of yours or her rewrite goes; what she said stays.">Bad (not to give)</button>
+      <button data-act="bad" title="A reply not to give: training learns from it, like a thumbs down. A version of yours or a rewrite goes; what Luna said stays.">Bad (not to give)</button>
       <button data-act="drop">Drop (keep, never train)</button>
       <button data-act="delete" class="bad">Delete</button>
     </div></div>`;
@@ -141,7 +141,7 @@ $("#list").addEventListener("click", async e => {
   if (!act) return;
   const r = rowOf(e.target);
   if (act === "delete" && !confirm("Delete this example for good?")) return;
-  if (act === "bad" && (r.original || r.note) && !confirm("Mark it bad? What she said is kept as a reply not to give; your version (or her rewrite) goes.")) return;
+  if (act === "bad" && (r.original || r.note) && !confirm("Mark it bad? What Luna said is kept as a reply not to give; your version (or the rewrite) goes.")) return;
   const out = await send({action: act, example: r.id});
   if (!out.ok) return toast(out.message, true);
   if (act === "delete") rows = rows.filter(x => x !== r);

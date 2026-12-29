@@ -101,7 +101,7 @@ def _apply(said, answer, model):
         # Below her resting warmth (hurt, sulking) a kind word counts for
         # less: winning her back takes a while (mood.forgive).
         warm = scaled * (drift._forgive() if cold else 1.0)
-        drift._nudge(energy=scaled * 0.45, warmth=warm, why=f"you were warm with her ({rating})")
+        drift._nudge(energy=scaled * 0.45, warmth=warm, why=f"you were warm ({rating})")
 
     # The exchange itself: small. A cold one is scaled by mood.hurt (it
     # lands harder than a warm one does), a warm one while she's below her
@@ -110,8 +110,8 @@ def _apply(said, answer, model):
         drift._nudge(energy=0.06 * energy,
                      warmth=(0.05 * warmth * (drift._forgive() if cold else 1.0)) if warmth > 0
                      else 0.08 * warmth * drift._hurt(),
-               why="that " + ("livened her up" if energy > 0 else "wore on her" if energy < 0
-                              else "warmed her" if warmth > 0 else "stung a bit"))
+               why=("a lively exchange" if energy > 0 else "a tiring exchange" if energy < 0
+                              else "a warm exchange" if warmth > 0 else "that stung a bit"))
 
     if feeling:
         _feel(feeling)
@@ -164,7 +164,7 @@ def _layers(rating, warmth, flirt):
             # Off-putting: from wherever it was, below zero
             S.arousal = max(-1.0, min(S.arousal, 0.0) - OFF_PUTTING)
             S.intimate_until, S.scene_quiet = 0.0, 0
-            why = "that put her off"
+            why = "that was off-putting"
         elif S.arousal < 0:
             # Put off: ordinary messages ease it, kind ones more; only back to zero
             S.arousal = min(0.0, S.arousal + (PUT_OFF_KIND if rating >= 2 or warmth > 0 else PUT_OFF_EASE))
@@ -176,7 +176,7 @@ def _layers(rating, warmth, flirt):
             gain = AROUSAL_FLIRT.get(flirt, 0.0) + (AROUSAL_AFFECTION if rating >= 2 and scene else 0.0)
             if gain and not _grudging():
                 S.arousal = min(1.0, S.arousal + gain * _rate() * _build())
-            why = "that turned her on" if S.arousal > before else ""
+            why = "that was a turn-on" if S.arousal > before else ""
 
         # The scene: held while it's intimate, over after a few ordinary messages
         if flirt in (1, 2):

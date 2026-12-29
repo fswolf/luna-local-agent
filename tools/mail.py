@@ -807,7 +807,7 @@ def _mark_email(ids, read=True, folder="INBOX"):
 def _send_email(body, to="", subject="", reply_to=""):
     tells = _draft_tells(body)
     if tells:
-        logbook.info("email", "body was a draft, not an email (%s) - sent back to her", ", ".join(tells))
+        logbook.info("email", "body was a draft, not an email (%s) - sent back", ", ".join(tells))
         return ("Couldn't send: that body is a draft or a template, not the email (" + ", ".join(tells) + "). "
                 "Send only the finished message the recipient should read, written for them, with the "
                 "subject in its own field and no made-up details.")
@@ -854,7 +854,7 @@ def _send_email(body, to="", subject="", reply_to=""):
             if share >= COPIED:
                 name = parseaddr(str(original["from"] or ""))[0]
                 whose = f"{name}'s own" if name else "their own"
-                logbook.info("email", "reply to %s was %d%% their own email - sent back to her", to, share * 100)
+                logbook.info("email", "reply to %s was %d%% their own email - sent back", to, share * 100)
                 return (f"Couldn't send: {round(share * 100)}% of that reply is {whose} email "
                         "reworded. Write your own answer to what they said, as yourself, then send it.")
 

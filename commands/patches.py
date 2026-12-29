@@ -30,7 +30,7 @@ def handle(text):
             ui.add_message("system", f"Not kept: {e}.")
             return True
         n = dataset.counts()["habit"]["approved"]
-        ui.add_message("system", f"Kept her last reply as a good example ({n} so far): {_short(ex['reply'])}")
+        ui.add_message("system", f"Kept the last reply as a good example ({n} so far): {_short(ex['reply'])}")
         return True
 
     if text == "/fix" or text.startswith("/fix "):
@@ -38,8 +38,8 @@ def handle(text):
 
         better = text[len("/fix"):].strip()
         if not better:
-            ui.add_message("system", "/fix <the reply she should have given> - saves your version "
-                           "of her last reply as an example. She doesn't see it.")
+            ui.add_message("system", "/fix <the reply it should have been> - saves your version "
+                           "of the last reply as an example. The model isn't shown it.")
             return True
         try:
             ex = dataset.keep("fix", reply=better)
@@ -48,7 +48,7 @@ def handle(text):
             return True
         n = dataset.counts()["habit"]["approved"]
         ui.add_message("system", f"Kept your version as an example ({n} so far)"
-                       + ("" if ex["original"] else " - it was the same as hers, so kept as good") + ".")
+                       + ("" if ex["original"] else " - it was the same as the reply, so kept as good") + ".")
         return True
 
     if text == "/unrate":
@@ -59,7 +59,7 @@ def handle(text):
         except ValueError as e:
             ui.add_message("system", f"Nothing taken back: {e}.")
             return True
-        ui.add_message("system", "Taken back: her last reply isn't " + {
+        ui.add_message("system", "Taken back: the last reply isn't " + {
             "up": "kept as a good example", "fix": "kept with your version", "down": "kept as a bad one"}[was]
             + " any more.")
         return True
@@ -72,11 +72,11 @@ def handle(text):
             return True
 
         c = dataset.counts()
-        lines = ["Examples for her patches (agent/dataset/, never committed):"]
+        lines = ["Examples for the patches (agent/dataset/, never committed):"]
         for kind, n in c.items():
             lines.append(f"  {kind:8} {n['approved']} approved, {n['bad']} bad (not to give), "
                          f"{n['waiting']} waiting, {n['dropped']} dropped")
-        lines.append("/good keeps her last reply, /fix <better> keeps your version, /unrate takes it back. "
+        lines.append("/good keeps the last reply, /fix <better> keeps your version, /unrate takes it back. "
                      "A first patch wants 300 to 500.")
         lines.append(_EXAMPLES_HELP)
         try:
@@ -110,8 +110,8 @@ def handle(text):
         # loaded can be shown. The strength still changes from here.
         here = {p["name"] for p in found}
         away = [r for r in live or [] if os.path.basename(r["path"])[:-5] not in here]
-        where = model or ("her model server" if away else "not started by server/llama/start.sh yet")
-        lines = [f"Her patches (server/llama/patches/) - model: {where}"]
+        where = model or ("the model server" if away else "not started by server/llama/start.sh yet")
+        lines = [f"Patches (server/llama/patches/) - model: {where}"]
         if not found and not away:
             lines.append("  none trained yet: training/train.sh gesture|habit|style|corpus (docs/training.md)")
         for p in found:

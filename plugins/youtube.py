@@ -3,7 +3,7 @@
     /youtube on | off | status
 
 Reads a live stream's chat through the YouTube Data API and answers
-anything with her name in it, out loud. Read-only: posting to YouTube
+anything with her name in it is answered out loud. Read-only: posting to YouTube
 chat needs a full Google OAuth sign-in and costs 50 quota units a
 message, which is a different plugin.
 
@@ -144,7 +144,7 @@ def why_unavailable():
                 '{"channel": "@YourHandle"} under plugins')
 
     if not block.get("speak", True):
-        return "speak is off, and this plugin can't post - she'd answer into the void"
+        return "speak is off, and this plugin can't post - it'd answer into the void"
 
     return ""
 
@@ -396,8 +396,8 @@ def start(model):
     from mind import mood
     mood.set_tame(NAME, not settings().get("lewd", False))
 
-    return True, (f"Reading YouTube chat for {stream}. She'll answer anything "
-                  f"with \"{config.AGENT_NAME}\" in it, out loud.")
+    return True, (f"Reading YouTube chat for {stream}. Anything "
+                  f"with \"{config.AGENT_NAME}\" in it is answered out loud.")
 
 
 def stop():
@@ -447,7 +447,7 @@ def status():
     if _last_error and _chat_id:
         lines.append(f"  !! {_last_error}")
 
-    lines.append("  read-only - she answers out loud, never in chat")
+    lines.append("  read-only - answers out loud, never in chat")
     lines.extend(_room.summary())
 
     if _chat_id and not _room.seen:

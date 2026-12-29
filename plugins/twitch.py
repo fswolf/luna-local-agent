@@ -165,7 +165,7 @@ def why_unavailable():
                 f"post_replies to false to just listen")
 
     if not block.get("post_replies") and not block.get("speak", True):
-        return "speak and post_replies are both off - she'd answer into the void"
+        return "speak and post_replies are both off - it'd answer into the void"
 
     return ""
 
@@ -397,10 +397,10 @@ def start(model):
     mood.set_tame(NAME, not settings().get("lewd", False))
 
     how = {(True, True): "out loud and in chat", (True, False): "in chat only, silently",
-           (False, True): "out loud - she never posts"}[(post, bool(block.get("speak", True)))]
+           (False, True): "out loud - never posts"}[(post, bool(block.get("speak", True)))]
 
-    return True, (f"Reading twitch.tv/{channel}. She'll answer anything with "
-                  f"\"{config.AGENT_NAME}\" in it, {how}.")
+    return True, (f"Reading twitch.tv/{channel}. Anything with "
+                  f"\"{config.AGENT_NAME}\" in it is answered {how}.")
 
 
 def stop():
@@ -455,7 +455,7 @@ def status():
         lines.append("  nothing from Twitch yet")
 
     lines.append(f"  posts replies as {_login} ({_posted} sent)" if block.get("post_replies")
-                 else "  read-only - she answers out loud, never in chat")
+                 else "  read-only - answers out loud, never in chat")
     lines.extend(_room.summary())
 
     if not _lines:

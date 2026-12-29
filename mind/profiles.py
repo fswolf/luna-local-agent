@@ -146,7 +146,7 @@ def _material():
             if len(theirs) >= MIN_FACTS and name != people.STRANGER and not people.is_owner(name):
                 out[name] = theirs
     except Exception:
-        logbook.exception("profiles", "couldn't read the people she knows")
+        logbook.exception("profiles", "couldn't read the people enrolled")
         complete = False
     return out, complete
 
@@ -184,7 +184,7 @@ def _conclusions(person):
 
         return conclusions.lines(person) if conclusions.enabled() else []
     except Exception:
-        logbook.exception("profiles", "couldn't read her conclusions about %s", label(person))
+        logbook.exception("profiles", "couldn't read the conclusions about %s", label(person))
         return []
 
 

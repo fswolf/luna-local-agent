@@ -261,7 +261,7 @@ def speak_queue(inbox, stop=None, always=False):
                 # once (rate-limited): when every chunk fails the same way
                 # she went silent and nothing on screen said why.
                 logbook.warn("tts", "a chunk couldn't be made or decoded, skipped: %s", e)
-                logbook.tell(f"Couldn't play her voice: {type(e).__name__}: {e}. The reply is on screen.")
+                logbook.tell(f"Couldn't play the voice: {type(e).__name__}: {e}. The reply is on screen.")
                 continue
 
             if stop.speaking.is_set() or not _play(samples, rate, stop):

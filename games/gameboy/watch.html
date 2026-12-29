@@ -84,7 +84,7 @@
   <div class="side">
     <div class="panel note" id="note" hidden></div>
     <div class="panel"><div class="dim" id="turn">waiting...</div><div class="said" id="said"></div></div>
-    <div class="panel"><div class="dim">her last moves</div><ul id="notes"></ul></div>
+    <div class="panel"><div class="dim">the last moves</div><ul id="notes"></ul></div>
   </div>
 </main>
 <script>
@@ -117,7 +117,7 @@ function showMode() {
   $('led').classList.toggle('on', running);
   $('mode').replaceChildren();
   if (running) $('mode').append(Object.assign(document.createElement('b'), { textContent: 'LIVE' }), ' running in real time');
-  else $('mode').textContent = !on ? 'the Game Boy is off' : live ? 'starting...' : 'the screen after each of her moves ("live" in the settings shows it running)';
+  else $('mode').textContent = !on ? 'the Game Boy is off' : live ? 'starting...' : 'the screen after each move ("live" in the settings shows it running)';
   const over = $('over');
   over.hidden = on && lastFrame > 0;
   over.textContent = on ? 'waiting for the first picture...' : 'The Game Boy is off. /gameboy on in Luna.';

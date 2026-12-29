@@ -624,7 +624,7 @@ def _ask(text, model, on_text=None, on_sentence=None,
         # The first send-back can still end in "I can't do that from here".
         force = _pass > 0
         if force:
-            _log_tool_call("follow-through", "sent back again and still no call - her next step has to be one")
+            _log_tool_call("follow-through", "sent back again and still no call - the next step has to be one")
         take = takes_over(answer[checked:], speech, promised=said_where.startswith("your reply"))
         start, checked = checked, len(answer)
         answer = _follow_through(

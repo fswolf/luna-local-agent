@@ -376,7 +376,7 @@ def _pieces(query, timing, private):
             logbook.exception("llm", "situation block failed")
 
     return {
-        "user": people.user_line() if private else "",
+        "user": config.agent_line() + (people.user_line() if private else ""),
         "profile": _profile(private),
         # a game's turn goes without: a 9B took the clock for the question
         "now": ("Right now:\n" + _now(query)) if turnctx.current().clock else "",
