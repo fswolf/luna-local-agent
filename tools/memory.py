@@ -339,7 +339,7 @@ def _search_history(about):
     "ask_memory",
     "Ask your own memory a question and get one answer: it searches your facts, what you've "
     "concluded about people, your notes on past conversations and the conversations themselves "
-    "together. Use it for anything about the person you're talking to (or someone they know) "
+    "together, and the book on your nightstand as far as you've read it. Use it for anything about the person you're talking to (or someone they know) "
     "that isn't already in front of you - 'how does Ryan take his coffee?', 'what did Shannon "
     "say about her trip?' - before saying you don't know.",
     {

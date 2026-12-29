@@ -209,6 +209,16 @@ def _and(items):
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
+def called(item):
+    """What it's called on a list of what's there: the book with where the bookmark is."""
+    if item == "book":
+        from life import storybook
+
+        c = storybook.coming()
+        return f"your book ({storybook.TITLE}, next: {c['label']})" if c else ITEMS[item]["name"]
+    return ITEMS[item]["name"]
+
+
 def _where(item):
     if item == "cup" and _module("cup").empty():
         return "your coffee cup in your hands, empty now"

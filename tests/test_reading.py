@@ -1,6 +1,6 @@
 """Her book (life/reading.py). Nothing real is touched: the clock, the idle time and
 presence are faked and the portrait events caught. That it's hers to take is in
-test_nightstand.py.
+test_nightstand.py, and what's in it in test_storybook.py.
 
     python -m unittest discover tests        (from the repo folder)
 """
@@ -27,7 +27,7 @@ class Reading(unittest.TestCase):
                   mock.patch.object(reading, "_present", lambda: self.here),
                   mock.patch.object(reading, "_busy", lambda: self.busy),
                   mock.patch.object(reading, "_walked_away", lambda: self.away),
-                  mock.patch.object(nightstand, "changed", lambda: None),
+                  mock.patch.object(nightstand, "changed", lambda: None), mock.patch.object(reading, "_chapter", lambda: None),
                   mock.patch.object(reading.threading, "Timer", lambda s, f: mock.Mock(start=f))):      # the put-down at once
             p.start()
             self.addCleanup(p.stop)
@@ -108,6 +108,7 @@ class Reading(unittest.TestCase):
         line = reading.describe(now=300)
         self.assertIn("The Moonlit Library", line)
         self.assertIn("for 5 minutes", line)
+        self.assertIn("mention it only if it fits", line)
         reading.finish()
         self.assertIn("put it down when he came back", reading.describe())
         self.assertEqual(reading.describe(now=reading._state["ended"] + reading.RECENT + 1), "")

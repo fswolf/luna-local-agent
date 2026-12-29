@@ -182,7 +182,7 @@ class TheTool(Base):
         for args in (("list",), ("",), ("glow sticks",), ("", "lamp")):
             said = stand._use_nightstand(*args)
             self.assertTrue(said.startswith("Nothing has changed."), said)
-            self.assertIn("On your nightstand: your book, Mochi, your moon-cat plushie", said)
+            self.assertIn("On your nightstand: your book (The Moonlit Library, next: chapter one), Mochi, your moon-cat plushie", said)
             self.assertTrue(claims._DID_NOTHING.match(said))
         self.assertIn("nothing called 'glow sticks'", stand._use_nightstand("glow sticks"))
         self.assertEqual(self.said(), [])

@@ -12,6 +12,7 @@ from life import dozing
 from life import nightstand
 from life import plushie
 from life import reading
+from life import storybook
 import ui
 
 
@@ -58,6 +59,26 @@ def _nightstand(said):
                    f"On her nightstand: {nightstand.short([i for i in mine if i not in now])}.\n"
                    "She picks for herself, talking to you or in her free time. /nightstand mochi hands her something, "
                    "/nightstand off mochi (or off alone) puts it back.")
+
+
+def _book_notes():
+    """/read notes: what was written about each chapter, and where the bookmark is."""
+    had, c = storybook.notes(), storybook.coming()
+    if c is None:
+        return "The book is missing: life/books/moonlit_library.md."
+    lines = [f"{storybook.TITLE}, by {storybook.AUTHOR}. Next: {storybook.name(c)} (/read chapter 1 starts it over)."]
+    lines += [f"{storybook.name(storybook.chapter(n))} ({had[n][0][:10]})\n  {had[n][1]}" for n in sorted(had)]
+    return "\n\n".join(lines + ([] if had else ["No notes yet: one is written each time a chapter has been read."]))
+
+
+def _bookmark(said):
+    """/read chapter 3 (or three): the bookmark moved there."""
+    from core.timewords import WORD_NUMBERS
+
+    word = said[0] if said else ""
+    c = storybook.move_to(int(word) if word.isdigit() else int(WORD_NUMBERS.get(word, 0)))
+    ui.add_message("system", f"The bookmark is at {storybook.name(c)}." if c
+                   else f"Which one? /read chapter 1 to {len(storybook.chapters())}.")
 
 
 def _mood_check(count):
@@ -253,7 +274,13 @@ def handle(text):
         word = text[len("/read"):].strip().lower()
 
         if word in ("", "on", "now"):
-            ui.add_message("system", "She picks up her book." if nightstand.take("book") else "She's already reading.")
+            c = storybook.coming()
+            ui.add_message("system", ("She picks up her book" + (f", at {storybook.name(c)}." if c else "."))
+                           if nightstand.take("book") else "She's already reading.")
+        elif word in ("notes", "note", "story"):
+            ui.add_message("system", _book_notes())
+        elif word.split()[0] in ("chapter", "from"):
+            _bookmark(word.split()[1:])
         elif word in ("off", "done", "stop"):
             ui.add_message("system", "She puts her book down." if nightstand.put_back("book") else "She isn't reading.")
         elif word in ("page", "turn"):

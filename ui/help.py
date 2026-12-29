@@ -138,7 +138,7 @@ _HELP_SECTIONS = [
         ("/blanket", "a blanket round the avatar's shoulders, on or off"),
         ("/rave", "rave gear (a pacifier and glow sticks), on or off"),
         ("/coffee", "a coffee now (/coffee off, sip)"),
-        ("/read", "read its book until you talk to it (/read off, page, look)"),
+        ("/read", "read its book until you talk to it, a chapter each time (/read off, page, look; /read notes for what it wrote about each chapter, /read chapter 3 to move the bookmark)"),
         ("/freetime", "what she did with her free time, and why she picked it (/freetime now for some now)"),
         ("/doze", "doze under a blanket (it also happens by itself late at night; /doze off wakes it)"),
         ("/plushie", "hug Mochi the plushie (/plushie off, squeeze)"),

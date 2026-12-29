@@ -364,7 +364,7 @@ def _choice_prompt(choices):
             else:
                 line += f" (#{p['id']} {p['title']}" + (f": {p['goal']}" if p["goal"] else "") + ")"
         offers.append(f"- {c}: {line}")
-    last = [r["what"] for r in recent_entries(5)][::-1]                # oldest first
+    last = [r["what"] for r in recent_entries(5, chosen=True)][::-1]                # oldest first
     parts = _now_parts()
     if last:
         parts.append("Your last few free times, oldest first: " + ", ".join(last) + ".")
@@ -670,7 +670,7 @@ def _kept_on_again(what, done):
     every hour (2026-12-28: seven of them in a row in the chat). /freetime has them all."""
     if what not in ("wear", "nightstand") or done.get("note") != KEPT_ON:
         return False
-    last = next((e for e in recent_entries(50) if e["what"] != "rest"), None)
+    last = next((e for e in recent_entries(50, chosen=True) if e["what"] != "rest"), None)
     return bool(last) and (last["what"], last["title"], last["note"]) == (what, done["title"][:120], KEPT_ON)
 
 
@@ -741,24 +741,31 @@ def add_entry(what, why, title="", note=""):
     return entry
 
 
-def recent_entries(limit=10):
-    """Newest first."""
+def recent_entries(limit=10, chosen=False):
+    """Newest first. chosen: only what she picked with her free time, not the chapters of the
+    book on her nightstand (life/storybook.py), which are kept here too."""
     def read(c):
         c.execute(_SCHEMA)
-        return c.execute("SELECT id, at, what, why, title, note FROM free_time ORDER BY id DESC LIMIT ?",
+        return c.execute("SELECT id, at, what, why, title, note FROM free_time "
+                         + ("WHERE what != 'book' " if chosen else "") + "ORDER BY id DESC LIMIT ?",
                          (int(limit),)).fetchall()
     rows = notebook._run(read, default=[]) or []
     return [dict(zip(("id", "at", "what", "why", "title", "note"), r)) for r in rows]
 
 
-def journal(limit=200):
-    """The journal entries alone, oldest first: [(at, note)]."""
+def written(what, limit=200):
+    """What she wrote in the entries of one kind, oldest first: [(at, title, note)]."""
     def read(c):
         c.execute(_SCHEMA)
-        return c.execute("SELECT at, note FROM free_time WHERE what='journal' AND note != '' "
-                         "ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
+        return c.execute("SELECT at, title, note FROM free_time WHERE what=? AND note != '' "
+                         "ORDER BY id DESC LIMIT ?", (what, int(limit))).fetchall()
     rows = notebook._run(read, default=[]) or []
-    return [(str(a), str(n)) for a, n in reversed(rows)]
+    return [(str(a), str(t), str(n)) for a, t, n in reversed(rows)]
+
+
+def journal(limit=200):
+    """The journal entries alone, oldest first: [(at, note)]."""
+    return [(a, n) for a, _t, n in written("journal", limit)]
 
 
 def prompt_block():

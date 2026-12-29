@@ -267,7 +267,7 @@ def _read():
             line = ""
 
         if line:
-            out.append((name, line[:700 if name == "hands" else 400 if name == "calendar" else 200]))   # a book needs a few words
+            out.append((name, line[:1000 if name == "hands" else 400 if name == "calendar" else 200]))   # a book, with its note, needs the words
 
     return out
 

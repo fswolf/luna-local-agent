@@ -9,6 +9,10 @@ talk or type to her, or presence sees you come back after being away, she looks
 up and puts the book down. Her own work in the background doesn't make her: only
 someone talking to her does. Walking off puts it down too.
 
+What's in it is life/storybook.py: once she's had it open for a quiet moment she
+reads the next chapter, one each time she takes it, and writes a note on it.
+That note is what she knows of it when you talk (describe).
+
 portrait.reading.enabled off: there's no book on the nightstand.
 """
 import random
@@ -20,22 +24,14 @@ from core import logbook
 
 PAGE_EVERY = (35, 80)         # seconds between page turns and glances
 LOOKUP_SHARE = 0.3            # of those, how many are a look up at you
+READ_AFTER = 30               # seconds of quiet with it open before she reads the chapter
 PUT_DOWN_AFTER = 2.6          # seconds: she looks up, then the book goes down
 
-# in_turn: she took it while talking to you, and that turn isn't you interrupting her
+# in_turn: she took it while talking to you, and that turn isn't you interrupting her.
+# read: the chapter she's read since she took it; busy: she's in the middle of it
 _state = {"on": False, "since": 0.0, "next": 0.0, "in_turn": False, "away": False, "ended": None, "back": False,
-          "thread": None}
+          "read": None, "busy": False, "thread": None}
 
-# What she's reading, so she can talk about it (mind/situation.py puts it in her
-# prompt). It's the book on the portrait: portrait/props/book_open.glb, its
-# pages drawn by portrait/source/props/book/pages.py - change the story
-# there and here together.
-BOOK = {"title": "The Moonlit Library", "author": "E. V. Hollow", "chapter": "Chapter Seven, The Cat Who Kept the Lamps",
-        "pages": "112-113", "short": "chapter seven, about Ink the library cat",
-        "story": ("a small black cat named Ink lights the library's lamps every night so the books won't dream "
-                  "of being forgotten; tonight one lamp won't light, beside a lonely little blue book who asks Ink "
-                  "to leave it dark because it's the only time anyone sits with it - so Ink curls up and stays, "
-                  "and the book reads Ink a poem about the moon")}
 RECENT = 15 * 60              # seconds she still remembers she was reading
 _lock = threading.Lock()
 
@@ -120,7 +116,7 @@ def begin(now=None):
     with _lock:
         if _state["on"]:
             return False
-        _state.update(on=True, since=now, in_turn=_busy(), next=now + random.uniform(*PAGE_EVERY),
+        _state.update(on=True, since=now, read=None, in_turn=_busy(), next=now + random.uniform(*PAGE_EVERY),
                       away=_present() is False)
     _emit("prop", name="book_open", on=True)
     logbook.info("reading", "she picked up her book")
@@ -155,19 +151,33 @@ def page(lookup=None):
 
 
 def describe(now=None):
-    """A line for her prompt (mind/situation.py): what she's reading, or was, or ""."""
+    """A line for her prompt (mind/situation.py): what she's reading, or was, or "". Her own
+    note on the chapter, never the chapter; before she's read it, only that she's opened it."""
+    from life import storybook
+
     now = time.monotonic() if now is None else now
-    b = BOOK
-    book = f"{b['title']} by {b['author']}, {b['chapter']} (pages {b['pages']}): {b['story']}"
+    if not _state["on"] and (_state["ended"] is None or now - _state["ended"] >= RECENT):
+        return ""
+    book, had = f"{storybook.TITLE}, a story by {storybook.AUTHOR}", storybook.notes()
+    read, coming = _state["read"], storybook.coming()
+    # what's in her note is what she knows of it; said last, since it's what a long line would lose
+    if read:
+        said = f"You've read {storybook.name(read)}."
+    elif coming:
+        said = f"You'd only just opened {storybook.name(coming)}, and haven't read it yet."
+        read = storybook.chapter(coming["n"] - 1)
+        said += f" The one before it was {storybook.name(read)}." if read and read["n"] in had else ""
+    else:
+        said = ""
+    note = had[read["n"]][1] if read and read["n"] in had else ""
+    note = f' Your own note on {"it" if _state["read"] else "that one"}: "{note}"' if note else ""
     if _state["on"]:
         mins = int((now - _state["since"]) // 60)
         long = f"for {mins} minutes" if mins >= 2 else "for a moment"
-        return (f"In your hands: a book you've been reading {long}, {book}. He just spoke to you, so you're "
-                "looking up from it and putting it down - mention it only if it fits")
-    if _state["ended"] is not None and now - _state["ended"] < RECENT:
-        why = "when he came back" if _state.get("back") else "a little while ago"
-        return f"A few minutes ago you were reading {b['title']} ({b['short']}); you put it down {why}"
-    return ""
+        return (f"In your hands: a book you've had open {long}, {book}. He just spoke to you, so you're looking up from "
+                f"it and putting it down - mention it only if it fits. {said}{note}").strip()
+    why = "when he came back" if _state.get("back") else "a little while ago"
+    return f"A few minutes ago you were reading {book}; you put it down {why}. {said}{note}".strip()
 
 
 def tick(now=None):
@@ -192,6 +202,38 @@ def tick(now=None):
     elif now >= _state["next"] and not _busy():
         page()
         _state["next"] = now + random.uniform(*PAGE_EVERY)
+    if (_state["on"] and not _state["read"] and not _state["busy"] and now - _state["since"] >= READ_AFTER
+            and _idle() >= READ_AFTER and not _busy() and not _resting()):
+        _state["busy"] = True
+        threading.Thread(target=_chapter, daemon=True, name="chapter").start()
+
+
+def _resting():
+    """The model couldn't be reached for the last chapter: not again for a while."""
+    from mind import reflect
+
+    return reflect._resting("book")
+
+
+def _chapter():
+    """The next chapter, in the background (life/storybook.py). Yours to interrupt: it's
+    tried again when it's quiet."""
+    from life import storybook
+    from mind import reflect
+
+    try:
+        read = storybook.read_next()
+        if read:
+            _state["read"] = read
+            import ui
+
+            ui.add_message("system", f"{config.AGENT_NAME} read {read['label']} of {storybook.TITLE} (/read notes)")
+    except reflect.Interrupted:
+        pass
+    except Exception:
+        logbook.exception("reading", "the chapter failed")
+    finally:
+        _state["busy"] = False
 
 
 def _loop():

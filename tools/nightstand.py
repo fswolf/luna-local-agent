@@ -76,7 +76,11 @@ def _use_nightstand(take="", put_back=""):
     if no_room:
         notes.append(f"You couldn't take {nightstand.short(no_room)} as well: your hands hold one thing at a time.")
     if "book" in took:
-        notes.append("You'll look up and put the book down when someone talks to you next.")
+        from life import storybook
+
+        c = storybook.coming()
+        notes.append((f"It's open at {storybook.name(c)}; you'll read it once it's quiet. " if c else "")
+                     + "You'll look up and put the book down when someone talks to you next.")
     said = "Done." if did or took else "Nothing has changed: it's already like that."
     return " ".join([said, nightstand.on_now(), *notes])
 
@@ -94,7 +98,7 @@ def _names(items):
 def _whats_there(mine):
     from life import nightstand
 
-    return "On your nightstand: " + nightstand._and(nightstand.ITEMS[i]["name"] for i in mine) + "."
+    return "On your nightstand: " + nightstand._and(nightstand.called(i) for i in mine) + "."
 
 
 # -- its own free time (mind/freetime.py) ------------------------------------
@@ -189,7 +193,7 @@ def listing():
     from life import nightstand
 
     mine = nightstand.have()
-    return "\n".join([f"- {nightstand.ITEMS[i]['name']}" for i in random.sample(mine, len(mine))]
+    return "\n".join([f"- {nightstand.called(i)}" for i in random.sample(mine, len(mine))]
                      + [nightstand.on_now(),
                         "Have any of it with you, or none, or stay as you are; what you don't name goes back. Your hands hold "
                         "one thing at a time (the book, Mochi or the cup); the blanket and the binky go with anything."])

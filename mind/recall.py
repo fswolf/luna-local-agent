@@ -2,7 +2,8 @@
 
 Her memory is in several places: facts (mind/factstore.py), what she's
 concluded about each person (mind/conclusions.py), her notes on past
-conversations (mind/notebook.py episodes) and the transcript itself. Each
+conversations (mind/notebook.py episodes), the transcript itself, and the book
+on its nightstand as far as it's read (life/storybook.py). Each
 has its own tool, and each answers with raw lines she then has to weigh.
 The ask_memory tool asks all of them at once:
 
@@ -169,6 +170,14 @@ def _journal(question):
     return [f"({by_text[t][:10]}) {_short(t, 400)}" for t in _pick(question, list(by_text), JOURNAL)]
 
 
+def _book(question):
+    """The book on her nightstand, for a question about it (life/storybook.py): her notes, and
+    passages from the chapters she's read."""
+    from life import storybook
+
+    return [_short(line, 700) for line in storybook.passages(question, _pick)]
+
+
 def _short(text, n):
     text = " ".join(str(text or "").split())
     return text if len(text) <= n else text[:n - 1] + "…"
@@ -248,6 +257,7 @@ def gather(question, about=""):
         put(f"What you've concluded about {name}", _conclusions, question, name)
     put("Your notes on past conversations", _episodes, question)
     put("Your own journal (written in your free time)", _journal, question)
+    put("The book you're reading, The Moonlit Library (a story: none of it happened to anyone)", _book, question)
     put("Past conversations (word for word)", _transcript, question)
     return found
 
@@ -264,7 +274,7 @@ def _prompt(question, found):
         f"Today is {datetime.now():%Y-%m-%d}.\n\n"
         f"The question: {question}\n\n"
         "Answer it in one to three plain sentences, from what's below and nothing else. Say how you "
-        "know: they told you, it's your own read, you wrote it in your journal, or it came up in a conversation (with the date when "
+        "know: they told you, it's your own read, you wrote it in your journal, you read it in your book, or it came up in a conversation (with the date when "
         "it matters). What they told you outranks your own read, and newer outranks older; if two "
         "disagree, say so. A fact marked (not sure) is a maybe. If nothing below answers it, say you "
         "don't know, and what's closest if anything is. Don't add anything that isn't below.\n\n"
@@ -289,6 +299,7 @@ def _ask(prompt):
 _KINDS = (("(facts)", "fact", "facts"), ("concluded", "conclusion", "conclusions"),
           ("notes", "note on a conversation", "notes on conversations"),
           ("journal", "journal entry", "journal entries"),
+          ("a story", "line from your book", "lines from your book"),
           ("", "past exchange", "past exchanges"))
 
 
