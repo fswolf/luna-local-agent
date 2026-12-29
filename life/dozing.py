@@ -12,9 +12,11 @@ come back - she wakes with a start (wake_startle), stretches, and the
 blanket comes off a few seconds later. After portrait.dozing.minutes she
 wakes on her own, gently (no start).
 
-If she's reading when it's time, she puts the book down without looking up
-first: she fell asleep over it. Not while she's in the lewd or grudge row,
-has walked away, or has her coffee. /doze starts it by hand, at any hour.
+If she's reading or has her coffee when it's time, they go back on her
+nightstand first (the book without a look up: she fell asleep over it); Mochi
+stays in her arms, and a blanket she'd already taken stays on when she wakes
+(life/nightstand.py). Not while she's in the lewd or grudge row, or has walked
+away. /doze starts it by hand, at any hour.
 """
 import random
 import threading
@@ -87,21 +89,6 @@ def _not_now():
     return reading._not_now()
 
 
-def _coffee():
-    from life import reading
-
-    return reading._coffee()
-
-
-def _reading():
-    try:
-        from life import reading
-
-        return reading.holding()
-    except Exception:
-        return False
-
-
 def _emit(kind, /, **data):
     try:
         from web import livefeed
@@ -112,13 +99,11 @@ def _emit(kind, /, **data):
 
 
 def _blanket_on():
-    """Is her blanket already on by hand (/blanket)? Then it stays when she wakes."""
-    try:
-        from commands import portrait
+    """Has she her blanket from her nightstand on already (life/nightstand.py)? Then it's hers
+    to put back, and it stays when she wakes."""
+    from life import nightstand
 
-        return bool(portrait._blanket["on"])
-    except Exception:
-        return False
+    return nightstand.is_out("blanket")
 
 
 def _later(seconds, fn):
@@ -137,14 +122,10 @@ def begin(now=None, by_hand=True):
         _state["token"] += 1
         token = _state["token"]
         _state.update(on=True, since=now, by_hand=by_hand, away=_present() is False, quiet_from=now - _idle())
-    if _reading():                                     # fell asleep over her book: no look up
-        from life import reading
+    from life import nightstand
 
-        reading.finish(look_up=False)
-    if _coffee():
-        from life import coffee
-
-        coffee.finish()
+    for item in ("book", "cup"):                       # she falls asleep over them (Mochi stays in her arms)
+        nightstand.put_back(item)
     _emit("gesture", name="sleepy_lean", src="dozing")
     _state["blanket"] = not _blanket_on()              # ours to take off again
     if _state["blanket"]:
@@ -170,8 +151,8 @@ def wake(startle=True):
     if startle:
         _emit("gesture", name="wake_startle", src="dozing")
     _later(STRETCH_AFTER if startle else 0.8, lambda: _state["token"] == token and _emit("gesture", name="stretch", src="dozing"))
-    if _state["blanket"] and not _blanket_on():
-        _later(BLANKET_OFF_AFTER, lambda: _state["token"] == token and _emit("prop", name="blanket", on=False))
+    if _state["blanket"]:                              # (unless she took it for herself meanwhile)
+        _later(BLANKET_OFF_AFTER, lambda: _state["token"] == token and not _blanket_on() and _emit("prop", name="blanket", on=False))
     logbook.info("dozing", "she woke up")
     return True
 
@@ -212,8 +193,7 @@ def tick(now=None):
     after = float(getattr(config, "PORTRAIT_DOZING_AFTER", 20)) * 60
     quiet_from = now - idle
     fresh = _state["spent"] is None or quiet_from > _state["spent"] + 1   # not the stretch she already slept through
-    if (enabled() and night() and idle >= after and fresh and _watching() and not _busy() and not _not_now()
-            and not _coffee()):
+    if enabled() and night() and idle >= after and fresh and _watching() and not _busy() and not _not_now():
         begin(now, by_hand=False)
 
 

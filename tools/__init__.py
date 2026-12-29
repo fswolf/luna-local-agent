@@ -194,13 +194,13 @@ def attach(name):
     return routing.attach_tool(name)
 
 
-# Tool groups a roleplay turn keeps (llm/session.py roleplay): her toys and her clothes.
-ROLEPLAY_GROUPS = ("Toys", "Lovense", "Wardrobe")
+# Tool groups a roleplay turn keeps (llm/session.py roleplay): her toys, her clothes and her nightstand.
+ROLEPLAY_GROUPS = ("Toys", "Lovense", "Wardrobe", "Nightstand")
 
 
 def roleplay_names():
     """The tools a roleplay turn may have: her toys', when they're running, and
-    her clothes, which only change by her calling for it."""
+    her clothes and the things on her nightstand, which only change by her calling for it."""
     return [n for n in _REGISTRY if group_of(n) in ROLEPLAY_GROUPS]
 
 
@@ -262,6 +262,7 @@ _GROUPS = (
     ("Knowledge", ("search_docs",)),
     ("Textures", ("make_texture",)),
     ("Wardrobe", ("change_outfit",)),
+    ("Nightstand", ("use_nightstand",)),
     ("Self", ("introspect", "self_status", "recall_episodes", "reflect_now")),
     ("Projects", ("start_project", "update_project", "project_notes", "work_on_project", "undo_changes",
                   "update_plan")),
@@ -552,3 +553,4 @@ from . import calendars  # noqa: E402,F401
 from . import code       # noqa: E402,F401
 from . import page       # noqa: E402,F401
 from . import wardrobe   # noqa: E402,F401
+from . import nightstand   # noqa: E402,F401

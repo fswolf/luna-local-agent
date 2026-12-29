@@ -27,6 +27,9 @@ picks one and says why:
   dress     put her clothes back on (only while some are off, on the
             open portrait or as it was left): left undressed after a
             scene, she gets dressed when she feels like it - or doesn't
+  nightstand  what to have with her from her nightstand (life/nightstand.py): her
+            book, Mochi the plushie, her coffee, her blanket, her binky, or none
+            of it. Asked and answered like wear (tools/nightstand.py)
   rest      nothing at all
 
 It's hers to spend: she's told how things are (the time, her mood, how long
@@ -58,11 +61,12 @@ CHOICES = {
     "journal": "write a few lines in your journal",
     "wear": "decide what to have on",
     "dress": "put your clothes back on",
+    "nightstand": "have something with you from your nightstand, or put something back",
     "rest": "rest and do nothing for a while",
 }
-DEFAULT_CHOICES = "read, look_up, library, make, journal, wear, dress, rest"
+DEFAULT_CHOICES = "read, look_up, library, make, journal, wear, dress, nightstand, rest"
 PASSAGE = 3500          # characters read in one sitting (about 900 tokens)
-KEPT_ON = "kept it on"  # the note on a wear that changed nothing
+KEPT_ON = "kept it on"  # the note on a wear, or a look at its nightstand, that changed nothing
 KEEP_DONE = 200         # finished files remembered, so a new one is picked next
 _PERSONA = 600          # characters of her personality in the choice prompt
 _now_running = threading.Lock()
@@ -87,7 +91,17 @@ def _word(text):
         return "dress"
     if w in ("kiwix", "offline_library", "the_library"):
         return "library"
+    if w not in CHOICES and (w == "night_stand" or len(w.split("_")) < 4 and _on_nightstand(w)):
+        return "nightstand"                 # it answered with the thing itself: "mochi", "my blanket"
     return "look_up" if w in ("lookup", "look", "search") else w
+
+
+def _on_nightstand(text):
+    """Does it name something on its nightstand? Not the book: that could be the one it reads
+    in its knowledge folders."""
+    from life import nightstand
+
+    return any(i != "book" for i in nightstand.named(str(text).replace("_", " ")))
 
 
 def menu():
@@ -113,6 +127,8 @@ def _usable(choice):
         return len(_sets()[1]) > 1 or bool(_outfits())
     if choice == "dress":
         return bool(_undressed())
+    if choice == "nightstand":
+        return _nightstand() != ""
     return True
 
 
@@ -146,6 +162,23 @@ def _has_on():
     except Exception:
         return ""
     return said[:1].lower() + said[1:]
+
+
+def _nightstand():
+    """What's on its nightstand and what it has with it, for that choice; "" with no portrait
+    to show it."""
+    try:
+        from life import dozing, nightstand
+        from tools import nightstand as stand
+
+        if not stand._there() or dozing.asleep():         # asleep: nothing's picked up
+            return ""
+        now = nightstand.out()
+        rest = [i for i in nightstand.have() if i not in now]
+        return "; ".join(([f"you have {nightstand._and(map(nightstand._where, now))}"] if now else [])
+                         + ([f"on it: {nightstand.short(random.sample(rest, len(rest)))}"] if rest else []))
+    except Exception:
+        return ""
 
 
 def _outfits():
@@ -315,6 +348,8 @@ def _choice_prompt(choices):
             line += f" ({_undressed()})"
         if c == "wear" and _has_on():
             line += f" ({_has_on()})"
+        if c == "nightstand":
+            line += f" ({_nightstand()})"
         if c == "make":
             p = _own_project()
             if p.get("play"):               # its own time there: what it was up to, like the book it's partway through
@@ -351,6 +386,8 @@ def _parse(reply, choices):
         word = r"dress(?:ed)?" if c == "dress" else c.replace("_", "[ _]")    # "I'll get dressed"
         if re.search(rf"\b{word}\b", first, re.I):
             return c, first
+    if "nightstand" in choices and _on_nightstand(first):        # "I'd like to curl up with Mochi"
+        return "nightstand", first
     return None, ""
 
 
@@ -556,6 +593,12 @@ def _do_journal(ask):
     return {"title": "", "note": note}
 
 
+def own_words(why):
+    """Why it picked something, handed back to it as its own. The prompt comes in as the user, so a bare
+    "I want to knit you a little scarf" was read as the user's: "Ryan wants to knit me a scarf" (2026-12-28)."""
+    return f'What you said when you picked it (your own words; "you" in them is {config.USER_NAME or "the user"}): "{why}"'
+
+
 def _do_wear(ask, why=""):
     """What to have on: anything it has, as much or as little as it likes, said in its
     own words (tools/wardrobe.py choose). It gets what there is, what it has on and
@@ -565,7 +608,7 @@ def _do_wear(ask, why=""):
     # No example answer, and no advice: a small model copies the one and obeys the other
     reply = ask("\n\n".join(_now_parts() + [
         "You're deciding what to wear. It's entirely up to you."
-        + (f" What made you think of it: {why}" if why else ""),
+        + (f" {own_words(why)}" if why else ""),
         "What you have:\n" + wardrobe.wardrobe(),
         "Answer with only what you want to have on, with commas between, and the name of a set if you want one. "
         "Nothing else."]), 40, temperature=WEAR_WARMTH)
@@ -580,6 +623,31 @@ def _do_wear(ask, why=""):
     return {"title": look, "note": "", "said": "took everything off" if look == "nothing" else f"changed: {look}"}
 
 
+def _do_nightstand(ask, why=""):
+    """What to have with it from its nightstand, said in its own words (tools/nightstand.py choose)."""
+    from life import nightstand
+    from tools import nightstand as stand
+
+    reply = ask("\n\n".join(_now_parts() + [
+        "You're at your nightstand, picking what to have with you. It's entirely up to you."
+        + (f" {own_words(why)}" if why else ""),
+        "What you have there:\n" + stand.listing(),
+        "Answer with only what you want to have with you, with commas between, or nothing. Nothing else."]),
+        40, temperature=WEAR_WARMTH)
+    got = stand.pick(reply)
+    logbook.info("freetime", "nightstand: %r -> %s", (reply or "")[:160],
+                 "nothing it could mean" if got is None else nightstand.short(got[2]) + ("" if got[0] or got[1] else " (as it was)"))
+    if got is None:
+        return None
+    taken, back, now = got
+    title = nightstand.short(now)
+    if not taken and not back:
+        return {"title": title, "note": KEPT_ON, "said": f"kept {title} with her" if now else "left it all on her nightstand"}
+    said = " and ".join(([f"took {nightstand.short(taken)} from her nightstand"] if taken else [])
+                        + ([f"put {nightstand.short(back)} back"] if back else []))
+    return {"title": title, "note": "", "said": said}
+
+
 def _do_dress(ask):
     if not _undressed():
         return None                 # dressed since she chose (you did it): a rest
@@ -589,20 +657,21 @@ def _do_dress(ask):
     return {"title": "", "note": ""}
 
 
-_DOING = {"read": _do_read, "look_up": _do_look_up, "library": _do_library, "make": _do_make, "journal": _do_journal, "wear": _do_wear, "dress": _do_dress}
-_TOLD_WHY = ("wear", "make")         # what it does then goes by why it picked it
+_DOING = {"read": _do_read, "look_up": _do_look_up, "library": _do_library, "make": _do_make, "journal": _do_journal, "wear": _do_wear, "dress": _do_dress,
+          "nightstand": _do_nightstand}
+_TOLD_WHY = ("wear", "make", "nightstand")         # what it does then goes by why it picked it
 _SAID = {"read": "read {title}", "look_up": "looked up {title} on the web",
          "library": "looked up {title} in the offline library", "make": "worked on {title}", "journal": "wrote in her journal",
-         "wear": "changed: {title}", "dress": "got dressed again"}
+         "wear": "changed: {title}", "dress": "got dressed again", "nightstand": "had {title} with her"}
 
 
 def _kept_on_again(what, done):
-    """Still in what it kept on last time, with nothing but rests since: said once, not
+    """Still with what it kept last time (on, or from its nightstand), with nothing but rests since: said once, not
     every hour (2026-12-28: seven of them in a row in the chat). /freetime has them all."""
-    if what != "wear" or done.get("note") != KEPT_ON:
+    if what not in ("wear", "nightstand") or done.get("note") != KEPT_ON:
         return False
     last = next((e for e in recent_entries(50) if e["what"] != "rest"), None)
-    return bool(last) and (last["what"], last["title"], last["note"]) == ("wear", done["title"][:120], KEPT_ON)
+    return bool(last) and (last["what"], last["title"], last["note"]) == (what, done["title"][:120], KEPT_ON)
 
 
 def spend(model, show=None):

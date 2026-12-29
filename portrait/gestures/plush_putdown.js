@@ -1,4 +1,4 @@
-// plush_putdown: she sets her plush down, feeling better (life/plushie.py).
+// plush_putdown: she sets her plush down (life/plushie.py).
 import { HUG, REACH, REST } from './_plush.js';
 
 export default {

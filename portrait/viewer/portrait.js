@@ -512,7 +512,9 @@ function handle(ev) {
         said.done.add(ev.name);
         if (ev.src === 'tag') said.tagged = true;
       }
-      gesture(ev.name, false, 1, !ev.src);      // no src: you asked for it (/portrait wave)
+      // no src: you asked for it (/portrait wave). A routine's own (a sip, a page) never puts down what's in her hands
+      if (!ev.src || ev.src === 'tag' || ev.src === 'meaning' || ev.src === 'aside') withHands(ev.name, '', !ev.src);
+      else if (!GESTURES[ev.name]?.prop || props?.held(GESTURES[ev.name].prop)) gesture(ev.name);   // (no sip while the mug is down)
       break;
     case 'gesture_mode':   // switched in the settings pane or /portrait gestures
       gmode.mode = ev.mode; gmode.chat = ev.chat !== false;
@@ -558,7 +560,9 @@ function handle(ev) {
       mind.emote = em;
       break;
     }
-    case 'prop':       // her morning coffee (coffee.py): pick the mug up, put it down
+    case 'prop':       // something from her nightstand (life/nightstand.py), taken or put back; the rave set
+      given[ev.name] = !!ev.on;
+      if (ev.on) keepTill = clock.elapsedTime + KEEP;
       propEvent(ev);
       break;
     case 'note':       // a reminder (life/stickynotes.py): she writes it on a sticky note, or holds it up
@@ -734,6 +738,25 @@ function busyHands(name) {
   return !name.startsWith(own) && movesArms(name);
 }
 
+// A move from the conversation (her reply, you asking for one) while she has something in
+// her hands. She keeps what she took from her nightstand as long as she likes, so it can't
+// cost her every wave and hug: it goes down for the move, and she takes it up again once
+// things are quiet (takeBack). One about the thing itself ("*hugs Mochi*") is its own move.
+// text: the action's words, when there are any. False if it can't play, true if it does, or
+// the seconds until it will.
+function withHands(name, text = '', asked = false) {
+  if (lewdBlocked(name, asked)) return gesture(name, false, 1, asked);
+  if (!(handsDown > clock.elapsedTime)) {
+    if (!busyHands(name)) return gesture(name, false, 1, asked);
+    const p = props.PROPS[props.names().find(n => props.held(n))];
+    if (p.move && (text ? p.said?.test(text) : p.hugged && /hug|cuddle/.test(name))) return gesture(p.move);
+    if (!putDownFirst()) return gesture(name, false, 1, asked);
+  } else if (!movesArms(name)) return gesture(name, false, 1, asked);
+  // two in one reply ("*waves* ... *jumps*") while it's on its way down: the newer one, as with nothing in her hands
+  const wait = handsDown - clock.elapsedTime, mine = ++waitingMove;
+  setTimeout(() => mine === waitingMove && gesture(name, false, 1, asked), wait * 1000);
+  return wait;
+}
 // A gesture marked lewd plays only while arousal is in a lewd band (or with
 // moods off), unless you asked for it by name - and never while a stream with
 // lewd off is live.
@@ -764,6 +787,7 @@ function gesture(name, publicOnly = false, speed = 1, asked = false) {
   if (moves.play(name, publicOnly, speed)) {
     idle.next = clock.elapsedTime + rand(20, 40);
     const g = GESTURES[name.replace(/_left$/, '')];
+    if (putAside()) handsBack = Math.max(handsBack, clock.elapsedTime + (g ? lengthOf(g) : 3) + AGAIN);
     if (g && g.sound) playSound(g.sound, lengthOf(g)); else stopSound();
     // a gesture can show emotes (emote: 'sweat', { name, at: seconds in }, or a
     // list of those, one after another) and swish her tail while it plays (wag: 0-1)
@@ -797,7 +821,7 @@ function gesture(name, publicOnly = false, speed = 1, asked = false) {
 // You say hi, bye, or ask for a hug.
 function fromYou(text) {
   const t = text.toLowerCase();
-  if (/\b(hugs?|hugging|cuddles?)\b|🤗/.test(t)) setTimeout(() => gesture('hug'), 1200);
+  if (/\b(hugs?|hugging|cuddles?)\b|🤗/.test(t)) setTimeout(() => withHands('hug', t), 1200);
   else if (/^\W*(hi|hey|hello|hiya|heya|yo|morning|good (morning|evening|afternoon)|bye|goodbye|good ?night|see (you|ya)|night night)\b/.test(t)
            || /👋/.test(t)) waveBack = true;
 }
@@ -907,10 +931,8 @@ function undress(pieces) {
     const held = name && !waited.has(piece) && busyHands(name) && props.names().find(n => props.held(n) && !props.PROPS[n].free);
     if (held) {
       waited.add(piece);                                             // once: if it's still in her hands after, the piece just goes
-      const put = GESTURES[props.PROPS[held].putdown || held + '_putdown'];
-      propEvent({ name: held, on: false });
       list.unshift(piece);
-      setTimeout(next, ((put ? lengthOf(put) : 0) + 0.3) * 1000);
+      setTimeout(next, putDownFirst() * 1000);
       return;
     }
     if (name && gesture(name)) {
@@ -927,13 +949,41 @@ function undress(pieces) {
 // into one that isn't for tame mode while it's on.
 const outfitChange = { token: 0 };
 // What's in her hands (the book, her mug) goes down before she changes:
-// seconds until it's down, 0 with nothing to put down. changeSet, changeOutfit, changeLook.
+// seconds until it's down, 0 with nothing to put down. changeSet, changeOutfit, changeLook,
+// withHands, noteEvent. What's still hers to have (given) comes back later: takeBack.
 function putDownFirst() {
   const held = props?.names().find(n => props.held(n) && !props.PROPS[n].free);
   if (!held) return 0;
   const down = GESTURES[props.PROPS[held].putdown || held + '_putdown'];
   propEvent({ name: held, on: false });
-  return (down ? lengthOf(down) : 0) + 0.3;
+  const wait = (down ? lengthOf(down) : 0) + 0.3;
+  handsDown = clock.elapsedTime + wait;
+  handsBack = handsDown + AGAIN;
+  return wait;
+}
+// What the PC says she has (life/nightstand.py, the rave set): the page puts a thing down
+// for a move or a change of clothes, but whether she has it is hers to say.
+const given = {};
+const AGAIN = 12;                 // seconds of quiet after a move before she takes it up again
+const KEEP = 60;                  // seconds she has a thing she's just been given or taken, whatever's playing
+let handsBack = 0, keepTill = 0;
+let handsDown = 0, waitingMove = 0;     // when what's on its way down is down, and the newest move waiting for it
+// Something that wants her arms for a good while: what's in them goes down, and stays down until
+// it's over. She can have Mochi for days, and would never dance to your music otherwise. Her
+// book stays up: people read with music on.
+function armsWanted(name) {
+  return !!mind.lewd || (!props?.PROPS[name]?.eyes && music.energetic && !music.danceOff && musicMood());
+}
+function putAside() {             // in her hands by rights, and down for now
+  return Object.keys(given).find(n => given[n] && propWanted[n] === false && props?.PROPS[n]
+    && !props.PROPS[n].wear && !props.PROPS[n].bone && !props.PROPS[n].free);
+}
+function takeBack(now) {          // called from idleMoves
+  if (now < handsBack || !moves || moves.busy() || mind.stage !== 'idle' || mind.hold) return false;
+  const name = putAside();
+  if (!name || armsWanted(name) || props.names().some(n => props.held(n))) return false;
+  propEvent({ name, on: true });
+  return true;
 }
 // On screen: things in her hands down first, then she turns away (change_set)
 // and put() runs at its swap; put() at once if it can't play. The token: a
@@ -1151,8 +1201,9 @@ function actOut(piece) {
     // nothing takes over from a peak.
     const g = GESTURES[name], lewd = !!g?.lewd;
     if (performance.now() < lewdUntil && !(g?.peak && !GESTURES[lewdPlaying]?.peak)) return;
-    if (!(said.turned && g?.view != null) && gesture(name) && lewd) {
-      lewdUntil = performance.now() + lengthOf(g) * 1000;
+    const plays = !(said.turned && g?.view != null) && withHands(name, text);
+    if (plays && lewd) {
+      lewdUntil = performance.now() + (lengthOf(g) + (plays === true ? 0 : plays)) * 1000;
       lewdPlaying = name;
     }
     return;
@@ -1160,7 +1211,7 @@ function actOut(piece) {
   // said hi back without acting it out: wave anyway
   if (waveBack && /\b(hi|hey|hello|hiya|heya|morning|evening|bye|night|see you)\b/i.test(said.text)) {
     waveBack = false;
-    if (!said.done.size) { said.done.add('wave'); gesture('wave'); }
+    if (!said.done.size) { said.done.add('wave'); withHands('wave'); }
   }
 }
 
@@ -1183,14 +1234,16 @@ function heldPose(g) {
   return Object.fromEntries(Object.entries(last).filter(([b]) => !b.startsWith('+') || b === '+neck' || b === '+head'));
 }
 // A sticky note: written when you ask for a reminder (mode 'write'), held up
-// beside her face when it comes due ('show'), the reminder's words on it. Not
-// while her hands are full (her coffee, book or plushie) or she's asleep.
+// beside her face when it comes due ('show'), the reminder's words on it. What's
+// in her hands (her coffee, book or plushie) goes down for it. Not while she's
+// asleep, or has the glow sticks.
 // ---------------------------------------------------------------------------
 // Music (life/music.py): energetic music and she dances to it, matched to its
 // tempo, with breaks where she just bobs her head on the beat; a calm song,
 // only the bob. Rave styles sometimes bring out the rave set, which goes again
 // when the music stops. Only while she's idle, awake, not cross or lewd, and
-// her hands are free (the glow sticks don't count).
+// her hands are free (the glow sticks don't count): Mochi or her mug goes down for
+// a dance (armsWanted), and she nods along with either in her hands.
 // ---------------------------------------------------------------------------
 const music = { on: false, bpm: 0, beatAt: 0, energetic: false, rave: false, next: 0, run: 0, raved: false, raveTried: false };
 const DANCES = ['dance', 'peace_dance'];        // open hands and peace signs: without the glow sticks
@@ -1199,11 +1252,14 @@ const RAVE_DANCES = ['glowstick_dance'];         // fists round them: with
 function handsFull() {                              // her coffee, book or plushie (the glow sticks don't count)
   return !!props?.names().some(n => props.held(n) && !props.PROPS[n].free);
 }
-function musicFree() {                              // can she move to it right now?
-  if (!music.on || doze.on || mind.hold || mind.stage !== 'idle') return false;
-  if (mind.lewd || mind.row === 'grudge' || warmthBand() === 'cool') return false;
-  return !handsFull();
+function eyesFull() {                               // reading: her eyes are on it
+  return !!props?.names().some(n => props.held(n) && props.PROPS[n].eyes);
 }
+function musicMood() {                              // would she move to it right now?
+  if (!music.on || doze.on || mind.hold || mind.stage !== 'idle') return false;
+  return !(mind.lewd || mind.row === 'grudge' || warmthBand() === 'cool');
+}
+function musicFree() { return musicMood() && !handsFull(); }      // and dance to it?
 function musicEvent(ev) {
   const was = music.on;
   Object.assign(music, { on: !!ev.on && ev.kind !== 'speech', bpm: +ev.bpm || 0, beatAt: +ev.beat_at || 0,
@@ -1215,7 +1271,7 @@ function musicEvent(ev) {
   // the music stopped, or the next song isn't a rave one: the set goes
   if (music.raved && (!music.on || !music.rave)) {
     music.raved = false;
-    propEvent({ name: 'pacifier', on: false });
+    if (!given.pacifier) propEvent({ name: 'pacifier', on: false });    // (a binky she took herself stays in)
     propEvent({ name: 'glowstick_pink', on: false });
   }
 }
@@ -1264,7 +1320,7 @@ function musicDance(now) {
 const BOB = { depth: 0.08, rate: 2.5, follow: 25, halfOver: 140 };
 const bob = { amp: 0, phase: 0, v: 0 };
 function musicBob(dt) {
-  const on = music.on && !music.danceOff && music.bpm > 0 && music.beatAt > 0 && musicFree() && !moves?.busy();
+  const on = music.on && !music.danceOff && music.bpm > 0 && music.beatAt > 0 && musicMood() && !eyesFull() && !moves?.busy();
   if (on) {
     const per = music.bpm > BOB.halfOver ? 2 : 1;            // beats to a nod
     const x = ((Date.now() / 1000 - music.beatAt) * music.bpm / 60 / per) % 1;
@@ -1278,7 +1334,11 @@ function musicBob(dt) {
 let noteToken = 0;
 function noteEvent(ev) {
   if (!props || !moves || doze.on) return;
-  if (props.names().some(n => n !== 'note' && props.held(n))) return;
+  if (props.names().some(n => n !== 'note' && props.held(n))) {
+    const wait = putDownFirst();
+    if (wait) setTimeout(() => noteEvent(ev), wait * 1000);
+    return;
+  }
   const name = ev.mode === 'show' ? 'note_show' : 'note_write', g = GESTURES[name];
   if (!g) return;
   props.noteText(ev.text || '');
@@ -1305,7 +1365,7 @@ function gripPose(name) {
 // What each prop should be doing now. The pickup shows it and sets her hold
 // on timers; a "down" that comes first (a phone waking up hands both over at
 // once) must not have them put it back in her hands afterwards.
-const propWanted = {};
+const propWanted = {}, goingDown = {};       // goingDown: when a thing on its way down is down
 function propEvent(ev) {
   const p = props?.PROPS[ev.name];
   if (!p || !moves) return;
@@ -1316,7 +1376,12 @@ function propEvent(ev) {
     return;
   }
   if (ev.on) {
-    if (props.held(ev.name)) return;
+    if (props.held(ev.name)) {
+      // on its way down (put back and taken again at once, or Luna restarted with the page open): once it is, up again
+      const left = (goingDown[ev.name] || 0) - clock.elapsedTime;
+      if (left > 0) setTimeout(still(() => propEvent(ev)), left * 1000);
+      return;
+    }
     // one thing in her hands at a time: whatever she's holding goes down first
     const other = props.names().find(n => n !== ev.name && n !== p.pair && props.held(n));
     if (other) {
@@ -1341,6 +1406,7 @@ function propEvent(ev) {
     const g = GESTURES[p.putdown || ev.name + '_putdown'];
     if (!g) { props.hide(ev.name); if (p.pair) props.hide(p.pair); moves.hold(null); return; }
     gesture(p.putdown || ev.name + '_putdown');
+    goingDown[ev.name] = clock.elapsedTime + lengthOf(g) + 0.1;
     setTimeout(() => moves.hold(null), (g.fade?.[0] ?? 0.3) * 1000 + 50);   // once the gesture has her arm
     setTimeout(() => props.hide(ev.name), (+g.prop_at || 0) * 1000);
   }
@@ -1359,7 +1425,8 @@ function idleFits(v) {
 }
 function idlePool() {
   if (!moves) return { mood: [], everyday: [] };
-  const seen = n => !(GESTURES[n]?.full && framing !== 'full' && !fan?.status().connected) && !lewdBlocked(n);
+  // (something in her hands: only what leaves her arms alone, or it would swing about)
+  const seen = n => !busyHands(n) && !(GESTURES[n]?.full && framing !== 'full' && !fan?.status().connected) && !lewdBlocked(n);
   const mood = mind.idle.filter(n => moves.names.includes(n) || moves.hasClip(n)).filter(seen);
   const everyday = IDLE.filter(n => idleFits(GESTURES[n].idle)).concat(moves.clipsWhere('idle', idleFits)).filter(seen);
   return { mood, everyday };
@@ -1367,15 +1434,18 @@ function idlePool() {
 
 function idleMoves(now, talking) {
   if (doze.on) return;             // asleep: nothing on her own
+  if (takeBack(now)) return;
+  const inHand = handsFull() && props.names().find(n => props.held(n) && !props.PROPS[n].free);
+  if (inHand && mind.stage === 'idle' && now > keepTill && !moves.busy() && armsWanted(inHand)) { putDownFirst(); return; }
   if (music.on && musicDance(now)) return;
   // Holding a pose: nothing else on her own, and back into it as soon as
   // anything that interrupted it has finished.
   if (moves && mind.hold && (moves.names.includes(mind.hold) || moves.hasClip(mind.hold))) {
-    if (!moves.busy()) moves.play(mind.hold);
+    if (!moves.busy() && !busyHands(mind.hold)) moves.play(mind.hold);       // (sulking with Mochi in her arms: he's the pose)
     return;
   }
   if (!moves || moves.busy()) return;
-  if (moves.holding() && handsFull()) return;     // her hands are full (the mug): she sips instead (glow sticks: carry on)
+  if (eyesFull()) return;                         // reading: she turns pages instead
   if (mind.stage === 'idle' && now > idle.next) {
     let pick;
     // half the time, something that suits her mood (agent/moods.json "idle"),
@@ -1389,7 +1459,7 @@ function idleMoves(now, talking) {
     }
     idle.next = now + rand(25, 55);
   }
-  if (talking && now > idle.talkNext) {
+  if (talking && now > idle.talkNext && !handsFull()) {
     const talk = moves.clipsWhere('talk');                  // clips marked "talk" too
     if (idle.talkNext && Math.random() < 0.55)
       moves.play(talk.length && Math.random() < 0.5 ? talk[Math.floor(Math.random() * talk.length)]

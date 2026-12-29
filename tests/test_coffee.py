@@ -1,7 +1,6 @@
-"""Her morning coffee (life/coffee.py) and the pose studio's prop placement
-(livefeed.prop_entry, the gesture file's prop fields). Nothing real is
-touched: the day's cup is kept in a temporary file and the portrait events
-are caught instead of sent.
+"""Her coffee (life/coffee.py) and the pose studio's prop placement (livefeed.prop_entry,
+the gesture file's prop fields). Nothing real is touched: the portrait events are caught
+instead of sent. That it's hers to take is in test_nightstand.py.
 
     python -m unittest discover tests        (from the repo folder)
 """
@@ -16,124 +15,76 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests.offline import FAKE  # noqa: E402,F401  (first: no real servers)
 
-from life import coffee  # noqa: E402
+from life import coffee, nightstand  # noqa: E402
 import config  # noqa: E402
 from web import livefeed  # noqa: E402
 
 
 class Coffee(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.mkdtemp()
-        self.events = []
-        self.nudges = []
+        self.events, self.nudges, self.away = [], [], False
         coffee._state.update(on=False, since=0.0, sip_at=0.0, sips=0)
-        self.patches = [
-            mock.patch.object(coffee, "STATE_FILE", os.path.join(self.tmp, "coffee.json")),
-            mock.patch.object(coffee, "_emit", lambda kind, **d: self.events.append((kind, d))),
-            mock.patch.object(coffee, "_watching", lambda: True),
-            mock.patch.object(coffee, "_someone_here", lambda: True),
-            mock.patch.object(coffee, "_busy", lambda: False),
-            mock.patch.object(coffee, "morning", lambda hour=None: True),
-            mock.patch("mind.mood._nudge", lambda **kw: self.nudges.append(kw)),
-            mock.patch.object(coffee, "_lewd", lambda: False),
-            mock.patch.object(coffee, "_walked_away", lambda: False),
-        ]
-        for p in self.patches:
+        self.addCleanup(coffee._state.update, on=False)
+        for p in (mock.patch.object(coffee, "_emit", lambda kind, **d: self.events.append((kind, d))),
+                  mock.patch.object(coffee, "_busy", lambda: False),
+                  mock.patch.object(coffee, "_walked_away", lambda: self.away),
+                  mock.patch.object(nightstand, "changed", lambda: None),
+                  mock.patch("mind.mood._nudge", lambda **kw: self.nudges.append(kw)),
+                  mock.patch.object(config, "PORTRAIT_COFFEE_MINUTES", 10, create=True),
+                  mock.patch.object(config, "PORTRAIT_COFFEE_WAKE", 0.05, create=True)):
             p.start()
+            self.addCleanup(p.stop)
 
-    def tearDown(self):
-        for p in self.patches:
-            p.stop()
-        coffee._state.update(on=False)
-        shutil.rmtree(self.tmp, ignore_errors=True)
+    def test_never_by_the_clock(self):
+        for now in range(0, 24 * 3600, 900):
+            coffee.tick(now=now)
+        self.assertEqual((coffee.holding(), self.events), (False, []))
 
-    def test_morning_window(self):
-        self.patches[5].stop()
-        try:
-            with mock.patch.object(config, "PORTRAIT_COFFEE_FROM", 5, create=True), \
-                 mock.patch.object(config, "PORTRAIT_COFFEE_TO", 11, create=True):
-                self.assertTrue(coffee.morning(5))
-                self.assertTrue(coffee.morning(10))
-                self.assertFalse(coffee.morning(11))
-                self.assertFalse(coffee.morning(3))
-            # a window over midnight (a night owl's coffee)
-            with mock.patch.object(config, "PORTRAIT_COFFEE_FROM", 22, create=True), \
-                 mock.patch.object(config, "PORTRAIT_COFFEE_TO", 2, create=True):
-                self.assertTrue(coffee.morning(23))
-                self.assertTrue(coffee.morning(1))
-                self.assertFalse(coffee.morning(12))
-        finally:
-            self.patches[5].start()
+    def test_sips_until_its_empty(self):
+        coffee.begin(now=0)
+        self.assertEqual(self.events, [("prop", {"name": "mug", "on": True})])
+        coffee.tick(now=10)                              # too soon for the first sip
+        self.assertEqual(len(self.events), 1)
+        coffee.tick(now=60)
+        self.assertEqual(self.events[-1], ("gesture", {"name": "coffee_sip", "src": "coffee"}))
+        self.assertEqual(self.nudges, [{"energy": 0.05, "why": "a sip of coffee"}])
+        coffee._state["sip_at"] = 0
+        with mock.patch.object(coffee, "_busy", lambda: True):
+            coffee.tick(now=500)                         # mid-turn: no sip over her words
+        self.assertEqual(coffee._state["sips"], 1)
+        coffee.tick(now=601)                             # ten minutes: nothing left to sip, and still hers to hold
+        self.assertEqual((coffee._state["sips"], coffee.holding(), coffee.empty(now=601)), (1, True, True))
 
-    def test_once_a_day(self):
-        coffee.tick(now=100)
-        self.assertTrue(coffee.holding())
-        self.assertEqual(self.events[0], ("prop", {"name": "mug", "on": True}))
-        self.assertTrue(coffee.had_today())
-        coffee.finish()
-        self.events.clear()
-        coffee.tick(now=200)
-        self.assertFalse(coffee.holding())            # already had one today
-        self.assertEqual(self.events, [])
+    def test_a_fresh_one(self):
+        coffee.begin(now=0)
+        self.assertFalse(coffee.begin(now=300))          # still some in it
+        self.assertTrue(coffee.begin(now=700))           # empty: poured again, without picking the mug up twice
+        self.assertFalse(coffee.empty(now=701))
+        self.assertEqual([k for k, _ in self.events], ["prop"])
 
-    def test_waits_for_someone(self):
-        with mock.patch.object(coffee, "_someone_here", lambda: False):
-            coffee.tick(now=100)
-        self.assertFalse(coffee.holding())
-        with mock.patch.object(coffee, "_watching", lambda: False):
-            coffee.tick(now=100)
-        self.assertFalse(coffee.holding())
-        with mock.patch.object(config, "PORTRAIT_COFFEE", False, create=True):
-            coffee.tick(now=100)
-        self.assertFalse(coffee.holding())
+    def test_what_she_knows(self):
+        with mock.patch.object(coffee.time, "monotonic", lambda: 100.0):
+            self.assertEqual(coffee.describe(), "")
+            coffee.begin()
+            self.assertIn("just poured", coffee.describe())
+            coffee.sip()
+            self.assertIn("1 sip in", coffee.describe())
+        with mock.patch.object(coffee.time, "monotonic", lambda: 1000.0):
+            self.assertEqual(coffee.describe(), "In your hands: your coffee mug, empty now")
 
-    def test_sips_and_finishes(self):
-        with mock.patch.object(config, "PORTRAIT_COFFEE_MINUTES", 10, create=True), \
-             mock.patch.object(config, "PORTRAIT_COFFEE_WAKE", 0.05, create=True):
-            coffee.begin(now=0)
-            coffee.tick(now=10)                          # too soon for the first sip
-            self.assertEqual(coffee._state["sips"], 0)
-            coffee.tick(now=60)
-            self.assertEqual(coffee._state["sips"], 1)
-            self.assertIn(("gesture", {"name": "coffee_sip", "src": "coffee"}), self.events)
-            self.assertEqual(self.nudges[0]["energy"], 0.05)
-            with mock.patch.object(coffee, "_busy", lambda: True):
-                coffee.tick(now=500)                     # mid-turn: no sip over her words
-            self.assertEqual(coffee._state["sips"], 1)
-            coffee.tick(now=601)                         # ten minutes: done
-        self.assertFalse(coffee.holding())
-        self.assertEqual(self.events[-1], ("prop", {"name": "mug", "on": False}))
-
-    def test_not_while_asleep(self):
-        with mock.patch.object(coffee, "_asleep", lambda: True):
-            coffee.tick(now=100)
-            self.assertFalse(coffee.holding())           # asleep: no cup
-            self.assertFalse(coffee.had_today())         # still owed one
-        coffee.tick(now=200)                             # awake: the morning cup
-        self.assertTrue(coffee.holding())
-
-    def test_not_while_lewd(self):
-        with mock.patch.object(coffee, "_lewd", lambda: True):
-            coffee.tick(now=100)
-            self.assertFalse(coffee.holding())           # no cup while lewd
-            self.assertFalse(coffee.had_today())         # still owed one
-            coffee.begin(now=100)                        # /coffee still works
-            coffee.tick(now=110)
-            self.assertTrue(coffee.holding())
-            coffee.finish()
-        os.remove(coffee.STATE_FILE)                     # (the /coffee cup counted as today's)
-        coffee.tick(now=200)                             # out of it: the morning cup
-        self.assertTrue(coffee.holding())
-        with mock.patch.object(coffee, "_lewd", lambda: True):
-            coffee.tick(now=210)                         # lewd (aroused): it goes down
+    def test_walking_off_puts_it_down(self):
+        coffee.begin(now=0)
+        self.away = True
+        coffee.tick(now=5)
         self.assertFalse(coffee.holding())
         self.assertEqual(self.events[-1], ("prop", {"name": "mug", "on": False}))
 
     def test_start_clears_a_stale_mug(self):
-        with mock.patch("threading.Thread"):
-            coffee._state["thread"] = None
+        thread = coffee._state["thread"]
+        self.addCleanup(coffee._state.update, thread=thread)
+        coffee._state["thread"] = None
+        with mock.patch.object(coffee.threading, "Thread"):
             coffee.start()
-            coffee._state["thread"] = None
         self.assertEqual(self.events[0], ("prop", {"name": "mug", "on": False}))
 
     def test_begin_twice(self):

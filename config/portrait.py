@@ -111,26 +111,21 @@ PORTRAIT_GESTURES_OFFERED = int(_portrait_cfg.get("gestures_offered", 8))
 # gesture file names one, sound: 'touch-self'. No file there, no sound.
 # sound_volume 0-1.
 PORTRAIT_SOUNDS = flag(_portrait_cfg.get("sounds", True))
-# Her morning coffee (life/coffee.py): once a day, between from and to (hours,
-# 24h clock), the first time you're around she picks up her mug, takes a
-# sip every few minutes, and puts it down after `minutes`. Each sip wakes
-# her up a little (energy, 0 for none).
-#   "coffee": { "enabled": true, "from": 5, "to": 11, "minutes": 40, "sip_minutes": 4, "wake": 0.03 }
+# What's on her nightstand (life/nightstand.py): her book, Mochi the plushie, her coffee
+# cup, a blanket and a binky, hers to take and put back. enabled off takes one off it.
+# The coffee: a sip every few minutes, each one waking her up a little (energy, 0 for
+# none), until the cup is empty after `minutes`.
+#   "coffee": { "enabled": true, "minutes": 40, "sip_minutes": 4, "wake": 0.03 }
 _coffee_cfg = dict(_portrait_cfg.get("coffee", {}) or {})
 PORTRAIT_COFFEE = flag(_coffee_cfg.get("enabled", True))
-PORTRAIT_COFFEE_FROM = int(_coffee_cfg.get("from", 5))
-PORTRAIT_COFFEE_TO = int(_coffee_cfg.get("to", 11))
-PORTRAIT_COFFEE_MINUTES = float(_coffee_cfg.get("minutes", 40))
+PORTRAIT_COFFEE_MINUTES = max(1.0, float(_coffee_cfg.get("minutes", 40)))
 PORTRAIT_COFFEE_SIP_MINUTES = float(_coffee_cfg.get("sip_minutes", 4))
 PORTRAIT_COFFEE_WAKE = float(_coffee_cfg.get("wake", 0.03))
-# She reads a book (life/reading.py) when nobody has talked to her for `after`
-# minutes, turning a page now and then, and puts it down when you're back
-# (or after `minutes`).
-#   "reading": { "enabled": true, "after": 10, "minutes": 60 }
+#   "reading": { "enabled": true }, "plushie": { "enabled": true }
 _reading_cfg = dict(_portrait_cfg.get("reading", {}) or {})
 PORTRAIT_READING = flag(_reading_cfg.get("enabled", True))
-PORTRAIT_READING_AFTER = max(1.0, float(_reading_cfg.get("after", 10)))
-PORTRAIT_READING_MINUTES = max(1.0, float(_reading_cfg.get("minutes", 60)))
+_plushie_cfg = dict(_portrait_cfg.get("plushie", {}) or {})
+PORTRAIT_PLUSHIE = flag(_plushie_cfg.get("enabled", True))
 # Late at night (from `from` to `to` o'clock), when nobody has talked to her
 # for `after` minutes, she pulls her blanket round her and dozes off
 # (life/dozing.py) until you're back, or for `minutes` at most.
@@ -144,15 +139,6 @@ PORTRAIT_DOZING_MINUTES = max(1.0, float(_dozing_cfg.get("minutes", 90)))
 # Sticky notes (life/stickynotes.py): she writes a reminder down when she sets
 # it and holds the note up when it comes due.
 PORTRAIT_STICKY_NOTES = flag(_portrait_cfg.get("sticky_notes", True))
-# Her plushie (life/plushie.py): when her mood has been one of `moods` for
-# `after` seconds she hugs Mochi, her moon-cat plush, and sets him down once
-# she feels better (or after `minutes`).
-#   "plushie": { "enabled": true, "moods": ["sad", "hurt", "sulky"], "after": 60, "minutes": 30 }
-_plushie_cfg = dict(_portrait_cfg.get("plushie", {}) or {})
-PORTRAIT_PLUSHIE = flag(_plushie_cfg.get("enabled", True))
-PORTRAIT_PLUSHIE_MOODS = [str(m) for m in (_plushie_cfg.get("moods") or ["sad", "hurt", "sulky"])]
-PORTRAIT_PLUSHIE_AFTER = max(0.0, float(_plushie_cfg.get("after", 60)))
-PORTRAIT_PLUSHIE_MINUTES = max(1.0, float(_plushie_cfg.get("minutes", 30)))
 PORTRAIT_SOUND_VOLUME = max(0.0, min(1.0, float(_portrait_cfg.get("sound_volume", 0.8))))
 # Hologram fans (web/holofan.py, docs/fans.md). An HDMI fan just shows
 # /portrait/?fan=1. A WiFi fan run by the Holoscope app (P56, PD42...) gets

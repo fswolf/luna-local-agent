@@ -195,11 +195,11 @@ def _calendar():
 
 
 def _hands():
-    """What she's holding or doing on her portrait: her coffee (life/coffee.py), a book
-    (life/reading.py), her plushie (life/plushie.py), or she's dozed off under her
-    blanket (life/dozing.py)."""
+    """What she has with her on her portrait, off her nightstand: her coffee (life/coffee.py),
+    her book (life/reading.py), her plushie (life/plushie.py), her blanket and binky
+    (life/nightstand.py), or that she's dozed off under her blanket (life/dozing.py)."""
     out = []
-    for mod in ("coffee", "reading", "plushie", "dozing"):
+    for mod in ("coffee", "reading", "plushie", "nightstand", "dozing"):
         try:
             line = importlib.import_module("life." + mod).describe()
         except Exception:

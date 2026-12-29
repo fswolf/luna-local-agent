@@ -620,14 +620,14 @@ PAGE = r"""<!DOCTYPE html>
 </section>
 
 <section data-tab="journal" hidden>
-<div class="meta-note">Free time: what the model picked while nobody was talking, why, and what it wrote. A journal entry, a few lines on what was read or looked up, or the underwear set picked.</div>
+<div class="meta-note">Free time: what the model picked while nobody was talking, why, and what it wrote. A journal entry, a few lines on what was read or looked up, the underwear set picked, or what it had with it from its nightstand.</div>
 <div class="empty nb-missing" style="display:none">The journal (agent/notebook.db) can't be read right now.</div>
 <div id="nb-journal">
 <div id="jfilter">
   <select id="jkind" onchange="renderNotebook()">
     <option value="">everything</option><option value="journal">journal</option><option value="read">reading</option>
     <option value="look_up">looked up</option><option value="library">library</option><option value="make">made</option>
-    <option value="wear">underwear set</option><option value="dress">dressed</option><option value="rest">rests</option>
+    <option value="wear">underwear set</option><option value="dress">dressed</option><option value="nightstand">nightstand</option><option value="rest">rests</option>
   </select>
   <input id="jsearch" placeholder="filter..." oninput="renderNotebook()">
 </div>
@@ -808,9 +808,9 @@ function renderNotebook() {
 
   // her free time: what she did, why, what she wrote; rests only when asked for
   const JKIND = {journal: "journal", read: "reading", look_up: "looked up", library: "library", make: "made",
-                 wear: "wore", dress: "dressed", rest: "rest"};
+                 wear: "wore", dress: "dressed", nightstand: "nightstand", rest: "rest"};
   // what happened, for the entries that write nothing (getting dressed, a set kept on)
-  const JDID = {dress: "got dressed again", wear: "put the set on", rest: "rested", make: "worked on it (nothing logged)",
+  const JDID = {dress: "got dressed again", nightstand: "had it with her", wear: "put the set on", rest: "rested", make: "worked on it (nothing logged)",
                 read: "read for a while", look_up: "looked it up (nothing came back)", library: "looked it up (nothing came back)",
                 journal: "sat down to write, and didn't"};
   const jk = document.getElementById("jkind").value, jq = document.getElementById("jsearch").value.toLowerCase();

@@ -3,6 +3,7 @@ import { HOLD, READING } from './_book.js';
 
 const REACH = { leftUpperArm: [0.1, -0.75, -0.95], leftLowerArm: [-0.4, -2.05, 0], leftHand: [-0.3, 0.15, 0.25] };
 export default {
+  prop: 'book_open',
   dur: 2.4, fade: [0.3, 0.3],
   keys: [
     [0.0, { ...HOLD, ...READING }],

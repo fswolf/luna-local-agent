@@ -556,7 +556,7 @@
         "conclusions": true,
         "free_time": true,
         "free_time_every": 90,
-        "free_time_choices": "read, look_up, library, make, journal, wear, dress, rest",
+        "free_time_choices": "read, look_up, library, make, journal, wear, dress, nightstand, rest",
         "free_time_project": "",
         "journal_in_prompt": 2,
         "skills": true,
@@ -630,16 +630,12 @@
         "sound_volume": 0.8,
         "coffee": {
             "enabled": true,
-            "from": 5,
-            "to": 11,
             "minutes": 40,
             "sip_minutes": 4,
             "wake": 0.03
         },
         "reading": {
-            "enabled": true,
-            "after": 10,
-            "minutes": 60
+            "enabled": true
         },
         "dozing": {
             "enabled": true,
@@ -650,14 +646,7 @@
         },
         "sticky_notes": true,
         "plushie": {
-            "enabled": true,
-            "moods": [
-                "sad",
-                "hurt",
-                "sulky"
-            ],
-            "after": 60,
-            "minutes": 30
+            "enabled": true
         }
     },
     "mcp": {

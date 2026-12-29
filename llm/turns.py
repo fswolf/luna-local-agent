@@ -822,7 +822,8 @@ def _ask(text, model, on_text=None, on_sentence=None,
     try:
         from mind import reflect
 
-        reflect.touch()  # any turn, chat included - she's not idle
+        # any turn, chat included - she's not idle. A job's isn't someone talking to her
+        reflect.touch(talked=not str(turn.source or "").startswith("job"))
 
         if remember and turn.lessons:
             from mind import notebook

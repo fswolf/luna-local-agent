@@ -35,6 +35,8 @@ export const PROPS = {
     scale: 0.74,                 // the model is a big mug; this is her size
     pickup: 'coffee_pickup',     // the gestures that pick it up and put it down
     putdown: 'coffee_putdown',   // (their prop_at: when in it the mug appears / goes)
+    said: /\b(coffee|mug|cup|sips?|sipping)\b/i,   // an action in her reply about it ("*hugs her mug*")...
+    move: 'coffee_sip',          // ...is this, not a hug that needs her arms (portrait.js withHands)
   },
   plush: {
     file: 'props/plush.glb',     // her moon-cat plush (portrait/source/props/plush/plush.blend)
@@ -44,6 +46,19 @@ export const PROPS = {
     scale: 1,
     pickup: 'plush_pickup',
     putdown: 'plush_putdown',
+    said: /\b(mochi|plush\w*|teddy|moon.?cat|him)\b/i,
+    move: 'plush_squeeze',
+    hugged: true,                // a hug that doesn't say who for is his
+  },
+  book_open: {
+    file: 'props/book_open.glb', // her book (life/reading.py); where it sits is in props.json
+    hand: 'right',
+    at: [-0.06, -0.14, 0.004],
+    turn: [-0.18, 0.3752, 1.54],
+    scale: 1,
+    eyes: true,                  // hers are on it: no dancing, nodding along or looking about over it
+    said: /\b(book|pages?|reads?|reading)\b/i,
+    move: 'book_read_turn',
   },
   // the rave set (portrait/source/props/rave/rave.blend): a pacifier in her
   // mouth, a glow stick in each hand. Showing the pink stick shows its pair.

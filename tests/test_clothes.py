@@ -223,13 +223,23 @@ class Command(unittest.TestCase):
             emit.assert_any_call("prop", name="pacifier", on=True)
             emit.assert_any_call("prop", name="glowstick_pink", on=True)
             self.assertTrue(portrait.handle("/rave"))
+            emit.assert_any_call("prop", name="pacifier", on=False)
             emit.assert_called_with("prop", name="glowstick_pink", on=False)
+            from life import nightstand
+
+            with mock.patch.dict(nightstand._worn, binky=True):        # her own binky, from her nightstand
+                portrait.handle("/rave on")
+                emit.reset_mock()
+                portrait.handle("/rave off")
+                emit.assert_any_call("prop", name="pacifier", on=True)
 
     def test_blanket_on_off_and_toggle(self):
         from commands import portrait
 
+        from life import nightstand
+
         with mock.patch("web.livefeed.emit") as emit, mock.patch("ui.add_message"), \
-                mock.patch.dict(portrait._blanket, on=False):
+                mock.patch.object(nightstand, "changed"), mock.patch.dict(nightstand._worn, blanket=False):
             self.assertTrue(portrait.handle("/blanket on"))
             emit.assert_called_with("prop", name="blanket", on=True)
             self.assertTrue(portrait.handle("/blanket"))

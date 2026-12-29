@@ -179,7 +179,7 @@ class Switch(unittest.TestCase):
             keys = [key for key, _title, _paths in settings_pane._groups()]
         self.assertEqual(keys[keys.index("voice") + 1], "roleplay")
         self.assertFalse([e for e in launcher.entries() if e[2] == "/roleplay"])
-        self.assertIn("No tool calls, except changing clothes and adult toys", settings_pane.describe("tools.roleplay")[1])
+        self.assertIn("No tool calls, except changing clothes, its nightstand and adult toys", settings_pane.describe("tools.roleplay")[1])
 
     def test_a_setting_that_applies_now(self):
         from config import schema

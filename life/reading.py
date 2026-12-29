@@ -1,18 +1,15 @@
-"""She reads a book while you're quiet.
+"""Her book.
 
-When nobody has talked to her for portrait.reading.after minutes (10 by
-default) and her portrait is open, she brings up an open book (the portrait
-gets a "prop" event and plays book_open_pickup; the book is
+Hers to take from her nightstand when she feels like reading (life/nightstand.py),
+or yours to give her with /read: she brings up an open book (the portrait gets a
+"prop" event and plays book_open_pickup; the book is
 portrait/props/book_open.glb). Every minute or so she turns a page
-(book_read_turn) or looks up at you over it (book_read_lookup). The moment
-a turn happens - you talk or type to her, or presence sees you come back
-after being away - she looks up and puts the book down. After
-portrait.reading.minutes she puts it down on her own, and waits for the
-next quiet stretch.
+(book_read_turn) or looks up at you over it (book_read_lookup). The moment you
+talk or type to her, or presence sees you come back after being away, she looks
+up and puts the book down. Her own work in the background doesn't make her: only
+someone talking to her does. Walking off puts it down too.
 
-Not while she's lewd (aroused) or holding a grudge or has walked away, and not while
-she's having her coffee (life/coffee.py waits for the book the same way). /read
-starts it by hand.
+portrait.reading.enabled off: there's no book on the nightstand.
 """
 import random
 import threading
@@ -25,8 +22,9 @@ PAGE_EVERY = (35, 80)         # seconds between page turns and glances
 LOOKUP_SHARE = 0.3            # of those, how many are a look up at you
 PUT_DOWN_AFTER = 2.6          # seconds: she looks up, then the book goes down
 
-_state = {"on": False, "since": 0.0, "next": 0.0, "by_hand": False, "quiet_from": None,
-          "spent": None, "away": False, "ended": None, "thread": None}
+# in_turn: she took it while talking to you, and that turn isn't you interrupting her
+_state = {"on": False, "since": 0.0, "next": 0.0, "in_turn": False, "away": False, "ended": None, "back": False,
+          "thread": None}
 
 # What she's reading, so she can talk about it (mind/situation.py puts it in her
 # prompt). It's the book on the portrait: portrait/props/book_open.glb, its
@@ -51,10 +49,11 @@ def holding():
 
 
 def _idle():
+    """Seconds since anyone talked to her (her own work in the background doesn't count)."""
     try:
         from mind import reflect
 
-        return reflect.idle_seconds()
+        return reflect.quiet_seconds()
     except Exception:
         return 0.0
 
@@ -106,34 +105,6 @@ def _not_now():
         return False
 
 
-def _coffee():
-    try:
-        from life import coffee
-
-        return coffee.holding()
-    except Exception:
-        return False
-
-
-def _plushie():
-    try:
-        from life import plushie
-
-        return plushie.holding()
-    except Exception:
-        return False
-
-
-def _asleep():
-    """Dozed off (life/dozing.py): nothing gets picked up on its own while she's asleep."""
-    try:
-        from life import dozing
-
-        return dozing.asleep()
-    except Exception:
-        return False
-
-
 def _emit(kind, /, **data):
     try:
         from web import livefeed
@@ -143,25 +114,14 @@ def _emit(kind, /, **data):
         pass
 
 
-def begin(now=None, by_hand=True):
-    """Bring up the book (/read; the routine passes by_hand=False). False if she's already reading."""
+def begin(now=None):
+    """Bring up the book. False if she's already reading."""
     now = time.monotonic() if now is None else now
     with _lock:
         if _state["on"]:
             return False
-    try:                                               # one thing in her hands: Mochi goes down first
-        from life import plushie
-
-        plushie.finish()
-    except Exception:
-        pass
-    if _coffee():                                      # /read with her coffee in hand: the mug goes down first
-        from life import coffee
-
-        coffee.finish()
-    with _lock:
-        _state.update(on=True, since=now, by_hand=by_hand, next=now + random.uniform(*PAGE_EVERY),
-                      away=_present() is False, quiet_from=now - _idle())
+        _state.update(on=True, since=now, in_turn=_busy(), next=now + random.uniform(*PAGE_EVERY),
+                      away=_present() is False)
     _emit("prop", name="book_open", on=True)
     logbook.info("reading", "she picked up her book")
     return True
@@ -173,7 +133,6 @@ def finish(look_up=True):
         if not _state["on"]:
             return False
         _state["on"] = False
-        _state["spent"] = _state["quiet_from"]        # this quiet stretch is used up
         _state["ended"], _state["back"] = time.monotonic(), look_up
     if look_up:
         _emit("gesture", name="book_read_lookup", src="reading")
@@ -214,31 +173,25 @@ def describe(now=None):
 def tick(now=None):
     """One look around; the loop calls this every few seconds."""
     now = time.monotonic() if now is None else now
-    idle = _idle()
-
-    if _state["on"]:
-        here = _present()
-        back = idle < now - _state["since"]                   # a turn since she started
-        if here and _state["away"]:
-            back = True                                       # presence: you walked back in
-        _state["away"] = _state["away"] or here is False
-        minutes = float(getattr(config, "PORTRAIT_READING_MINUTES", 60))
-        if back:
-            finish(look_up=True)
-        elif (now - _state["since"] >= minutes * 60 or _walked_away()           # walked off: always down
-              or (_not_now() and not _state["by_hand"])):
-            finish(look_up=False)
-        elif now >= _state["next"] and not _busy():
-            page()
-            _state["next"] = now + random.uniform(*PAGE_EVERY)
+    if not _state["on"]:
         return
+    if _state["in_turn"]:
+        if _busy():
+            return
+        _state.update(in_turn=False, since=now)               # that turn is over: from here, talking to her is
+    here = _present()
+    back = _idle() < now - _state["since"]                    # someone has talked to her since she started
+    if here and _state["away"]:
+        back = True                                           # presence: you walked back in
+    _state["away"] = _state["away"] or here is False
+    from life import nightstand
 
-    after = float(getattr(config, "PORTRAIT_READING_AFTER", 10)) * 60
-    quiet_from = now - idle
-    fresh = _state["spent"] is None or quiet_from > _state["spent"] + 1   # not the stretch she already read through
-    if (enabled() and idle >= after and fresh and _watching() and not _busy() and not _not_now()
-            and not _coffee() and not _plushie() and not _asleep()):
-        begin(now, by_hand=False)
+    if back or _walked_away() or nightstand.switched_off("book"):
+        finish(look_up=back)
+        nightstand.changed()
+    elif now >= _state["next"] and not _busy():
+        page()
+        _state["next"] = now + random.uniform(*PAGE_EVERY)
 
 
 def _loop():

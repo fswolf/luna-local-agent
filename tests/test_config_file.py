@@ -123,6 +123,24 @@ class Filling(unittest.TestCase):
         self.assertNotIn("adventure", self.mine()["plugins"])
         self.assertIn("chess", self.mine()["plugins"])
 
+    def test_settings_that_do_nothing_any_more_are_taken_out(self):
+        self.write(config_file.EXAMPLE, {"portrait": {"coffee": {"enabled": True, "minutes": 40}, "reading": {"enabled": True}}})
+        self.write(config_file.CONFIG, {"portrait": {"coffee": {"enabled": False, "from": 5, "to": 11, "minutes": 20},
+                                                     "reading": {"enabled": True, "after": 10, "minutes": 60, "mine": 1}, "plushie": 3}})
+        notes = config_file.update()
+        self.assertEqual(self.mine()["portrait"], {"coffee": {"enabled": False, "minutes": 20},
+                                                   "reading": {"enabled": True, "mine": 1}, "plushie": 3})
+        self.assertEqual(notes, ["config.json: 4 settings that no longer do anything taken out."])
+        self.assertEqual(config_file.update(), [])
+
+    def test_retired_ones_are_gone_everywhere(self):
+        with open(os.path.join(config.BASE_DIR, "config.example.json"), encoding="utf-8") as f:
+            example = json.load(f)
+        for path in config_file.RETIRED:
+            self.assertNotIn(path, SCHEMA)
+            self.assertNotIn(path, config.SETTINGS)
+            self.assertFalse(config_file._get(example, path)[1], path)
+
     def test_a_broken_file_is_left_alone(self):
         with open(config_file.CONFIG, "w") as f:
             f.write('{"voice": "af_sky",}')

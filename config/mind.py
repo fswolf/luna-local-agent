@@ -155,7 +155,7 @@ try:
     SELF_JOURNAL_IN_PROMPT = max(0, min(10, int(_self_cfg.get("journal_in_prompt", 2) or 0)))
 except (TypeError, ValueError):
     SELF_JOURNAL_IN_PROMPT = 2
-SELF_FREE_TIME_CHOICES = str(_self_cfg.get("free_time_choices", "read, look_up, library, make, journal, wear, dress, rest") or "")
+SELF_FREE_TIME_CHOICES = str(_self_cfg.get("free_time_choices", "read, look_up, library, make, journal, wear, dress, nightstand, rest") or "")
 
 # The situation block (mind/situation.py): focused window, music, machine load,
 # running plugins, next reminder, what's in her hands - a few live lines in

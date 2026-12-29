@@ -1,4 +1,4 @@
-"""Her own life: /mood, /coffee, /read, /freetime, /doze, /plushie, /music, /situation.
+"""Her own life: /mood, /nightstand, /coffee, /read, /plushie, /freetime, /doze, /music, /situation.
 
 Part of the commands package; see commands/__init__.py.
 """
@@ -9,6 +9,7 @@ import config
 from core import logbook
 from mind import mood
 from life import dozing
+from life import nightstand
 from life import plushie
 from life import reading
 import ui
@@ -33,6 +34,30 @@ def _arousal_fade(extra):
                     "message, or 3 ordinary ones, ends it)")
         return f"(fading, half every {drift.arousal_minutes():g} min)"
     return ""
+
+
+def _nightstand(said):
+    """/nightstand: what's on it and what she has with her. /nightstand mochi: she takes him;
+    /nightstand off mochi: he goes back; /nightstand off: all of it does."""
+    if not nightstand.shows():
+        ui.add_message("system", "This portrait can't hold anything: her nightstand needs a 3D model (portrait.model).")
+        return
+    off, items = said.split()[:1] == ["off"], nightstand.named(said)
+    mine = nightstand.have()
+    if off:
+        back = [i for i in (items or nightstand.out()) if nightstand.put_back(i)]
+        ui.add_message("system", f"Back on her nightstand: {nightstand.short(back)}." if back else "She doesn't have that with her."
+                       if items else "It's all on her nightstand already.")
+        return
+    if items:
+        took = [i for i in nightstand.fits(items) if nightstand.take(i)]
+        ui.add_message("system", f"She takes {nightstand.short(took)}." if took else "She has that already.")
+        return
+    now = nightstand.out()
+    ui.add_message("system", f"With her: {nightstand.short(now)}.\n"
+                   f"On her nightstand: {nightstand.short([i for i in mine if i not in now])}.\n"
+                   "She picks for herself, talking to you or in her free time. /nightstand mochi hands her something, "
+                   "/nightstand off mochi (or off alone) puts it back.")
 
 
 def _mood_check(count):
@@ -206,15 +231,19 @@ def handle(text):
             ui.add_message("system", offers.status())
         return True
 
+    if text == "/nightstand" or text.startswith("/nightstand "):
+        _nightstand(text[len("/nightstand"):].strip().lower())
+        return True
+
     if text == "/coffee" or text.startswith("/coffee "):
 
         word = text[len("/coffee"):].strip().lower()
 
         if word in ("", "on", "now"):
-            ui.add_message("system", "Coffee time. She picks up her mug." if coffee.begin()
+            ui.add_message("system", "Coffee time. She picks up her mug." if nightstand.take("cup")
                            else "She already has her coffee.")
         elif word in ("off", "done"):
-            ui.add_message("system", "She puts her mug down." if coffee.finish() else "She isn't holding one.")
+            ui.add_message("system", "She puts her mug down." if nightstand.put_back("cup") else "She isn't holding one.")
         elif word == "sip":
             ui.add_message("system", "A sip." if coffee.sip() else "She has no coffee - /coffee first.")
         return True
@@ -224,9 +253,9 @@ def handle(text):
         word = text[len("/read"):].strip().lower()
 
         if word in ("", "on", "now"):
-            ui.add_message("system", "She picks up her book." if reading.begin() else "She's already reading.")
+            ui.add_message("system", "She picks up her book." if nightstand.take("book") else "She's already reading.")
         elif word in ("off", "done", "stop"):
-            ui.add_message("system", "She puts her book down." if reading.finish() else "She isn't reading.")
+            ui.add_message("system", "She puts her book down." if nightstand.put_back("book") else "She isn't reading.")
         elif word in ("page", "turn"):
             ui.add_message("system", "She turns a page." if reading.page(lookup=False) else "She isn't reading - /read first.")
         elif word in ("look", "up"):
@@ -249,10 +278,10 @@ def handle(text):
     if text == "/plushie" or text.startswith("/plushie "):
         word = text[len("/plushie"):].strip().lower()
         if word in ("", "on", "now"):
-            ui.add_message("system", f"She picks up {plushie.NAME} and holds him close." if plushie.begin()
+            ui.add_message("system", f"She picks up {plushie.NAME} and holds him close." if nightstand.take("mochi")
                            else f"She already has {plushie.NAME}.")
         elif word in ("off", "down", "done"):
-            ui.add_message("system", f"She sets {plushie.NAME} down." if plushie.finish() else "She isn't holding him.")
+            ui.add_message("system", f"She sets {plushie.NAME} down." if nightstand.put_back("mochi") else "She isn't holding him.")
         elif word in ("squeeze", "hug"):
             ui.add_message("system", "A squeeze." if plushie.squeeze() else "She isn't holding him - /plushie first.")
         return True

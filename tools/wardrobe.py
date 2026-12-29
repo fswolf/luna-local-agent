@@ -47,9 +47,10 @@ def _spaced(text):
 
 def _named(item, names):
     """The names in what was asked, longest first and each word once, so
-    "light blue" isn't taken for "blue"."""
+    "light blue" isn't taken for "blue". The same length: the one said first
+    (white or ocean was a coin toss each start, 2026-12-28)."""
     spoken, found = _spaced(item), []
-    for name in sorted({str(n) for n in names}, key=len, reverse=True):
+    for name in sorted({str(n) for n in names}, key=lambda n: (-len(n), spoken.find(_spaced(n)), n)):
         if _spaced(name) in spoken:
             found.append(name)
             spoken = spoken.replace(_spaced(name), " ", 1)
@@ -61,6 +62,29 @@ _EXCEPT = re.compile(r"\b(?:but|except(?:\s+for)?|apart\s+from|other\s+than)\b",
 
 def _items(text):
     return [x for x in re.split(r"\s*(?:[,;&+/]|\band\b)\s*", str(text or "").strip().lower()) if x.strip(" .!'\"")]
+
+
+_SET_WORDS = {"the", "my", "a", "an", "in", "one", "matching", "colour", "color", "underwear", "undies", "lingerie"}
+
+
+def _only_a_set(item, look):
+    """"lavender", "the lavender set": a set and nothing else. A "white shirt" is some shirt, not the white set."""
+    spoken = _spaced(item)
+    for name in _named(item, look.sets):
+        spoken = spoken.replace(_spaced(name), " ", 1)
+    return bool(_named(item, look.sets)) and ("set" in spoken.split() or not set(spoken.split()) - _SET_WORDS)
+
+
+def _apart(items, look):
+    """"top with the lavender set": the top, and the set. Left as one it read as a lavender top,
+    which isn't a thing, and the set was dropped (2026-12-28). Only when each part names
+    something; a "white shirt" beside a set is a shirt it hasn't got, and says nothing about the set."""
+    things, out = look.every_piece() + look.outfits, []
+    for item in items:
+        parts = [x.strip() for x in re.split(r"\b(?:with|over|under)\b", item)]
+        known = [x for x in parts if _named(x, things) or _only_a_set(x, look)]
+        out += known if len(parts) > 1 and known and all(_named(x, things + look.sets) for x in parts) else [item]
+    return out
 
 
 _ALL = ("everything", "all", "naked", "nude")
@@ -111,7 +135,10 @@ class _Look:
             self.off |= set(self.outer()) - set(only) if only else set()
 
     def says(self):
-        """What she has on now, in words she can go by."""
+        """What she has on now, in words she can go by; "" on a model that doesn't say."""
+        if not self.every_piece():                  # outfits or sets, and no word on the pieces: not "nothing on"
+            what = self.outfit or (f"the {self.set} set" if self.sets and self.set else "")
+            return f"You have on: {what}." if what else ""
         def named(p):
             colour = self.colours.get(p) or (self.set if p in self.under and self.sets else "")
             return f"{colour} {p}".strip()
@@ -135,7 +162,7 @@ def _put_on(items, look):
     """Outfits and "dressed" first, single pieces and sets after, so a piece
     named beside an outfit goes on with it. What it didn't know."""
     unknown, later, set_ = [], [], ""
-    for item in items:
+    for item in _apart(items, look):
         sets, spoken = _named(item, look.sets), _spaced(item)
         pieces = _named(item, look.every_piece())
         outfits = [o for o in _named(item, look.outfits) if o != look.everyday or not (pieces or sets)]
@@ -346,7 +373,7 @@ def choose(text):
     without = set(_named(leaving, look.every_piece())) | (
         set(look.under) if any(f" {w} " in _spaced(leaving) for w in _UNDERWEAR) else set())
 
-    outfit, set_, pieces, colours, last = "", "", [], {}, ""
+    outfit, set_, pieces, colours, last, under_it = "", "", [], {}, "", False
     for item in _items(re.sub(r"\b(?:with|over|under)\b", ",", line)):
         sets, spoken = _named(item, look.sets), _spaced(item)
         named = _named(item, look.every_piece())
@@ -364,6 +391,7 @@ def choose(text):
             colours.update({p: last for p in named})
         if last and (other or not named):
             set_ = set_ or last
+            under_it = under_it or _only_a_set(item, look)
 
     here = set(look.on())
     if not set_ and same and outfit in ("", look.outfit) and set(pieces) <= here:
@@ -375,7 +403,9 @@ def choose(text):
     elif pieces:
         outfit = next((o for p in pieces if p not in look.shared for o in look.outfits
                        if p in look.per_outfit.get(o, ())), look.outfit)
-        on = set(pieces)
+        # a set of its own beside a piece that comes in none: its underwear goes on under it
+        # (2026-12-28: "top, lavender set" was the top and nothing under it)
+        on = set(pieces) | (set(look.under) if under_it and not under and not alone and outfit == look.everyday else set())
     elif set_:
         # only a set: what's on now, in that one. Undressed, or half in its underwear: all of it on
         half = here & set(look.under) or not here - set(look.keep)
@@ -463,7 +493,7 @@ def wardrobe():
         lines += [f"- {p}" for p in random.sample(look.shared, len(look.shared))]
     if look.sets:
         lines.append("Your underwear sets: " + ", ".join(random.sample(look.sets, len(look.sets))) + ".")
-    lines.append(look.says())
+    lines += [look.says()] if look.says() else []
     if not tame:
         lines.append("Wear any of it, all of it, none of it, or stay as you are. An outfit goes on with your underwear "
                      "under it unless you say nothing under it; name pieces instead and it's just those."

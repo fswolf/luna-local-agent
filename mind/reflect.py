@@ -62,7 +62,7 @@ from core import safe
 from mind import notebook
 
 START = (getattr(config, "STARTED", None) or datetime.now()).replace(microsecond=0)
-_activity = {"last": time.monotonic(), "turns": 0}
+_activity = {"last": time.monotonic(), "talked": time.monotonic(), "turns": 0}
 _running = threading.Lock()   # one job batch at a time
 
 
@@ -101,20 +101,29 @@ def _idle_minutes():
     return safe.whole(getattr(config, "SELF_IDLE_MINUTES", 30), 30, lo=1, hi=7 * 24 * 60)
 
 
-def touch():
-    """A turn happened - the idle clock starts again."""
+def touch(talked=True):
+    """A turn happened - the idle clock starts again. talked False: one of its own
+    (a job, a step on a project), so nobody has talked to it (quiet_seconds)."""
     _activity["last"] = time.monotonic()
     _activity["turns"] += 1
+    if talked:
+        _activity["talked"] = _activity["last"]
 
 
 def still_busy():
     """Something of yours is going on without a turn (a book being read
     aloud): the idle clock starts again, but it isn't a conversation."""
-    _activity["last"] = time.monotonic()
+    _activity["last"] = _activity["talked"] = time.monotonic()
 
 
 def idle_seconds():
     return time.monotonic() - _activity["last"]
+
+
+def quiet_seconds():
+    """Since anyone talked to it. Its own work in the background doesn't count:
+    a project step every hour closed its book and woke it up (2026-12-28)."""
+    return time.monotonic() - _activity["talked"]
 
 
 # ---------------------------------------------------------------------------

@@ -47,7 +47,7 @@ const V = process.argv[1], fs = require('fs'), job = JSON.parse(process.argv[2])
   for (const [name, events] of Object.entries(job.plays)) {
     const out = [], env = { GESTURE_KEYWORDS: KW, cfg: {}, createActs, GESTURES, lengthOf: () => 2, lewdBlocked: n => !!GESTURES[n]?.lewd, out,
       gmode: { mode: 'keywords' }, OPENED: 0, twitch() {}, turnFromYou: () => false, fromYou() {}, mind: {} };
-    const handle = new Function(...Object.keys(env), 'let waveBack = false; const gesture = n => { out.push(n); return true; };'
+    const handle = new Function(...Object.keys(env), 'let waveBack = false; const gesture = n => { out.push(n); return true; }, withHands = gesture;'
       + cut('const said = {', 'const OPENED') + cut('let ACTS = [];', '// On her own: every so often while idle')
       + 'buildActs(); return ev => { switch (ev.t) {' + cut("    case 'turn':", "    case 'outfit':") + '} };')(...Object.values(env));
     for (const ev of events) for (const s of ev.t === 'tok' ? pieces(ev.s, 5) : [ev.s]) handle({ ...ev, s });

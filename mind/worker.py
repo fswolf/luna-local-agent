@@ -361,7 +361,9 @@ def _page_line(p, ws):
 
 def _picked_line(reason):
     """Why it chose this in its free time, in its own words: said, never what to make of it."""
-    return f"You picked this yourself just now, in your free time. What made you think of it: {reason}"
+    from mind import freetime
+
+    return f"You picked this yourself just now, in your free time; nobody asked for it. {freetime.own_words(reason)}"
 
 
 def prompt(p, ws, changes="", run=True, reason=""):

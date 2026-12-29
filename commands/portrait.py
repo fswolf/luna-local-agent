@@ -8,8 +8,7 @@ from web import portrait_window
 import ui
 
 
-_blanket = {"on": False}      # what /blanket last did, so /blanket alone toggles it
-_rave = {"on": False}         # the same for /rave
+_rave = {"on": False}         # what /rave last did, so /rave alone toggles it
 
 
 def _outfit_set(name):
@@ -79,18 +78,25 @@ def handle(text):
         return True
 
     if text in ("/blanket", "/blanket on", "/blanket off"):
-        # her blanket round her shoulders (portrait/props/blanket.glb, worn: props.js)
-        word = text.split()[1] if " " in text else ("off" if _blanket["on"] else "on")
-        _blanket["on"] = word == "on"
-        livefeed.emit("prop", name="blanket", on=_blanket["on"])
-        ui.add_message("system", "Blanket round her shoulders." if _blanket["on"] else "Blanket off.")
+        # her blanket round her shoulders (portrait/props/blanket.glb, worn: props.js), off her nightstand
+        from life import nightstand
+
+        word = text.split()[1] if " " in text else ("off" if nightstand.is_out("blanket") else "on")
+        if word == "on":
+            nightstand.take("blanket")
+        elif not nightstand.put_back("blanket"):
+            livefeed.emit("prop", name="blanket", on=False)            # the one she dozed off under (life/dozing.py)
+        ui.add_message("system", "Blanket round her shoulders." if word == "on" else "Blanket off.")
         return True
 
     if text in ("/rave", "/rave on", "/rave off"):
-        # the rave set: a pacifier and a glow stick in each hand (portrait/props, props.js)
+        # the rave set: a pacifier and a glow stick in each hand (portrait/props, props.js). A binky
+        # she took from her nightstand herself stays when the set goes
+        from life import nightstand
+
         word = text.split()[1] if " " in text else ("off" if _rave["on"] else "on")
         _rave["on"] = word == "on"
-        livefeed.emit("prop", name="pacifier", on=_rave["on"])
+        livefeed.emit("prop", name="pacifier", on=_rave["on"] or nightstand.is_out("binky"))
         livefeed.emit("prop", name="glowstick_pink", on=_rave["on"])
         ui.add_message("system", "Rave set on: pacifier and glow sticks." if _rave["on"] else "Rave set off.")
         return True

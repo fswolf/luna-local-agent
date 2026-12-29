@@ -3,6 +3,7 @@
 import { HOLD, READING } from './_book.js';
 
 export default {
+  prop: 'book_open',
   dur: 4.0, fade: [0.3, 0.3],
   keys: [
     [0.0, { ...HOLD, ...READING }],

@@ -52,7 +52,18 @@ CHANGED = [
     ("2026-12-24 warmth", "mood.warmth", 0.45, 0.2, False),
     # Claude thinks out of this too: at 600 a question worth asking came back empty, or a script cut off
     ("2026-12-27 ask room", "plugins.ask.max_tokens", 600, 8192, False),
+    # what it has on its nightstand is its own to pick (life/nightstand.py)
+    ("2026-12-28 nightstand", "self.free_time_choices", "read, look_up, library, make, journal, wear, dress, rest",
+     "read, look_up, library, make, journal, wear, dress, nightstand, rest", False),
 ]
+
+# Settings an update did away with: nothing reads them any more, so they're taken
+# out, or they'd sit there looking like they do something.
+RETIRED = (
+    # the coffee, book and plushie came out by the clock or the mood (2026-12-28)
+    "portrait.coffee.from", "portrait.coffee.to", "portrait.reading.after", "portrait.reading.minutes",
+    "portrait.plushie.moods", "portrait.plushie.after", "portrait.plushie.minutes",
+)
 
 NOTES = []          # what this start changed, for the screen once it's up (main.py)
 
@@ -140,6 +151,18 @@ def _changed(data, applied, fresh):
     return notes
 
 
+def _retire(data):
+    """RETIRED settings out. Returns how many there were."""
+    gone = 0
+    for path in RETIRED:
+        *parents, last = path.split(".")
+        node = _get(data, ".".join(parents))[0]
+        if isinstance(node, dict) and last in node:
+            del node[last]
+            gone += 1
+    return gone
+
+
 def update():
     """config.json complete and its changed defaults applied. Returns the
     lines to show; never raises (a config.json that can't be read is left
@@ -164,8 +187,9 @@ def update():
     data, added = complete(mine, example)
     changed = _changed(data, applied, fresh)
     NOTES.extend(changed)
+    retired = _retire(data)
     try:
-        if fresh or added or changed:
+        if fresh or added or changed or retired:
             _write(CONFIG, data)
         if applied != list(state.get("applied") or []):
             os.makedirs(os.path.dirname(STATE), exist_ok=True)
@@ -178,4 +202,7 @@ def update():
     elif added:
         NOTES.append(f"config.json: {added} setting{'s' if added != 1 else ''} it didn't have yet "
                      "written in at their defaults.")
+    if retired:
+        NOTES.append(f"config.json: {retired} setting{'s' if retired != 1 else ''} that no longer "
+                     f"do{'es' if retired == 1 else ''} anything taken out.")
     return NOTES

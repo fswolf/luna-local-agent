@@ -398,7 +398,7 @@ class Doing(Base):
             for leaning in ("suit", "evening", "bedtime", "It's still your choice", "Like:", "for example"):
                 self.assertNotIn(leaning, asked)
             self.assertIn("You're feeling happy.", asked)
-            self.assertIn("What made you think of it: I feel like it", asked)
+            self.assertIn(freetime.own_words("I feel like it"), asked)
             self.assertEqual(self.temps[-1], freetime.WEAR_WARMTH)
             # what she has on already: kept, nothing sent
             self.outfits("nightgown")
@@ -516,6 +516,62 @@ class Doing(Base):
             self.assertEqual(wear(), "- wear: decide what to have on (you have on: nightgown, socks, cherry bra, cherry panties)")
             self.outfits("nightgown", off=["nightgown", "socks", "bra", "panties"], wearing="bare")
             self.assertEqual(wear(), "- wear: decide what to have on (you have nothing on)")
+
+    def test_a_model_that_only_reports_outfits_isnt_undressed(self):
+        from life import clothes
+        from tools import wardrobe
+
+        got = {**clothes.current(), "wearing": "dressed", "outfits": ["casual", "formal"], "outfit": "formal",
+               "pieces": [], "off": [], "sets": [], "set": "", "outfit_pieces": {}, "colours": {}}
+        with mock.patch.object(clothes, "known", return_value=got), mock.patch.object(clothes, "_tame", return_value=False):
+            self.assertEqual(wardrobe.on_now(), "You have on: formal.")
+            self.assertIn("- wear: decide what to have on (you have on: formal)", freetime._choice_prompt(freetime.menu()))
+            self.assertNotIn("nothing on", wardrobe.wardrobe())
+
+    def test_its_own_reason_is_marked_as_its_own(self):
+        """2026-12-28: "I want to knit you a little scarf" came back as "Ryan wants to knit me a scarf"."""
+        with mock.patch("config.USER_NAME", "Ryan"):
+            self.assertEqual(freetime.own_words("I want to knit you a scarf."),
+                             'What you said when you picked it (your own words; "you" in them is Ryan): "I want to knit you a scarf."')
+        with mock.patch("config.USER_NAME", ""):
+            self.assertIn('"you" in them is the user)', freetime.own_words("for you"))
+
+    def test_a_set_beside_a_piece_goes_on_under_it(self):
+        """2026-12-28: "top, lavender set" was the top and nothing under it."""
+        from life import clothes
+        from tools import wardrobe
+
+        with mock.patch.object(clothes, "_open", return_value=True), mock.patch.object(clothes, "_tame", return_value=False):
+            for start in ("clothes", "nightgown"):
+                self.outfits(start)
+                on = lambda t: (lambda x: ([p for p in x.on() if p != "socks"], x.set))(wardrobe.choose(t))
+                for said in ("top, ocean set", "top, ocean", "ocean set, top", "my top with the ocean set", "top over ocean"):
+                    self.assertEqual(on(said), (["top", "bra", "panties"], "ocean"), said)
+                self.assertEqual(on("top, no panties, ocean set"), (["top", "bra"], "ocean"))
+                for said in ("top, nothing under it, ocean", "top"):           # only the top, when that's what it says
+                    self.assertEqual(on(said)[0], ["top"], said)
+                self.assertEqual(on("top, ocean panties"), (["top", "panties"], "ocean"))
+                self.assertEqual(on("top, a white scarf")[0], ["top"])                 # white, and not the white set
+
+    def test_with_a_set_in_a_conversation(self):
+        from life import clothes
+        from tools import wardrobe
+        from web import livefeed
+
+        with mock.patch.object(clothes, "_open", return_value=True), mock.patch.object(clothes, "_tame", return_value=False), \
+                mock.patch.object(livefeed, "emit"):
+            for said in ("top with the ocean set", "top over ocean", "ocean under my top"):
+                self.outfits("clothes", off=["top", "tie", "bottoms", "socks", "bra", "panties"], wearing="bare")
+                self.assertEqual(wardrobe.change(said), "Done. You have on: top, ocean bra, ocean panties.", said)
+            self.outfits("clothes")
+            self.assertIn("cherry bra", wardrobe.change("ocean top"))          # a colour on the top isn't the set
+            self.outfits("clothes")
+            for said in ("white shirt over the ocean set", "ocean set under a white shirt", "white shirt with ocean panties"):
+                self.outfits("clothes")
+                self.assertIn("ocean bra", wardrobe.change(said), said)            # some white shirt, in ocean
+            self.assertEqual(wardrobe._named("white or ocean", ["ocean", "white"]), ["white", "ocean"])
+            self.outfits("clothes")
+            self.assertNotIn("nothing called", wardrobe.change("nightgown with nothing under it"))
 
     def test_kept_on_again_is_said_once(self):
         from life import clothes

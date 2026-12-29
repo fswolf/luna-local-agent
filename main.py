@@ -288,11 +288,11 @@ worker.start(MODEL)           # projects worked on in the background while you'r
 
 from life import coffee  # noqa: E402
 
-coffee.start()                # her morning coffee (life/coffee.py), on the portrait
+coffee.start()                # her coffee, when she takes one (life/coffee.py), on the portrait
 
 from life import reading  # noqa: E402
 
-reading.start()               # she reads while you're quiet (life/reading.py), on the portrait
+reading.start()               # her book, when she takes it (life/reading.py), on the portrait
 
 from life import dozing  # noqa: E402
 
@@ -310,7 +310,11 @@ musicplayer.start()           # her music player lists your music folder in the 
 
 from life import plushie  # noqa: E402
 
-plushie.start()               # she hugs her plushie when she's feeling low (life/plushie.py)
+plushie.start()               # Mochi, when she takes him (life/plushie.py), on the portrait
+
+from life import nightstand  # noqa: E402
+
+nightstand.restore()          # what she had with her comes out again (life/nightstand.py)
 
 # Relay stations (web/station.py): an old phone or tablet in another room,
 # when switched on in the settings

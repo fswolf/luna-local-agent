@@ -629,6 +629,8 @@ class InBackgroundWork(unittest.TestCase):
         self.assertEqual(plan.get(self.pid)[0]["text"], "a work step")
 
     def test_a_free_time_step_is_told_why_it_was_picked(self):
+        from mind import freetime
+
         why = "I want to refine that purple sedan"
         def told(**kw):
             projects.set_work(self.pid, steps_left=1)
@@ -637,10 +639,10 @@ class InBackgroundWork(unittest.TestCase):
             return got[0]
         for play in (False, True):
             projects.set_play(self.pid, play)
-            self.assertIn(f"What made you think of it: {why}", told(quiet_end=True, reason=why))
-            self.assertNotIn("What made you think of it", told(quiet_end=True))         # picked with no reason given
+            self.assertIn(freetime.own_words(why), told(quiet_end=True, reason=why))
+            self.assertNotIn("What you said when you picked it", told(quiet_end=True))         # picked with no reason given
         projects.set_play(self.pid, False)
-        self.assertNotIn("What made you think of it", told())                           # your steps, not its own
+        self.assertNotIn("What you said when you picked it", told())                           # your steps, not its own
         # and with a check command it still isn't told a run is going in circles
         projects.set_work(self.pid, check_cmd="true", stuck=1)
         p = projects.get(self.pid)

@@ -4,7 +4,7 @@
     reminders  /reminders /cancel /alarms /alarm /snooze /when /repair
     settings   /settings /connections /preset /set /roleplay /tools /tooltest /context /allow /mcp /plugins
     voice      /look /mic /voice /barge /hear /wake
-    life       /mood /coffee /read /freetime /doze /plushie /music /situation
+    life       /mood /nightstand /coffee /read /plushie /freetime /doze /music /situation
     portrait   /monitor /holo /outfit /lights /portrait ...
     memory     /facts /thoughts /memory /reflect /lessons /skills /projects /knowledge /episodes
     people     /camera /presence /people
