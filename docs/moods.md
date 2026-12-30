@@ -217,8 +217,8 @@ and `cold_shoulder` is the idle at very put off.
 
 **Lewd.** A band marked `"lewd": true` (aroused and very aroused, as
 shipped) is when gestures marked `lewd: true` play, `aroused` touch
-reactions answer, clothes can come off, the 2D face's blush turns red,
-and nothing private goes to an outside model. With moods switched off
+reactions answer, clothes can come off and the 2D face's blush turns red.
+With moods switched off
 there's no arousal to go by, so lewd gestures and clothes are allowed
 (never on a tame stream). Asking for a gesture by name (`/portrait`, the
 debug viewer) plays it whatever the mood.

@@ -82,12 +82,24 @@ Off by default. Space on `send_email` in the tools pane (Tab twice), or
 Replying fills in the subject and threading, so it lands in the same
 conversation in your mail app.
 
-**A reply has to be the agent's own.** Small models tend to answer an email by
-rewriting it: the other person's news, in the first person, as if it
-were the model's. A reply that's mostly the email it answers, in that email's
-own wording (more than about a third of it), goes back to the model to write
-again before the approval window ever opens. Quoting a line back is
-fine; the earlier messages quoted under theirs don't count.
+**A reply that repeats their email gets sent back once.** Small models sometimes answer an email
+by saying it back: the other person's news, in the first person, as if it
+were the model's. When more than about a third of a reply is the email it answers, word
+for word, nothing is sent the first time: the model is told to write its own answer, or to
+send the same text again only if you asked for it. The second time it goes on as usual, and
+the approval window says on top how much of it is theirs. Anything marked as a quote doesn't
+count: `>` lines, words in quotation marks, and an email quoted underneath.
+
+**An email that looks like a draft gets one question.** Small models sometimes put a
+draft in the email along with the real thing: a "Draft:" label, a second Subject
+line, a `[name]` left to fill in. The first time, nothing is sent: the model is told what
+looks off and to write only the finished email, or to send the same text again only if you
+asked for a draft. The second time it goes on as
+usual, because a template may be just what you asked for, and the approval window
+says on top what looked off.
+
+Addresses on `email.no_ask_to` work the same way for both: sent back once, then it goes
+out. The log keeps the whole of the first version.
 
 <img width="700" alt="The approval window for an email Luna wrote: send email to (the address blurred here), read it all - it goes out as you, then the whole message with From, To and Subject, and Allow and Deny buttons with a countdown" src="https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/email-send.png" />
 

@@ -479,9 +479,8 @@ def _kiwix():
 
 def _topic(ask):
     topic = ask("Your notes on recent conversations:\n" + (_lately() or "(none)") + "\n\n"
-                "Name one general subject in them you got curious about: a thing, a place, an idea, "
-                "how something works. Not about the people themselves, nothing private or adult. "
-                "Just the search words, a few of them, or none.", 30)
+                "Pick one thing from them you got curious about. It can be anything. "
+                "Write only the search words, or write none.", 30)
     topic = (topic or "").strip().splitlines()[0].strip(" \"'.") if (topic or "").strip() else ""
     if not topic or topic.lower() == "none" or len(topic) > 80:
         return ""

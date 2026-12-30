@@ -308,6 +308,8 @@ training/train.sh style novels --check
 training/train.sh style novels               # overnight, like the others
 ```
 
+Books as EPUBs? `training/books.py` turns them into text first (below).
+
 Plain text (`.txt` or `.md`, in subfolders too) is cut into pieces of about 1,000
 words at paragraph breaks (blank lines, or every line in a file that has none), and every word of each piece is learned. A few MB
 of text is plenty for a first try. Strip anything that isn't the writing first: a
@@ -319,6 +321,25 @@ narrating. Without any, a style patch can turn every reply into a page of a book
 
 It loads next to any other patch for the model, each at its own strength:
 `/patches style-novels 0.5`.
+
+### Books to text
+
+`training/books.py` turns `.epub` books into text for a style patch. Run it and drag
+books, or a folder of them, into the window, then press Enter:
+
+```
+python3 training/books.py
+```
+
+or give them on the command line (`python3 training/books.py ~/books`). Folders are
+searched all the way down. Each book becomes `Title - Author.txt` in
+`agent/dataset/style/novels/` (rename the folder for another style), with only the story:
+the copyright page and contents before it, and the acknowledgements and "about the
+author" after it, are left out. The books themselves aren't touched. It says how many
+words it got from each, and names any it couldn't read: DRM-locked books, and `.mobi`
+or `.azw` files. Look inside a couple first: EPUBs vary, and now and then an "also by"
+page slips through. It runs anywhere Luna's folder is (it needs `core/`), so convert
+on the desktop and copy the folder to the server.
 
 It changes how the model writes, not what it knows. Trained on physics books it would sound
 like one and make up the physics: for knowledge, the knowledge folder is the tool (the model
@@ -414,6 +435,11 @@ leaves the others out, saying which and why. `PATCHES` in `server/llama/server.e
 /patches                  what's there, what's loaded, what's made for another model
 /patches gesture 0.5      half strength (0 = off, 1 = full), until the next restart
 ```
+
+The strength lives in the running model server, not in Luna: `/patches` only asks the
+server to change it, from wherever Luna runs. That's why it goes back to full when the
+model server restarts. Each patch has its own strength, so several can be loaded at once,
+each turned up or down on its own.
 
 To roll a patch back, set `/patches <name> 0`, or take it out of `PATCHES` (or delete the
 file) and restart.

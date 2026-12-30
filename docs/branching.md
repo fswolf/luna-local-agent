@@ -1,7 +1,7 @@
 # Alternative replies: branching a reply
 
 Every token the model writes is a choice between candidates, and on llama.cpp
-Luna keeps the runner-ups wherever the pick was under 90%. Branching takes one of
+Luna keeps the runner-ups (up to 20) wherever the pick was under 90%. Branching takes one of
 those runner-ups and lets the model carry on from it, so you can read the
 reply the model would have given if that one word had gone the other way.
 
@@ -30,9 +30,10 @@ confidently states something false.
    token by token. Tokens are coloured by probability: plain 90% and up, faint 60 to 90%, amber 30 to 60%,
    red under 30%.
 3. **Hover a coloured token** to see what the model nearly wrote there. **Click it**
-   to choose: the words leading up to it, then every candidate at that spot, the
+   to choose: the words leading up to it, then the candidates at that spot, the
    likeliest first, each with its probability as a bar. The one it wrote is
-   marked **said**.
+   marked **said**. The first six show; **more** shows the rest. Below them, how
+   open the choice was: how many words made up 90% of the odds.
 4. **Pick another one.** The model server carries on from that point. A few seconds
    later the original from there and where the other token went sit side by side.
 
@@ -78,8 +79,8 @@ is spoken.
   is kept beside the turn in the thought log; older turns keep their tokens
   but not their prompt. Turns from before branching was added can't be
   branched.
-- **A few runner-ups each.** The model's top few alternatives at that spot,
-  not every word it could have written.
+- **Up to 20 runner-ups each,** any with more than a 0.1% chance, not every word
+  it could have written. Turns from before 2026-12-29 have only the top two.
 
 ## Self-copying
 

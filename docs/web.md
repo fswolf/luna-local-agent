@@ -49,6 +49,48 @@ since those sites block it; DuckDuckGo, Yahoo and Startpage reach Bing's
 and Google's results anyway. A name `ddgs` doesn't have is skipped and
 logged.
 
+## Your own search server (OpenSERP)
+
+[OpenSERP](https://github.com/karust/openserp) is a small server you run
+yourself. It searches Google, Bing, Yandex, Baidu, DuckDuckGo and Ecosia in a
+real browser, and can open a page the same way and return its text. With the
+plugin on, the tools the model already has go through it:
+
+| Tool | With OpenSERP on |
+|------|------------------|
+| `web_search`, `research` | ask it first. When it's down or finds nothing, they go to the usual engines above |
+| `read_page`, `research` | still open pages themselves, and hand it only the ones they can't read: a page that needs JavaScript, one that turns scripts away, a PDF |
+
+1. Run it with Docker, on this PC or a server of yours:
+
+   ```
+   docker run -d --restart unless-stopped --init -p 7000:7000 \
+       karust/openserp serve -a 0.0.0.0 -p 7000
+   ```
+
+   Anyone who can reach that port can use it, so keep it on your own network
+   (`-p 127.0.0.1:7000:7000` for this PC only).
+2. If it isn't on this PC, set the address:
+   `/set plugins.openserp.url http://192.168.1.50:7000`
+3. `/openserp on` (saved).
+
+| Command | |
+|---------|--|
+| `/openserp` | Status: the server, its engines, how the last search went |
+| `/openserp <words>` | Search it yourself, results shown in the chat |
+| `/openserp read <url>` | Read one page through it |
+| `/openserp off` | Back to the usual engines |
+
+| Setting (`plugins.openserp.*`) | Default | |
+|-----|-----|--|
+| `url` | `http://localhost:7000` | where it answers |
+| `engines` | empty | which of its engines to ask, like `google, bing`; empty asks all it has |
+| `timeout` | 30 | seconds to wait for a search or a page |
+
+When it stops answering you're told once, and searches go the usual way until
+it's back. Addresses on your own network stay closed through it too
+([Only public sites](#only-public-sites)).
+
 ## Reading the page, not the blurb
 
 Search returns a title, a couple of hundred characters and a URL:
@@ -79,7 +121,7 @@ isn't. Web passages are embedded fresh and never written to
 
 Stdlib only (`HTMLParser`, not BeautifulSoup) so there's nothing new
 to install. Non-HTML content types, 404s and pages that need
-JavaScript are refused with a reason rather than returning something
+JavaScript (without [OpenSERP](#your-own-search-server-openserp)) are refused with a reason rather than returning something
 that looks like text but isn't. The charset comes from the header,
 then the page's own `<meta>`, then UTF-8, so accents survive.
 

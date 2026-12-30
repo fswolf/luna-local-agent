@@ -303,9 +303,10 @@ def _remote_may_write(full):
     return not _guarded(full)
 
 
-def _ask(action, full, body_lines, note=""):
+def _ask(action, full, body_lines, note="", always=False):
     """Block until the user answers the popup. False on timeout or when
-    there's no TUI to ask (headless = deny; never write unasked)."""
+    there's no TUI to ask (headless = deny; never write unasked). always:
+    a yes given ahead of time doesn't cover this one."""
     import ui
 
     remote = turnctx.current().remote
@@ -324,9 +325,9 @@ def _ask(action, full, body_lines, note=""):
         # A remote plugin (Discord) answers for its own turns: straight
         # through, a message asking you, or the desk popup - its setting.
         return bool(approver("write", f"{action} {_display(full)}", body_lines,
-                             _guarded(full) or bool(outside)))
+                             _guarded(full) or bool(outside) or always))
 
-    if _remote_may_write(full) and not outside:
+    if _remote_may_write(full) and not outside and not always:
         logbook.info("files", "%s: %s %s - auto_approve_sources, not asked",
                      remote, action, full)
 
@@ -348,14 +349,14 @@ def _ask(action, full, body_lines, note=""):
 
     ruled = allow.write_allowed(full)        # your own turn, nothing outside read (mind/allow.py)
 
-    if ruled:
+    if ruled and not always:
         logbook.info("files", "%s %s - project #%s allows file changes there, not asked", action, full, ruled["id"])
         ui.add_message("system", f"{action} {_display(full)} without asking (project #{ruled['id']} allows it)")
 
         return True
 
     local = not remote and not turnctx.current().job
-    offer_all = local and not _guarded(full) and not outside
+    offer_all = local and not _guarded(full) and not outside and not always
 
     if offer_all and (_session["allow_all"] or _mode("write") == "allow"):
         logbook.info("files", "%s %s - allow all is on, not asked", action, full)
@@ -427,13 +428,85 @@ def _save(full, text):
                 pass
 
 
+def lines_of(text):
+    """A text file's lines as editors, grep, wc and git count them: a line ends at \n, and a \r just
+    before it belongs to the ending. Python's splitlines() also breaks at a form feed, a lone \r and
+    the Unicode line separators, so one tool's line 41 was another's 40: every tool that gives or takes
+    a line number counts with this."""
+    rows = text.split("\n")
+    last = rows.pop()                                # after the last \n: its own line, if anything's there
+    return [r[:-1] if r.endswith("\r") else r for r in rows] + ([last] if last else [])
+
+
+def _lines_kept(text):
+    """lines_of with each line's own ending still on it, to cut a text at whole lines."""
+    rows = [r + "\n" for r in text.split("\n")]
+    rows[-1] = rows[-1][:-1]
+    return rows if rows[-1] else rows[:-1]
+
+
 def _diff(old, new, name):
     lines = list(difflib.unified_diff(
-        old.splitlines(), new.splitlines(),
+        lines_of(old), lines_of(new),
         fromfile=f"{name} (now)", tofile=f"{name} (after)", lineterm="",
     ))
 
     return lines or ["(no change)"]
+
+
+# The popup is for you to read. A line longer than LONG_SHOWN (minified code, data on one line) is
+# shown as the part that changed, AROUND characters each side, with how much was left out: two
+# 66,000-character lines in the window told nobody anything.
+LONG_SHOWN = 400
+AROUND = 150
+
+
+def _cut(text, a, b):
+    """text[a:b] with how much was left out each side; a long stretch as its start and end."""
+    a, b = max(0, a), min(len(text), b)
+    part = text[a:b]
+    if b - a > LONG_SHOWN * 2:
+        part = f"{text[a:a + AROUND]} … [{b - a - 2 * AROUND:,} characters] … {text[b - AROUND:b]}"
+    return (f"… [{a:,} characters] " if a else "") + part + (f" … [{len(text) - b:,} characters]" if b < len(text) else "")
+
+
+def _short(text, other=None):
+    """A line as the popup shows it. other: what it was or becomes, to show only the part that differs."""
+    if len(text) <= LONG_SHOWN:
+        return text
+    if other is None:
+        return _cut(text, 0, LONG_SHOWN)
+    same = os.path.commonprefix([text, other])
+    a = len(same)
+    end = len(os.path.commonprefix([text[a:][::-1], other[a:][::-1]]))   # alike at the end too
+    return _cut(text, a - AROUND, len(text) - end + AROUND)
+
+
+def _shown(body, diff=True):
+    """body (a diff, or a new file's lines) with its long lines cut for the popup. In a diff each line
+    taken out is paired with the one put in at the same place, so a changed line shows its change."""
+    if not diff:
+        return [_short(line) for line in body]
+    head = 2 if len(body) > 1 and body[0].startswith("---") and body[1].startswith("+++") else 0
+    out, i = list(body[:head]), head                 # the file names on top; after them "---" is a line taken out
+    side = lambda x, sign: x[:1] == sign
+    while i < len(body):
+        if not side(body[i], "-"):
+            line = body[i]
+            out.append(line[:1] + _short(line[1:]) if line[:1] in "+ " else line)
+            i += 1
+            continue
+        j = i
+        while j < len(body) and side(body[j], "-"):
+            j += 1
+        k = j
+        while k < len(body) and side(body[k], "+"):
+            k += 1
+        gone, came = [x[1:] for x in body[i:j]], [x[1:] for x in body[j:k]]
+        out += ["-" + _short(x, came[n] if n < len(came) else None) for n, x in enumerate(gone)]
+        out += ["+" + _short(x, gone[n] if n < len(gone) else None) for n, x in enumerate(came)]
+        i = k
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -709,7 +782,7 @@ def _search_rg(rg, pattern, full, globs, literal):
     if done.returncode not in (0, 1):
         return None
     out = []
-    for line in done.stdout.decode("utf-8", "replace").splitlines():
+    for line in lines_of(done.stdout.decode("utf-8", "replace")):     # a match with a form feed in it is one line
         path, _, rest = line.partition(":")
         num, _, text = rest.partition(":")
         if num.isdigit():
@@ -765,7 +838,7 @@ def _search_py(pattern, full, globs, literal):
         if not _is_text(data):
             continue
         found = 0
-        for n, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
+        for n, line in enumerate(lines_of(data.decode("utf-8", "replace")), 1):
             if rx.search(line):
                 out.append((path, n, line[:300]))
                 found += 1
@@ -974,13 +1047,29 @@ def _read_file(path, part=""):
     if str(part or "").strip():
         return _lines(text, str(part).strip(), full)
 
+    from . import longline
+
+    # Lines as part counts them (_lines), so "lines 1-40 shown" and part 41 agree: one way of
+    # counting for both, line endings of every kind included.
+    rows = _lines_kept(text)
+    first = lines_of(rows[0])[0] if rows else ""
+    if len(first) > longline.room():
+        total = len(rows)
+        return (first[:longline.room()] + "\n" + longline.note(full, text, 1, first, longline.room())
+                + (f" The file has {total} lines: read the others with part, like 2-{min(total, 200)}." if total > 1 else ""))
+
     if len(text) > MAX_PROMPT_CHARS:
-        cut = text[:MAX_PROMPT_CHARS]
-        cut = cut[:cut.rfind("\n") + 1] or cut           # whole lines
-        shown = cut.count("\n")
-        total = text.count("\n") + (0 if text.endswith("\n") else 1)
-        return (cut + f"... [lines 1-{shown} of {total} shown: read the rest with part, "
-                      f"like {shown + 1}-{min(total, shown * 2)}]")
+        shown, size = 0, 0
+        for row in rows:                                 # whole lines; the first always fits (it isn't a long one)
+            if shown and size + len(row) > MAX_PROMPT_CHARS:
+                break
+            size += len(row)
+            shown += 1
+        cut = "".join(rows[:shown])
+        total = len(rows)
+        return (cut + ("" if cut.endswith("\n") else "\n")
+                + f"... [lines 1-{shown} of {total} shown: read the rest with part, "
+                  f"like {shown + 1}-{min(total, shown * 2)}]")
 
     return text if text else "(empty file)"
 
@@ -994,13 +1083,16 @@ def numbered(n, line, width=6):
 
 def _lines(text, part, full):
     """Lines start-end of a text file (1-based, both kept), each with its
-    number, up to MAX_PROMPT_CHARS of them."""
+    number, up to MAX_PROMPT_CHARS of them. A line too long to show whole is
+    cut, and says so (tools/longline.py)."""
+    from . import longline
+
     m = re.fullmatch(r"(\d+)\s*(?:[-:]|to)\s*(\d*)|(\d+)", part)
     if not m:
         return f"part for a text file is lines, like 200-400 - not {part!r}"
     start = int(m.group(1) or m.group(3))
     end = int(m.group(2)) if m.group(2) else (start if m.group(3) else None)
-    rows = text.splitlines()
+    rows = lines_of(text)
     if start < 1 or start > len(rows):
         return f"{_display(full)} has {len(rows)} lines - there's no line {start}"
     end = len(rows) if end is None else max(start, min(end, len(rows)))
@@ -1010,9 +1102,19 @@ def _lines(text, part, full):
         if size + len(line) > MAX_PROMPT_CHARS and out:
             out.append(f"... [stopped at line {last} to fit: read on from {n}]")
             break
-        out.append(line[:MAX_PROMPT_CHARS])
-        size += len(line) + 1
         last = n
+        if len(rows[n - 1]) > longline.room():
+            if out:                                   # it goes on its own
+                last = n - 1
+                out.append(f"... [stopped at line {last}: line {n} is a long one, read it with part {n}]")
+                break
+            out.append(numbered(n, rows[n - 1][:longline.room()]))
+            out.append(longline.note(full, text, n, rows[n - 1], longline.room()))
+            if n < end:
+                out.append(f"[read on from {n + 1}]")
+            break
+        out.append(line)
+        size += len(line) + 1
     return f"{_display(full)}, lines {start}-{last} of {len(rows)}:\n" + "\n".join(out)
 
 
@@ -1056,6 +1158,7 @@ def _write_file(path, content, executable=False):
         return f"Refused: {_display(full)} is a folder"
 
     exists = os.path.isfile(full)
+    unread = ""                         # what of the old file the model can't have seen (tools/unseen.py)
     executable = bool(executable) or (
         not exists and content.startswith("#!")
     )
@@ -1084,7 +1187,7 @@ def _write_file(path, content, executable=False):
             from . import unseen
 
             content = _bare(content, old)
-            why = unseen.refuse(full, _display(full), old, content)
+            why, unread = unseen.refuse(full, _display(full), old, content)
             if why:
                 return why
 
@@ -1094,13 +1197,16 @@ def _write_file(path, content, executable=False):
         notes.insert(0, f"replaces {len(old_data)} bytes")
     else:
         action = "create"
-        body = content.splitlines() or ["(empty file)"]
+        body = lines_of(content) or ["(empty file)"]
 
-    lines = len(content.splitlines())
-    was = len(old.splitlines()) if exists and old is not None else lines
+    lines = len(lines_of(content))
+    was = len(lines_of(old)) if exists and old is not None else lines
     notes.insert(0, f"{lines} line{'s' if lines != 1 else ''}")
 
-    if not _ask(action, full, body, note=", ".join(notes)):
+    body = _shown(body, diff=action == "overwrite")
+    if unread:
+        body = [unread, ""] + list(body)
+    if not _ask(action, full, body, note=", ".join(notes), always=bool(unread)):
         _note_denied()
 
         return denial(f"Denied by the user - {_display(full)} was not written. Do not retry.")
@@ -1309,7 +1415,8 @@ def _closest(old, find):
     if not near:
         return " Read it again and copy the passage exactly, including whitespace."
     at = squashed.index(near[0])
-    shown = "\n".join(numbered(i + 1, lines[i]) for i in range(max(0, at - 1), min(len(lines), at + 8)))
+    shown = "\n".join(numbered(i + 1, lines[i] if len(lines[i]) <= 2000 else lines[i][:2000] + " ... [cut]")
+                      for i in range(max(0, at - 1), min(len(lines), at + 8)))
     return (f" The closest part is around line {at + 1}:\n{shown}\n"
             "Copy the passage from there exactly (without the line numbers) and try again.")
 
@@ -1374,6 +1481,11 @@ def _edit_file(path, find, replace):
         return (f"Error: {_display(full)} isn't UTF-8 text, so editing it here would damage it. "
                 "Tell the user.")
 
+    from . import longline
+
+    long = longline.first(old)                    # a line too long to read whole, or 0
+    note = " " + longline.note(full, old, long, lines_of(old)[long - 1]) if long else ""
+
     hits = old.count(find)
     if hits == 0:
         find, replace = _unnumbered(find, replace)
@@ -1389,7 +1501,7 @@ def _edit_file(path, find, replace):
             return (f"That text appears {len(spots)} times (ignoring spacing) - include more of "
                     "the surrounding lines so it's unique.")
         if not spots:
-            return "That text isn't in the file." + _closest(old, find)
+            return "That text isn't in the file." + _closest(old, find) + note
         at = spots[0]
         new, count, sure = _loose_replace(old, at, want, replace)
         if not sure and _indent_means(full, old):
@@ -1402,7 +1514,7 @@ def _edit_file(path, find, replace):
             now = f"\nThose lines now, so check their indentation:\n{_as_it_is(new, at, count)}"
     elif hits > 1:
         return f"That text appears {hits} times - include more of the " \
-               "surrounding lines so it's unique."
+               f"surrounding {'text' if long else 'lines'} so it's unique." + note
     else:
         new = old.replace(find, replace, 1)
         at = old.index(find)
@@ -1414,7 +1526,7 @@ def _edit_file(path, find, replace):
     body = _diff(old, new, os.path.basename(full))
     changed = sum(1 for l in body if l[:1] in "+-" and not l.startswith(("+++", "---")))
 
-    if not _ask("edit", full, body, note=f"{changed} line{'s' if changed != 1 else ''} change"):
+    if not _ask("edit", full, _shown(body), note=f"{changed} line{'s' if changed != 1 else ''} change"):
         _note_denied()
 
         return denial(f"Denied by the user - {_display(full)} was not changed. Do not retry.")
@@ -1428,4 +1540,5 @@ def _edit_file(path, find, replace):
 
     check = _check(full, new)
 
-    return f"Edited {_display(full)} ({changed} lines changed){loose}" + (f". {check}" if check else "") + now
+    return f"Edited {_display(full)} ({changed} lines changed){loose}" + (f". {check}" if check else "") + now \
+        + (note if longline.first("\n".join(l[1:] for l in body if l[:1] == "+")) else "")

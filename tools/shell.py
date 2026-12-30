@@ -540,8 +540,12 @@ def _run_command(command, folder="~", why="", background=False):
             except Exception:
                 pass
         else:
+            offer = local and not _session["allow_all"]
+
             if risky:
                 body += ["", f"asks:    {risky} - yes to all doesn't cover that"]
+            elif offer:
+                body += ["", f"yes to all: no more asking until you restart, except for {shell_risk.STILL_ASKS}."]
 
             if turnctx.current().source == "voice":
                 try:
@@ -556,15 +560,13 @@ def _run_command(command, folder="~", why="", background=False):
                 note="runs as you - read it before you say yes",
                 body=body,
                 timeout=config.FILES_APPROVAL_TIMEOUT,
-                allow_all=("all commands this session, except deleting and the like"
-                           if local and not _session["allow_all"] else None),
+                allow_all="all commands this session, with the exceptions shown" if offer else None,
             )
 
             if allowed == "all":
                 allow_all(True)
                 ui.add_message("system", "Commands won't ask again until you restart - /allow off turns "
-                               "that back off. Deleting, overwriting, stopping things, the network, "
-                               "sudo and anything touching keys still ask every time.")
+                               f"that back off. These still ask every time: {shell_risk.STILL_ASKS}.")
 
     if not allowed:
         logbook.info("shell", "denied: %s", command[:300])

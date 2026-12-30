@@ -83,8 +83,8 @@ Two tools do this mid-conversation:
 - **`note_lesson`**: when you correct *how* something was done, the model can
   write the lesson down then and there. It pops the same approval window
   as a file write, and only a yes saves it. It's not available on a turn
-  that read a web page, a file or the screen, and it's limited to three per
-  session; the rest wait for the daily pass.
+  that read a web page, a file or the screen, and it's limited to three a
+  day; the rest wait for the daily pass.
 - **`reflect_now`**: runs the whole pass (after a run of
   mistakes, or when you ask for a reflection). It waits for the current
   reply to finish so it doesn't slow it down, and runs at most once an
@@ -153,8 +153,7 @@ month?", and uses `search_history` when it needs the exact words.
 
 ## Free time: what the model picks
 
-Most idle behaviour runs on timers: coffee in the morning, a
-book after ten quiet minutes, dozing late at night, the chores above.
+Some idle behaviour runs on timers: dozing late at night, the chores above.
 Free time is the part the model picks. Every `self.free_time_every` minutes
 (90) of being left alone, after ten idle minutes and outside the
 quiet hours (`self.dream_hours`), the model gets the time of day, the mood and the
@@ -169,6 +168,7 @@ last activity, and is asked to pick one:
 | `journal` | A private journal entry, two or three sentences. The prompt holds the persona, the notes on your recent conversations, today's free-time activities and the mood, to draw on or not. It runs warmer than the other chores (temperature 0.8) with a small reasoning budget (300 tokens on llama-server) |
 | `wear` | What to have on: only on a model with underwear sets or more than one outfit (`outfits.json`, see [Companion](companion.md#the-avatars-clothes)). The model is shown everything it has and what it's wearing now, is told it's entirely up to it, and answers in its own words: an outfit, single pieces, a set, nothing under the nightgown, nothing at all, or as it is. That's what goes on. Nothing in the prompt says what would suit the hour or the mood. Two limits: everything on is in one set, and in tame mode (streaming) it's the everyday clothes. With the portrait closed, the outfit as it was left (`agent/outfit.json`) counts, and the portrait opens in the new one. An answer that can't be read as clothes counts as a rest, and is in the log |
 | `dress` | Put the avatar's clothes back on: only while some are off, on the open portrait or as it was left (`agent/outfit.json`); picked while the portrait is closed, it opens dressed. Left undressed after a scene, the avatar gets dressed when the model picks this, or doesn't: it's a choice like the rest, not a timer |
+| `nightstand` | What to have along from [the nightstand](portrait.md#the-nightstand): the book, Mochi, the coffee cup, the blanket, the binky, or nothing. Only with a 3D portrait, and not while the avatar is asleep. The model is shown what's there and what's out already, and answers in its own words |
 | `rest` | Nothing |
 
 The model answers with one of them and a sentence on why. The choice, the reason and
@@ -178,9 +178,9 @@ mention the book. It's one or two small model calls, never during a
 turn: start talking and it's dropped.
 
 Nothing on the list runs a tool, writes a file or needs your OK. The one
-thing that leaves the house is the search for `look_up`: the prompt asks for a
-general subject, nothing private, but it comes from your conversations, so
-take `look_up` off the list if you'd rather it didn't.
+thing that leaves the house is the search for `look_up`: it can be about
+anything, and it comes from your conversations, so the search words can hold names or
+private things from them. Take `look_up` off the list if you'd rather it didn't.
 
 A subject that's about the agent itself ("how my own memory works") isn't
 searched at all, on the web or in the library: there's nothing out there

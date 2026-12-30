@@ -42,7 +42,7 @@ ai-voice/
 │   ├── playback.py   #   mic and speakers (PortAudio, afplay on a Mac)
 │   ├── bargein.py    #   interrupting the speech, the wake word
 │   └── ptt.py, wakeword.py  # push to talk, the wake-word model
-├── life/             # idle behaviour and timed events: coffee.py, reading.py, touches.py, gestures.py, reminders.py, alarm.py
+├── life/             # idle behaviour and timed events: nightstand.py, coffee.py, reading.py, storybook.py, clothes.py, touches.py, gestures.py, reminders.py, alarm.py
 ├── web/              # the local pages, served on 127.0.0.1:8792:
 │   ├── livefeed.py   #   the server and event stream for the monitor and the portrait (python -m web.livefeed)
 │   ├── portrait_config.py, gesture_files.py, gaze.py  # what the portrait loads, gesture files, where the avatar looks
@@ -184,7 +184,7 @@ ai-voice/
 │   ├── chatterbox/
 │   └── qwen3/
 │
-├── docs/             # these pages - also published to the wiki by .github/workflows/publish-wiki.yml
+├── docs/             # these pages; the GitHub wiki is a copy of them
 └── README.md         # the front page: what Luna is, quick start, links here
 ```
 

@@ -135,6 +135,47 @@ class Log(unittest.TestCase):
                 branch.branch(old, 0, 4, " Let")
 
 
+class Openness(unittest.TestCase):
+    """How open a choice was (thoughtlog.openness): the words it takes to make up 90% of the odds."""
+    def at(self, picked, *others):
+        import math
+
+        return thoughtlog.openness(["x", "a", math.log(picked), [[f"w{i}", math.log(p)] for i, p in enumerate(others)]])
+
+    def test_a_made_choice_and_an_open_one(self):
+        self.assertEqual(self.at(0.97), (1, True))
+        self.assertEqual(self.at(0.5, 0.45, 0.02), (2, True))
+        self.assertEqual(self.at(0.1, *[0.1] * 9), (9, True))
+
+    def test_an_unlikely_pick_doesnt_make_it_open(self):
+        self.assertEqual(self.at(0.02, 0.95), (1, True))          # it was nearly certain, and took something else
+
+    def test_more_than_was_kept_says_so(self):
+        self.assertEqual(self.at(0.02, 0.47, 0.2), (3, False))    # an old turn: only the top 3
+        self.assertEqual(self.at(0.02, *[0.03] * 20), (21, False))
+        self.assertEqual(self.at(0.03, 0.5, 0.38), (3, False))    # room for a likelier word between them
+
+    def test_the_words_kept_are_the_ones_that_matter(self):
+        import math
+
+        from llm import prompts, streaming
+
+        self.assertEqual(prompts.RUNNERS_UP, 20)
+        tokens, top = [], [{"token": f"w{i}", "logprob": math.log(p)} for i, p in enumerate([.4, .3, .1, .05, .0005])]
+        streaming._note_tokens(tokens, {"content": "w1", "_logprobs": {"content": [
+            {"token": "w1", "logprob": math.log(.3), "top_logprobs": top},
+            {"token": "w0", "logprob": math.log(.95), "top_logprobs": top}]}})
+        self.assertEqual([a for a, _lp in tokens[0][3]], ["w0", "w2", "w3"])    # not itself, nothing under 0.1%
+        self.assertEqual(tokens[1][3], [])                                      # a sure one keeps none
+
+    def test_the_model_is_still_told_two(self):
+        """introspect puts these in the prompt: the longer list is for the viewer."""
+        import math
+
+        run = [["x", "a", math.log(.1), [[f"w{i}", math.log(.05)] for i in range(15)]]]
+        self.assertEqual(len(thoughtlog.shakiest([run])[0][2]), 2)
+
+
 class Requests(unittest.TestCase):
     def test_each_run_knows_its_request_and_pictures_go_as_a_note(self):
         from llm import streaming

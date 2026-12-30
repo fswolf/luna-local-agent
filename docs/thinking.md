@@ -13,10 +13,11 @@ model gave it. Put together, that's the percentage beside each reply in the
 thought viewer (127.0.0.1:8792/thoughts/). It's measured, not the model's own
 account.
 
-- **Every model has its own normal.** A 9B sits around 40-60% on everyday
-  replies: a tease can be worded many ways, and it spreads its bets. Bigger
-  models sit higher. A number only means something next to that model's
-  usual numbers.
+- **Every model has its own normal, and its sampling settings move it.** The
+  same Qwen3.5 9B has had a median of 66% and of 42% on everyday replies,
+  depending on them ([below](#what-moves-it)). Banter can be worded many ways, so
+  it scores lower than facts, and bigger models sit higher. A number only means
+  something next to that model's usual numbers, on the settings it runs now.
 - **Sure isn't the same as good.** Replies that were thrown away with ↻
   scored about the same as the tries that replaced them (41% and 42%, 45%
   and 43% on a Qwen3.5 9B). The number says the model was choosing between many
@@ -31,7 +32,7 @@ account.
   that fits it.
 - **The red "low confidence" tag** is a run of three or more coin-flip
   tokens on a number or a name: a guess at a fact. A run on wording isn't
-  flagged; on a 9B that's most replies. Nor is a name or number already in
+  flagged: that's word choice. Nor is a name or number already in
   the conversation: it's being repeated, not guessed.
 
 ## What moves it
@@ -47,6 +48,8 @@ account.
 The same Qwen3.5 9B went from a median of 66% to 42% over a week with no
 change of model, after its sampling moved to `temperature 1.0` and
 `presence_penalty 1.5`. The replies felt more hit and miss the same week.
+Bringing them down to 0.75 and 1.2 brought it back up. If a model seems
+unsure of everything, check its sampling before anything else.
 Sampling is per model (`generation.sampling`, the table on the settings
 page). Change one value at a time, use it for a day, and compare the
 percentages.
@@ -82,15 +85,17 @@ longer with `deep_budget: -1` (unlimited), so give it a limit.
 1. Use it for a day. The turn count at the top of the thought viewer then opens the usual
    range on that model and the `rethink_below` that fits it (its bottom
    15%).
-2. Set `rethink_below` to that: 0.42 for a 9B whose usual is 43-56%. At the default 0.75 a small model thinks twice on every
-   reply, and almost no second try is sure enough to replace the first.
+2. Set `rethink_below` to that, then move it by feel. 0.48 is what I run on a Qwen3.5 9B at
+   `temperature 0.75` and `presence_penalty 1.2`, with ↻ and the thumbs for anything it
+   lets through. Set above the model's usual, it thinks twice on nearly every reply, and
+   almost no second try is sure enough to replace the first.
 3. Use `auto`, and a thinking limit for the second try.
 
 ```json
 "adaptive": {
     "enabled": true,
     "mode": "auto",
-    "rethink_below": 0.40,
+    "rethink_below": 0.48,
     "deep_budget": 2048
 }
 ```

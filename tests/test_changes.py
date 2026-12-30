@@ -97,11 +97,22 @@ class Unseen(Base):
 
     def test_a_line_too_long_to_show(self):
         _write(self.ws, "game.js", "x" * 40000 + "\nend();\n")
-        self.read("1-2")
-        out = self.write("new\n")
+        self.read("1")
+        self.read("2")
+        out = self.write("new\n", workspace=self.ws)                 # background work: nobody there to ask
         self.assertIn("line 1 of", out)
         self.assertIn("too long to be shown", out)                   # and not "read it first", for ever
         self.assertNotIn("read those lines", out)
+        self.assertTrue(_read(self.ws, "game.js").startswith("xxx"))
+        self.assertIn("Replaced", self.write("new\n"))               # you're there: asked, and told what it hasn't seen
+        call = files._ask.call_args
+        self.assertIn("only seen the first 12,000 of 40,000", call.args[2][0])
+        self.assertTrue(call.kwargs["always"])                       # "yes to all" doesn't cover it
+
+    def test_other_lines_it_never_read_still_have_to_be(self):
+        _write(self.ws, "game.js", "x" * 40000 + "\nend();\n")
+        self.read("1")
+        self.assertIn("read those lines", self.write("new\n"))
 
     def test_line_numbers_copied_along(self):
         _write(self.ws, "game.js", "one();\ntwo();\n")

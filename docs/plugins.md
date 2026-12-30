@@ -124,6 +124,7 @@ credential; that stays in `config.json` with the rest of the behaviour.
 | [Asking a bigger model](ask.md) | Claude, Grok, ChatGPT and DeepSeek: the agent asks one a question when you tell it to, or unprompted when stuck if you switch that on |
 | [Offline library](library.md) | Kiwix: Wikipedia and other reference books on your own disks, searched and read with no internet |
 | [Book reader](reader.md) | your EPUB books read aloud, at the PC or on a phone station, with a bookmark per book |
+| [OpenSERP](web.md#your-own-search-server-openserp) | your own search server behind web search: Google, Bing, Baidu and more, and pages that need a browser |
 | [Cron and Discord](#sysadmin-cron-and-discord) | scheduled jobs, and the same Luna from your phone (below) |
 
 ## Sysadmin: cron and Discord

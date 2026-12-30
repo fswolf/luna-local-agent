@@ -197,9 +197,10 @@ the token data, which is stored compressed beside the rows.
 
 A turn recorded on llama-server carries the probability the model gave
 every token it actually picked, and for any token it was less than 90%
-sure of, the two runners-up. That isn't the model's account of itself; it's
-measured, and it's the most direct look at the model's internal state this
-setup gets. The viewer shows it three ways:
+sure of, the words it nearly picked instead: up to 20, any with more than a 0.1%
+chance (turns from before 2026-12-29 kept only the top two). That isn't the model's
+account of itself; it's measured, and it's the most direct look at the model's internal
+state this setup gets. The viewer shows it these ways:
 
 * **"N% sure"** on each turn: the average probability of the reply's
   tokens, read against that model's own usual (its last 300 replies).
@@ -215,6 +216,17 @@ setup gets. The viewer shows it three ways:
   likely it was. "around **March** 2024", with *June* at 81% beside it,
   is the difference between knowing and guessing. **Thinking confidence**,
   under the thinking, is the same for the reasoning, round by round.
+* **How sure or how open.** A switch at the top of both folds changes what the
+  colours mean. **How sure** is the odds of the word it took, as above. **How open**
+  is how many words it takes to make up 90% of the odds at that spot: 1 word means
+  the choice was already made, more than 10 means it could have gone almost
+  anywhere. The two together say more than either: a word picked at 2% where one
+  other word had 95% is the dice overruling a choice the model had made; a word picked
+  at 2% among twenty others is a model with no favourite. Hovering says how many
+  ("5 words made up 90% of the odds"). An old turn often says "more than 3": only
+  three words were kept then, so how much more can't be told. The switch is
+  remembered. The model itself still only sees the two closest words when it looks
+  at its own reply (`introspect`).
 * **Branching from a token.** Click a token in the reply, then another word it
   could have been: the same prompt goes back to the model server with
   the reply up to there and the runner-up in its place, and the model
@@ -280,11 +292,13 @@ the thought log already measures:
    coin-flip tokens on a number, a name, a time or a date. A name or a
    number that's already in the last few messages doesn't count: it's
    being repeated, not guessed.
-   **Set `rethink_below` to fit your model.** Every model has its own
-   normal: a 9B sits around 40-50% sure on everyday replies, so at the
-   default 75% every reply gets a second look, and none is ever replaced
-   (see 3). Look at the % on its replies in the thought log and set the bar a
-   little under where most of them sit (0.40 for that 9B). With
+   **Set `rethink_below` to fit your model, after its sampling settings.** Every
+   model has its own normal, and sampling moves it a lot: the same 9B had a
+   median of 66% on one set of values and 42% on another
+   ([what moves it](thinking.md#what-moves-it)). With the bar above where
+   most of its replies sit, nearly every reply gets a second look, and almost none is
+   ever replaced (see 3). The thought viewer works out the bar that fits
+   ([how](thinking.md#setting-it-for-your-model)). With
    `deep_budget` at -1 a second look can think for a long while, and the
    voice waits for it (*Held speech*, below): 2048 keeps the wait short.
 3. **The second answer replaces the first only if it's different and

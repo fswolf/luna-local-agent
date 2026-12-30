@@ -132,7 +132,7 @@ The first run downloads it (about 18 GB for a 9B) and keeps it in
 | Training | What to copy | To |
 |---|---|---|
 | Habit or gesture | `agent/dataset/examples.jsonl` from Luna's folder | the same place on the server |
-| Style | your `.txt` books | `agent/dataset/style/<name>/` |
+| Style | your books as `.txt` (`training/books.py` turns `.epub` into them) | `agent/dataset/style/<name>/` |
 | Corpus | your files: code, docs, `.md`, `.txt`, `.epub` | `agent/dataset/corpus/<name>/` |
 
 `<name>` is yours to pick: letters, numbers, `-` and `_` (`novels`, `my-code`). It

@@ -1230,7 +1230,7 @@ def reflect_soon(model, show=None):
     It waits for the turn that asked to finish - started straight away,
     its model calls would queue ahead of her reply."""
     if _last_manual["at"] and time.monotonic() - _last_manual["at"] < 3600:
-        return "You already reflected within the last hour - nothing new to learn yet."
+        return "You reflected less than an hour ago. Nothing was started. It also runs by itself once a day."
 
     if _running.locked():
         return "You're already reflecting."

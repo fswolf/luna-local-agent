@@ -137,6 +137,56 @@ part of its name:
   loaded and which row it uses, checks the values when you save, and they're
   used from the next reply, no restart.
 
+### What each setting does
+
+A model writes one word at a time. (Really it's tokens, which are words or
+pieces of words.) Before each one, it has a big bag of words it could say
+next, and every word has a score for how well it fits. These settings decide
+how one gets picked out of the bag.
+
+**`presence_penalty`: "you just said that!"** A word that was just used loses
+some points, so the model tries a different one instead of saying the same
+thing over and over.
+- 0 is off: it can repeat itself all it likes.
+- Too high, and it runs out of good words and picks odd ones.
+
+**`top_k`: "only the best few."** At 20, the 20 best words stay and the rest
+of the bag is thrown away.
+
+**`top_p`: "no silly ones."** Of the words that are left, it keeps the good
+ones and drops the few at the bottom that hardly fit. If one word is clearly
+right, almost everything else goes. 1.0 is off.
+
+**`min_p`: another way to drop bad words.** It drops any word that scores far
+below the best one. 0 is off.
+
+**`temperature`: how wild it gets.**
+- Low: it nearly always picks the best word. Safe, but a bit boring.
+- High: it grabs the odd ones more often. More fun, but it can get goofy.
+- 1.0 leaves the scores as they are. Below that is calmer, above it is wilder.
+
+What I run on a Qwen3.5 9B, next to what llama.cpp uses when nothing is set:
+
+| Setting | Mine | llama.cpp default | So mine is |
+|---|---|---|---|
+| `temperature` | 0.75 | 0.8 | A touch calmer |
+| `top_k` | 20 | 40 | Pickier: half as many words |
+| `top_p` | 0.95 | 0.95 | The same |
+| `min_p` | 0.0 | 0.05 | Off |
+| `presence_penalty` | 1.2 | 0.0 | Much firmer on repeats: the default is off |
+
+In plain words, mine says: don't repeat yourself, only look at the good words,
+and don't get too wild.
+
+**The penalty has a short memory.** llama.cpp only looks back over the last 64
+tokens, roughly 45 words, unless `repeat_last_n` says otherwise. So it helps
+when a model gets stuck saying the same thing in a loop. It does nothing about
+a line repeated from ten messages ago, because that's too far back for it to
+see.
+
+These settings also change how sure the model is of its replies: see
+[What moves it](thinking.md#what-moves-it).
+
 ## Model quirks
 
 - **Chat template:** the model's GGUF needs a chat template that handles

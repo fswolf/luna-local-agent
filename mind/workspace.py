@@ -25,6 +25,7 @@ own folder (a project that can rewrite the harness can switch this
 check off) and not one of the folders where a file is code that runs
 later (~/.config, ~/.local, ~/bin...): the same rules as job_write_dirs.
 """
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -147,6 +148,11 @@ _RUN_KEEP = ("/run/systemd/resolve", "/run/NetworkManager", "/run/resolvconf", "
 # can run them and can't change them.
 CHECKS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "checks")
 CHECKS_IN_BOX = "/run/luna-checks"
+
+# The packages that make minified code readable (tools/longline.py). They're installed under your
+# home, which the box hides, so their folders are let in too, read-only.
+BEAUTIFY = ("jsbeautifier", "cssbeautifier", "editorconfig")
+BEAUTIFY_IN_BOX = "/run/luna-beautify"
 BUILT_IN = {"web": "web.js"}            # a check named by one word: the file that does it
 
 
@@ -207,6 +213,11 @@ def sandbox_argv(argv, workspace, cwd=None):
             box += ["--ro-bind", keep, keep]
     if os.path.isdir(CHECKS_DIR):
         box += ["--ro-bind", CHECKS_DIR, CHECKS_IN_BOX]
+    for name in BEAUTIFY:
+        spec = importlib.util.find_spec(name)
+        where = list(spec.submodule_search_locations or ()) if spec else []
+        if where and os.path.isdir(where[0]):        # a zipped package has no folder to bind, and a missing one stops the box
+            box += ["--ro-bind", where[0], f"{BEAUTIFY_IN_BOX}/{name}"]
     box += ["--tmpfs", HOME,
             "--bind", ws, ws,
             "--chdir", cwd,

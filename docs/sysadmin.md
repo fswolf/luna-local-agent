@@ -452,7 +452,11 @@ on `auto`. `!stop` in Discord ends a turn that's going wrong.
   unless you turn on `shell.sudo`; then each sudo opens a password box
   on your screen and the password goes straight to sudo, never to the model.
   See [Files and commands](files.md#running-commands).
-- **Run a command without you.** No allow-all and no "safe list". On
+- **Run a command without you.** Every command asks, and there's no setting
+  that saves a yes. At the desk you can say
+  [yes to all](files.md#yes-to-all-commands) until you restart, and anything
+  that deletes, overwrites, stops something, needs sudo or sends over the network still asks. A
+  project's own folder has [its own rules](files.md#yes-to-all-commands). On
   Discord, only `auto` skips the question, and only because you set it.
   A scheduled job's script runs on its own, but it's text you read and
   approved, byte for byte, and the model never chooses it.

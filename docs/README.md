@@ -44,7 +44,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 
 - [Tool calling](tools.md): every tool, the built-in manual, turning them off, MCP servers
 - [Files and commands](files.md): reading, writing with approval, allow-all, run_command
-- [Web](web.md): search, research, reading pages
+- [Web](web.md): search, research, reading pages, and your own search server (OpenSERP)
 - [Asking a bigger model](ask.md): one question to Claude, Grok, ChatGPT or DeepSeek when you ask for it
 - [Email](email.md): checking, reading and searching your inbox, sending with your OK
 - [Vision](vision.md): looking at your screen, the webcam, noticing you're there

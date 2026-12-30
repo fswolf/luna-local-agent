@@ -12,7 +12,8 @@ Only when you ask, on purpose. A small model either never calls a tool
 or calls it every turn, so the tool runs only on a turn where your own
 message said "ask Claude" (or Grok, ChatGPT, your big brother). Not a
 guest's or a stranger's turn, not stream chat, Discord, a job or a game,
-not while she's lewd (aroused), and only so many a day.
+and only so many a day. Its mood doesn't come into it: the tool tells the
+model to leave its persona and roleplay out of the question.
 
 Only the question leaves the machine: no prompt, memories, people files
 or conversation. With it go her last couple of questions to the same model and
@@ -23,8 +24,8 @@ On her own (off by default, /ask auto on): when she's stuck on a
 script or sysadmin problem she has already tried to solve with her tools
 (an error she can't fix, a service that won't start), she may ask the default
 provider herself. Only on your own turns, only after she's used a tool
-that turn, once per turn, at most auto_daily a day (inside daily_cap),
-never while lewd. Every time, it shows on your screen what she
+that turn, once per turn, at most auto_daily a day (inside daily_cap).
+Every time, it shows on your screen what she
 asked, and she tells you she did.
 
     /ask on | off               start or stop it (saved)
@@ -360,14 +361,6 @@ def ask(provider, question, why="", who="", earlier=(), code=""):
 # ---------------------------------------------------------------------------
 # Her side: the tool, only on a turn where you asked for it
 # ---------------------------------------------------------------------------
-def _lewd():
-    try:
-        from mind import mood
-        return mood.lewd()
-    except Exception:
-        return False
-
-
 def _alone_today():
     with _lock:
         return _today(_alone)
@@ -380,11 +373,6 @@ def _why_not():
     work = bool(turn.job and turn.workspace)       # a project's own work step (mind/worker.py)
     if not work and (not turn.private or turn.speaker or turn.remote or turn.job):
         return "Only the user's own conversation can ask a bigger model."
-    if _lewd():
-        return ("Not sent: while your mood is this warm, nothing goes to an outside model. That's your "
-                "own privacy rule, so nothing from a private moment leaves this computer; the other "
-                "model never saw the question and didn't refuse anything. It works again once your "
-                "mood cools. Tell the user that plainly.")
     with _lock:
         if _asked and time.time() - _asked["at"] <= ASK_WINDOW and _asked["left"] > 0:
             return ""
@@ -423,7 +411,7 @@ def _stuck(turn):
 def ready_for_work():
     """May a project's work step ask on its own right now? (mind/worker.py
     tells a stuck step to.) On, a key for the default provider, /ask auto
-    on, questions left today, not lewd."""
+    on, questions left today."""
     return not why_not_for_work()
 
 
@@ -438,8 +426,6 @@ def why_not_for_work():
         return "/ask auto is off"
     if not _key(provider):
         return f"no API key for {provider or 'the provider'}"
-    if _lewd():
-        return "the mood is too warm to send anything out"
     if _alone_today() >= s.get("auto_daily", 5):
         return f"today's {s.get('auto_daily', 5)} questions of its own are used up (plugins.ask.auto_daily)"
     if _out_of_questions():
@@ -590,7 +576,8 @@ def _register_tool():
         "with your tools (in a project's work step, up to three). It remembers your last couple of "
         "questions, and writes whole scripts when you ask for code. No personal details. Do what the "
         "user wanted with the answer, then tell them in your own words.",
-        {"question": {"type": "string", "description": "Complete on its own."},
+        {"question": {"type": "string", "description": "Complete on its own. Just the question, in plain "
+                                                       "words: leave your persona, any roleplay and pet names out of it."},
          "why": {"type": "string", "description": "Why you're asking: what you need to know, and what you "
                                                   "already tried. One sentence."},
          "code": {"type": "string", "description": "In a project's work step only: the code to show it, as "
@@ -674,7 +661,7 @@ def prompt_line(private=True):
         s = settings()
         turn = turnctx.current()
         if (not private or not _running or not s.get("auto") or turn.speaker or turn.remote or turn.job
-                or _lewd() or _alone_today() >= s.get("auto_daily", 5) or _out_of_questions()
+                or _alone_today() >= s.get("auto_daily", 5) or _out_of_questions()
                 or s["provider"] not in PROVIDERS
                 or not _key(s["provider"])):
             return ""

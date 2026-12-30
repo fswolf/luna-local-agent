@@ -161,8 +161,8 @@ def _note_tokens(tokens, delta):
     that produced no delta of its own - the <think> tag, half of a tool
     call's syntax - arrives with no probabilities at all, so there is
     nothing to drop. Alternatives are kept only when the model wasn't
-    sure (p < 0.9): the near-misses are the point, and a confident
-    token's runners-up are noise that would triple the size.
+    sure (p < 0.9), and only those over 0.1%: the near-misses are the
+    point, and the rest is noise that would double the size.
     """
     if _reasoning_field(delta):
         part = "t"
@@ -188,7 +188,8 @@ def _note_tokens(tokens, delta):
             try:
                 alts = [[str(a.get("token", "")), round(float(a.get("logprob")), 3)]
                         for a in entry.get("top_logprobs") or []
-                        if a.get("token") != text and a.get("logprob") is not None][:2]
+                        if a.get("token") != text and a.get("logprob") is not None
+                        and float(a["logprob"]) > -6.91]  # p > 0.1%
             except (AttributeError, TypeError, ValueError, OverflowError):
                 alts = []
 

@@ -319,8 +319,31 @@ def shakiest(runs, n=3):
     answer = [t for run in runs for t in run if t[1] == "a" and t[0].strip()]
     answer.sort(key=lambda t: t[2])
 
-    return [(t[0], math.exp(t[2]), [(a, math.exp(lp)) for a, lp in t[3]])
+    # The two closest alternatives: this is read back to the model (introspect),
+    # and the whole list would fill its prompt.
+    return [(t[0], math.exp(t[2]), [(a, math.exp(lp)) for a, lp in t[3][:2]])
             for t in answer[:n] if math.exp(t[2]) < LOW]
+
+
+OPEN_SHARE = 0.9     # how open a choice was: the words it takes to make up this much of the odds
+
+
+def openness(token):
+    """How open the choice was at one token: (n, exact). n is how many words,
+    the likeliest first, it takes to make up OPEN_SHARE of the odds: 1 is a
+    choice already made, 12 one that could have gone many ways. exact is False
+    when the words that were kept don't add up to that, so it was more than n:
+    a wide-open spot, or a turn from when only the top 3 were kept."""
+    _text, _part, lp, alts = token
+    picked, total = math.exp(lp), 0.0
+    odds = sorted([picked] + [math.exp(a) for _word, a in alts], reverse=True)
+    for n, p in enumerate(odds, 1):
+        total += p
+        if total >= OPEN_SHARE:
+            # The word it took can be from far down, past the ones kept. If
+            # there's still room for a likelier one between, n is a minimum.
+            return n, not (n > 1 and n == len(odds) and p == picked and 1 - total > p)
+    return len(odds), False
 
 
 def requests_for(row_id):

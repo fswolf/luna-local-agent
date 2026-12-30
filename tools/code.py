@@ -228,7 +228,7 @@ def _pattern_outline(full, text):
         return []
     compiled = [(k, re.compile(p)) for k, p in rules]
     out = []
-    for n, line in enumerate(text.splitlines()):
+    for n, line in enumerate(files.lines_of(text)):
         for kind, rx in compiled:
             m = rx.match(line)
             if m and m.group(1) not in _NOT_NAMES:
@@ -316,7 +316,7 @@ def _line_of(full, line):
     text = _text(full) if _allowed(full) else None
     if text is None:
         return ""
-    rows = text.splitlines()
+    rows = files.lines_of(text)
     return rows[line].strip()[:200] if 0 <= line < len(rows) else ""
 
 
@@ -456,7 +456,7 @@ def _find_references(name, path):
         text = _text(f)
         if text is None:
             continue
-        for n, line in enumerate(text.splitlines()):
+        for n, line in enumerate(files.lines_of(text)):
             if rx.search(line):
                 lines.append(f"{files._display(f)}:{n + 1}  {line.strip()[:200]}")
     if not lines:

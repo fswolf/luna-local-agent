@@ -54,7 +54,7 @@ chat.
 ╰────────────────────────────────────────────────────────────────────╯
 ```
 
-At most five a session, so a chatty evening doesn't fill the library.
+At most five a day this way, so a chatty evening doesn't fill the library.
 
 ## How one comes back
 

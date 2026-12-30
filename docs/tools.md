@@ -44,7 +44,7 @@ blurred here). Click a long one to read all of it.
 | `update_plan` | A checklist for a task of more than a couple of steps: written first, ticked off step by step, shown in the chat and on the project's card ([Projects](projects.md#plans)) |
 | `write_document` | Create a .docx .odt .xlsx .ods .csv or .pdf from text or rows, or fill a `{{field}}` template; approved like `write_file` ([Files](files.md#office-documents)) |
 | `write_file` / `edit_file` | Create or change a file: **you approve each one on screen**. Stopping the turn while a call is still being written (a whole page into `write_file`) runs nothing |
-| `run_command` | Run a shell command: **you approve every one, no allow-all** |
+| `run_command` | Run a shell command: **you approve every one**, until you choose [yes to all](files.md#yes-to-all-commands) for the session, and deleting, overwriting, stopping things, sudo and most of the network still ask then |
 | `find_device` / `scan_network` | A machine's IP on your network, by name or MAC, remembered by MAC ([Sysadmin](sysadmin.md#finding-machines-on-your-network)) |
 | `weather` | Now, today, tomorrow or the week, for your place or any other ([Weather](weather.md)) |
 | `network_map` | Every machine seen on your network, kept: what's on, what's off, what's new (with the [network map](sysadmin.md#the-network-map) on) |
@@ -56,6 +56,7 @@ blurred here). Click a long one to read all of it.
 | `read_manual` | Luna's manual (these docs): what it can do and the exact command or setting for it, so "how do I get you to play chess?" gets `/chess on`. Everyday words find the right page too: "can I talk to you from my phone?" finds [Stations](stations.md) |
 | `make_texture` | New textures for the 3D avatar through ComfyUI, from a template ([Textures](textures.md)) |
 | `change_outfit` | Changes what the avatar has on: a piece on or off, an outfit (the nightgown), an underwear set by name, or back into its everyday clothes. The model's choice: it can do all of what you ask, part of it, or none. Only on a model with outfits, sets or clothes that come off ([Companion](companion.md#the-avatars-clothes)) |
+| `use_nightstand` | Takes something from the avatar's nightstand or puts it back: the book, Mochi the plushie, the coffee cup, a blanket, a binky. The model's choice. Only on a 3D model ([Portrait](portrait.md#the-nightstand)) |
 | `send_email` | Send or reply as you: **off until you switch it on, then you approve every one** |
 | `read_page` | Open a link and read it, not just the search snippet |
 | `research` | Search, read the top pages at once, keep the parts that answer the question |
@@ -151,7 +152,8 @@ something else entirely.
 
 Roleplay mode takes them away for your conversation: no tools,
 no tool guide, no worked example of a tool call, and no "call
-get_datetime" line. The toys stay (Lovense, Intiface), with their notes,
+get_datetime" line. `change_outfit` and
+`use_nightstand` stay, and so do the toys (Lovense, Intiface), with their notes,
 when one is running. Reminders, tasks and alarms firing, jobs and
 games keep their tools, and so does stream chat. The keyword nets that
 stand in for tools (facts and reminders read out of what you said)

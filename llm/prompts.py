@@ -631,6 +631,9 @@ def sampling_for(model, table=None):
     return out
 
 
+RUNNERS_UP = 20      # words llama-server reports for each token, the likeliest first
+
+
 def build_generation_params(model=None):
     """The request's generation settings. model: the model it's for (the one
     loaded, when not given), which picks its sampling settings."""
@@ -658,11 +661,12 @@ def build_generation_params(model=None):
     # "logprobs": llama-server refuses logprobs on a streamed request
     # that offers tools, which is every turn she takes, and n_probs is
     # its own name for the same data with no such rule. LM Studio never
-    # gets it.
+    # gets it. RUNNERS_UP words for each token: enough to see how open the
+    # choice was (mind/thoughtlog.py openness), not just what came second.
     import config
 
     if (config.LLM_BACKEND == "llama" and config.THOUGHTS_ENABLED
             and getattr(config, "THOUGHTS_TOKEN_PROBS", True)):
-        params["n_probs"] = 3
+        params["n_probs"] = RUNNERS_UP
 
     return params

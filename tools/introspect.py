@@ -325,8 +325,17 @@ def _recall_episodes(query=""):
 # page or a file could be that page talking, not him.
 _OUTSIDE = {"web_search", "read_page", "read_file", "look_at_screen", "clipboard",
             "list_files", "search_files", "code_outline", "find_definition", "find_references", "check_code"}
-_noted = {"n": 0}
-MAX_NOTED_PER_SESSION = 3
+_noted = {"n": 0, "day": None}
+MAX_NOTED_PER_DAY = 3
+
+
+def _today(count):
+    """How many so far today. It used to count until a restart, so an app left running for a week
+    had three lessons for all of it, with "the rest can wait for tonight" every time."""
+    day = datetime.now().date()
+    if count["day"] != day:
+        count.update(n=0, day=day)
+    return count["n"]
 
 
 def _approve(text):
@@ -388,8 +397,8 @@ def _note_lesson(lesson):
                 "Lessons only come from the conversation itself - ask the user if "
                 "they want it noted, next turn.")
 
-    if _noted["n"] >= MAX_NOTED_PER_SESSION:
-        return ("You've noted enough lessons for one session - the rest can wait "
+    if _today(_noted) >= MAX_NOTED_PER_DAY:
+        return ("Nothing was saved: you've noted enough lessons for today. The rest can wait "
                 "for your daily reflection.")
 
     text = " ".join(str(lesson or "").split())
@@ -449,8 +458,8 @@ def _reflect_now():
 # ---------------------------------------------------------------------------
 # Skills: recipes for multi-step jobs that went right (mind/skills.py)
 # ---------------------------------------------------------------------------
-_saved_skills = {"n": 0}
-MAX_SKILLS_PER_SESSION = 5
+_saved_skills = {"n": 0, "day": None}
+MAX_SKILLS_PER_DAY = 5
 
 
 def _skills_on():
@@ -515,8 +524,8 @@ def _save_skill(name, when, steps):
 
     from mind import skills
 
-    if _saved_skills["n"] >= MAX_SKILLS_PER_SESSION:
-        return "You've saved enough recipes for one session - the rest can wait."
+    if _today(_saved_skills) >= MAX_SKILLS_PER_DAY:
+        return "Nothing was saved: you've saved enough recipes for today. The rest can wait."
 
     problem = skills.check(name, when, steps)
 

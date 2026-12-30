@@ -264,6 +264,7 @@ def handle(text):
     if text in ("/allow", "/allow off"):
         from tools import files as file_tools
         from tools import shell as shell_tools
+        from tools import shell_risk
 
         if text.endswith("off"):
             file_tools.allow_all(False)
@@ -278,9 +279,8 @@ def handle(text):
                 "~/.local still ask) - /allow off" if file_tools.allow_all()
                 else "every one asks. Press A on a file popup to stop asking this session.")
                 + "\nCommands: " + (
-                "yes to all until restart, except deleting, overwriting, stopping things, the network, "
-                "sudo and keys - /allow off" if shell_tools.allow_all()
-                else "every one asks. Press A on a command popup for yes to all (deleting and the like still ask)."))
+                f"yes to all until restart, except {shell_risk.STILL_ASKS} - /allow off" if shell_tools.allow_all()
+                else f"every one asks. Press A on a command popup for yes to all, except {shell_risk.STILL_ASKS}."))
         return True
 
     if text == "/mcp":

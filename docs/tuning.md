@@ -40,12 +40,12 @@ brackets instead, `[blushing]`, it's shown and read as `*blushing*`.
 
 ## What small models get wrong, and what Luna does about it
 
-**They're unsure of almost every chat reply.** A 9B sits under 75%
-confidence on most banter, because there are many ways to word a tease.
-That's word choice, not doubt about a fact, so [a second
-look](reasoning.md) only happens when the low probabilities sit on a specific: a
+**They spread their bets on wording.** There are many ways to word a tease,
+so banter scores lower than a fact does. That's word choice, not doubt, so by default [a second
+look](thinking.md#thinking-twice) only happens when the low probabilities sit on a specific: a
 number, a name, a time. "the card has 16 GB" gets checked; "*leans
-in closer*" doesn't.
+in closer*" doesn't. When the scores are low on
+everything, check the model's [sampling settings](thinking.md#what-moves-it) first.
 
 **They garble small formats.** After each exchange a short call rates
 your message for the mood, as one line of six fields. A 9B often adds a

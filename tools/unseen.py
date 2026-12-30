@@ -87,30 +87,36 @@ def _ranges(numbers):
 
 
 def refuse(full, shown, old, new):
-    """Why new can't go over old yet, for the model, or ''."""
+    """(why new can't go over old yet, for the model, or ''; what to tell the user before they're asked, or '').
+    The second is for a line too long to be read whole: reading it first isn't possible, so it's the user's call."""
     turn = turnctx.current()
     if turn.prompt is None:
-        return ""
+        return "", ""
     lines, pieces, read = _in_front(turn.prompt)
     if full not in read:
         from mind import coding
 
         if not turn.workspace and not coding.project_at(full):
-            return ""
-    kept = {x.strip() for x in new.split("\n")}
-    lost = [i for i, x in enumerate((x.strip() for x in old.split("\n")), 1)
+            return "", ""
+    rows = files.lines_of(old)                       # numbered the way read_file numbers them
+    kept = {x.strip() for x in files.lines_of(new)}
+    lost = [i for i, x in enumerate((x.strip() for x in rows), 1)
             if x and x not in kept and x not in lines and not any(p in x for p in pieces)]
     if not lost:
-        return ""
-    from llm import compact
+        return "", ""
+    from . import longline
 
-    rows = old.split("\n")
-    long = next((i for i in lost if len(rows[i - 1]) > compact.result_limit() - 200), 0)
-    if long:
-        return (f"Not written: line {long} of {shown} is too long to be shown whole, so nobody can say what this would "
-                "delete. Change the file with edit_file instead.")
+    long = [i for i in lost if len(rows[i - 1]) > longline.room()]
+    lost = [i for i in lost if i not in long]
+    if long and not lost:
+        n, size = long[0], len(rows[long[0] - 1])
+        if turn.workspace or turn.job:               # nobody there to ask
+            return (f"Not written: line {n} of {shown} is too long to be shown whole, so what this would delete isn't "
+                    f"known. Change part of it with edit_file, or write a new file. {longline.note(full, old, n, rows[n - 1])}"), ""
+        return "", (f"The model has only seen the first {longline.room():,} of {size:,} characters of line {n} in this file."
+                    if full in read else f"The model hasn't read this file: line {n} is {size:,} characters long.")
     where, spans = _ranges(lost)
     return (f"Not written: this would delete {len(lost)} line{'s' if len(lost) != 1 else ''} of {shown} that you don't have "
             f"in front of you, never read or cut to make room (line{'s' if len(lost) != 1 else ''} {where}). "
             "To change part of the file, use edit_file. To replace all of it, read those lines first "
-            f"(read_file with part: {spans[0][0]}-{spans[0][1]}), then write it again.")
+            f"(read_file with part: {spans[0][0]}-{spans[0][1]}), then write it again."), ""

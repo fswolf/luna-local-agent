@@ -46,7 +46,6 @@ class Ask(unittest.TestCase):
         self.patches = [
             mock.patch.object(ask, "_call", lambda p, q, earlier=(): self.calls.append((p, q)) or f"{p} says 42"),
             mock.patch.object(ask, "_key", lambda p: "k" if p in ("claude", "grok") else ""),
-            mock.patch.object(ask, "_lewd", lambda: False),
             mock.patch.object(ask, "settings", lambda: {"provider": "claude", "models": {},
                                                         "daily_cap": 3, "max_tokens": 600}),
         ]
@@ -84,12 +83,15 @@ class Ask(unittest.TestCase):
             self.assertIn("Only the user's", self.run_tool("ask claude", **turn), turn)
         self.assertEqual(self.calls, [])
 
-    def test_not_in_the_lewd_row(self):
-        with mock.patch.object(ask, "_lewd", lambda: True):
-            said = self.run_tool("ask claude")
-        self.assertIn("Not sent", said)
-        self.assertIn("your own privacy rule", said)                 # not the other model refusing
-        self.assertEqual(self.calls, [])
+    def test_the_mood_doesnt_stop_it(self):
+        with mock.patch("mind.mood.lewd", lambda: True):
+            self.assertIn("claude says 42", self.run_tool("ask claude"))
+        self.assertEqual(len(self.calls), 1)
+
+    def test_the_model_is_told_to_leave_roleplay_out(self):
+        import tools
+        spec = next(s["function"] for s in tools.specs() if s["function"]["name"] == "ask_bigger_model")
+        self.assertIn("roleplay", spec["parameters"]["properties"]["question"]["description"])
 
     def test_daily_cap(self):
         for _ in range(3):
@@ -144,7 +146,6 @@ class OnHerOwn(unittest.TestCase):
         self.patches = [
             mock.patch.object(ask, "_call", lambda p, q, earlier=(): self.calls.append((p, q)) or "try a lock file"),
             mock.patch.object(ask, "_key", lambda p: "k" if p == "claude" else ""),
-            mock.patch.object(ask, "_lewd", lambda: False),
             mock.patch.object(ask, "settings", lambda: self.auto),
             mock.patch.object(ui, "add_message", lambda who, text: self.shown.append(text)),
         ]
@@ -346,7 +347,6 @@ class Written(unittest.TestCase):
         self.patches = [
             mock.patch.object(ask, "_call", lambda p, q, earlier=(): "use flock"),
             mock.patch.object(ask, "_key", lambda p: "k" if p == "claude" else ""),
-            mock.patch.object(ask, "_lewd", lambda: False),
             mock.patch.object(ask, "settings", lambda: {"provider": "claude", "models": {}, "daily_cap": 30,
                                                         "max_tokens": 600}),
             mock.patch.object(ask, "_log_file", lambda: os.path.join(self.dir, "asks.jsonl")),
@@ -409,7 +409,6 @@ class FromAWorkStep(unittest.TestCase):
         self.patches = [
             mock.patch.object(ask, "_call", lambda p, q, earlier=(): "move the exit check into update()"),
             mock.patch.object(ask, "_key", lambda p: "k" if p == "claude" else ""),
-            mock.patch.object(ask, "_lewd", lambda: False),
             mock.patch.object(ask, "settings", lambda: self.auto),
             mock.patch.object(ask, "_stuck", lambda turn: True),
             mock.patch.object(ui, "add_message", lambda who, text: self.shown.append(text)),
@@ -499,7 +498,7 @@ class FollowUps(unittest.TestCase):
                                     "auto": True, "auto_daily": 5}
         for p in (mock.patch.object(ask, "_call", lambda prov, q, earlier=(): self.sent.append((prov, list(earlier)))
                                     or f"answer {len(self.sent)}"),
-                  mock.patch.object(ask, "_key", lambda p: "k"), mock.patch.object(ask, "_lewd", lambda: False),
+                  mock.patch.object(ask, "_key", lambda p: "k"),
                   mock.patch.object(ask, "settings", lambda: self.auto), mock.patch.object(ask, "_stuck", lambda turn: True)):
             p.start()
             self.addCleanup(p.stop)
@@ -592,7 +591,6 @@ class CodeFromTheProject(unittest.TestCase):
         for p in (mock.patch.object(ask, "_call", lambda prov, q, earlier=(): self.sent.append((q, list(earlier)))
                                     or "pass a timestamp"),
                   mock.patch.object(ask, "_key", lambda p: "k" if p == "claude" else ""),
-                  mock.patch.object(ask, "_lewd", lambda: False),
                   mock.patch.object(ask, "settings", lambda: self.auto),
                   mock.patch.object(ask, "_stuck", lambda turn: True),
                   mock.patch.object(ui, "add_message", lambda who, text: self.shown.append(text))):

@@ -332,7 +332,7 @@ def open_book(path):
 
 _CONTENTS = re.compile(r"(table of )?contents$", re.I)
 _FRONT = re.compile(r"(also by|other books|books by|by the same|copyright|dedication|epigraph|title page|"
-                    r"cover|contents|table of contents|praise for|acknowledg|about the (author|publisher)|"
+                    r"cover|contents|table of contents|praise for|acknowledg\w*|about the (author|publisher)|"
                     r"opening pages|front ?matter|map|maps)\b", re.I)
 
 

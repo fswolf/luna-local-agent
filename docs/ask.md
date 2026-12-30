@@ -45,9 +45,9 @@ works on a turn where your own message says "ask Claude", "ask Grok", "ask ChatG
 one follow-up. The one exception is unprompted asking, below, which you switch on.
 
 It never runs for a guest or a stranger, stream chat, Discord, a scheduled job or a
-game, or while arousal is in a band marked lewd (the privacy rule: nothing from a private moment
-goes to an outside model; the reply says so, and it works again once the mood value drops). There's
-a daily limit too, 30 questions by default, for all providers together.
+game. The mood makes no difference: the tool tells the model to leave its persona, any
+roleplay and pet names out of the question. There's a daily limit too, 30 questions by
+default, for all providers together.
 
 When an answer comes back empty, the reply says why: the model ran out of room before it
 wrote anything (raise `max_tokens`), or it declined. The log has the stop reason.
@@ -59,8 +59,8 @@ a script or sysadmin problem is stuck: an error it can't fix, a service that
 won't start. Web search stays the first step for facts, news and docs; the bigger model
 is for when something needs explaining or reasoning through, or searching didn't help.
 
-- On your own turns, with the same limits as above (no guests, chat, jobs, games
-  or while lewd), and in a project's background work steps (below).
+- On your own turns, with the same limits as above (no guests, chat, jobs or
+  games), and in a project's background work steps (below).
 - Only after another tool has already run that turn.
 - Once per turn, and 5 a day at most (`auto_daily`), inside the daily limit.
 - Every time, the whole of it shows in the chat (why, the question, the answer), and the

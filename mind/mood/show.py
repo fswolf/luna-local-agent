@@ -233,8 +233,7 @@ def _chain(band):
 def lewd():
     """Arousal is in a band marked "lewd" in moods.json (aroused and up as
     shipped), not tame, not walked away: gestures and touch reactions marked
-    lewd may play, clothes may come off, and nothing private leaves the
-    machine (plugins/ask)."""
+    lewd may play, and clothes may come off."""
     if not config.MOOD_ENABLED or walkaway.away():
         return False
     with _lock:
@@ -246,7 +245,7 @@ def lewd_allowed():
     """May something lewd play or be offered: lewd() - or, with moods
     switched off, there's no arousal to go by, so yes - and never while a
     stream with lewd off is live. Whether she IS lewd (the hearts, the pink
-    lights, the privacy rule) is lewd()."""
+    lights) is lewd()."""
     if S.tamed_by:
         return False
     return lewd() if config.MOOD_ENABLED else True

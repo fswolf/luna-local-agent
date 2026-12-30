@@ -43,7 +43,8 @@ folder, `~/.config`, `~/.local`, `~/bin`, editor startup files
 the Windows Startup folder still ask every time (a write there is code
 that runs later, and a page the model reads can steer a write as
 easily as you can), the deny list still refuses, and Discord turns and
-scheduled jobs keep their own rules. Commands never get an allow-all.
+scheduled jobs keep their own rules. Commands have one of their own, which
+still asks for more: [Yes to all commands](#yes-to-all-commands).
 
 **Permissions.** The top of the tools pane (Tab twice) has a
 Permissions group, and the settings page has the same rows in a
@@ -278,9 +279,13 @@ Some commands still ask every time, and the popup says why:
 | Deleting or moving | `rm`, `rmdir`, `mv`, `shred`, `find -delete`, `git clean` |
 | Overwriting a file that's there | `> file`, `cp` or `tee` onto an existing file, `sed -i`, `dd`, `truncate` |
 | Stopping or starting things | `kill`, `pkill`, `systemctl stop` or `enable`, `docker rm`, `reboot` |
-| The network | `curl`, `wget`, `ssh`, `scp`, `rsync`, `git push`, `git clone`, `git pull` |
+| The network | `curl`, `wget`, `ssh`, `scp`, `rsync`, `git push` |
 | Throwing work away | `git reset --hard`, `git checkout -- .`, `git stash drop` |
-| Installing or uninstalling | `pip install`, `npm install`, `npm ci`, `apt remove`, `pip uninstall` |
+| Uninstalling | `apt remove`, `pip uninstall`, `npm uninstall` |
+| Installing outside the project | `dnf`, `apt`, `flatpak`, `brew` and the other system installers, `npm install -g`, `pip install --user`, `cargo install`, `pipx`, a pip install into system Python or Luna's own |
+| Publishing | `npm publish`, `cargo publish`, `twine upload`, `gem push` |
+| Changing where packages come from | `npm config set registry`, `pip config set`, `--registry`, `--index-url`, `PIP_INDEX_URL=...` in front of a command |
+| Running a package straight off the network | `npx`, `uvx`, `pnpm dlx`, `npm create`, `pipx run` |
 | Changing settings | `git config --global`, `crontab`, `passwd` |
 | Hidden code | `python -c`, `bash -c`, `eval`, `$(...)`, backticks, anything piped into `sh` or `python3` |
 | Where code runs later | shell startup files (`.bashrc`, `.profile`), `~/.config`, `~/.local`, Luna's own folder, even appending |
@@ -290,7 +295,18 @@ Some commands still ask every time, and the popup says why:
 | sudo, background runs | always asked, as before |
 
 It also asks for anything it can't read clearly (a quote left open, for
-instance). Appending (`>>`) and writing a new file are fine.
+instance). Appending (`>>`) and writing a new file are fine. A `cd` or `pushd`
+on the line counts: what comes after it is checked in the new folder as well as
+the one it started in, and a `cd` to a name the line doesn't spell out
+(`cd $DIR`) asks.
+
+**Installs into the project folder, `git clone`, `git pull` and `git fetch` don't
+ask**, since a coding job needs them: `npm install`, `cargo add`, `uv add`, and
+`pip install` when the pip is a project's own venv (`.venv/bin/pip install x`). An
+install runs other people's code on your PC, so with yes to all on you see it in the
+chat, not before it runs. They do ask with `sudo`, or when the code would land where it
+runs by itself, like `~/.config` or Luna's own folder. A bare `pip install x` asks
+unless the pip first on the PATH belongs to a project's venv.
 
 Yes to all lasts until you restart, and `/allow off` ends it early.
 It's only for your own turns at the desk: not Discord, not a project's

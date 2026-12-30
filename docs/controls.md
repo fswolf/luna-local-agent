@@ -157,10 +157,11 @@ Slash commands:
 | `/look` | List windows, or test a screenshot |
 | `/camera` | Webcam: `/camera on`, `off`, `list`, `test` |
 | `/presence` | Webcam presence: `/presence on`, `off`, or status |
-| `/coffee` | The avatar's morning coffee ([portrait.md](portrait.md#gestures)): `/coffee` pours one now, `/coffee sip`, `/coffee off` |
-| `/read` | The avatar reads a book ([portrait.md](portrait.md#gestures)); it starts by itself when you're quiet. `/read` now, `/read off`, `/read page`, `/read look` |
+| `/nightstand` | What the avatar has with it and what's still on its [nightstand](portrait.md#the-nightstand): `/nightstand mochi` hands it something (`book`, `mochi`, `cup`, `blanket`, `binky`), `/nightstand off mochi` puts it back, `/nightstand off` puts everything back |
+| `/coffee` | A cup of coffee for the avatar ([portrait.md](portrait.md#the-nightstand)): `/coffee` pours one now, `/coffee sip`, `/coffee off` |
+| `/read` | The avatar reads its book until you talk to it, a chapter each time ([portrait.md](portrait.md#the-book)): `/read` now, `/read off`, `/read page`, `/read look`, `/read notes` for what it wrote about each chapter, `/read chapter 3` to move the bookmark |
 | `/music` | What's playing. `/music play <song, artist, album or folder>` (nothing after it: everything, shuffled), `queue`, `pause`, `resume`, `next`, `back`, `stop`, `volume <0-100>`, `library`: the music player ([music.md](music.md#playing-your-music)). With `music.url` set, also what the music listener reported (style, tempo); `/music now` listens again |
-| `/plushie` | The avatar hugs Mochi, the moon-cat plushie ([portrait.md](portrait.md#gestures)); it starts by itself when the mood value is low. `/plushie` now, `/plushie off`, `/plushie squeeze` |
+| `/plushie` | The avatar hugs Mochi, the moon-cat plushie ([portrait.md](portrait.md#the-nightstand)): `/plushie` now, `/plushie off`, `/plushie squeeze` |
 | `/doze` | The avatar pulls a blanket round itself and dozes off ([portrait.md](portrait.md#gestures)); it starts by itself late at night. `/doze` now, `/doze off` ends it |
 | `/people` | Known people ([people.md](people.md)): `/people enroll face\|voice <name>`, `/people forget <name> [face\|voice]`, `/people cancel` |
 | `/log` | Tail the debug log without leaving the app |
@@ -192,12 +193,13 @@ Slash commands:
 | `/tooltest` | Whether this model *actually* calls them |
 | `/repair` | Record past reminders as the tool calls they really were |
 | `/plugins` | What's installed, then `/<name> on`, `off`, or status |
-| `/allow` | Whether file changes are asking; `/allow off` ends a session allow-all |
+| `/allow` | Whether file changes and commands are asking; `/allow off` ends a session's allow-all for both ([files.md](files.md#yes-to-all-commands)) |
 | `/minecraft ...` | `on`, `off`, `goal <what>`, `pause`, `resume`: see [Games](games.md#minecraft) |
 | `/adventure ...` | `games`, `game <name>`, `on`, `off`, `play`, `pause`: the library of text adventures (Zork, Starcross...) in `games/`, see [Games](games.md#text-adventures) |
 | `/vibecity ...` | `on`, `off`, `play`, `pause`, `goal <what>`: the agent plays mayor in your open Vibe City window, see [Games](games.md#vibe-city) |
 | `/ask ...` | `on`, `off`, `use claude`, `auto on`/`off`, `log`, or a question: asking a bigger model, see [Asking a bigger model](ask.md) |
 | `/home ...` | `on`, `off`, `refresh`: your smart home through Home Assistant, see [Home automation](home.md) |
+| `/openserp ...` | `on`, `off`, some words to search, or `read <url>`: your own search server behind web search, see [Web](web.md#your-own-search-server-openserp) |
 | `/discord approval ...` | `auto`, `discord` or `desk`: who approves Discord's commands and file changes |
 | `/cron` | Scheduled jobs, and when each last ran |
 | `/mcp` | MCP servers: connected or not, and their tools. `/mcp <name>` shows one with every tool it provides, `/mcp <name> on\|off` connects or disconnects it (saved) |

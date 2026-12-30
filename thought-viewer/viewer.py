@@ -161,9 +161,11 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, report(where), "text/html")
         elif url.path == "/api/tokens":
             row = _int(arg("id"))
-            # which runs can be branched from: their prompt was kept
-            self._send(200, json.dumps({"runs": _log().tokens_for(row),
-                                        "branch": [bool(r) for r in _log().requests_for(row)]}))
+            log = _log()
+            # each token with how open the choice was there (mind/thoughtlog.py openness);
+            # branch: which runs can be branched from: their prompt was kept
+            self._send(200, json.dumps({"runs": [[[*t, log.openness(t)] for t in run] for run in log.tokens_for(row)],
+                                        "branch": [bool(r) for r in log.requests_for(row)]}))
         elif url.path == "/api/offered":
             # the tools that turn could call (mind/thoughtlog.py offered), null when not kept
             self._send(200, json.dumps(_log().offered(_int(arg("id")))))
@@ -503,6 +505,14 @@ PAGE = r"""<!DOCTYPE html>
   .tk:hover, .tk.pin { outline: 1px solid var(--accent); }
   .legend { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 11.5px; color: var(--dim); margin: 4px 0 6px; }
   .legend .tk { padding: 0 5px; }
+  .legend .by { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .legend .by button { border: 0; border-radius: 0; background: none; color: var(--dim); padding: 2px 9px; font-size: 11.5px; }
+  .legend .by button.on { background: var(--panel2); color: var(--t-hi); }
+  /* the same colours, by how open each choice was instead */
+  .byopen .tk, .legend.byopen .tk { background: none; color: inherit; }
+  .byopen .tk.o2 { background: rgba(196,157,255,.10); }
+  .byopen .tk.o3 { background: rgba(224,176,108,.28); }
+  .byopen .tk.o4 { background: rgba(224,108,138,.42); color: var(--t-hi); }
   .ofline { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; margin: 5px 0; font-size: 12.5px; }
   .ofwhat { color: var(--dim); width: 104px; flex: none; }
   .askbox { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px 0; font-size: 13.5px; }
@@ -537,6 +547,7 @@ PAGE = r"""<!DOCTYPE html>
   .choice i { font-style: normal; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
   .choice em { font-style: normal; font-size: 11.5px; color: var(--ok); }
   .choice.took { border: 1px dashed var(--line); cursor: default; }
+  .choice[hidden] { display: none; }
   .place { margin-top: 14px; }
   .placehead { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
   .placehead button { margin-left: auto; }
@@ -893,7 +904,7 @@ function detail(r) {
         lead: () => lead(run.slice(0, ti).filter(x => x[1] === "a").map(x => x[0]).join(""))}));
     }));
     if (!box.childNodes.length) box.textContent = "(no reply tokens were reported)";
-    return [legend(), box, info, out];
+    return colourable([legend(), box, info, out]);
   });
 
   const thought = section(d, "thought", "Thinking"), tk = tokens(r), over = S.budget && tk > S.budget * 0.6;
@@ -911,7 +922,7 @@ function detail(r) {
       for (const t of thinking) box.appendChild(tokSpan(t, info));
       out.push(box);
     });
-    return out.length > 2 ? out : [el("div", "tokinfo", "(no thinking tokens were reported)")];
+    return out.length > 2 ? colourable(out) : [el("div", "tokinfo", "(no thinking tokens were reported)")];
   });
 
   const nb = section(d, "note", "Your note").body;
@@ -986,7 +997,7 @@ function offered(d, r) {
     }
   }).catch(() => {});
 }
-function pct(p) { return Math.round(p * 100) + "%"; }
+function pct(p) { return p > 0 && p < 0.005 ? "<1%" : Math.round(p * 100) + "%"; }
 
 function shown(text) {
   // A special token (end of turn and so on) has no text to show.
@@ -994,29 +1005,37 @@ function shown(text) {
 }
 
 function tokSpan(t, info, at) {
-  // t = [text, part, logprob, [[alt, logprob], ...]] - see llm._note_tokens
+  // t = [text, part, logprob, [[alt, logprob], ...], [n, exact]] - see llm._note_tokens, thoughtlog.openness
   // at: where it is in the reply, to follow another word from there (llm/branch.py); none for the thinking
-  const p = Math.exp(t[2]);
-  const s = el("span", "tk " + (p >= 0.9 ? "p1" : p >= 0.6 ? "p2" : p >= 0.3 ? "p3" : "p4") + (at && t[3].length ? " fork" : ""), t[0]);
-  const describe = () => {
+  const p = Math.exp(t[2]), [n, exact] = t[4], wide = exact ? n : n + 1;
+  const s = el("span", "tk " + (p >= 0.9 ? "p1" : p >= 0.6 ? "p2" : p >= 0.3 ? "p3" : "p4")
+    + (wide > 10 ? " o4" : wide > 3 ? " o3" : wide > 1 ? " o2" : " o1") + (at && t[3].length ? " fork" : ""), t[0]);
+  const describe = (all = false) => {
     info.replaceChildren();
     info.appendChild(el("code", null, shown(t[0])));
     info.appendChild(document.createTextNode(` ${pct(p)}`));
     if (t[3].length) {
       info.appendChild(el("span", "alt", "  ·  nearly said "));
-      t[3].forEach(([a, lp], i) => {
+      const some = all ? t[3] : t[3].slice(0, 3);
+      some.forEach(([a, lp], i) => {
         if (i) info.appendChild(el("span", "alt", ", "));
         info.appendChild(el("code", null, shown(a)));
         info.appendChild(el("span", "alt", ` ${pct(Math.exp(lp))}`));
       });
+      if (t[3].length > some.length) info.appendChild(el("span", "alt", ` and ${t[3].length - some.length} more`));
+      info.appendChild(el("span", "alt", "  ·  " + openWords(t[4])));
     }
   };
   s.onmouseenter = () => { if (!document.querySelector(".tk.pin")) describe(); };
   s.onclick = () => {
     document.querySelectorAll(".tk.pin").forEach(x => x.classList.remove("pin")); s.classList.add("pin");
-    if (at && t[3].length) choices(t, info, at); else describe();
+    if (at && t[3].length) choices(t, info, at); else describe(true);
   };
   return s;
+}
+// How open the choice was, in words: [n, exact] from thoughtlog.openness.
+function openWords([n, exact]) {
+  return `${exact ? "" : "more than "}${n} word${n === 1 ? "" : "s"} made up 90% of the odds`;
 }
 
 // The words just before a place in the reply.
@@ -1030,15 +1049,22 @@ function choices(t, info, at) {
   const row = el("div", "choices");
   row.appendChild(el("span", "lead", at.lead()));
   const all = [[t[0], Math.exp(t[2]), true], ...t[3].map(([a, lp]) => [a, Math.exp(lp), false])].sort((a, b) => b[1] - a[1]);
-  for (const [word, p, took] of all) {
+  const rest = [];           // past the first six: behind a button, except the one it took
+  for (const [i, [word, p, took]] of all.entries()) {
     const b = el(took || !at.can ? "span" : "button", "choice" + (took ? " took" : ""));
     b.append(el("b", null, shown(word).trim() || shown(word)), el("i", null, pct(p)));
     b.style.setProperty("--p", Math.max(2, Math.round(p * 100)) + "%");
     if (took) { b.title = "the word it took"; b.appendChild(el("em", null, "said")); }
     else if (at.can) { b.title = "see where the reply goes from here"; b.onclick = () => follow(t, word, at); }
+    if (i >= 6 && !took) { b.hidden = true; rest.push(b); }
     row.appendChild(b);
   }
-  info.replaceChildren(row, el("div", "alt", at.can ? "Pick another word to see where the reply would have gone. Pick it again for another try."
+  if (rest.length) {
+    const more = el("button", "choice", `${rest.length} more`);
+    more.onclick = () => { rest.forEach(b => b.hidden = false); more.remove(); };
+    row.appendChild(more);
+  }
+  info.replaceChildren(row, el("div", "alt", openWords(t[4]) + "."), el("div", "alt", at.can ? "Pick another word to see where the reply would have gone. Pick it again for another try."
     : "This turn's prompt wasn't kept (only the newest 300 are), so it can't be carried on from here."));
 }
 
@@ -1102,10 +1128,26 @@ function confidence(parent, of, title, draw) {
   };
   section(parent, "how how-" + of, title, false, fill);
 }
+// What the colours show: how sure it was of the word it took, or how open the choice was
+// there. The switch is remembered, and turns both folds at once.
 function legend() {
-  const lg = el("div", "legend", "how sure of each token:");
-  for (const [c, t] of [["p1", "90%+"], ["p2", "60-90%"], ["p3", "30-60%"], ["p4", "under 30%"]]) lg.appendChild(el("span", "tk " + c, t));
+  const lg = el("div", "legend"), by = el("span", "by"), open = kept("byopen", false);
+  for (const [on, name, what] of [[false, "how sure", "the odds of the word it took"],
+                                  [true, "how open", "how many words it takes to make up 90% of the odds at that spot"]]) {
+    const b = el("button", on === open ? "on" : "", name); b.title = what;
+    b.onclick = () => { keep("byopen", on); document.querySelectorAll(".legend").forEach(x => x.replaceWith(legend())); recolour(); };
+    by.appendChild(b);
+  }
+  lg.appendChild(by);
+  for (const [c, t] of open ? [["o1", "1 word"], ["o2", "2-3"], ["o3", "4-10"], ["o4", "more than 10"]]
+                            : [["p1", "90%+"], ["p2", "60-90%"], ["p3", "30-60%"], ["p4", "under 30%"]]) lg.appendChild(el("span", "tk " + c, t));
+  lg.classList.toggle("byopen", open);
   return lg;
+}
+function recolour() { const open = kept("byopen", false); document.querySelectorAll(".tokbox").forEach(x => x.classList.toggle("byopen", open)); }
+function colourable(parts) {
+  for (const p of parts) if (p.classList.contains("tokbox")) p.classList.toggle("byopen", kept("byopen", false));
+  return parts;
 }
 // The scratchpad, round by round. thoughtlog._join writes a heading line before each
 // round when there was more than one; a single round has none and is one block.

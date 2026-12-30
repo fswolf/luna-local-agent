@@ -108,6 +108,12 @@ class Books(unittest.TestCase):
         self.assertEqual([c.title for c in book.chapters], ["Copyright", "Test Book", "Chapter 1"])
         self.assertEqual(epub.first_chapter(book), 2)          # past the copyright and the short title page
 
+    def test_reading_starts_after_a_long_acknowledgements_page(self):
+        for title in ("Acknowledgements", "Acknowledgments"):
+            pages = [("ack.xhtml", f"<p>{LONG}</p>" * 3), ("c1.xhtml", f"<p>{LONG}</p><p>{LONG}</p>")]
+            make(self.path, pages, extra_files={"OEBPS/toc.ncx": ncx([(title, "ack.xhtml"), ("Chapter 1", "c1.xhtml")])})
+            self.assertEqual(epub.first_chapter(epub.open_book(self.path)), 1, title)
+
     def test_an_undeclared_prefix_in_the_package_still_reads(self):
         meta = '<dc:title>Amber</dc:title><dc:creator opf:role="aut">Roger</dc:creator>'
         make(self.path, [("c1.xhtml", f"<p>{LONG}</p>")], metadata=meta)

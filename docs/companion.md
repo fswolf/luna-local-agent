@@ -34,6 +34,7 @@ and stop words still work.
 - [Touch](#touch)
 - [Every gesture](#every-gesture)
 - [Turning the avatar round](#turning-the-avatar-round)
+- [The avatar's clothes](#the-avatars-clothes)
 - [Sounds and pronunciation](#sounds-and-pronunciation)
 - [Stream chat](#stream-chat)
 - [Making your own: the pose studio](#making-your-own-the-pose-studio)
@@ -107,6 +108,7 @@ and stop words still work.
 | `name` | The persona's name everywhere: prompts, the header, what chat must say to get the agent's attention |
 | `nickname` | A second name that also counts as addressing the agent |
 | `user` | Your name and pronouns. Every prompt line that mentions you ("when he asks...") uses these. No pronouns, or ones it can't read, means he/him; `"they"` and three custom words (`xe/xem/xyr`) work |
+| `pronouns` | Optional: the persona's own pronouns, written the same way (`"he/him"`, `"they/them"`, `"it/its"`, `"xe/xem/xyr"`). See [Pronouns and words for clothes](#pronouns-and-words-for-clothes) |
 | `personality` | The core of the system prompt: the persona, in a sentence or two |
 | `tone` | How the persona sounds |
 | `traits` | Habits, one per line |
@@ -351,8 +353,8 @@ blush and the hearts). Sleepy and aroused is sleepy eyes with a blush. A
 band's `voice` and `emote` replace the emotion's while it lasts.
 
 **Lewd:** bands marked `"lewd": true` (aroused and very aroused). That's
-when gestures marked `lewd: true` play, `aroused` touch reactions answer,
-clothes can come off and nothing private goes to an outside model. While
+when gestures marked `lewd: true` play, `aroused` touch reactions answer
+and clothes can come off. While
 warmth is cool, the aroused bands show as neither. With moods switched off,
 lewd gestures and clothes are allowed (never on a tame stream).
 
@@ -750,7 +752,9 @@ names. Any other VRM model works with a file next to it naming its pieces,
 {"pieces": {"Jacket": "top", "Skirt": "bottoms", "Bra": "bra", "Panties": "panties"}}
 ```
 
-The labels are top, tie, bottoms, shoes, socks, bra and panties. Each name is
+The usual labels are top, tie, bottoms, shoes and socks, and for underwear bra, panties,
+boxers, briefs and undershirt. For underwear with another label, list it:
+`"underwear": ["loincloth"]`. Each name is
 a whole word of the material's name, capitals as they are ("Bra" is in
 "Underwear_Bra", not in "Hair_Braid"). A material named there is clothing
 whatever it's called; anything not named stays on.
@@ -777,8 +781,9 @@ Underwear under clothes is hidden while they're on, since it sits a hair off
 the skin and would poke through the shorts. It shows the moment the top or
 bottoms come off, and it still counts as worn (the prompt still has which set
 is on). What covers what is `covers` in the model's `outfits.json`,
-by label: `{"top": ["bra"], "bottoms": ["panties"]}` when the file doesn't
-say. A model with a skirt you can see up would use `"covers": {"top":
+by label. When the file doesn't say, the top covers a bra or undershirt, and the
+bottoms cover panties, boxers or briefs. A model with a skirt you can see up would use
+`"covers": {"top":
 ["bra"]}`, and `"covers": {}` turns it off.
 
 Pieces listed in `keep` stay on through "strip to underwear" and "get
@@ -854,6 +859,37 @@ while it's on. In free time the model decides what to wear itself: any outfit, a
 pieces, all of it or none, in any set. On a stream it's the everyday clothes
 ([Learning](learning.md#free-time-what-the-model-picks)). The Blender file it was made in is
 `portrait/source/assets/Nightgown/nightgown.blend`.
+
+### Pronouns and words for clothes
+
+The avatar doesn't have to be a she. Its pronouns come from the first of these
+that has them:
+
+1. `"pronouns"` in `agent/agent.json`
+2. `"pronouns"` in the model's own `<model>.outfits.json`
+3. she/her
+
+They decide which words mean which piece of clothing, and whose clothes an action
+in the reply is about: on a he/him avatar with `portrait.clothes` at `both`,
+`*takes off his jacket*` is the avatar's own jacket. Only the ones in `agent.json`
+are also put in the prompt, so for a persona that isn't a she, set them there.
+
+**The words** are in `portrait/clothes.json`, with a list for each pronoun: for each
+piece, what people call it (a top is also a shirt, blouse or hoodie), then the words
+for the whole outfit and for all of the underwear. The avatar's own list is read
+first and the others stand behind it, so "briefs" are boxers on him and panties on
+her, and a skirt on him is still a skirt. Pronouns with no list use they/them, or
+you can add a list of your own (`"xe/xem"`). Edits count from the next message.
+
+**What one model's own piece is called** goes in its `outfits.json`:
+
+```json
+"pronouns": "she/her",
+"called": {"top": ["dress", "sundress"]}
+```
+
+The first is the name it goes by, the others mean it too. Sora's dress is the
+piece `top`, so this is what makes "take off your dress" work.
 
 ### How the conversation changes them
 
@@ -1009,7 +1045,7 @@ engine as everything else, so what you see is what plays. Details in
     "walk_away": true, "walk_away_after": 3, "walk_away_minutes": 10
 },
 "portrait": {
-    "gestures": "tags", "chat_gestures": true, "touch_talk": true,
+    "gestures": "keywords", "chat_gestures": true, "touch_talk": true,
     "touch_talk_cooldown": 12, "sounds": true, "sound_volume": 0.8
 },
 "twitch":  { "lewd": false },
