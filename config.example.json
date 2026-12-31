@@ -357,6 +357,10 @@
             "keep_days": 90,
             "results": 20
         },
+        "printer": {
+            "enabled": false,
+            "printer": ""
+        },
         "kiwix": {
             "enabled": false,
             "url": "http://localhost:8080",

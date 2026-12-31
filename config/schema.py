@@ -607,6 +607,8 @@ SCHEMA = {
     "plugins.mesh.max_parts": ("int", "Most messages one reply is split into"),
     "plugins.mesh.keep_days": ("int", "How long mesh messages stay in the log, in days (0 keeps them)"),
     "plugins.mesh.results": ("int", "How many messages mesh_messages returns"),
+    "plugins.printer.enabled": ("bool", "Let Luna print files (print_file) from startup"),
+    "plugins.printer.printer": ("text", "The printer to use. Empty is the computer's usual one (/printer lists them)"),
     "plugins.kiwix.enabled": ("bool", "Connect to the offline library (kiwix-serve) at startup"),
     "plugins.kiwix.url": ("text", "Where kiwix-serve is, like http://192.168.1.50:8080"),
     "plugins.kiwix.books": ("list", "Books to search (/kiwix lists them). Empty searches them all"),

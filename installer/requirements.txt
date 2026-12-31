@@ -26,6 +26,8 @@ evdev>=1.7; sys_platform == "linux"
 dbus-fast>=2.0; sys_platform == "linux"          # her tray icon (app/tray.py)
 pystray>=0.19; sys_platform != "linux"           # her tray icon on Windows and macOS
 pillow>=10; sys_platform != "linux"              # pystray's icon
+pywin32>=306; sys_platform == "win32"            # printing (plugins/printer.py): the printers, sending to one
+pypdfium2>=4.20; sys_platform == "win32"         # printing PDFs on Windows (Edge ignores print commands)
 
 # Extras (the installer asks):
 #   openwakeword       "hey Luna" instead of a key press
