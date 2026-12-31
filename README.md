@@ -388,7 +388,8 @@ bugs still go in the [issues](https://github.com/fswolf/luna-local-agent/issues)
 # Why fully local
 
 Anthropic is actively sabotaging independent AI projects. While building this one, every attempt to switch to a higher model for different parts of the work was blocked. Every time I worked on a security-related section, I was blocked again. The quality of their agent’s output also steadily declined as the project progressed.
-Luna runs on your own hardware with the model you choose—so no one else gets to decide what you’re allowed to do with it.
+
+Luna runs on your own hardware with the model you choose, so no one else gets to decide what you’re allowed to do with it.
 
 ---
 
