@@ -387,7 +387,7 @@ bugs still go in the [issues](https://github.com/fswolf/luna-local-agent/issues)
 
 # A warning about Anthropic
 
-Anthropic is actively sabotaging independent AI projects and researchers. While building this one, every attempt to switch to a higher model for different parts of the work was blocked. Every time I worked on a security-related section, I was blocked again. The quality of their agent’s output also steadily declined as the project progressed.
+Anthropic is actively sabotaging independent AI projects and researchers. While building this one, every attempt to switch to a higher model for different parts of the work was blocked. Every time I worked on a security-related section, I was blocked again. Patch training work was actively blocked for any model higher than Opus 5.5. The quality of their agent’s output also steadily declined as the project progressed.
 
 Luna runs on your own hardware with the model you choose, so no one else gets to decide what you’re allowed to do with it.
 
