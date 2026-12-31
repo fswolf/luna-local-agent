@@ -39,6 +39,9 @@ done
 d=$(echo "$target" | sed -E 's#^[a-zA-Z]+://##; s#[/?].*$##; s#:.*$##' | tr 'A-Z' 'a-z')
 [[ "$d" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$ ]] \
     || { echo "usage: site-check.sh <domain> [--active] [--report]"; exit 2; }
+# The report is passed on as it is: no stray stderr in it, like bash's "Terminated"
+# when a stop takes nmap or nuclei down mid-run (a caller running it with 2>&1).
+[ $report = 1 ] && exec 2>/dev/null
 
 high=0 med=0 low=0
 found_lines=()
@@ -63,7 +66,7 @@ nuclei_found() {   # nuclei's findings so far, from its output file
     rm -f "$nuc_out" "$nuc_err"
 }
 stopped() {   # TERM or INT: whatever was running is stopped with it; report what's in hand
-    trap - TERM INT
+    trap '' TERM INT      # the same stop often comes twice or three times (timeout passes it on): finish the report
     early=$now_part
     nuclei_found
     finish

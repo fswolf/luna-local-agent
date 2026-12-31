@@ -105,6 +105,22 @@ class SiteCheck(unittest.TestCase):
         self.assertIn("OSTSESSID", out)
         self.assertEqual(p.returncode, 143)
 
+    def test_stopped_by_run_command_with_timeout_in_front_it_still_reports(self):
+        # what the model wrote (2026-12-31): the bash -c in front used to die first, and the
+        # KILL that followed cut the report off: "(no output)"
+        import sys
+        sys.path.insert(0, HERE)
+        from tests.offline import FAKE  # noqa: F401
+        from tools import shell
+
+        self.fakes()
+        code, text, status = shell.execute(
+            ["/bin/bash", "-c", f"timeout 420 bash {SCRIPT} example.com --active --report 2>&1"],
+            self.dir, 2, 6000, self.env(FAKE_SLEEP="60"))
+        self.assertIsNone(code)
+        self.assertTrue(text.startswith("**Stopped early, during nuclei"), text[:200])
+        self.assertIn("OSTSESSID", text)
+
     def test_the_length_is_said_up_front(self):
         out = self.run_it("--active", nuclei=False)
         self.assertEqual(out.splitlines()[1], "== the public face takes about a minute; ports a minute or two more, "

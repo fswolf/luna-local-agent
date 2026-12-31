@@ -137,29 +137,87 @@ def _env(command):
 GRACE = 5      # seconds between asking a stopped command to end (TERM) and making it (KILL)
 
 
+def _session_groups(sid):
+    """The process groups in the command's session (it was started in one of its own).
+    Not just its first group: GNU timeout without --foreground puts itself and what it
+    runs in a new group, and "timeout 420 bash scan.sh" slipped past a group kill."""
+    pids = []
+    if os.path.isdir("/proc"):
+        for name in os.listdir("/proc"):
+            if name.isdigit():
+                try:
+                    with open(f"/proc/{name}/stat", "rb") as f:
+                        fields = f.read().rsplit(b")", 1)[1].split()
+                    if int(fields[3]) == sid:            # session id, after state, ppid, pgrp
+                        pids.append(int(name))
+                except (OSError, IndexError, ValueError):
+                    pass
+    elif shutil.which("pgrep"):                          # macOS
+        r = subprocess.run(["pgrep", "-s", str(sid)], capture_output=True, text=True, timeout=5)
+        pids = [int(p) for p in r.stdout.split() if p.isdigit()]
+    groups = set()
+    for pid in pids:
+        try:
+            groups.add(os.getpgid(pid))
+        except OSError:
+            pass
+    return groups
+
+
+def _signal_session(sid, sig):
+    """sig to every group in the session; False when nothing is left in it."""
+    groups = _session_groups(sid) | {sid}
+    alive = False
+    for g in groups:
+        try:
+            os.killpg(g, sig)
+            alive = True
+        except (ProcessLookupError, PermissionError):
+            pass
+    return alive
+
+
 def _kill_tree(proc):
     """Stop the command and everything it started. TERM first, so a script
     can say what it had done (site-check.sh prints its findings so far),
-    then KILL whatever is left of its group."""
+    then KILL whatever is left."""
     try:
         if WINDOWS:
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
                            capture_output=True, timeout=10)
         else:
-            os.killpg(proc.pid, signal.SIGTERM)
-            try:
-                proc.wait(timeout=GRACE)
-            except subprocess.TimeoutExpired:
-                pass
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)      # what's left, the command or something it started
-            except ProcessLookupError:
-                pass
+            _signal_session(proc.pid, signal.SIGTERM)
+            # Wait for all of it, not just the first process: in "timeout 420 bash scan.sh"
+            # the bash -c in front dies at once, while the script is still printing what it found.
+            end = time.monotonic() + GRACE
+            while time.monotonic() < end:
+                proc.poll()                              # reaped: a zombie would still count
+                if not _signal_session(proc.pid, 0):
+                    return                               # all of it has ended
+                time.sleep(0.05)
+            _signal_session(proc.pid, signal.SIGKILL)    # what's left, the command or something it started
     except (OSError, subprocess.SubprocessError):
         try:
             proc.kill()
         except OSError:
             pass
+
+
+_UNITS = {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}
+
+
+def _leading_timeout(command):
+    """Seconds from a command that starts with GNU timeout ("timeout 420 bash
+    scan.sh", "timeout -s INT 5m ..."), else 0. A small model writes the limit
+    the way a shell user would, in the line, instead of as the timeout argument."""
+    words = str(command or "").split()
+    if len(words) < 3 or words[0] != "timeout":
+        return 0
+    i = 1
+    while i < len(words) and words[i].startswith("-"):
+        i += 2 if words[i] in ("-s", "-k", "--signal", "--kill-after") else 1
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)([smhd]?)", words[i]) if i < len(words) - 1 else None
+    return float(m.group(1)) * _UNITS[m.group(2)] if m else 0
 
 
 def available():
@@ -469,6 +527,10 @@ def _run_command(command, folder="~", why="", background=False, timeout=None):
     usual = safe.seconds(getattr(config, "SHELL_TIMEOUT", 60), 60, lo=1.0)
     most = max(MAX_TIMEOUT, usual)      # a shell.timeout set higher than the cap still holds
     asked = safe.seconds(timeout, 0, lo=0.0, hi=most) if timeout not in (None, "") else 0
+    if asked < 1 and _leading_timeout(command) >= 1:
+        # "timeout 420 bash scan.sh" with no timeout argument: the limit it meant. A few
+        # seconds over, so the line's own timeout ends it first, the way it was written to.
+        asked = min(_leading_timeout(command) + GRACE, most)
     timeout = asked if asked >= 1 else usual        # none, 0 or nonsense: the usual limit
     body = [f"$ {line}" if i == 0 else f"  {line}"
             for i, line in enumerate(command.splitlines())]

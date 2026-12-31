@@ -385,6 +385,33 @@ bugs still go in the [issues](https://github.com/fswolf/luna-local-agent/issues)
 
 ---
 
+# Contributing
+
+Luna can only connect to what someone thought to connect it to. If you use it for
+something I haven't thought of, your scripts and plugins are the most useful thing
+you can add.
+
+**Job scripts.** A shell script that does one job and prints what it found: a health
+check, a backup, a scan, readings from a sensor. Put it in `examples/jobs/` with a
+comment block at the top saying what it does and what it needs. Read-only by default,
+with anything that changes things behind a flag, and plain one-line findings the model
+can read back as they are. `site-check.sh` and `web-health.sh` are good ones to copy.
+
+**Plugins.** A way for Luna to talk to another program or service: a search engine, a
+media server, home automation, a chat platform. [Plugins](docs/plugins.md) covers how
+one is built and how it asks before acting.
+
+**The portrait.** Gestures and props work on any model, so anyone can use them.
+Outfits and textures are tied to one model, so make those for the models that ship
+with Luna. See [Gestures](docs/gestures.md).
+
+One script or one plugin per pull request. Not sure an idea fits? Open an
+[issue](https://github.com/fswolf/luna-local-agent/issues) or ask on Discord and
+describe the job you'd want done. Ideas from fields I don't work in are especially
+welcome.
+
+---
+
 # Support the project
 
 If Luna's useful or fun to you, you can [sponsor its development](https://github.com/sponsors/fswolf).

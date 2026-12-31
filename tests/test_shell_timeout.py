@@ -68,6 +68,28 @@ class Limit(unittest.TestCase):
         self.assertIn("Stopped at 1 s", out)
         self.assertLess(self.took, 15)
 
+    def test_a_script_behind_a_wrapper_still_gets_to_finish(self):
+        # the bash -c in front dies at once on TERM; the script under it is still printing
+        out = self.run_it("timeout 30 bash -c 'trap \"sleep 0.5; echo report; exit 3\" TERM; sleep 30' 2>&1", timeout=1)
+        self.assertIn("report", out)
+        self.assertLess(self.took, 15)
+
+    def test_a_leading_timeout_is_the_limit_it_meant(self):
+        self.run_it("timeout 420 true")
+        self.assertIn(f"timeout: {420 + shell.GRACE:g}s", self.popup())
+        self.run_it("timeout 420 true", timeout=30)                     # the argument wins
+        self.assertIn("timeout: 30s", self.popup())
+        self.run_it("timeout 2h true")
+        self.assertIn(f"timeout: {shell.MAX_TIMEOUT}s", self.popup())   # capped
+
+    def test_what_counts_as_a_leading_timeout(self):
+        for line, secs in (("timeout 420 bash scan.sh", 420), ("timeout 5m nuclei -u x", 300),
+                           ("timeout -s INT 90 x", 90), ("timeout --foreground -k 5 2.5 x", 2.5),
+                           ("timeout --signal=INT 1h x", 3600),
+                           ("a || timeout 180 a", 0), ("echo timeout 30 x", 0), ("timeout 420", 0),
+                           ("timeout abc x", 0), ("timeouts 30 x", 0)):
+            self.assertEqual(shell._leading_timeout(line), secs, line)
+
     def test_the_model_is_told_where_the_limit_is(self):
         import tools
 
