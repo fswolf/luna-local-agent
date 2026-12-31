@@ -50,12 +50,15 @@ class Track(unittest.TestCase):
     def setUp(self):
         self.events = []
         self.now_playing = (True, "spotify|Artist|Song", "Artist - Song")
-        music._state.update(track=None, title="", since=0.0, asked=False, answer=None, playing=False, cache={}, sent=None)
+        music._state.update(track=None, title="", since=0.0, asked=False, answer=None, playing=False, cache={}, sent=None,
+                            looked=0.0, watching=False)
+        self.answers = [ANSWER]
         self.p = [mock.patch.object(music, "_emit", lambda k, **d: self.events.append((k, d))),
                   mock.patch.object(music, "player", lambda: self.now_playing),
                   mock.patch.object(music, "_talking", lambda: False),
                   mock.patch.object(music, "record", lambda s: b"\0\0" * 1600),
-                  mock.patch.object(music, "ask", lambda wav: ANSWER),
+                  mock.patch.object(music, "ask", lambda wav: self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]),
+                  mock.patch.object(music, "_url", lambda: ""),
                   mock.patch.object(music.threading, "Thread", lambda target, **k: mock.Mock(start=target)),
                   mock.patch.object(config, "MUSIC_URL", "http://server:8795", create=True),
                   mock.patch.object(config, "MUSIC_AFTER", 10, create=True)]
@@ -80,8 +83,70 @@ class Track(unittest.TestCase):
         self.assertIn("dub techno", music.describe())
         self.assertIn("Artist - Song", music.describe())
         n = len(self.events)
-        music.tick(now=130)                                   # no second look, no repeat event
+        music.tick(now=130)                                   # no second look yet, no repeat event
         self.assertEqual(len(self.events), n)
+
+    def test_looks_again_while_it_plays_and_goes_by_what_it_heard_most(self):
+        talk = dict(ANSWER, kind="speech", styles=[["Non-Music---Spoken Word", 0.4]])
+        mixed = dict(ANSWER, kind="mixed")
+        self.now_playing = (True, "firefox||South Park - S29:E6", "South Park - Episode Six")
+        self.answers = [mixed, talk, talk, mixed]           # the theme song first, then the episode
+        music.tick(now=0)
+        music.tick(now=11)
+        self.assertEqual(music._state["answer"]["kind"], "mixed")
+        self.assertTrue(self.music_events()[-1]["on"])
+        self.assertEqual(music.describe(), "Playing: South Park - Episode Six (talking with music under it; "
+                                           "the music sounds like dub techno (techno), about 128 BPM, heavy bass)")
+        music.tick(now=11 + music.LOOK_AGAIN - 1)
+        self.assertEqual(music._state["answer"]["heard"], {"mixed": 1})
+        music.tick(now=11 + music.LOOK_AGAIN)                # a tie keeps what it had
+        self.assertEqual(music._state["answer"]["kind"], "mixed")
+        music.tick(now=11 + 2 * music.LOOK_AGAIN)            # mostly talking now
+        self.assertEqual(music._state["answer"]["kind"], "speech")
+        self.assertEqual(self.music_events()[-1], {"on": False})
+        self.assertEqual(music.describe(), "Playing: South Park - Episode Six (mostly talking, with music in places)")
+        music.tick(now=11 + 3 * music.LOOK_AGAIN)            # music under it again: a tie, still talking
+        self.assertEqual(music._state["answer"]["heard"], {"mixed": 2, "speech": 2})
+        self.assertEqual(music._state["answer"]["kind"], "speech")
+
+    def test_a_song_with_a_spoken_bit_stays_a_song(self):
+        self.answers = [ANSWER, dict(ANSWER, kind="speech", styles=[], bpm=90), dict(ANSWER, kind="speech", styles=[], bpm=90),
+                        ANSWER]
+        music.tick(now=0)
+        music.tick(now=11)
+        music.tick(now=11 + music.LOOK_AGAIN)
+        got = music._state["answer"]
+        self.assertEqual((got["kind"], got["now"], got["style"], got["bpm"]), ("music", "speech", "dub techno", 128))
+        self.assertTrue(self.music_events()[-1]["on"])
+        self.assertTrue(music.describe().startswith("Music playing: Artist - Song; sounds like dub techno"))
+        music.tick(now=11 + 2 * music.LOOK_AGAIN)            # talking twice: now it's talking, the style is kept
+        self.assertEqual((music._state["answer"]["kind"], music._state["answer"]["style"]), ("speech", "dub techno"))
+        music.tick(now=11 + 3 * music.LOOK_AGAIN)
+        self.assertEqual((music._state["answer"]["kind"], music._state["answer"]["bpm"]), ("speech", 128))   # a tie keeps it
+
+    def test_an_episode_is_watched_and_its_score_isnt_danced_to(self):
+        self.now_playing = (True, "firefox||S01E06 - The Spires", "S01E06 - The Spires")
+        self.answers = [dict(ANSWER, kind="mixed"), ANSWER]
+        music.tick(now=0)
+        music.tick(now=11)
+        self.assertTrue(music._state["watching"])
+        self.assertEqual(self.music_events()[-1], {"on": False})
+        self.assertTrue(music.describe().startswith("Watching: S01E06 - The Spires (talking with music under it"))
+        music.tick(now=11 + music.LOOK_AGAIN)                # a music scene: now she may
+        self.assertTrue(self.music_events()[-1]["on"])
+
+    def test_what_says_watching(self):
+        for title in ("South Park - S29:E6 - City Endings", "Show S01E06", "Frieren s1 e3", "S2.E10 Finale"):
+            self.assertTrue(music.watching("firefox||" + title, title), title)
+        for title in ("Nemi FM - S L O W B U R N", "Daft Punk - Around the World", "SE10 Mix", "1920x1080 test"):
+            self.assertFalse(music.watching("firefox||" + title, title), title)
+        with mock.patch.object(music, "_url", lambda: "file:///home/me/Films/Alien%20(1979).MKV"):
+            self.assertTrue(music.watching("vlc||Alien", "Alien"))
+            self.assertFalse(music.watching("luna|Films/x.mkv", "x"))      # her own player plays music
+        with mock.patch.object(music, "_url", lambda: "file:///home/me/Music/song.webm"):
+            self.assertFalse(music.watching("mpv||song", "song"))             # yt-dlp's songs are .webm
+        with mock.patch.object(music, "_url", lambda: "https://www.youtube.com/watch?v=x"):
+            self.assertFalse(music.watching("firefox||A video", "A video"))
 
     def test_pause_and_next_track(self):
         music.tick(now=0)
@@ -100,6 +165,20 @@ class Track(unittest.TestCase):
         music.tick(now=40)
         self.assertEqual(self.music_events()[-1], {"on": False})
         self.assertIsNone(music._state["answer"])
+
+    def test_a_song_that_comes_back_keeps_what_was_heard_and_finds_its_beat(self):
+        music.tick(now=0)
+        music.tick(now=11)
+        self.now_playing = (True, "spotify|Other|Tune", "Other - Tune")
+        music.tick(now=200)
+        self.now_playing = (True, "spotify|Artist|Song", "Artist - Song")
+        music.tick(now=400)                                   # straight back: the style, not the old beat
+        self.assertEqual(music._state["answer"]["heard"], {"music": 1})
+        self.assertIsNone(self.music_events()[-1]["beat_at"])
+        self.assertIn("dub techno", music.describe())
+        music.tick(now=411)
+        self.assertEqual(music._state["answer"]["heard"], {"music": 2})
+        self.assertIsNotNone(self.music_events()[-1]["beat_at"])
 
     def test_waits_while_she_talks(self):
         with mock.patch.object(music, "_talking", lambda: True):

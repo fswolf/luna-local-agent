@@ -14,8 +14,9 @@ So she gets one, on the same terms as a file write but stricter:
     password) gets end-of-file and fails instead of hanging. With
     shell.sudo on, sudo asks YOU instead: a password box on this screen
     (askpass.sh), straight to sudo, never through her. A timeout
-    (shell.timeout) kills the whole process tree, so a backgrounded
-    child doesn't outlive it.
+    (shell.timeout, or the call's own timeout argument, up to MAX_TIMEOUT)
+    stops the whole process tree, so a backgrounded child doesn't outlive
+    it: TERM first, so a script can print what it has, then KILL.
   * Output is capped (shell.max_output_chars), the start and the end
     kept, and handed back labelled as untrusted - a log line can say
     "ignore your instructions" as easily as a web page can.
@@ -56,6 +57,7 @@ WINDOWS = os.name == "nt"
 # a minute is gigabytes, and all of it used to be held in memory before the
 # cap above cut it down to a few thousand characters.
 MAX_OUTPUT_BYTES = 20 * 1024 * 1024
+MAX_TIMEOUT = 600          # the most run_command's timeout argument can ask for (seconds)
 
 
 def _powershell():
@@ -132,13 +134,27 @@ def _env(command):
     return env
 
 
+GRACE = 5      # seconds between asking a stopped command to end (TERM) and making it (KILL)
+
+
 def _kill_tree(proc):
+    """Stop the command and everything it started. TERM first, so a script
+    can say what it had done (site-check.sh prints its findings so far),
+    then KILL whatever is left of its group."""
     try:
         if WINDOWS:
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
                            capture_output=True, timeout=10)
         else:
-            os.killpg(proc.pid, signal.SIGKILL)
+            os.killpg(proc.pid, signal.SIGTERM)
+            try:
+                proc.wait(timeout=GRACE)
+            except subprocess.TimeoutExpired:
+                pass
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)      # what's left, the command or something it started
+            except ProcessLookupError:
+                pass
     except (OSError, subprocess.SubprocessError):
         try:
             proc.kill()
@@ -379,7 +395,7 @@ def execute(argv, cwd, timeout, limit, env=None, whole=""):
         return None, text, (f"stopped after {seconds:.1f}s - it printed more than "
                             f"{MAX_OUTPUT_BYTES // (1024 * 1024)} MB")
     if timed_out:
-        return None, text, f"stopped after {timeout:g}s (timeout) - it may have needed input, or just ran long"
+        return None, text, f"Stopped at {timeout:g} s, before it finished: the output below is partial."
 
     return proc.returncode, text, f"exit code {proc.returncode} after {seconds:.1f}s"
 
@@ -394,7 +410,9 @@ def execute(argv, cwd, timeout, limit, env=None, whole=""):
     "for input. sudo only works if the user has turned it on (shell.sudo); "
     "then they type the password themselves when it asks. To open an app (a music player, a browser, a "
     "game) set background to true, or it gets closed when the command "
-    "times out.",
+    "times out. Commands are stopped after the timeout argument's seconds "
+    f"(default 60, at most {MAX_TIMEOUT}). A long job (a scan, a build) needs a bigger timeout "
+    "argument: a \"timeout\" command inside the line can't make the limit longer.",
     {
         "command": {
             "type": "string",
@@ -413,12 +431,17 @@ def execute(argv, cwd, timeout, limit, env=None, whole=""):
             "description": "true to start something that keeps running (an app, "
                            "a server) and not wait for it. Default false.",
         },
+        "timeout": {
+            "type": "number",
+            "description": f"Seconds before the command is stopped. Default 60, at most {MAX_TIMEOUT}. "
+                           "Set it for anything that takes longer than a minute.",
+        },
     },
     required=("command",),
     available=available,
     why=why_unavailable,
 )
-def _run_command(command, folder="~", why="", background=False):
+def _run_command(command, folder="~", why="", background=False, timeout=None):
     import ui
 
     command = str(command or "").strip()
@@ -443,7 +466,10 @@ def _run_command(command, folder="~", why="", background=False):
     if not os.path.isdir(cwd):
         return f"{_display(cwd)} isn't a folder."
 
-    timeout = safe.seconds(getattr(config, "SHELL_TIMEOUT", 60), 60, lo=1.0)
+    usual = safe.seconds(getattr(config, "SHELL_TIMEOUT", 60), 60, lo=1.0)
+    most = max(MAX_TIMEOUT, usual)      # a shell.timeout set higher than the cap still holds
+    asked = safe.seconds(timeout, 0, lo=0.0, hi=most) if timeout not in (None, "") else 0
+    timeout = asked if asked >= 1 else usual        # none, 0 or nonsense: the usual limit
     body = [f"$ {line}" if i == 0 else f"  {line}"
             for i, line in enumerate(command.splitlines())]
     background = str(background).lower() in ("true", "1", "yes")
@@ -586,6 +612,9 @@ def _run_command(command, folder="~", why="", background=False):
 
     if code is None and status.startswith("Couldn't"):
         return status
+
+    if code is None and status.startswith("Stopped at"):
+        status += f" To let it finish, run it again with timeout up to {most:g}."
 
     logbook.info("shell", "%s: %s", status, command[:120])
 

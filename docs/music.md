@@ -62,10 +62,19 @@ records a short clip and asks.
      everyday sounds: speech, music, effects, crowds)
    - the style, from 400 Discogs styles (techno, dubstep, drum and bass, trap...)
    - the tempo, where the beats fall, and how heavy the bass is
-4. That's one look per track. A song that comes back within half an hour
-   isn't listened to again.
+4. It looks again every 3 minutes while the track plays, and goes by what
+   it has heard most (a tie keeps what it had). Ten seconds into an episode
+   is often its theme song; a few looks later it's mostly talking, and the
+   avatar stops dancing. The looks also follow a long mix's tempo. A song
+   that comes back within half an hour keeps what was heard, and is looked
+   at again for its beat.
+5. When the player's title looks like an episode ("S29:E6", "S01E06"), or
+   mpv or VLC is playing a video file, Luna is told she's watching, not
+   listening, and the avatar doesn't dance unless the latest look heard
+   music alone. It's a hint only: a film in a browser often says nothing
+   about being a film, and the looks sort that out.
 
-The clip is sent once and thrown away. Nothing leaves your network.
+Each clip is sent and thrown away. Nothing leaves your network.
 
 | Detected | Portrait response |
 |---|---|

@@ -15,9 +15,13 @@
 # security headers, cookie flags, version banners, security.txt, and the
 # domain's email and DNS security (SPF, DMARC, DKIM, CAA, DNSSEC).
 # Active: nmap's top 100 ports with versions, a short list of files that
-# shouldn't be public (.git, .env, backups, phpinfo...), and nuclei's
-# non-intrusive templates if nuclei is installed (no brute force, fuzzing,
-# DoS or default-password tries, at 20 requests a second).
+# shouldn't be public (.git, .env, backups, phpinfo...), and nuclei if it's
+# installed: its automatic scan, only the templates for what the site runs,
+# none of them brute force, fuzzing, DoS or default-password tries, at 20
+# requests a second, for NUCLEI_MINUTES at most.
+#
+# Stopped early (Ctrl+C, or a caller's time limit sending TERM), it still
+# prints what it found, and says which part didn't finish.
 #
 # Each finding is one line: [HIGH] [MED] [LOW] [INFO] or [OK], most with a
 # "fix:" line under it (Debian and Apache), then a count. Scanning a site
@@ -25,6 +29,8 @@
 # your router's inside view: the report says so at the top.
 # Needs: curl, openssl, dig (bind-utils). For --active: nmap; nuclei optional.
 # Nothing here changes anything on the site.
+
+NUCLEI_MINUTES=${NUCLEI_MINUTES:-4}   # nuclei's own limit: past it, its findings so far are kept and marked partial
 
 target=""; active=0; report=0
 for a in "$@"; do
@@ -43,13 +49,83 @@ say() {   # say LEVEL text [fix]: the fix goes on its own line, for the web serv
     [ -n "$3" ] && printf '       fix: %s\n' "$3"
     return 0
 }
-part() { [ $report = 1 ] || echo "== $1"; }
+now_part="DNS and email"
+part() { now_part=$1; [ $report = 1 ] || echo "== $1"; }
 have() { command -v "$1" >/dev/null; }
+nuc_out=""; nuc_n=0; early=""
+nuclei_found() {   # nuclei's findings so far, from its output file
+    [ -n "$nuc_out" ] && [ -f "$nuc_out" ] || return 0
+    while read -r line; do
+        [ -z "$line" ] && continue
+        nuc_n=$((nuc_n + 1))
+        case "$line" in *"[critical]"*|*"[high]"*) say HIGH "nuclei: $line" ;; *"[medium]"*) say MED "nuclei: $line" ;; *) say LOW "nuclei: $line" ;; esac
+    done < "$nuc_out"
+    rm -f "$nuc_out" "$nuc_err"
+}
+stopped() {   # TERM or INT: whatever was running is stopped with it; report what's in hand
+    trap - TERM INT
+    early=$now_part
+    nuclei_found
+    finish
+    exit 143
+}
+trap stopped TERM INT
+trap 'rm -f "$nuc_out" "$nuc_err"' EXIT
+
+finish() {   # the summary or the report, from what's been found
+    if [ $report = 0 ]; then
+        [ -n "$early" ] && echo "== stopped early, during $early: the findings above are what it found by then"
+        echo "== summary: $high high, $med medium, $low low"
+        return 0
+    fi
+
+    # The report: plain text with **bold** (what Luna's chat and Discord both show),
+    # grouped worst first, a fix under each finding. Meant to be
+    # passed on as it is, so how it reads doesn't depend on whoever passes it on.
+    item() {   # item text [fix]: "**Title:** the rest", then the fix under it
+        local title=${1%%: *} rest=""
+        [ "$title" != "$1" ] && rest=${1#*: }
+        if [ -n "$rest" ]; then printf -- '- **%s:** %s\n' "${title^}" "$rest"; else printf -- '- **%s**\n' "${1^}"; fi
+        local fix=$2
+        [[ $fix =~ ^[a-z]+\  ]] && fix=${fix^}   # a plain word, not a setting like allow=
+        [ -n "$fix" ] && printf -- '  - **Fix:** %s\n' "$fix"
+        return 0
+    }
+    [ -n "$early" ] && echo "**Stopped early, during $early: these are the findings up to then.**"
+    echo "**Security check: $d** ($scope, $when)"
+    echo "**$high high, $med medium, $low low**"
+    for f in "${found_lines[@]}"; do
+        IFS=$'\t' read -r lvl text fix <<< "$f"
+        [ "$lvl" = INFO ] && [[ "$text" == *"hosted on your own network"* ]] && { echo; echo "**Scanned from inside your own network:** ${text#*: }. ${fix^}."; }
+    done
+    for lvl in HIGH MED LOW; do
+        case $lvl in HIGH) name="High: fix first" ;; MED) name="Medium" ;; LOW) name="Low" ;; esac
+        first=1
+        for f in "${found_lines[@]}"; do
+            IFS=$'\t' read -r l text fix <<< "$f"
+            [ "$l" = "$lvl" ] || continue
+            [ $first = 1 ] && { echo; echo "**$name**"; first=0; }
+            item "$text" "$fix"
+        done
+    done
+    good=(); notes=()
+    for f in "${found_lines[@]}"; do
+        IFS=$'\t' read -r l text fix <<< "$f"
+        case $l in
+            OK) good+=("${text%%: *}") ;;
+            INFO) case "$text" in *"hosted on your own network"*|"resolves to "*|"https answers "*|"Server: "*|"nothing answers on plain http"*) ;; *) notes+=("$text") ;; esac ;;
+        esac
+    done
+    if [ ${#notes[@]} -gt 0 ]; then echo; echo "**Notes**"; for n in "${notes[@]}"; do echo "- ${n^}"; done; fi
+    if [ ${#good[@]} -gt 0 ]; then echo; printf '**Already good:** '; ( IFS=';'; echo "${good[*]}" | sed 's/;/; /g' ); fi
+}
+
 UA="Mozilla/5.0 (site-check)"
 
 scope="$( [ $active = 1 ] && echo "public face + active" || echo "public face" )"
 when=$(date '+%Y-%m-%d %H:%M')
 [ $report = 1 ] || echo "== $d ($scope, $when)"
+[ $report = 1 ] || [ $active = 0 ] || echo "== the public face takes about a minute; ports a minute or two more, and nuclei up to $NUCLEI_MINUTES minutes"
 
 # Your own public address: when the site resolves to it, you're scanning your own
 # network from inside, and the router answers for itself (its DNS, UPnP, admin page)
@@ -275,57 +351,27 @@ if [ $active = 1 ]; then
 
     if have nuclei; then
         part "nuclei (active, non-intrusive templates)"
-        out=$(nuclei -u "https://$d" -silent -nc -severity low,medium,high,critical -etags intrusive,dos,fuzz,bruteforce,default-login -rl 20 2>/dev/null)
-        if [ -z "$out" ]; then say OK "nuclei found nothing at low severity or above"; fi
-        while read -r line; do
-            [ -z "$line" ] && continue
-            case "$line" in *"[critical]"*|*"[high]"*) say HIGH "nuclei: $line" ;; *"[medium]"*) say MED "nuclei: $line" ;; *) say LOW "nuclei: $line" ;; esac
-        done <<< "$out"
+        # -as: nuclei looks at what the site runs and uses only those templates, not all ~15,000.
+        # --foreground keeps it in this script's process group, so a caller stopping the
+        # script stops nuclei too; INT lets it finish its line. Findings go to a file as
+        # they come, so a stopped run still has them.
+        nuc_out=$(mktemp); nuc_err=$(mktemp)
+        timeout --foreground -s INT "${NUCLEI_MINUTES}m" nuclei -u "https://$d" -as -silent -nc -severity low,medium,high,critical \
+            -etags intrusive,dos,fuzz,bruteforce,default-login -rl 20 >"$nuc_out" 2>"$nuc_err"
+        rc=$?
+        why=$(grep -v '^ *$' "$nuc_err" 2>/dev/null | tail -1 | sed 's/\x1b\[[0-9;]*m//g' | cut -c1-200)
+        nuclei_found
+        if [ $rc = 124 ]; then
+            say INFO "nuclei stopped after $NUCLEI_MINUTES minutes, before it finished: its findings here are partial" "for a full run: bash site-check.sh $d --active in a terminal, with NUCLEI_MINUTES raised at the top of the script"
+        elif [ $rc != 0 ] && [ $nuc_n = 0 ]; then
+            say INFO "nuclei didn't run (exit $rc): $why"
+        elif [ $nuc_n = 0 ]; then
+            say OK "nuclei found nothing at low severity or above"
+        fi
+        nuc_out=""
     else
         say INFO "nuclei isn't installed: its checks skipped (optional)" "a release from github.com/projectdiscovery/nuclei/releases, unzipped into ~/.local/bin (or: go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest)"
     fi
 fi
 
-if [ $report = 0 ]; then
-    echo "== summary: $high high, $med medium, $low low"
-    exit 0
-fi
-
-# The report: plain text with **bold** (what Luna's chat and Discord both show),
-# grouped worst first, a fix under each finding. Meant to be
-# passed on as it is, so how it reads doesn't depend on whoever passes it on.
-item() {   # item text [fix]: "**Title:** the rest", then the fix under it
-    local title=${1%%: *} rest=""
-    [ "$title" != "$1" ] && rest=${1#*: }
-    if [ -n "$rest" ]; then printf -- '- **%s:** %s\n' "${title^}" "$rest"; else printf -- '- **%s**\n' "${1^}"; fi
-    local fix=$2
-    [[ $fix =~ ^[a-z]+\  ]] && fix=${fix^}   # a plain word, not a setting like allow=
-    [ -n "$fix" ] && printf -- '  - **Fix:** %s\n' "$fix"
-    return 0
-}
-echo "**Security check: $d** ($scope, $when)"
-echo "**$high high, $med medium, $low low**"
-for f in "${found_lines[@]}"; do
-    IFS=$'\t' read -r lvl text fix <<< "$f"
-    [ "$lvl" = INFO ] && [[ "$text" == *"hosted on your own network"* ]] && { echo; echo "**Scanned from inside your own network:** ${text#*: }. ${fix^}."; }
-done
-for lvl in HIGH MED LOW; do
-    case $lvl in HIGH) name="High: fix first" ;; MED) name="Medium" ;; LOW) name="Low" ;; esac
-    first=1
-    for f in "${found_lines[@]}"; do
-        IFS=$'\t' read -r l text fix <<< "$f"
-        [ "$l" = "$lvl" ] || continue
-        [ $first = 1 ] && { echo; echo "**$name**"; first=0; }
-        item "$text" "$fix"
-    done
-done
-good=(); notes=()
-for f in "${found_lines[@]}"; do
-    IFS=$'\t' read -r l text fix <<< "$f"
-    case $l in
-        OK) good+=("${text%%: *}") ;;
-        INFO) case "$text" in *"hosted on your own network"*|"resolves to "*|"https answers "*|"Server: "*|"nothing answers on plain http"*) ;; *) notes+=("$text") ;; esac ;;
-    esac
-done
-if [ ${#notes[@]} -gt 0 ]; then echo; echo "**Notes**"; for n in "${notes[@]}"; do echo "- ${n^}"; done; fi
-if [ ${#good[@]} -gt 0 ]; then echo; printf '**Already good:** '; ( IFS=';'; echo "${good[*]}" | sed 's/;/; /g' ); fi
+finish

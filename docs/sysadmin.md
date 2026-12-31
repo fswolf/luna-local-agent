@@ -412,17 +412,19 @@ inside view, and marks 53, 1900, 5000 and 5351 as INFO instead of
 counting them. Forwarded ports are still real. For the outside view,
 run it from a phone hotspot.
 
-**As a recipe.** Scans take a minute or two, longer than
-`run_command`'s 60 second default, so the recipe says so. Run one scan
-by asking, then send this as a message of its own:
+**As a recipe.** An `--active` scan can take up to about 7 minutes
+(nuclei stops itself after 4), longer than `run_command`'s 60 second
+default, so the recipe sets `run_command`'s timeout. Run one scan by
+asking, then send this as a message of its own:
 
 > Remember this recipe for website security scans: run bash
-> ~/ai-voice/agent/jobs/site-check.sh <domain> --active --report with a
-> 180 second timeout. Reply with the report exactly as the script
-> printed it, first line to last: don't reformat it, drop lines or add
-> fixes of your own. After it, one or two sentences of your own on what
-> to fix first. Never say the scan was from my network unless the report
-> says so.
+> ~/ai-voice/agent/jobs/site-check.sh <domain> --active --report with
+> run_command's timeout argument set to 420. Reply with the report
+> exactly as the script printed it, first line to last: don't reformat
+> it, drop lines or add fixes of your own. If its first line says it
+> stopped early, say the scan didn't finish. After it, one or two
+> sentences of your own on what to fix first. Never say the scan was
+> from my network unless the report says so.
 
 "Scan example.com" is the whole request after that. Each scan is
 still a popup you allow:
