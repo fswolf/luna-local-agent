@@ -367,6 +367,31 @@ class RunningOut(Base):
         self.assertEqual(self.ran, ["read_file"] * 2)
         self.assertEqual(len(self.asked), 3)
 
+    def test_free_time_ending_on_a_reply_is_sent_back_once_for_its_notes(self):
+        """2026-12-30: a free-time step wrote Ryan a chat reply and ended with no notes."""
+        from mind import worker
+
+        with mock.patch.dict(worker._state, {"free_step": 5}), mock.patch("config.USER_NAME", "Ryan"):
+            turn = {"job": "project #5", "workspace": self.ws, "max_rounds": 15, "project_id": 5}
+            self.run_step(lambda n, a: "read_file" if n < 2 else "update_project" if n == 3 else "Hi darling~", **turn)
+            self.assertEqual(self.ran, ["read_file", "read_file", "update_project"])
+            nudge = self.asked[3]
+            self.assertIn("Nobody reads a reply here", nudge["last"])
+            self.assertIn("Ryan isn't in this conversation", nudge["last"])
+            self.assertIn("update_project (project 5, tried)", nudge["last"])
+            self.assertEqual((nudge["choice"], len(nudge["tools"])), (None, 3))        # its tools stay: it can carry on
+            # a second reply ends it: asked once
+            self.run_step(lambda n, a: "read_file" if n < 2 else "Still chatting~", **turn)
+            self.assertEqual(len(self.asked), 4)
+            self.assertEqual(sum("Nobody reads a reply here" in a["last"] for a in self.asked), 1)
+            # notes already written: it ends on its reply as before
+            self.run_step(lambda n, a: "update_project" if n == 0 else "Done for today.", **turn)
+            self.assertEqual(len(self.asked), 2)
+        # a project step you gave it (not free time), Free play or not: no extra round
+        with mock.patch.dict(worker._state, {"free_step": None}):
+            self.run_step(lambda n, a: "read_file" if n < 2 else "All good.", **turn)
+            self.assertEqual(len(self.asked), 3)
+
     def test_you_come_back_on_its_last_round(self):
         self.run_step(lambda n, a: "read_file", stop_at=14)
         self.assertEqual(len(self.asked), 15)                                       # cut off: nothing more is asked

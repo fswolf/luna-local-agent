@@ -595,7 +595,10 @@ def _do_journal(ask):
 def own_words(why):
     """Why it picked something, handed back to it as its own. The prompt comes in as the user, so a bare
     "I want to knit you a little scarf" was read as the user's: "Ryan wants to knit me a scarf" (2026-12-28)."""
-    return f'What you said when you picked it (your own words; "you" in them is {config.USER_NAME or "the user"}): "{why}"'
+    user = config.USER_NAME or "the user"
+    # 2026-12-30: "(your own words; "you" in them is Ryan)" was still read as his request ("Ryan's
+    # teasing me with vague instructions"): who said it to whom, in that order, then plainly not his ask
+    return f'When you picked it, you said this to {user}: "{why}". These are your own words, not something {user} asked for.'
 
 
 def _do_wear(ask, why=""):
@@ -617,9 +620,28 @@ def _do_wear(ask, why=""):
     if got is None:
         return None                     # a rest, with its answer in the log: never a silent "keep what's on"
     look, changed = got
-    if not changed:
-        return {"title": look, "note": KEPT_ON, "said": "kept the same clothes on"}
-    return {"title": look, "note": "", "said": "took everything off" if look == "nothing" else f"changed: {look}"}
+    if look == "nothing":
+        said = "stayed with nothing on" if not changed else "took everything off"
+        return {"title": look, "note": KEPT_ON if not changed else "", "said": said}
+    verb = "stayed in" if not changed else "changed into"
+    return {"title": look, "note": "" if changed else KEPT_ON,
+            "said": f"{verb} {_look(look, _theirs())}", "you": f"{verb} {_look(look, 'your')}"}
+
+
+def _theirs():
+    """Its own word for "her": from the agent file, else the avatar's, else she/her (life/clothes_lang.py)."""
+    from life import clothes_lang
+
+    return clothes_lang.pronouns()[2]
+
+
+def _look(look, whose):
+    """The look as a line reads it: "just underwear, lavender" -> "just underwear (lavender)",
+    "clothes, cherry" -> "her clothes (cherry)"."""
+    what, _, colours = look.partition(", ")
+    if what == "clothes" or what.startswith("clothes "):
+        what = f"{whose} {what}"
+    return what + (f" ({colours})" if colours else "")
 
 
 def _do_nightstand(ask, why=""):
@@ -650,10 +672,15 @@ def _do_nightstand(ask, why=""):
 def _do_dress(ask):
     if not _undressed():
         return None                 # dressed since she chose (you did it): a rest
-    from life import clothes
+    from life import clothes, clothes_lang
 
+    now = clothes.known()
+    off = [clothes_lang.called(p) for p in now.get("off") or []]
+    what = "clothes" if now["wearing"] == "bare" or not off else clothes._join(off)
     clothes.dress_up()
-    return {"title": "", "note": ""}
+    # what went back on, by name: "got dressed again" read as naked to dressed when it was only the bra
+    return {"title": "", "note": "", "said": f"put {'all ' if what == 'clothes' else ''}{_theirs()} {what} back on",
+            "you": f"put {'all ' if what == 'clothes' else ''}your {what} back on"}
 
 
 _DOING = {"read": _do_read, "look_up": _do_look_up, "library": _do_library, "make": _do_make, "journal": _do_journal, "wear": _do_wear, "dress": _do_dress,
@@ -661,7 +688,7 @@ _DOING = {"read": _do_read, "look_up": _do_look_up, "library": _do_library, "mak
 _TOLD_WHY = ("wear", "make", "nightstand")         # what it does then goes by why it picked it
 _SAID = {"read": "read {title}", "look_up": "looked up {title} on the web",
          "library": "looked up {title} in the offline library", "make": "worked on {title}", "journal": "wrote in the journal",
-         "wear": "changed: {title}", "dress": "got dressed again", "nightstand": "had {title} out"}
+         "wear": "changed into {title}", "dress": "put the clothes back on", "nightstand": "had {title} out"}
 
 
 def _kept_on_again(what, done):
@@ -707,7 +734,9 @@ def spend(model, show=None):
         logbook.info("freetime", "%s - %s (offered: %s)", what, why, ", ".join(choices))
         if what != "rest" and not again:
             said = done.get("said") or _SAID[what].format(title=entry["title"])
-            text = f"in your free time you {said}" + (f": {entry['note']}" if entry["note"] else "")
+            # the chat line is about it ("her bra"), its own note is to it ("your bra")
+            text = f"in your free time you {done.get('you') or said}" + (
+                f": {entry['note']}" if entry["note"] and entry["note"] != KEPT_ON else "")
             from life import away
 
             away.note("free time", text)

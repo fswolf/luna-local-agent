@@ -95,9 +95,14 @@ function tagList(v) {
 export const GESTURES = {};
 export const ABOUT = {};
 export const KEYWORDS = {};    // name -> ["hug", "cuddle", "🤗"]: the keyword fallback
-for (const name of (list && list.length ? list : BUILT_IN)) {
+// All the imports start at once, one round trip for them all rather than one each (a phone
+// waited on every file in turn); they're gone through in the same order as before.
+const NAMES_LISTED = list && list.length ? list : BUILT_IN;
+const LOADING = NAMES_LISTED.map(name => import(`./gestures/${name}.js`));
+LOADING.forEach(p => p.catch(() => {}));     // a failure is reported below, not as an uncaught one first
+for (const [i, name] of NAMES_LISTED.entries()) {
   try {
-    const g = (await import(`./gestures/${name}.js`)).default;
+    const g = (await LOADING[i]).default;
     for (const f of ['idle', 'offer', 'moods', 'enter']) if (g[f] != null) g[f] = tagList(g[f]);
     GESTURES[name] = g;
     if (g.about) ABOUT[name] = g.about;

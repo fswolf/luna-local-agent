@@ -105,6 +105,91 @@ class _Server(unittest.TestCase):
         return code, cookie
 
 
+class KeepAlive(_Server):
+    """HTTP/1.1: a device fetches the portrait's files over a few connections, not one each
+    (2026-12-30: about 70 handshakes, each refused once by the phone's WebView)."""
+
+    def setUp(self):
+        super().setUp()
+        global http
+        import http.client
+
+    def test_one_connection_serves_many_requests(self):
+        _code, cookie = self._pair()
+        c = http.client.HTTPSConnection("127.0.0.1", self.port, context=self.ctx, timeout=10)
+        self.addCleanup(c.close)
+        c.request("GET", "/info", headers={"Cookie": cookie})
+        r = c.getresponse()
+        self.assertEqual((r.status, r.version), (200, 11))
+        r.read()
+        sock = c.sock
+        for path in ("/info", "/nowhere", "/portrait"):            # an answer, a 404 and a redirect
+            c.request("GET", path, headers={"Cookie": cookie})
+            r = c.getresponse()
+            r.read()
+            self.assertIs(c.sock, sock, path)                      # still the same connection
+        c.request("POST", "/resume", body=b"{}", headers={"Cookie": cookie, "Content-Type": "application/json"})
+        r = c.getresponse()
+        r.read()
+        c.request("GET", "/info", headers={"Cookie": cookie})       # a POST's body was read: the line is clean
+        r = c.getresponse()
+        self.assertEqual(r.status, 200)
+        self.assertEqual(json.loads(r.read())["api"], station.API_VERSION)
+        self.assertIs(c.sock, sock)
+
+    def test_small_replies_dont_wait_on_each_other(self):
+        """Headers and body go out as two writes: with Nagle on, each small reply on a kept-open
+        connection waited ~40 ms for the client's delayed ACK (2026-12-30, the phone's gestures)."""
+        _code, cookie = self._pair()
+        c = http.client.HTTPSConnection("127.0.0.1", self.port, context=self.ctx, timeout=10)
+        self.addCleanup(c.close)
+        start = time.time()
+        for _ in range(50):
+            c.request("GET", "/info", headers={"Cookie": cookie})
+            c.getresponse().read()
+        self.assertLess(time.time() - start, 1.0)          # ~2 s with Nagle on; a few ms without
+
+    def test_switched_off_serves_an_open_connection_nothing_more(self):
+        _code, cookie = self._pair()
+        c = http.client.HTTPSConnection("127.0.0.1", self.port, context=self.ctx, timeout=10)
+        self.addCleanup(c.close)
+        c.request("GET", "/info", headers={"Cookie": cookie})
+        c.getresponse().read()
+        station.stop()
+        c.request("GET", "/info", headers={"Cookie": cookie})        # the same connection, still open
+        r = c.getresponse()
+        r.read()
+        self.assertEqual((r.status, r.getheader("Connection")), (503, "close"))
+
+    def test_no_content_says_no_length(self):
+        _code, cookie = self._pair()
+        c = http.client.HTTPSConnection("127.0.0.1", self.port, context=self.ctx, timeout=10)
+        self.addCleanup(c.close)
+        c.request("POST", "/portrait/touch", body=b"{}", headers={"Cookie": cookie, "Content-Type": "application/json"})
+        r = c.getresponse()
+        r.read()
+        self.assertEqual((r.status, r.getheader("Content-Length")), (204, None))
+        c.request("GET", "/info", headers={"Cookie": cookie})        # and the line is still good after it
+        self.assertEqual(c.getresponse().status, 200)
+
+    def test_turned_away_ends_the_connection(self):
+        c = http.client.HTTPSConnection("127.0.0.1", self.port, context=self.ctx, timeout=10)
+        self.addCleanup(c.close)
+        with mock.patch.object(station, "_home_network", return_value=False):
+            c.request("GET", "/info")
+            r = c.getresponse()
+            r.read()
+        self.assertEqual((r.status, r.getheader("Connection")), (403, "close"))
+
+    def test_the_streams_say_they_end_with_the_connection(self):
+        _code, cookie = self._pair()
+        c = http.client.HTTPSConnection("127.0.0.1", self.port, context=self.ctx, timeout=10)
+        self.addCleanup(c.close)
+        c.request("GET", "/portrait/events", headers={"Cookie": cookie})
+        r = c.getresponse()
+        self.assertEqual((r.status, r.getheader("Connection")), (200, "close"))
+
+
 class StationLists(_Server):
     """Her lists on a paired phone: /lists, ticked off at the store."""
 

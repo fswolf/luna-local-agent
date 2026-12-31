@@ -367,6 +367,29 @@ def last_notes(payload):
     return True
 
 
+def reply_notes(payload, reply):
+    """A free-time step (its own project, mind/freetime.py "make") that ended on a reply with no
+    notes: one more round, with its tools, to write them or carry on. True when payload was set up
+    for it. On 2026-12-30 one read its own words as the user's, wrote him a chat reply, and the
+    step ended with nothing for the next one. Asked once: a second reply ends the step."""
+    if not _step_notes(payload):
+        return False
+    from mind import worker
+
+    pid = turnctx.current().project_id
+    # the step free time took (worker.one_step), not a project's Free play tick: that's a separate setting
+    if pid is None or worker._state.get("free_step") != pid:
+        return False
+    user = getattr(config, "USER_NAME", "") or "the user"
+    payload["messages"].append({"role": "assistant", "content": reply})
+    payload["messages"].append({"role": "user", "content":
+                                f"Nobody reads a reply here: this is your free time, and {user} isn't in this "
+                                f"conversation. Use update_project (project {pid}, tried) to leave yourself a line "
+                                "about what you did, then stop. If you want to keep going, use your tools."})
+    logbook.info("coding", "%s: ended on a reply with no notes, one more round for them", turnctx.current().job)
+    return True
+
+
 def final_check(room=True):
     """The turn is about to answer. For each project it changed that has a
     check: run it. Returns what to tell the turn about a failure when

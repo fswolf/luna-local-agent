@@ -810,7 +810,7 @@ function renderNotebook() {
   const JKIND = {journal: "journal", read: "reading", look_up: "looked up", library: "library", make: "made",
                  wear: "wore", dress: "dressed", nightstand: "nightstand", book: "its book", rest: "rest"};
   // what happened, for the entries that write nothing (getting dressed, a set kept on)
-  const JDID = {dress: "got dressed again", nightstand: "taken out", wear: "put the set on", rest: "rested", make: "worked on it (nothing logged)",
+  const JDID = {dress: "put the clothes back on", nightstand: "taken out", wear: "put the set on", rest: "rested", make: "worked on it (nothing logged)",
                 read: "read for a while", look_up: "looked it up (nothing came back)", library: "looked it up (nothing came back)",
                 journal: "sat down to write, and didn't"};
   const jk = document.getElementById("jkind").value, jq = document.getElementById("jsearch").value.toLowerCase();

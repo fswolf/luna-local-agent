@@ -697,6 +697,7 @@ class _Server(ThreadingHTTPServer):
     line; any other error is a bug in a handler, logged with its traceback
     so it can't pass for a dropped connection."""
     daemon_threads = True
+    closed = False          # stop(): a connection still open (HTTP/1.1 keeps them) is served nothing more
 
     def handle_error(self, request, client_address):
         error = sys.exc_info()[1]
@@ -741,6 +742,15 @@ class _Base(BaseHTTPRequestHandler):
     server_version = "Luna"
     sys_version = ""
     timeout = 30                   # a connection that goes quiet is dropped
+    # HTTP/1.1 keeps a connection open for the next request. With the default 1.0 every file was a
+    # new TLS handshake, and a phone's WebView, which doesn't know Luna's authority, refuses each
+    # one before its app vouches for it: about 70 files for the portrait, 145 refusals in the log
+    # and a slow load (2026-12-30). Every reply says its length (_send); the two streams have none
+    # and hang up when they end.
+    protocol_version = "HTTP/1.1"
+    # Kept open, a small reply's body (written after its headers) waited ~40 ms for the phone's
+    # delayed ACK of them (Nagle): 50-60 ms a gesture file. Off: 100 small files 4.12 s -> 0.02 s.
+    disable_nagle_algorithm = True
 
     def log_message(self, *args):
         pass
@@ -750,7 +760,8 @@ class _Base(BaseHTTPRequestHandler):
             body = body.encode()
         self.send_response(code)
         self.send_header("Content-Type", kind)
-        self.send_header("Content-Length", str(len(body)))
+        if code != 204:                        # a 204 has no body and must not say a length
+            self.send_header("Content-Length", str(len(body)))
         # her model is megabytes: kept an hour, not fetched on every open
         self.send_header("Cache-Control", "private, max-age=3600" if cache else "no-store")
         self.send_header("X-Frame-Options", "DENY")
@@ -760,6 +771,8 @@ class _Base(BaseHTTPRequestHandler):
                          "img-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'"))
         for k, v in headers:
             self.send_header(k, v)
+        if self.close_connection:
+            self.send_header("Connection", "close")     # HTTP/1.1: say it's hanging up after this one
         self.end_headers()
         self.wfile.write(body)
 
@@ -767,8 +780,13 @@ class _Base(BaseHTTPRequestHandler):
         self._send(code, json.dumps(obj), "application/json")
 
     def _allowed(self):
+        if getattr(self.server, "closed", False):
+            self.close_connection = True       # switched off while this connection was open
+            self._send(503, "switched off")
+            return False
         if _home_network(self.client_address[0]):
             return True
+        self.close_connection = True       # its body (a POST's) is unread: nothing more on this one
         self._send(403, "home network only")
         return False
 
@@ -819,6 +837,7 @@ class _Station(_Base):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")      # no length: it ends when the connection does
         self.end_headers()
         q = livefeed.subscribe(PortraitCut())
         key = (_by_token(token) or {}).get("key")
@@ -862,6 +881,7 @@ class _Station(_Base):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")      # no length: it ends when the connection does
         self.end_headers()
         q = chatlog.subscribe()
         try:
@@ -1014,8 +1034,9 @@ class _Station(_Base):
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             length = -1
+        if length < 0 or length > MAX_BODY or self.headers.get("Transfer-Encoding"):
+            self.close_connection = True       # a body it won't read (chunked counts as none) can't stay on the line
         if length < 0 or length > MAX_BODY:
-            self.close_connection = True
             return self._json(413, {"error": "too long", "code": "too_big"})
         # read before answering: hanging up on a body still arriving resets
         # the connection, and the device sees an error instead of the reply
@@ -1241,6 +1262,7 @@ def stop():
         pass
     servers, _state["servers"] = _state["servers"], []
     for server in servers:
+        server.closed = True
         try:
             server.shutdown()
             server.server_close()

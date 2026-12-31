@@ -271,7 +271,7 @@ class FreeTime(Base):
         self.assertEqual((entry["what"], entry["title"]), ("nightstand", "Mochi and the blanket"))
         self.assertEqual(nightstand.out(), ["mochi", "blanket"])
         self.assertEqual(shown, [f"{config.AGENT_NAME} took Mochi and the blanket from the nightstand in free time"])
-        self.assertIn('"you" in them is Ryan): "I want something to hug"', self.asked[1])
+        self.assertIn('you said this to Ryan: "I want something to hug"', self.asked[1])
         self.assertIn("in your free time you took Mochi and the blanket", away.since(0)[-1]["text"])
 
     def test_it_knows_what_it_has_before_picking(self):

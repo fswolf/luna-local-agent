@@ -128,7 +128,7 @@ color:color-mix(in srgb,var(--t-accent2) 15%,var(--t-hi));cursor:pointer}
     Chat: '<path d="M4 5h16v11H9l-5 4z"/>',
     Portrait: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
     'Pose studio': '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
-    Settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+    Settings: '<path d="M18.8 9.8L21.3 10.0L21.3 14.0L18.8 14.2L18.4 15.3L20.0 17.1L17.1 20.0L15.3 18.4L14.2 18.8L14.0 21.3L10.0 21.3L9.8 18.8L8.7 18.4L6.9 20.0L4.0 17.1L5.6 15.3L5.2 14.2L2.7 14.0L2.7 10.0L5.2 9.8L5.6 8.7L4.0 6.9L6.9 4.0L8.7 5.6L9.8 5.2L10.0 2.7L14.0 2.7L14.2 5.2L15.3 5.6L17.1 4.0L20.0 6.9L18.4 8.7z"/><circle cx="12" cy="12" r="3"/>',
     'Live monitor': '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
     Projects: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13l2.5 2.5L16 10"/>',
     Network: '<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M12 7.2v4.3M12 11.5 6.5 16.3M12 11.5l5.5 4.8"/>',
@@ -136,6 +136,7 @@ color:color-mix(in srgb,var(--t-accent2) 15%,var(--t-hi));cursor:pointer}
     Thoughts: '<path d="M7 16a4 4 0 0 1-.5-8A5 5 0 0 1 16 6.5a4 4 0 0 1 1 9.5z"/><circle cx="8" cy="20" r="1.2"/>',
     Memory: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
     Exit: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>',
+    Eval: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
     Help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
   };
   const OTHER = '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>';

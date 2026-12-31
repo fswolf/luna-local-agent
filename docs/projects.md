@@ -468,7 +468,9 @@ sandbox"), and `make` joins the free-time choices
 ([Learning](learning.md#free-time-what-the-model-picks)). Each time it's picked, the project
 gets exactly one work step, the same step as above: checked, committed
 or undone. The step is told why it was picked, in the model's own words, so
-wanting to build something can lead to building that. It isn't offered while the
+wanting to build something can lead to building that. A free-time step that ends on a
+chat reply without writing its notes is sent back once, with its tools: nobody reads a
+reply there, and the next step starts from the notes. It isn't offered while the
 project is working through steps you gave it with `/projects work`. For a folder that's
 just the model's to play in, tick **Free play** on it ([above](#free-play)): plans of its
 own, and no goal or review. To keep a goal, tick **Keep open** ([above](#keeping-a-project-open))

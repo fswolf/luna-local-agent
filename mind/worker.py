@@ -61,7 +61,7 @@ WORK_TOOLS = ["list_files", "search_files", "read_file", "write_file", "edit_fil
               "find_references", "check_code", "try_page", "web_search", "read_page", "get_datetime", "calculate",
               "ask_bigger_model"]
 
-_state = {"model": None, "thread": None, "stop": threading.Event(), "step_end": None,
+_state = {"model": None, "thread": None, "stop": threading.Event(), "step_end": None, "free_step": None,
           "running": None, "lock": threading.Lock()}
 # one step at a time, whoever asks: the loop here, or free time's single steps (one_step)
 _step_lock = threading.Lock()
@@ -1121,7 +1121,7 @@ def one_step(project_id, reason=""):
     if not _step_lock.acquire(blocking=False):
         return "skipped"
     try:
-        _state["running"] = project_id
+        _state["running"] = _state["free_step"] = project_id     # free time's step (mind/coding.py reply_notes)
         projects.set_work(project_id, steps_left=1)
         try:
             return step(project_id, quiet_end=True, reason=reason)
@@ -1130,7 +1130,7 @@ def one_step(project_id, reason=""):
             if p and p["steps_left"] <= 1:        # not taken (stopped early): none left over for the loop
                 projects.set_work(project_id, steps_left=0)
     finally:
-        _state["running"] = None
+        _state["running"] = _state["free_step"] = None
         _step_lock.release()
 
 

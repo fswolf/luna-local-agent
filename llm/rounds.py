@@ -118,6 +118,7 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
     _round = -1
     made_room = 0                    # results cut to fit so far this turn (said once, llm/compact.py)
     notes_round = False              # a work step's extra round, for its notes (mind/coding.py last_notes)
+    reply_nudged = False             # a free-time step sent back once after ending on a reply (coding.reply_notes)
 
     while True:
         # A chat turn working in a project's folder gets the worker's budget
@@ -204,6 +205,10 @@ def _tool_rounds(payload, model, on_text=None, on_sentence=None):
                     payload["messages"].append({"role": "assistant", "content": message.get("content") or text})
                     payload["messages"].append({"role": "user", "content": failed})
                     _last_raw["rounds_fed"] = True     # told something mid-turn: not a training example
+                    continue
+                if (not reply_nudged and not notes_round and _round + 1 < rounds
+                        and coding.reply_notes(payload, message.get("content") or text)):
+                    reply_nudged = _last_raw["rounds_fed"] = True
                     continue
                 if said:
                     _last_raw["rounds_final"] = text
