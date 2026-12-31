@@ -348,6 +348,19 @@ it concludes about them:
 - **Where they go.** Into the profile of each person, beside
   the facts and marked as conclusions; a fact wins. They're not in the prompt
   on their own.
+- **Checking a guess.** At most once a day, one guess about whoever is
+  talking rides along in the note on a turn: "Something you've worked out
+  about Ryan but never checked with him: ... If it fits the conversation,
+  ask him about it in your own way. If it doesn't fit right now, leave it."
+  It's the oldest guess nothing has backed up yet, at least a day old. One
+  she leaves comes round again a week later, three times at most. Not in a
+  scene (an *action* in your last few messages; a *stressed* word doesn't
+  count), right after a reply that used tools, roleplay mode, a lewd or
+  heavy moment, a job, Discord or stream chat. The next pass sees it was
+  offered: if she asked and you said it's so, it becomes said and stops
+  fading; if you said it isn't, it's set aside as wrong; no answer leaves it
+  to fade as before. `/conclusions` shows "(offered 2x, last 12-31)". The name and pronouns are the ones in
+  `agent/agent.json`.
 - **Forgetting.** A forgotten fact takes every conclusion carrying it.
   `/people forget <name>` takes every conclusion about them.
 

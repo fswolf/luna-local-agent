@@ -382,7 +382,8 @@ def _pieces(query, timing, private):
         "now": ("Right now:\n" + _now(query)) if turnctx.current().clock else "",
         "situation": situation_block,
         "timing": timing,
-        "feelings": f"{mood.line(private)}{heavy.line(private)}{offers.line(private)}{away.line(private)}",
+        "feelings": f"{mood.line(private)}{heavy.line(private)}{offers.line(private)}{away.line(private)}"
+                    f"{_check_in(private, query)}",
         # follows her mood (tags mode), so it's one of the parts that change
         "gestures": gestures.prompt_line(private),
         "tools": f"{build_tools_prompt(private)}{_plugin_lines(private)}{_mcp_lines(private)}",
@@ -390,6 +391,13 @@ def _pieces(query, timing, private):
         "self": build_self_prompt(query) if private else "",
         "summary": f"\nEarlier conversation summary:\n{summary}\n" if summary else "",
     }
+
+
+def _check_in(private, query):
+    """One guess of hers to check with whoever she's talking to, now and then (mind/conclusions.py)."""
+    from mind import conclusions
+
+    return conclusions.check_line(private, query)
 
 
 def who_she_is():

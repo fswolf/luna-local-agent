@@ -267,3 +267,179 @@ class TranscriptCache(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CheckIn(Base):
+    """Once a day at most, one of her guesses about whoever she's talking to rides in the
+    note on a turn for her to ask about; the next reading pass reads the answer."""
+
+    def setUp(self):
+        super().setUp()
+        from core import history
+        from llm import session
+        from mind import mood
+        from mind.mood import heavy, walkaway
+        self.tail = []
+        for target, name, value in ((session, "roleplay", lambda: False), (mood, "lewd", lambda: False),
+                                    (heavy, "level", lambda: 0), (walkaway, "away", lambda: False),
+                                    (history, "tail", lambda n=2: list(self.tail))):
+            p = mock.patch.object(target, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def guess(self, text, days=3, kind="inferred", person=None, backed=""):
+        person = person or self.c.OWNER
+        return self.c._run(lambda c: c.execute(
+            "INSERT INTO conclusions (person, text, kind, sources, created, backed) VALUES (?,?,?,?,?,?)",
+            (person, text, kind, "[]", ago(days=days), backed)).lastrowid)
+
+    def line(self, query="hey, how's it going", **turn):
+        from core import turnctx
+
+        turn = {"source": "typed", **turn}
+        with turnctx.begin(**turn):
+            first = self.c.check_line(True, query)
+            self.assertEqual(self.c.check_line(True, query), first)        # the same turn, built again
+            return first
+
+    def forget_the_day(self):
+        self.nb.put(self.c._ASKED, {})
+
+    def test_the_oldest_unchecked_guess_once_a_day_in_their_own_words(self):
+        old = self.guess("Ryan wants the root cause, not a workaround.", days=20)
+        newer = self.guess("Ryan prefers short answers late at night.", days=5)
+        with mock.patch("config.USER", "Ryan"), mock.patch("config.USER_THEM", "him"):
+            got = self.line()
+        self.assertEqual(got, '\nSomething you\'ve worked out about Ryan but never checked with him: '
+                              '"Ryan wants the root cause, not a workaround." If it fits the conversation, ask him '
+                              "about it in your own way. If it doesn't fit right now, leave it.\n")
+        self.assertTrue(self.c.get(old)["asked"])
+        self.assertEqual(self.line(), "")                                   # once a day
+        self.forget_the_day()
+        self.assertIn("short answers late at night", self.line())          # the next day: the next one
+        self.forget_the_day()
+        self.assertEqual(self.line(), "")                                   # both offered this week
+        self.assertTrue(self.c.get(newer)["asked"])
+
+    def week_on(self):
+        self.forget_the_day()
+        self.c._run(lambda c: c.execute("UPDATE conclusions SET asked=?", (ago(days=self.c.OFFER_GAP_DAYS + 1),)))
+
+    def test_one_she_left_comes_round_again_a_week_later_three_times_at_most(self):
+        cid = self.guess("Ryan wants the root cause, not a workaround.")
+        self.assertIn("root cause", self.line())
+        self.forget_the_day()
+        self.c._run(lambda c: c.execute("UPDATE conclusions SET asked=?", (ago(days=self.c.OFFER_GAP_DAYS - 1),)))
+        self.assertEqual(self.line(), "")                                   # not yet a week
+        self.week_on()
+        self.assertIn("root cause", self.line())
+        self.week_on()
+        self.assertIn("root cause", self.line())
+        self.assertEqual(self.c.get(cid)["offers"], self.c.OFFER_TIMES)
+        self.week_on()
+        self.assertEqual(self.line(), "")                                   # left to fade as before
+        self.assertEqual(self.c.get(cid)["kind"], "inferred")
+
+    def test_whoever_the_user_is(self):
+        self.guess("Shannon likes the portrait more than the tools.")
+        # the name the agent file gives, as profiles reads it (the test setup pins it to Ryan)
+        with mock.patch.object(self.profiles, "_owner_name", lambda: "Shannon"), mock.patch("config.USER_THEM", "her"):
+            self.assertIn("about Shannon but never checked with her:", self.line())
+        self.assertEqual(self.profiles.label.__module__, "mind.profiles")
+
+    def test_a_guest_she_knows_gets_their_own(self):
+        self.guess("Ryan wants the root cause, not a workaround.")
+        self.guess("Shannon likes the portrait more than the tools.", person="Shannon")
+        got = self.line(speaker="Shannon")
+        self.assertIn("about Shannon but never checked with them:", got)
+        self.assertNotIn("root cause", got)
+        self.assertEqual(self.line(speaker="Stranger Dan"), "")             # nobody she knows
+
+    def test_only_an_unchecked_guess_old_enough(self):
+        self.guess("Ryan builds Luna on his own machines.", kind="said")
+        self.guess("Ryan likes the dark theme.", days=0)                    # too new: the pass may still change it
+        self.guess("Ryan wants the root cause, not a workaround.", backed=ago(days=1))
+        self.assertEqual(self.line(), "")
+
+    def test_held_back(self):
+        from llm import session
+        from mind import mood
+
+        self.guess("Ryan wants the root cause, not a workaround.")
+        self.assertEqual(self.line(source="job:backup", private=False, job="backup"), "")
+        self.assertEqual(self.line(source="discord", remote="discord"), "")
+        self.assertEqual(self.line(source="greeting"), "")
+        self.assertEqual(self.line("*pulls the blanket over us* hey"), "")  # a scene
+        self.tail = [{"role": "user", "content": "*curls up next to you*"}, {"role": "assistant", "content": "mew"}]
+        self.assertEqual(self.line(), "")                                   # still in it
+        self.tail = [{"role": "user", "content": "fix my script"},
+                     {"role": "assistant", "content": "done", "tools": [{"name": "edit_file"}]}]
+        self.assertEqual(self.line(), "")                                   # in the middle of work
+        self.tail = []
+        with mock.patch.object(session, "roleplay", lambda: True):
+            self.assertEqual(self.line(), "")
+        with mock.patch.object(mood, "lewd", lambda: True):
+            self.assertEqual(self.line(), "")
+        with mock.patch.object(self.c, "enabled", lambda: False):
+            self.assertEqual(self.line(), "")
+        from core import turnctx
+
+        with turnctx.begin(source="typed"):
+            self.assertEqual(self.c.check_line(False, "hi"), "")           # not private
+        self.assertFalse(self.c.rows()[0]["asked"])                         # never handed over: still to ask
+        self.assertIn("root cause", self.line("that's *really* annoying"))   # stress, not a scene
+
+    def test_a_failure_is_no_line(self):
+        with mock.patch.object(self.c, "_check_line", side_effect=RuntimeError("boom")):
+            self.assertEqual(self.c.check_line(True, "hi"), "")
+
+
+class CheckInAnswer(Base):
+    """The reading pass after she asked: so, not so, or no answer."""
+
+    def asked_guess(self, text="Ryan prefers staying in bed to working."):
+        cid = self.c._run(lambda c: c.execute(
+            "INSERT INTO conclusions (person, text, kind, sources, created, asked) VALUES (?,?,?,?,?,?)",
+            (self.c.OWNER, text, "inferred", "[]", ago(days=5), ago(minutes=30))).lastrowid)
+        return cid
+
+    def chat(self, start):
+        return turns(*[(f"thing {i}", f"answer {i}") for i in range(8)], start=start)
+
+    def test_confirmed_becomes_something_they_said(self):
+        cid = self.asked_guess()
+        self.run_pass(self.chat(ago(minutes=34)), "CONFIRMED: C1 (#5)")
+        self.assertIn("[you could ask Ryan about this one here]", self.prompts[0])
+        self.assertIn("CONFIRMED: C<number>", self.prompts[0])
+        got = self.c.get(cid)
+        self.assertEqual((got["kind"], got["retired"]), ("said", ""))
+        self.assertTrue(got["backed"])
+
+    def test_not_so_is_set_aside_like_one_marked_wrong(self):
+        cid = self.asked_guess()
+        self.run_pass(self.chat(ago(minutes=34)), "NOT SO: C1 (#5)")
+        got = self.c.get(cid)
+        self.assertTrue(got["retired"])
+        self.assertTrue(got["why"].startswith(self.c.WRONG))
+        self.assertEqual([r["id"] for r in self.c._wrong(self.c.OWNER)], [cid])   # never concluded again
+
+    def test_no_answer_leaves_it_and_only_an_asked_one_takes_one(self):
+        cid = self.asked_guess()
+        other = self.c._run(lambda c: c.execute(
+            "INSERT INTO conclusions (person, text, kind, sources, created) VALUES (?,?,?,?,?)",
+            (self.c.OWNER, "Ryan likes the dark theme everywhere.", "inferred", "[]", ago(days=5))).lastrowid)
+        self.run_pass(self.chat(ago(minutes=34)), "NOT SO: C1 (#5)")        # C1 is the newer one: not asked
+        self.assertEqual(self.c.get(other)["retired"], "")
+        self.assertEqual(self.c.get(cid)["kind"], "inferred")
+
+    def test_an_answer_read_in_the_next_pass_still_counts(self):
+        cid = self.asked_guess()
+        self.run_pass(self.chat(ago(minutes=5)), "CONFIRMED: C1 (#2)")     # these came after the one she asked in
+        self.assertEqual(self.c.get(cid)["kind"], "said")
+
+    def test_conversations_from_before_she_asked_dont_count(self):
+        self.asked_guess()
+        self.run_pass(self.chat(ago(hours=5)), "CONFIRMED: C1 (#5)")
+        self.assertNotIn("you could ask", self.prompts[0])
+        self.assertNotIn("CONFIRMED: C<number>", self.prompts[0])
+        self.assertEqual(self.c.rows()[0]["kind"], "inferred")

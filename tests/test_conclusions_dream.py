@@ -82,6 +82,16 @@ class Dreaming(Base):
             self.assertEqual(self.c.get(have[t]["id"])["why"], f"merged into #{merged['id']}")
         self.assertIn("(inferred, ", self.asked[0])
 
+    def test_a_merge_keeps_one_she_asked_about_asked(self):
+        have = self.seed("INFERRED: Ryan builds most things himself. (#1, #2)\n"
+                         "INFERRED: Ryan prefers to write his own tools. (#2, #3)")
+        a_t, b_t = "Ryan builds most things himself.", "Ryan prefers to write his own tools."
+        when = ago(hours=1)
+        self.c._run(lambda c: c.execute("UPDATE conclusions SET asked=?, offers=2 WHERE id=?", (when, have[a_t]["id"])))
+        n = {r["text"]: i for i, r in enumerate(self.c.rows(limit=self.c.DREAM_SHOWN), 1)}
+        self.dream(f"SAME: C{n[a_t]}, C{n[b_t]} = Ryan builds his own tools.")
+        self.assertEqual((self.c.rows()[0]["asked"], self.c.rows()[0]["offers"]), (when, 2))   # an answer still finds it
+
     def test_of_two_that_conflict_the_newer_stays(self):
         have = self.seed("INFERRED: Ryan likes long detailed answers. (#1, #2)\n"
                          "INFERRED: Ryan likes short plain answers. (#3, #4)")
@@ -194,7 +204,21 @@ class OldTable(Base):
                    (self.c.OWNER, "Ryan likes Zork", "said", "[]", ago(days=1)))
         db.commit()
         db.close()
-        self.assertEqual(self.c.rows()[0]["backed"], "")
+        self.assertEqual((self.c.rows()[0]["backed"], self.c.rows()[0]["asked"], self.c.rows()[0]["offers"]), ("", "", 0))
+
+
+    def test_one_handed_over_before_the_count_counts_once(self):
+        db = sqlite3.connect(self.nb.DB_FILE)
+        db.execute("CREATE TABLE conclusions (id INTEGER PRIMARY KEY AUTOINCREMENT, person TEXT NOT NULL, "
+                   "text TEXT NOT NULL, kind TEXT NOT NULL, sources TEXT NOT NULL, created TEXT NOT NULL, "
+                   "retired TEXT NOT NULL DEFAULT '', why TEXT NOT NULL DEFAULT '', "
+                   "backed TEXT NOT NULL DEFAULT '', asked TEXT NOT NULL DEFAULT '')")
+        db.executemany("INSERT INTO conclusions (person, text, kind, sources, created, asked) VALUES (?,?,?,?,?,?)",
+                       [(self.c.OWNER, "Ryan likes Zork", "inferred", "[]", ago(days=3), ago(hours=2)),
+                        (self.c.OWNER, "Ryan likes Myst", "inferred", "[]", ago(days=3), "")])
+        db.commit()
+        db.close()
+        self.assertEqual({r["text"]: r["offers"] for r in self.c.rows()}, {"Ryan likes Zork": 1, "Ryan likes Myst": 0})
 
 
 class QuietHours(unittest.TestCase):

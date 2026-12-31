@@ -535,6 +535,7 @@ def _conclusions(word):
             return f"No conclusions about {conclusions.label(person)} yet."
         lines = [f"#{r['id']} {'said    ' if r['kind'] == 'said' else 'inferred'} {r['created'][5:10]}  {r['text']}"
                  + (f"  (from {len(r['sources'])}, seen again {r['backed'][5:10]})" if r["backed"] else "")
+                 + (f"  (offered {r['offers']}x, last {r['asked'][5:10]})" if r.get("asked") else "")
                  for r in conclusions.rows(person)]
         old = conclusions.rows(person, retired=True, limit=10)
         if old:
