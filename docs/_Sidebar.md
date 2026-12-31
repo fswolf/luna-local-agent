@@ -58,6 +58,7 @@
 - [Home and devices](devices.md)
 - [Jellyfin (TV remote)](jellyfin.md)
 - [Printing](printing.md)
+- [Scanning](scanning.md)
 - [Meshtastic (mesh radio)](mesh.md)
 - [Book reader](reader.md)
 

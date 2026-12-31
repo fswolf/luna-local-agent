@@ -361,6 +361,11 @@
             "enabled": false,
             "printer": ""
         },
+        "scanner": {
+            "enabled": false,
+            "folder": "~/Documents/Scans",
+            "scanner": ""
+        },
         "kiwix": {
             "enabled": false,
             "url": "http://localhost:8080",

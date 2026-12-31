@@ -177,6 +177,11 @@ class Printing(unittest.TestCase):
         self.assertTrue(self.print_it(self.file(".ssh/id_rsa")).startswith("Refused:"))
         self.assertEqual(self.print_it(os.path.join(self.home, "nope.pdf")), "~/nope.pdf doesn't exist")
 
+    def test_reading_off_means_no_printing(self):
+        with mock.patch.object(files, "_can_read", lambda: False):
+            self.assertEqual(self.print_it(self.file("a.txt")),
+                             "Reading files is off (tools pane, Permissions), so printing is too.")
+
     def test_status_lists_the_printers(self):
         with mock.patch.object(printer, "settings", lambda: {"printer": "Office_Color"}):
             text = printer.status()

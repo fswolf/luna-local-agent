@@ -347,6 +347,8 @@ def _print_file(path, printer=""):
     if turn.remote:
         return ("Printing only works from your own conversation here or a scheduled job, "
                 "not from Discord or stream chat.")
+    if not files._can_read():
+        return "Reading files is off (tools pane, Permissions), so printing is too."
     try:
         full = files.resolve(path)
     except files.Refused as e:

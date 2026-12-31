@@ -67,6 +67,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Home and devices](devices.md): Home Assistant, Jellyfin TVs, Meshtastic mesh radio
 - [Jellyfin (TV remote)](jellyfin.md): play and control shows, movies and music on your TVs through your own Jellyfin server
 - [Printing](printing.md): print a whole file (PDF, Word, text, pictures, web pages), asked first, or from a scheduled job
+- [Scanning](scanning.md): scan paper from the glass or the document feeder into a PDF or a picture
 - [Meshtastic (mesh radio)](mesh.md): read, search and send messages on a LoRa mesh, and talk to the agent from your handheld with no internet
 - [Book reader](reader.md): your EPUB books read aloud at the PC or on a phone station, with bookmarks
 
