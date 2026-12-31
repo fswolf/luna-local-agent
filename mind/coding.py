@@ -383,6 +383,7 @@ def reply_notes(payload, reply):
     user = getattr(config, "USER_NAME", "") or "the user"
     payload["messages"].append({"role": "assistant", "content": reply})
     payload["messages"].append({"role": "user", "content":
+                                f"(A note from the app, not from {user}.) "
                                 f"Nobody reads a reply here: this is your free time, and {user} isn't in this "
                                 f"conversation. Use update_project (project {pid}, tried) to leave yourself a line "
                                 "about what you did, then stop. If you want to keep going, use your tools."})

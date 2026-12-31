@@ -191,7 +191,10 @@ def _scanimage(device, full, feeder):
         pages = sorted(f for f in os.listdir(tmp) if f.startswith("page") and os.path.getsize(os.path.join(tmp, f)))
         if not pages:
             raise Cant(_why(out, feeder=True))
-        from pypdf import PdfWriter
+        try:
+            from pypdf import PdfWriter
+        except ImportError:
+            raise Cant("Joining the feeder's pages into one PDF needs pypdf: pip install pypdf") from None
         writer = PdfWriter()
         for p in pages:
             writer.append(os.path.join(tmp, p))

@@ -476,7 +476,12 @@ def play_prompt(p, ws, reason=""):
     nothing it made could be bigger than one sitting (2026-12-27)."""
     did = projects.play_notes(p, PLAY_RECENT)
     steps = plan.get(p["id"])
-    lines = ["This is your free time. Nobody is waiting on anything, and what you do with it is up to you.", "",
+    # From the app, said so: it reaches her as the message, after the notes' "The message:", and a
+    # 9B took it, and everything unsigned in it, as the user's (2026-12-31: "the scripts he's built",
+    # all of them hers; the notes nudge read as "the user is reminding me")
+    user = getattr(config, "USER_NAME", "") or "the user"
+    lines = [f"(This is from the app, not from {user}. {user[:1].upper() + user[1:]} isn't here.)",
+             "This is your free time. Nobody is waiting on anything, and what you do with it is up to you.", "",
              f"This folder is yours: {_show(ws)}. You can write and run whatever you like in it. "
              "Nothing outside it can be read or changed."]
     if p.get("role"):
@@ -496,7 +501,7 @@ def play_prompt(p, ws, reason=""):
         lines += ["", "The " + plan.for_prompt(steps), "You wrote it. Go on with it, change it, or leave it."]
     if p["next"] and not p["next_by"]:
         lines += ["", f"What you wanted to do next: {p['next']}"]
-    lines += ["", "What's in the folder:", _tree(ws), ""]
+    lines += ["", "What's in the folder. You made all of it, in your earlier free time:", _tree(ws), ""]
     if reason:
         # after the folder: it wanted a car eight times running, was never told so, and
         # went back to the one script that was there (2026-12-27)

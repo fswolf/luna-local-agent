@@ -541,6 +541,11 @@ class InBackgroundWork(unittest.TestCase):
         projects.set_play(self.pid, True)                                   # said twice: nothing forgotten
         def told():
             return self.worker.prompt(projects.get(self.pid), self.ws, "ok.txt | 4 ++++", run=False)
+        with mock.patch("config.USER_NAME", "Ryan"):                      # the app's, not his: said so
+            self.assertTrue(told().startswith("(This is from the app, not from Ryan. Ryan isn't here.)\nThis is your free time"))
+        with mock.patch("config.USER_NAME", ""):
+            self.assertTrue(told().startswith("(This is from the app, not from the user. The user isn't here.)"))
+        self.assertIn("What's in the folder. You made all of it, in your earlier free time:", told())
         for there in ("This is your free time", "tried: drew a map", "decided: the island has a volcano", "ok.txt",
                       f"project {self.pid}, tried", "leave it for today", "update_plan keeps your steps"):
             self.assertIn(there, told())

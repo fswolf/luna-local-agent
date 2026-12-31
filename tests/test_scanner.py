@@ -24,7 +24,18 @@ OPTIONS = """All options specific to device `airscan:e0:Canon TR4700 series':
 """
 
 
+try:
+    import pypdf  # noqa: F401
+    HAVE_PYPDF = True
+except ImportError:            # the GitHub run installs no pypdf: only joining a feeder's pages needs it
+    HAVE_PYPDF = False
+
+
 def blank_pdf(path):
+    if not HAVE_PYPDF:
+        with open(path, "wb") as f:
+            f.write(b"%PDF-1.4 a page")
+        return
     from pypdf import PdfWriter
     w = PdfWriter()
     w.add_blank_page(width=612, height=792)
@@ -96,6 +107,7 @@ class Scanning(unittest.TestCase):
         self.assertEqual(self.asked[0]["title"], "scan to ~/Documents/Scans/receipt.pdf")
         self.assertEqual(self.asked[0]["body"][0], "Put the page on the scanner's glass, then allow.")
 
+    @unittest.skipUnless(HAVE_PYPDF, "needs pypdf")
     def test_the_feeder_into_one_pdf(self):
         got = self.scan("contract", feeder=True)
         self.assertEqual(got, "Scanned 3 pages from the feeder to ~/Documents/Scans/contract.pdf.")
@@ -103,6 +115,11 @@ class Scanning(unittest.TestCase):
         self.assertEqual(len(PdfReader(self.scans("contract.pdf")).pages), 3)
         self.assertIn("--source=ADF", self.sane.calls[-1])
         self.assertEqual(self.asked[0]["body"][0], "Put the pages in the feeder, then allow.")
+
+    def test_joining_pages_without_pypdf_says_so(self):
+        with mock.patch.dict(sys.modules, {"pypdf": None}), mock.patch.dict(globals(), {"HAVE_PYPDF": False}):
+            self.assertEqual(self.scan("x", feeder=True),
+                             "Joining the feeder's pages into one PDF needs pypdf: pip install pypdf")
 
     def test_an_empty_feeder(self):
         self.sane.feeder_pages = 0
@@ -116,7 +133,8 @@ class Scanning(unittest.TestCase):
         self.assertIn("~/Documents/Scans/photo.png", self.scan("photo.png"))
         self.assertIn("~/Documents/Scans/receipt.pdf", self.scan("receipt"))
         self.assertIn("~/Documents/Scans/receipt (2).pdf", self.scan("receipt.pdf"))
-        self.assertIn("~/Documents/Scans/pile.pdf", self.scan("pile.jpg", feeder=True))     # the feeder's pages: one PDF
+        if HAVE_PYPDF:
+            self.assertIn("~/Documents/Scans/pile.pdf", self.scan("pile.jpg", feeder=True))  # the feeder's pages: one PDF
         self.assertRegex(self.scan(), r"~/Documents/Scans/scan-\d{4}-\d\d-\d\d-\d{6}\.pdf")
         os.makedirs(os.path.join(self.home, "clients"))
         self.assertIn("~/clients/invoice.pdf", self.scan("~/clients/invoice.pdf"))

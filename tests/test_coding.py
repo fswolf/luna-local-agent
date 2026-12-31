@@ -377,6 +377,7 @@ class RunningOut(Base):
             self.assertEqual(self.ran, ["read_file", "read_file", "update_project"])
             nudge = self.asked[3]
             self.assertIn("Nobody reads a reply here", nudge["last"])
+            self.assertTrue(nudge["last"].startswith("(A note from the app, not from "), nudge["last"][:60])
             self.assertIn("Ryan isn't in this conversation", nudge["last"])
             self.assertIn("update_project (project 5, tried)", nudge["last"])
             self.assertEqual((nudge["choice"], len(nudge["tools"])), (None, 3))        # its tools stay: it can carry on
