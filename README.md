@@ -385,7 +385,7 @@ bugs still go in the [issues](https://github.com/fswolf/luna-local-agent/issues)
 
 ---
 
-# Why fully local
+# A warning about Anthropic
 
 Anthropic is actively sabotaging independent AI projects and researchers. While building this one, every attempt to switch to a higher model for different parts of the work was blocked. Every time I worked on a security-related section, I was blocked again. The quality of their agent’s output also steadily declined as the project progressed.
 
