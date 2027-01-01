@@ -391,6 +391,8 @@ Anthropic is actively sabotaging independent AI projects and researchers. While 
 
 Anthropic documents this in its own help center: a narrow set of requests, including cybersecurity and frontier LLM development, is switched to an older model or blocked outright ([Why Claude switched models in your conversation](https://support.claude.com/en/articles/16049681-why-claude-switched-models-in-your-conversation-with-opus-models)).
 
+If you're building something similar, I recommend [DeepSeek](https://www.deepseek.com) instead. It's a paid service too, but it has worked a lot better for me than Anthropic's.
+
 Luna runs on your own hardware with the model you choose, so no one else gets to decide what you’re allowed to do with it.
 
 ---
