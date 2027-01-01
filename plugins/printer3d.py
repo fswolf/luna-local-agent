@@ -50,7 +50,8 @@ import os
 import re
 import socket
 import threading
-from urllib.parse import quote, urlsplit, urlunsplit
+import time
+from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 
 import requests
 
@@ -69,6 +70,8 @@ ACTIVE = {"printing", "paused", "attention"}
 SPOKEN = {"done", "failed", "paused", "attention", "lost"}
 PICTURED = {"done", "failed", "paused", "attention"}
 MOONRAKER_PORT = 7125
+FIND_AGAIN = 600                    # seconds between looks for Klipper printers switched on since (no printers set)
+MAX_REMEMBERED = 200                # slicer estimates and file names kept before starting over
 
 _running = False
 _stop = threading.Event()
@@ -100,11 +103,26 @@ def settings():
                 printers.append(p)
             else:
                 logbook.warn(NAME, "plugins.printer3d.printers: couldn't read %r", name)
+    return {"printers": printers, "every": _every(s)}
+
+
+def _every(s=None):
+    s = config.plugin_settings(NAME) if s is None else s
     try:
-        every = max(10.0, float(s.get("every") or 30))
+        return max(10.0, float(s.get("every") or 30))
     except (TypeError, ValueError):
-        every = 30.0
-    return {"printers": printers, "every": every}
+        return 30.0
+
+
+def _unique(printers):
+    """Two printers with one name (MainsailOS's default hostname, say) get their address added."""
+    seen = {}
+    for p in printers:
+        seen[p["name"]] = seen.get(p["name"], 0) + 1
+    for p in printers:
+        if seen[p["name"]] > 1:
+            p["name"] = f"{p['name']} ({urlsplit(p['url']).hostname})"
+    return printers
 
 
 def _base(url):
@@ -139,29 +157,42 @@ def _printer(name, entry):
 # ---------------------------------------------------------------------------
 # Asking
 # ---------------------------------------------------------------------------
-_auth = {}                          # (user, password) -> its digest auth, which keeps the nonce between asks
+_auth = {}                          # (host, user, password) -> its digest auth, which keeps the nonce between asks
+
+
+def _ask(p, url):
+    """One GET, following up to 3 redirects by hand: requests keeps a custom header
+    like X-Api-Key on a redirect to another machine, and the key must never go there."""
+    for _ in range(4):
+        host = urlsplit(url).hostname
+        own = host == urlsplit(p["url"]).hostname       # a camera elsewhere never gets the printer's key
+        headers = {"User-Agent": "Luna"}
+        if p["key"] and own:
+            headers["X-Api-Key"] = p["key"]
+        auth = None
+        if p["user"] and p["password"] and own:
+            auth = _auth.setdefault((host, p["user"], p["password"]),
+                                    requests.auth.HTTPDigestAuth(p["user"], p["password"]))
+        try:
+            r = requests.get(url, headers=headers, auth=auth, timeout=TIMEOUT, stream=True, allow_redirects=False)
+        except requests.RequestException as e:
+            raise Cant(f"not answering at {urlsplit(url).netloc} ({_short(e)})") from e
+        if not (r.is_redirect and r.headers.get("location")):
+            return r, url
+        r.close()
+        url = urljoin(url, r.headers["location"])
+    raise Cant(f"redirected too many times at {urlsplit(url).netloc}")
 
 
 def _get(p, path, picture=False, base=None):
     """The JSON (or, picture, the bytes) at path on the printer."""
-    url = path if "://" in path else (base or p["url"]) + path
-    headers = {"User-Agent": "Luna"}
-    own = urlsplit(url).hostname == urlsplit(p["url"]).hostname   # a camera elsewhere never gets the printer's key
-    if p["key"] and own:
-        headers["X-Api-Key"] = p["key"]
-    auth = None
-    if p["user"] and p["password"] and own:
-        auth = _auth.setdefault((p["user"], p["password"]),
-                                requests.auth.HTTPDigestAuth(p["user"], p["password"]))
-    try:
-        r = requests.get(url, headers=headers, auth=auth, timeout=TIMEOUT, stream=True)
-    except requests.RequestException as e:
-        raise Cant(f"not answering at {urlsplit(url).netloc} ({_short(e)})") from e
+    r, url = _ask(p, path if "://" in path else (base or p["url"]) + path)
     with r:
         if r.status_code in (401, 403):
             if p["key"] or p["user"]:
                 raise Cant(f"refused the {'API key' if p['key'] else 'username and password'} at {urlsplit(url).netloc}")
-            raise Cant(f"wants an API key at {urlsplit(url).netloc} (plugins.printer3d.printers: \"key\")")
+            raise Cant(f"wants an API key at {urlsplit(url).netloc} (plugins.printer3d.printers: \"key\", "
+                       "or for PrusaLink \"user\" and \"password\")")
         if r.status_code != 200:
             raise Cant(f"answered {r.status_code} for {urlsplit(url).path}")
         limit = MAX_PICTURE if picture else MAX_JSON
@@ -180,6 +211,8 @@ def _get(p, path, picture=False, base=None):
 
 def _short(e):
     text = str(e)
+    if "CERTIFICATE_VERIFY_FAILED" in text:
+        return "its HTTPS certificate isn't trusted: use its http:// address"
     for plain in ("timed out", "Connection refused", "Name or service not known", "No route to host"):
         if plain.lower() in text.lower():
             return plain.lower()
@@ -230,9 +263,10 @@ def _kind(p):
 
 
 def _name_of(file):
-    """benchy_0.2mm_PLA.gcode -> benchy_0.2mm_PLA: the path and the G-code ending off."""
+    """parts/benchy_0.2mm_PLA.gcode -> benchy 0.2mm PLA: the path and G-code ending off, and
+    underscores as spaces, since it's read aloud."""
     file = str(file or "").replace("\\", "/").rsplit("/", 1)[-1]
-    return re.sub(r"\.(gcode|gco|g|bgcode)$", "", file, flags=re.I)
+    return re.sub(r"\.(gcode|gco|g|bgcode)$", "", file, flags=re.I).replace("_", " ").strip()
 
 
 def _num(x):
@@ -270,8 +304,8 @@ def read_moonraker(p):
     stats = s.get("print_stats") or {}
     if hooks.get("state") in ("shutdown", "error"):
         state, message = "failed", hooks.get("state_message") or f"Klipper {hooks.get('state')}"
-    elif hooks.get("state") == "startup":
-        state, message = "busy", "Klipper is starting"
+    elif hooks.get("state") == "startup":               # a restart mid-print ends the print
+        state, message = "off", "Klipper is restarting"
     else:
         state, message = _KLIPPER.get(stats.get("state"), "idle"), stats.get("message") or ""
     frac = _num((s.get("display_status") or {}).get("progress"))
@@ -291,6 +325,8 @@ def _moonraker_left(p, file, frac, done_for):
     """Seconds left: from how far through the file it is once that's settled (the way
     Mainsail does it), before then from the slicer's own estimate."""
     key = (p["name"], file)
+    if len(_estimates) > MAX_REMEMBERED:
+        _estimates.clear()
     if key not in _estimates:
         try:
             meta = _get(p, "/server/files/metadata?filename=" + quote(file))
@@ -311,8 +347,10 @@ def read_octoprint(p, full=False):
     job = _get(p, "/api/job")
     text = str(job.get("state") or "")
     low = text.lower()
-    if low.startswith(("printing", "finishing", "starting", "resuming", "sending")):
+    if low.startswith(("printing", "finishing", "starting", "resuming")):
         state = "printing"
+    elif low.startswith(("transferring", "sending")):    # a file copied to its SD card: not a print
+        state = "busy"
     elif low.startswith(("paused", "pausing")):
         state = "paused"
     elif low.startswith("cancelling"):
@@ -351,6 +389,8 @@ def read_prusalink(p):
     file = ""
     if job.get("id") is not None:
         key = (p["name"], "job", job.get("id"))
+        if len(_estimates) > MAX_REMEMBERED:
+            _estimates.clear()
         if key not in _estimates:
             try:
                 f = (_get(p, "/api/v1/job") or {}).get("file") or {}
@@ -435,6 +475,8 @@ def snapshot(p):
     try:
         data = _get(p, url, picture=True)
     except Cant as e:
+        if url.endswith("/api/v1/cameras/snap") and ("answered 404" in str(e) or "answered 204" in str(e)):
+            return None, "it has no camera set up"           # PrusaLink with no camera linked
         return None, f"its camera {e}"
     if data[:3] == b"\xff\xd8\xff":
         return data, "jpg"
@@ -540,7 +582,10 @@ def look(tell=True, full=False, which=None):
     if not which:
         return {}
     with _looking:
-        return _look(tell, full, which)
+        got, said = _look(tell, full, which)
+    for what, text, p in said:
+        _tell(what, text, p)
+    return got
 
 
 def _look(tell, full, which):
@@ -551,6 +596,8 @@ def _look(tell, full, which):
         name, now = p["name"], got[p["name"]]
         with _lock:
             old = _state.get(name)
+            if not isinstance(now, str) and now["state"] == "busy" and old and old["state"] in ACTIVE:
+                now = got[name] = dict(now, state=old["state"])    # PrusaLink busy for a moment mid-print: still that print
             if isinstance(now, str):
                 _misses[name] = _misses.get(name, 0) + 1
                 lost = _misses[name] == LOST_AFTER and old and old["state"] in ACTIVE
@@ -570,9 +617,7 @@ def _look(tell, full, which):
             said.append(("found", f"Back in touch with {name}: {describe(name, now)}", None))
         if tell:
             said += [(what, text, p) for what, text in changes(name, old, now)]
-    for what, text, p in said:
-        _tell(what, text, p)
-    return got
+    return got, said
 
 
 def _try(p, full):
@@ -585,13 +630,14 @@ def _try(p, full):
         return f"answered something unexpected ({e.__class__.__name__})"
 
 
-def describe(name, r):
+def describe(name, r, with_temps=True):
     state = {"idle": "idle", "busy": "busy", "off": "not connected", "done": "finished",
              "cancelled": "stopped", "failed": "in error"}.get(r["state"], r["state"])
     if r["state"] in ACTIVE:
         text = f"{name}: {state} {_file(r)}, {_pct(r['progress'])}"
         if r["left"] is not None and r["state"] == "printing":
-            text += f", about {_took(r['left'])} left"
+            left = _took(r["left"])
+            text += f", {left} left" if left == "under a minute" else f", about {left} left"
         if r["elapsed"]:
             text += f" ({_took(r['elapsed'])} in)"
     elif r["state"] in ("done", "cancelled") and r["file"]:
@@ -601,7 +647,7 @@ def describe(name, r):
     if r["message"] and r["state"] in ("failed", "off", "attention", "paused"):
         text += f" - {r['message']}"
     temps = []
-    for label, t in (("nozzle", r["nozzle"]), ("bed", r["bed"])):
+    for label, t in ((("nozzle", r["nozzle"]), ("bed", r["bed"])) if with_temps else ()):
         if t:
             temps.append(f"{label} {t[0]:.0f}°C" + (f" of {t[1]:.0f}" if t[1] else ""))
     if temps:
@@ -636,7 +682,8 @@ def _show(chosen):
 
     if vision._model_is_blind():
         return "(No picture: this model can't see images.)"
-    p = chosen[0]
+    with _lock:
+        p = next((p for p in chosen if (_state.get(p["name"]) or {}).get("state") in ACTIVE), chosen[0])
     data, ext = snapshot(p)
     if data is None:
         return f"(No picture from {p['name']}: {ext}.)"
@@ -654,7 +701,7 @@ def prompt_line(private=True):
         busy = [(name, r) for name, r in _state.items() if r["state"] in ACTIVE]
     if not busy:
         return ""
-    return "3D printing: " + " ".join(describe(name, r).split("; ")[0].rstrip(".") + "." for name, r in busy) + "\n"
+    return "3D printing: " + " ".join(describe(name, r, with_temps=False) for name, r in busy) + "\n"
 
 
 # ---------------------------------------------------------------------------
@@ -692,16 +739,30 @@ def discover():
 
 def _printers_now():
     wanted = settings()["printers"]
-    return wanted if wanted else discover()
+    return _unique(wanted if wanted else discover())
+
+
+def _find_more():
+    """Klipper printers switched on since the last look, added to the watch."""
+    global _printers
+    known = {urlsplit(p["url"]).hostname for p in _printers}
+    new = [p for p in discover() if urlsplit(p["url"]).hostname not in known]
+    if new:
+        _printers = _unique(_printers + new)
+        logbook.info(NAME, "found %s", ", ".join(p["name"] for p in new))
 
 
 def _loop():
+    next_find = time.time() + FIND_AGAIN
     while not _stop.is_set():
         try:
+            if time.time() >= next_find and not settings()["printers"]:
+                next_find = time.time() + FIND_AGAIN
+                _find_more()
             look()
         except Exception:
             logbook.exception(NAME, "looking at the 3D printers failed")
-        _stop.wait(settings()["every"])
+        _stop.wait(_every())
 
 
 def _register_tools():
@@ -748,8 +809,8 @@ def start(model=None):
         _thread = threading.Thread(target=_loop, daemon=True, name="printer3d-watch")
         _thread.start()
     if not _printers:
-        return True, ("3D printer watching is on, but no printer was found: set plugins.printer3d.printers "
-                      "(OctoPrint and PrusaLink always need it)")
+        return True, ("3D printer watching is on, but no printer was found yet: Klipper printers switched on later "
+                      "are found within 10 minutes. OctoPrint and PrusaLink need plugins.printer3d.printers")
     found = "" if settings()["printers"] else " (found on the network: set plugins.printer3d.printers to keep it fixed)"
     parts = [f"{name} ({p['kind'] or '?'})" if not isinstance(got.get(name), str) else f"{name}: {got[name]}"
              for p in _printers for name in [p["name"]]]

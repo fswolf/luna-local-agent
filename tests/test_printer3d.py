@@ -161,7 +161,7 @@ class Reading(unittest.TestCase):
         p = entry("voron", m.url)
         r = p3.read(p)
         self.assertEqual(p["kind"], "moonraker")
-        self.assertEqual((r["state"], r["file"], r["progress"]), ("printing", "benchy_0.2mm", 50.0))
+        self.assertEqual((r["state"], r["file"], r["progress"]), ("printing", "benchy 0.2mm", 50.0))
         self.assertEqual(r["left"], 3600)                   # past 10%: from how far through the file it is
         self.assertEqual(r["nozzle"], (214.6, 215.0))
 
@@ -184,7 +184,7 @@ class Reading(unittest.TestCase):
         p = entry("ender", o.url, key="OCTOKEY")
         r = p3.read(p, full=True)
         self.assertEqual(p["kind"], "octoprint")
-        self.assertEqual((r["state"], r["file"], r["progress"], r["left"]), ("printing", "ender_cube", 40.0, 1800))
+        self.assertEqual((r["state"], r["file"], r["progress"], r["left"]), ("printing", "ender cube", 40.0, 1800))
         self.assertEqual(r["bed"], (55, 55))
         with self.assertRaises(p3.Cant) as got:
             p3.read(entry("ender", o.url, key="WRONG"))
@@ -195,7 +195,7 @@ class Reading(unittest.TestCase):
         p = entry("mk4", k.url, key="PKEY")
         r = p3.read(p)
         self.assertEqual(p["kind"], "prusalink")
-        self.assertEqual((r["state"], r["file"], r["left"]), ("printing", "spool_holder", 600))
+        self.assertEqual((r["state"], r["file"], r["left"]), ("printing", "spool holder", 600))
         d = self.fake(PrusaLink(digest=("maker", "s3cret")))
         p = entry("mk3", d.url, user="maker", password="s3cret")
         self.assertEqual(p3.read(p)["state"], "printing")
@@ -301,14 +301,14 @@ class Watching(unittest.TestCase):
                 mock.patch.object(speech, "speak", lambda text: sent.append(("spoken", text))):
             p3.look()
             self.assertEqual(sent, [])
-            self.assertIn("3D printing: voron: printing benchy_0.2mm, 50%", p3.prompt_line())
+            self.assertIn("3D printing: voron: printing benchy 0.2mm, 50%", p3.prompt_line())
             self.m.now = klipper("complete", 1.0, 7200)
             p3.look()
         picture = os.path.join(self.dir, "printer3d", "voron.jpg")
         self.assertEqual(sent, [
-            ("chat", f"voron finished printing benchy_0.2mm, after 2 h 00 min. (picture: {picture})"),
-            ("discord", "voron finished printing benchy_0.2mm, after 2 h 00 min.", (JPEG, "voron.jpg")),
-            ("spoken", "voron finished printing benchy_0.2mm, after 2 h 00 min.")])
+            ("chat", f"voron finished printing benchy 0.2mm, after 2 h 00 min. (picture: {picture})"),
+            ("discord", "voron finished printing benchy 0.2mm, after 2 h 00 min.", (JPEG, "voron.jpg")),
+            ("spoken", "voron finished printing benchy 0.2mm, after 2 h 00 min.")])
         with open(picture, "rb") as f:
             self.assertEqual(f.read(), JPEG)
         self.assertEqual(p3.prompt_line(), "")
@@ -321,7 +321,7 @@ class Watching(unittest.TestCase):
             for _ in range(p3.LOST_AFTER + 2):
                 p3.look()
             self.assertEqual([w for w, _ in told], ["lost"])
-            self.assertIn("Lost touch with voron while it was printing benchy_0.2mm (50%)", told[0][1])
+            self.assertIn("Lost touch with voron while it was printing benchy 0.2mm (50%)", told[0][1])
             again = Moonraker(state="cancelled", progress=0.5)
             p3._printers[0]["url"] = again.url
             try:
@@ -362,9 +362,9 @@ class Tool(unittest.TestCase):
                 mock.patch.object(vision, "_model_is_blind", lambda: False), \
                 mock.patch.object(vision, "stash") as stash:
             text = p3._status()
-            self.assertIn("voron: printing benchy_0.2mm, 50%, about 1 h 00 min left (1 h 00 min in); "
+            self.assertIn("voron: printing benchy 0.2mm, 50%, about 1 h 00 min left (1 h 00 min in); "
                           "nozzle 215°C of 215, bed 60°C of 60.", text)
-            self.assertIn("ender: printing ender_cube, 40%, about 30 min left (20 min in); nozzle 200°C of 200", text)
+            self.assertIn("ender: printing ender cube, 40%, about 30 min left (20 min in); nozzle 200°C of 200", text)
             text = p3._status("ender", look=True)
             self.assertNotIn("voron", text)
             self.assertIn("A picture from ender's camera is attached", text)
@@ -398,6 +398,99 @@ class Settings(unittest.TestCase):
         self.assertEqual(s["printers"][0]["url"], "http://192.168.0.40")
         self.assertEqual((s["printers"][1]["url"], s["printers"][1]["kind"]), ("http://192.168.0.41", "prusalink"))
         self.assertEqual(s["every"], 10)
+
+
+class Review(unittest.TestCase):
+    """What going over it found."""
+
+    def tearDown(self):
+        for f in getattr(self, "fakes", []):
+            f.close()
+
+    def test_the_key_doesnt_follow_a_redirect_elsewhere(self):
+        elsewhere = Fake({"/api/job": (200, octo_job())})
+        here = Fake({"/api/job": (302, b"", )}, key="OCTOKEY")
+        self.fakes = [elsewhere, here]
+        away = elsewhere.url.replace("127.0.0.1", "localhost")
+        FAKE.append(away)
+        here.routes["/api/job"] = (302, b"")
+        import http.server
+        orig = http.server.BaseHTTPRequestHandler.send_response
+
+        def moved(handler, code, message=None):
+            orig(handler, code, message)
+            if code == 302:
+                handler.send_header("Location", away + "/api/job")
+        try:
+            with mock.patch.object(http.server.BaseHTTPRequestHandler, "send_response", moved):
+                got = p3._get(entry("ender", here.url, key="OCTOKEY", kind="octoprint"), "/api/job")
+        finally:
+            FAKE.remove(away)
+        self.assertEqual(got["state"], "Printing")
+        self.assertEqual(here.asked[-1][1].get("X-Api-Key"), "OCTOKEY")
+        self.assertNotIn("X-Api-Key", elsewhere.asked[-1][1])
+
+    def test_copying_to_the_sd_card_isnt_a_print(self):
+        o = OctoPrint()
+        self.fakes = [o]
+        p = entry("ender", o.url, key="OCTOKEY")
+        o.job = octo_job("Transferring file to SD", 30.0)
+        old = p3.read(p)
+        self.assertEqual(old["state"], "busy")
+        o.job = octo_job("Operational", 100.0)
+        self.assertEqual(p3.changes("ender", old, p3.read(p)), [])
+
+    def test_prusalink_busy_mid_print_then_finished(self):
+        k = PrusaLink()
+        self.fakes = [k]
+        told = []
+        with mock.patch.object(p3, "_printers", [entry("mk4", k.url)]), \
+                mock.patch.object(p3, "_tell", lambda what, text, p=None: told.append(what)):
+            p3._state.clear()
+            p3.look()
+            k.now = prusa_status("BUSY", 99.0)
+            self.assertEqual(p3.look()["mk4"]["state"], "printing")
+            k.now = prusa_status("FINISHED", 100.0)
+            p3.look()
+        p3._state.clear()
+        self.assertEqual(told, ["done"])
+
+    def test_klipper_restarting_mid_print_is_a_failure(self):
+        m = Moonraker(hooks="startup")
+        self.fakes = [m]
+        new = p3.read(entry("voron", m.url))
+        self.assertEqual(p3.changes("voron", r("printing"), new)[0],
+                         ("failed", "voron stopped printing benchy 0.2mm with an error at 50%: Klipper is restarting."))
+
+    def test_two_printers_with_one_name(self):
+        ps = p3._unique([entry("mainsailos", "http://192.168.0.40:7125"), entry("mainsailos", "http://192.168.0.41:7125"),
+                         entry("mk4", "http://192.168.0.42")])
+        self.assertEqual([p["name"] for p in ps], ["mainsailos (192.168.0.40)", "mainsailos (192.168.0.41)", "mk4"])
+
+    def test_the_last_minute(self):
+        self.assertIn("benchy, 99%, under a minute left", p3.describe("voron", p3._reading("printing", "benchy", 99, 20)))
+
+    def test_the_situation_line_has_no_temperatures(self):
+        p3._state["voron"] = p3._reading("printing", "a_b; c.gcode", 10, 600, 60, (200, 200), (60, 60))
+        try:
+            self.assertEqual(p3.prompt_line(), "3D printing: voron: printing a b; c, 10%, about 10 min left (1 min in).\n")
+        finally:
+            p3._state.clear()
+
+    def test_prusalink_with_no_camera(self):
+        k = PrusaLink()
+        del k.routes["/api/v1/cameras/snap"]
+        self.fakes = [k]
+        self.assertEqual(p3.snapshot(entry("mk4", k.url)), (None, "it has no camera set up"))
+
+    def test_printers_switched_on_later_are_found(self):
+        m = Moonraker()
+        self.fakes = [m]
+        first = entry("voron", m.url)
+        later = entry("k1", "http://192.168.0.77:7125")
+        with mock.patch.object(p3, "_printers", [first]), mock.patch.object(p3, "discover", lambda: [first, later]):
+            p3._find_more()
+            self.assertEqual([p["name"] for p in p3._printers], ["voron", "k1"])
 
 
 if __name__ == "__main__":

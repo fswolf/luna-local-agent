@@ -41,8 +41,9 @@ each speak their own protocol, and aren't covered yet.
 ## Setting them up
 
 With `printers` empty, she looks for Klipper on the machines on the
-[network map](sysadmin.md#the-network-map). OctoPrint and PrusaLink won't
-say anything without their key, so they always need an entry. Each entry
+[network map](sysadmin.md#the-network-map), and again every 10 minutes for
+printers switched on since. OctoPrint and PrusaLink won't say anything
+without their key, so they always need an entry. Each entry
 is the name she'll use for that printer:
 
 ```json
@@ -70,8 +71,11 @@ that returns one picture:
 "voron": {"url": "http://192.168.0.40", "camera": "http://192.168.0.43/snapshot.jpg"}
 ```
 
-The printer's key is only ever sent to the printer's own address, not to a
-camera somewhere else.
+The printer's key is only ever sent to the printer's own address: not to a
+camera somewhere else, and not along a redirect to another machine.
+
+Use the printer's `http://` address. One behind HTTPS with its own
+certificate is refused.
 
 ## What she says
 
