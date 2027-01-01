@@ -389,6 +389,8 @@ bugs still go in the [issues](https://github.com/fswolf/luna-local-agent/issues)
 
 Anthropic is actively sabotaging independent AI projects and researchers. While building this one, every attempt to switch to a higher model for different parts of the work was blocked. Every time I worked on a security-related section, I was blocked again. Patch training work was actively blocked for any model higher than Opus 5.5. The quality of their agent’s output also steadily declined as the project progressed.
 
+Anthropic documents this in its own help center: a narrow set of requests, including cybersecurity and frontier LLM development, is switched to an older model or blocked outright ([Why Claude switched models in your conversation](https://support.claude.com/en/articles/16049681-why-claude-switched-models-in-your-conversation-with-opus-models)).
+
 Luna runs on your own hardware with the model you choose, so no one else gets to decide what you’re allowed to do with it.
 
 ---
