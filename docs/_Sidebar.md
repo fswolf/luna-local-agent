@@ -31,6 +31,7 @@
 - [Coding with Luna](coding.md)
 - [Scheduled jobs](jobs.md)
 - [Sysadmin](sysadmin.md)
+- [Webtriage](webtriage.md)
 
 **Tools and research**
 
@@ -60,6 +61,9 @@
 - [Printing](printing.md)
 - [Scanning](scanning.md)
 - [Wake-on-LAN](wol.md)
+- [Speed test](speedtest.md)
+- [UPS](ups.md)
+- [3D printers](printer3d.md)
 - [Meshtastic (mesh radio)](mesh.md)
 - [Book reader](reader.md)
 

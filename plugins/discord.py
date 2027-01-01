@@ -454,9 +454,10 @@ def start(model):
                   f"approval: {_mode()}")
 
 
-def tell_owners(text):
+def tell_owners(text, file=None):
     """A DM to every owner, for things that happen on their own (a watched
-    device going down). True if it went to at least one."""
+    device going down). file: (bytes, name), sent along with it (a picture).
+    True if it went to at least one."""
     if _loop is None or _client is None or not running():
         return False
     try:
@@ -469,7 +470,14 @@ def tell_owners(text):
         for owner in owners:
             try:
                 user = await _client.fetch_user(owner)
-                await user.send(str(text)[:1990])
+                if file:
+                    import io
+
+                    import discord
+
+                    await user.send(str(text)[:1990], file=discord.File(io.BytesIO(file[0]), filename=file[1]))
+                else:
+                    await user.send(str(text)[:1990])
                 sent += 1
             except Exception as e:
                 logbook.warn(NAME, "couldn't DM %s: %s", owner, e)

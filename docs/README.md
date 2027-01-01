@@ -39,6 +39,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Coding with Luna](coding.md): one coding job from start to finish: AGENTS.md, code navigation, plans, undo, the second look before done, and recipes from finished work
 - [Scheduled jobs](jobs.md): unattended work on a timer, and a walkthrough copying a web server's backups to a NAS every week
 - [Sysadmin](sysadmin.md): looking after your machines, scheduled checks, other boxes over SSH, helper scripts (health, backups, CVEs, updates, website security), from your phone
+- [Webtriage](webtriage.md): read-only checks inside a web app on a server: indicators from a log, suspicious PHP, upload directories, logs and recent changes
 
 ### Tools and research
 
@@ -69,6 +70,9 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Printing](printing.md): print a whole file (PDF, Word, text, pictures, web pages), asked first, or from a scheduled job
 - [Scanning](scanning.md): scan paper from the glass or the document feeder into a PDF or a picture
 - [Wake-on-LAN](wol.md): switch on a computer on your network by name, from anywhere she can hear you or on a schedule
+- [Speed test](speedtest.md): download, upload and ping, said against your usual speed
+- [UPS](ups.md): power cuts and low batteries said as they happen, through apcupsd (Unraid) or NUT
+- [3D printers](printer3d.md): what is printing and the time left, and word with a camera picture when a print finishes or fails (Klipper, OctoPrint, PrusaLink)
 - [Meshtastic (mesh radio)](mesh.md): read, search and send messages on a LoRa mesh, and talk to the agent from your handheld with no internet
 - [Book reader](reader.md): your EPUB books read aloud at the PC or on a phone station, with bookmarks
 

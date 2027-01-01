@@ -431,6 +431,12 @@ still a popup you allow:
 
 ![The approval popup for a scan: the site-check.sh command, the folder, a 60 second timeout and the model's reason, with Allow and Deny](https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/approval-site-check.png)
 
+### Inside a web app: webtriage
+
+For the inside of a web app on a server you can reach with a key, see
+[Webtriage](webtriage.md): read-only checks for the file names and text taken
+from a log, suspicious PHP, upload directories, logs and recent changes.
+
 ## From your phone
 
 With [Discord](plugins.md#discord-remote-access) on, the same questions

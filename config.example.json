@@ -370,6 +370,19 @@
             "enabled": false,
             "devices": {}
         },
+        "speedtest": {
+            "enabled": false
+        },
+        "ups": {
+            "enabled": false,
+            "servers": [],
+            "every": 10
+        },
+        "printer3d": {
+            "enabled": false,
+            "printers": {},
+            "every": 30
+        },
         "kiwix": {
             "enabled": false,
             "url": "http://localhost:8080",

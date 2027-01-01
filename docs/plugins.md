@@ -125,6 +125,7 @@ credential; that stays in `config.json` with the rest of the behaviour.
 | [Offline library](library.md) | Kiwix: Wikipedia and other reference books on your own disks, searched and read with no internet |
 | [Book reader](reader.md) | your EPUB books read aloud, at the PC or on a phone station, with a bookmark per book |
 | [OpenSERP](web.md#your-own-search-server-openserp) | your own search server behind web search: Google, Bing, Baidu and more, and pages that need a browser |
+| [Webtriage](webtriage.md) | read-only checks inside a web app on a server: indicators from logs, suspicious PHP, logs and recent changes |
 | [Cron and Discord](#sysadmin-cron-and-discord) | scheduled jobs, and the same Luna from your phone (below) |
 
 ## Sysadmin: cron and Discord
