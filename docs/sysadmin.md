@@ -332,110 +332,23 @@ Anything with more than a step or two goes in a script in
 `agent/jobs/`: the agent runs it and reads what it printed, instead of
 writing twenty commands on the spot. The same check gives the same
 answer every time, and a small model only has to explain a report.
-These six are from the setup Luna is built on (a desktop, a VM with the
-graphics card, a web server and an Unraid NAS), and they ship in
-[`examples/jobs/`](https://github.com/fswolf/luna-local-agent/tree/main/examples/jobs) as starting points: copy one into
-`agent/jobs/` (gitignored, so your host names stay yours), change the
-address line at the top, and it works.
 
-**Linux only.** They're bash scripts built on Linux's own tools
-(systemd, apt or dnf, `/proc`, `dig`, `nmap`), so the computer Luna
-runs on and the machines they check need to be Linux (Unraid counts).
-Of the built-in tools, `last_boot` is Linux only too, and
-`system_health` gives its full report there (on Windows and macOS it
-reports what it can); `find_device` and `run_command` work everywhere.
+Six of them ship as starting points, and they have their own page, the
+[Sysadmin toolkit](toolkit.md), one section each:
 
-| Script | What it does | Changes anything? | Used as |
-|--------|--------------|-------------------|---------|
-| `vm-health.sh` | the VM the model runs on: up, load, memory, disks, the GPU (busy, VRAM, temperatures, power), llama-server (`/health`, `/props`, `/slots`: model, context, busy slots), failed services, driver warnings, errors since boot | no | recipe: "check vm health" |
-| `web-health.sh` | the web server: the basics, Apache and MariaDB, certbot's timer, every site Apache serves with its answer and certificate days left | no | recipe |
-| `backups-to-nas.sh` | copies the nightly `*.sql.gz` dumps to the NAS (`.part`, `gzip -t`, rename), then thins the share: 30 days, the first of each month for a year, never under 7 per database. `--dry-run` | writes to the NAS only | job, Sundays 4am ([walkthrough](jobs.md)) |
-| `cve-check.sh` | security fixes each machine is missing, from its own package manager: debsecan on Debian (urgency, remotely exploitable), apt on Ubuntu, dnf on Fedora, arch-audit on Arch, the version on Unraid. A kernel waiting on a reboot. `local` checks this computer | no | recipe |
-| `web-update.sh` | lists what's waiting (security fixes marked), then `apt-get upgrade`: no removals, configs kept, never reboots. Apache and MariaDB checked after, and whether a reboot is waiting. `--check` lists only | yes | you, in a terminal (sudo asks); Luna runs `--check` |
-| `site-check.sh` | a website's security from outside, with the fix for every finding (below) | no | recipe |
+- [vm-health.sh](toolkit.md#vm-healthsh-the-model-machine): the machine the model runs on, GPU and llama-server included
+- [web-health.sh](toolkit.md#web-healthsh-a-web-server): a web server, its services and every site's certificate
+- [backups-to-nas.sh](toolkit.md#backups-to-nassh-database-backups-to-a-nas): database dumps copied to a NAS, checked, old ones thinned out
+- [cve-check.sh](toolkit.md#cve-checksh-missing-security-fixes): security fixes each machine is missing
+- [web-update.sh](toolkit.md#web-updatesh-updating-a-server): a Debian or Ubuntu server's updates, upgraded from a terminal
+- [site-check.sh](toolkit.md#site-checksh-a-websites-security): a website's security from outside, with a fix for every finding
 
-Each one uses SSH key login with `BatchMode=yes`, so it fails instead
-of waiting for a password, and marks problems in words the model can find:
-`FAILED`, `[HIGH]`, `reboot waiting`. Turn one into a one-sentence
-check with a [recipe](skills.md#walkthrough-check-vm-health), or run it
-on a timer as a [script job](plugins.md#a-job-that-runs-a-script).
-Upgrading stays a terminal job on purpose: it needs root, and Luna has
-no password to give sudo.
+For the inside of a web app on a server, see
+[Webtriage](toolkit.md#webtriage-inside-a-web-app).
 
-### Website security: site-check.sh
-
-```bash
-bash ~/ai-voice/agent/jobs/site-check.sh example.com            # the public face
-bash ~/ai-voice/agent/jobs/site-check.sh example.com --active   # plus ports and leaked files
-bash ~/ai-voice/agent/jobs/site-check.sh example.com --active --report   # as a report to read
-```
-
-| Part | Checks |
-|------|--------|
-| DNS and email | SPF, DMARC, DKIM (common selectors), CAA, DNSSEC |
-| Web | the https redirect, HSTS, CSP, X-Frame-Options or `frame-ancestors`, nosniff, Referrer-Policy, version numbers in `Server`, `X-Powered-By` and the generator tag, cookie flags, `security.txt` |
-| Certificate and TLS | days left, TLS 1.0 and 1.1 still on, TLS 1.3 |
-| Ports (`--active`) | nmap's top 100 with versions: databases, Webmin, cPanel, Proxmox, Cockpit, FTP, an open DNS resolver |
-| Leaked files (`--active`) | `.git`, `.env`, backups, phpinfo, `server-status`, phpMyAdmin; nuclei's non-intrusive templates if nuclei is installed (no brute force, fuzzing, DoS or default-password tries) |
-
-The public face is only what any browser or mail server already sees.
-`--active` scans ports and asks for paths that shouldn't exist: your
-own sites, or a client's who said yes in writing. Nothing is logged
-into, submitted or changed either way. Needs `curl`, `openssl`, `dig`,
-and `nmap` for `--active`.
-
-Each finding is one line, `[HIGH]` `[MED]` `[LOW]` `[INFO]` or `[OK]`,
-and most have a `fix:` line under it, written for what serves the site
-(Apache, nginx, or Plesk, where the fix goes through its panel):
-
-```
-[LOW] Server header shows a version: Apache/2.4.62 (Debian)
-       fix: in /etc/apache2/conf-available/security.conf: ServerTokens Prod and ServerSignature Off, one per line, then sudo systemctl reload apache2
-[HIGH] port 10000 open: almost certainly Webmin, a full server admin panel, open to the whole internet
-       fix: allow=<your IP> in /etc/webmin/miniserv.conf, then sudo systemctl restart webmin
-```
-
-The fix lines are there because the model made them up without them: a
-config file that doesn't exist, nginx on an Apache box, a CAA record as
-TXT. `--report` prints the same findings grouped worst first, each a
-bullet with a bold title and its fix, in plain text with `**bold**`
-(what the chat and Discord both show). The agent passes it on as printed:
-asked to tidy a report itself, a small model copies the look of the
-last one in the chat, good or bad.
-
-**From inside your own network.** For a site hosted at home, scanned
-from home, the domain resolves to your own router, and the router
-answers for itself as it does for anything on the LAN (DNS on 53, UPnP
-on 1900, its admin page). The script compares the site's address with
-your public one (`myip.opendns.com`), says at the top that this is the
-inside view, and marks 53, 1900, 5000 and 5351 as INFO instead of
-counting them. Forwarded ports are still real. For the outside view,
-run it from a phone hotspot.
-
-**As a recipe.** An `--active` scan can take up to about 7 minutes
-(nuclei stops itself after 4), longer than `run_command`'s 60 second
-default, so the recipe sets `run_command`'s timeout. Run one scan by
-asking, then send this as a message of its own:
-
-> Remember this recipe for website security scans: run bash
-> ~/ai-voice/agent/jobs/site-check.sh <domain> --active --report with
-> run_command's timeout argument set to 420. Reply with the report
-> exactly as the script printed it, first line to last: don't reformat
-> it, drop lines or add fixes of your own. If its first line says it
-> stopped early, say the scan didn't finish. After it, one or two
-> sentences of your own on what to fix first. Never say the scan was
-> from my network unless the report says so.
-
-"Scan example.com" is the whole request after that. Each scan is
-still a popup you allow:
-
-![The approval popup for a scan: the site-check.sh command, the folder, a 60 second timeout and the model's reason, with Allow and Deny](https://raw.githubusercontent.com/fswolf/luna-local-agent/main/assets/approval-site-check.png)
-
-### Inside a web app: webtriage
-
-For the inside of a web app on a server you can reach with a key, see
-[Webtriage](webtriage.md): read-only checks for the file names and text taken
-from a log, suspicious PHP, upload directories, logs and recent changes.
+Of the built-in tools, `last_boot` is Linux only, and `system_health`
+gives its full report there (on Windows and macOS it reports what it
+can); `find_device` and `run_command` work everywhere.
 
 ## From your phone
 

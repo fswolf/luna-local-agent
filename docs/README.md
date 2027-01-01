@@ -33,12 +33,23 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Training on a corpus](corpus.md) (experimental): keep training the model on any text you choose (code, docs, books), as an adapter, merged into a new model, or every weight
 - [The eval set](eval.md): your own history as a test: score a model, a patch or a setting on real moments, and compare runs item by item
 
-### Projects, coding and jobs
+### Projects and coding
 
 - [Projects](projects.md): work that spans sessions, and background work on a folder while you're away, checked and committed step by step
 - [Coding with Luna](coding.md): one coding job from start to finish: AGENTS.md, code navigation, plans, undo, the second look before done, and recipes from finished work
-- [Scheduled jobs](jobs.md): unattended work on a timer, and a walkthrough copying a web server's backups to a NAS every week
+
+### Sysadmin
+
 - [Sysadmin](sysadmin.md): looking after your machines, scheduled checks, other boxes over SSH, helper scripts (health, backups, CVEs, updates, website security), from your phone
+- [Scheduled jobs](jobs.md): unattended work on a timer, and a walkthrough copying a web server's backups to a NAS every week
+- [Sysadmin toolkit](toolkit.md): six ready-made scripts Luna runs and reads back, and Webtriage, one section each
+  - [vm-health.sh](toolkit.md#vm-healthsh-the-model-machine): the machine the model runs on: load, memory, disks, the GPU, llama-server, errors since boot
+  - [web-health.sh](toolkit.md#web-healthsh-a-web-server): a web server: Apache, MariaDB, certificate renewal, every site's certificate days left
+  - [backups-to-nas.sh](toolkit.md#backups-to-nassh-database-backups-to-a-nas): database dumps copied to a NAS, each copy checked, old ones thinned out
+  - [cve-check.sh](toolkit.md#cve-checksh-missing-security-fixes): security fixes each machine is missing, from its own package manager
+  - [web-update.sh](toolkit.md#web-updatesh-updating-a-server): a Debian or Ubuntu server's updates: listed by Luna, upgraded by you in a terminal
+  - [site-check.sh](toolkit.md#site-checksh-a-websites-security): a website's security from outside, with a fix for every finding
+  - [Webtriage](webtriage.md): read-only checks inside a web app on a server: indicators from a log, suspicious PHP, upload directories, logs and recent changes
 
 ### Tools and research
 

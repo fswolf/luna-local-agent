@@ -25,12 +25,23 @@
 - [Training on a corpus (experimental)](corpus.md)
 - [The eval set](eval.md)
 
-**Projects, coding and jobs**
+**Projects and coding**
 
 - [Projects](projects.md)
 - [Coding with Luna](coding.md)
-- [Scheduled jobs](jobs.md)
+
+**Sysadmin**
+
 - [Sysadmin](sysadmin.md)
+- [Scheduled jobs](jobs.md)
+- [Sysadmin toolkit](toolkit.md)
+  - [vm-health.sh](toolkit.md#vm-healthsh-the-model-machine)
+  - [web-health.sh](toolkit.md#web-healthsh-a-web-server)
+  - [backups-to-nas.sh](toolkit.md#backups-to-nassh-database-backups-to-a-nas)
+  - [cve-check.sh](toolkit.md#cve-checksh-missing-security-fixes)
+  - [web-update.sh](toolkit.md#web-updatesh-updating-a-server)
+  - [site-check.sh](toolkit.md#site-checksh-a-websites-security)
+  - [Webtriage](webtriage.md)
 
 **Tools and research**
 

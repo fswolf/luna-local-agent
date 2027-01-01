@@ -42,4 +42,4 @@ ssh -o BatchMode=yes you@192.168.1.10 hostname   # must print a name without ask
 Then make one a one-sentence check with a
 [recipe](../../docs/skills.md#walkthrough-check-vm-health), or run it on
 a timer as a [scheduled job](../../docs/jobs.md). More on each, and the
-recipe for website scans: [Sysadmin](../../docs/sysadmin.md#helper-scripts).
+recipe for website scans: [Sysadmin toolkit](../../docs/toolkit.md).
