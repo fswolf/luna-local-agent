@@ -68,6 +68,15 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Lists](lists.md): shopping, to-do and any other, ticked off on your phone at the store
 - [Offers](offers.md): things the watchers find (a full disk, a date coming up), offered as help
 
+### Music
+
+- [Music](music.md): plays songs from your music folder, detects what kind of music is playing, and the avatar dances to it
+  - [Playing your music](music.md#playing-your-music): "play some Daft Punk", your own folder, no accounts, quieter while she talks
+  - [Hearing what's playing](music.md#hearing-it): the style and the beat of whatever your speakers play, commented on and danced to
+  - [How the listening works](music.md#how-it-works): an 8 second clip from the speakers, looked at again as the track plays, shows told apart from songs
+  - [Setting up the listening service](music.md#setting-it-up): one script on the model server, or the same PC
+  - [Settings](music.md#settings), [the style model](music.md#the-style-model) and [music or not: YAMNet](music.md#music-or-not-yamnet)
+
 ### People
 
 - [People in the house](people.md): who's talking, by voice or face, and their own memories
@@ -123,7 +132,6 @@ Each one is off until you switch it on with its command. [All plugins](plugins.m
 - [Cards](cards.md): the avatar's look as a picture, to switch looks or share one
 - [Textures](textures.md): new clothes, irises and skin for the 3D avatar from UV templates, through ComfyUI
 - [Hologram fans](fans.md): Luna live on an HDMI or Holoscope WiFi fan
-- [Music](music.md): plays songs from your music folder, detects what kind of music is playing, and the avatar dances to it
 - [Games](games.md): chess, Minecraft, the text adventure library (Zork I to III, Starcross, Planetfall, The Hitchhiker's Guide), Vibe City, REALITI, Game Boy, unattended play
 - [Toys (18+)](toys.md): Lovense, and 750+ devices of most brands through Buttplug.io (Intiface Central), driven during a roleplay with limits you set
 

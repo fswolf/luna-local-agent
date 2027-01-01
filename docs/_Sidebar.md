@@ -60,6 +60,17 @@
 - [Lists](lists.md)
 - [Offers](offers.md)
 
+**Music**
+
+- [Music](music.md)
+  - [Playing your music](music.md#playing-your-music)
+  - [Hearing what's playing](music.md#hearing-it)
+  - [How the listening works](music.md#how-it-works)
+  - [Setting up the listening service](music.md#setting-it-up)
+  - [Settings](music.md#settings)
+  - [The style model](music.md#the-style-model)
+  - [Music or not: YAMNet](music.md#music-or-not-yamnet)
+
 **People**
 
 - [People in the house](people.md)
@@ -113,7 +124,6 @@
 - [Cards](cards.md)
 - [Textures](textures.md)
 - [Hologram fans](fans.md)
-- [Music](music.md)
 - [Games](games.md)
 - [Toys (18+)](toys.md)
 
