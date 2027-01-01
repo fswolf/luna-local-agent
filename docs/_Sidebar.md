@@ -59,6 +59,7 @@
 - [Jellyfin (TV remote)](jellyfin.md)
 - [Printing](printing.md)
 - [Scanning](scanning.md)
+- [Wake-on-LAN](wol.md)
 - [Meshtastic (mesh radio)](mesh.md)
 - [Book reader](reader.md)
 

@@ -612,6 +612,8 @@ SCHEMA = {
     "plugins.scanner.enabled": ("bool", "Let Luna scan paper (scan_document) from startup"),
     "plugins.scanner.folder": ("text", "Where scans are saved when the name has no folder"),
     "plugins.scanner.scanner": ("text", "Part of the scanner's name to use. Empty is the first one found (/scanner lists them)"),
+    "plugins.wol.enabled": ("bool", "Let Luna wake computers on your network (wake_device) from startup"),
+    "plugins.wol.devices": ("dict", "Names for machines to wake, with their MAC address: {\"nas\": \"00:11:22:33:44:55\"}. The network map's machines need none"),
     "plugins.kiwix.enabled": ("bool", "Connect to the offline library (kiwix-serve) at startup"),
     "plugins.kiwix.url": ("text", "Where kiwix-serve is, like http://192.168.1.50:8080"),
     "plugins.kiwix.books": ("list", "Books to search (/kiwix lists them). Empty searches them all"),

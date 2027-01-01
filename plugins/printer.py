@@ -10,8 +10,10 @@ One tool while it's on:
                  you only give its name.
 
 Your own conversation asks first, every time: a popup with the file and the
-printer (no "yes to all" covers it). A scheduled job prints without asking:
-you said yes when you scheduled it. Discord and stream chat can't print.
+printer (no "yes to all" covers it). Discord and a station ask their own way
+(the Discord plugin's approval setting, the station's screen). A scheduled
+job prints without asking: you said yes when you scheduled it. Stream chat
+can't reach it (core/chatroom.py's tool ceiling).
 
 How a file gets to the printer depends on the computer:
 
@@ -334,7 +336,7 @@ def _ask(full, printer, usual, how):
     if how in ("office", "web"):
         body.append("first:   " + ("made into a PDF by LibreOffice" if how == "office" else "made into a PDF"))
     turn = turnctx.current()
-    if turn.approver is not None:                         # a phone station asks on its own screen
+    if turn.approver is not None:                         # a station's screen, or Discord's approval setting
         return bool(turn.approver("print", title, body, False))
     return bool(ui.ask_approval(title=title, body=body, note="paper and ink: nothing else changes",
                                 timeout=config.FILES_APPROVAL_TIMEOUT))
@@ -344,9 +346,6 @@ def _print_file(path, printer=""):
     from tools import files
 
     turn = turnctx.current()
-    if turn.remote:
-        return ("Printing only works from your own conversation here or a scheduled job, "
-                "not from Discord or stream chat.")
     if not files._can_read():
         return "Reading files is off (tools pane, Permissions), so printing is too."
     try:

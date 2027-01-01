@@ -26,6 +26,14 @@ def reply(qid, ip, name, pointer=True):
             + owner + struct.pack(">HHIH", 12, 0x8001, 120, len(target)) + target)
 
 
+class Names(unittest.TestCase):
+    def test_entities_are_decoded_before_cleaning(self):
+        # a Samsung TV's UPnP description: 43&quot; Crystal UHD, which came out "43quot Crystal UHD"
+        self.assertEqual(network._clean("43&quot; Crystal UHD"), "43 Crystal UHD")
+        self.assertEqual(network._clean("Tom &amp; Jerry&#39;s NAS"), "Tom Jerrys NAS")
+        self.assertEqual(network._clean("plain-name.local"), "plain-name.local")
+
+
 class Packets(unittest.TestCase):
     def test_reads_an_answer(self):
         for pointer in (True, False):

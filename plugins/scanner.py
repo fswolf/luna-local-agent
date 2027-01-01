@@ -13,7 +13,8 @@ One tool while it's on:
 Your own conversation asks first: the popup says where it's saved and to
 put the paper in, and nothing scans until you allow it. A scheduled job
 scans without asking, into its own job_write_dirs like any file it writes.
-Discord and stream chat can't scan. It never overwrites: a second
+Discord and a station ask their own way (the Discord plugin's approval
+setting, the station's screen). Stream chat can't reach it. It never overwrites: a second
 receipt.pdf is saved as "receipt (2).pdf".
 
     Linux, macOS   SANE's scanimage. Network scanners (most printer-scanners
@@ -266,7 +267,7 @@ def _ask(full, label, feeder):
             f"scanner: {label}",
             "saves:   " + ("a PDF" if full.lower().endswith(".pdf") else "a picture")]
     turn = turnctx.current()
-    if turn.approver is not None:                         # a phone station asks on its own screen
+    if turn.approver is not None:                         # a station's screen, or Discord's approval setting
         return bool(turn.approver("scan", title, body, False))
     return bool(ui.ask_approval(title=title, body=body, timeout=config.FILES_APPROVAL_TIMEOUT))
 
@@ -276,9 +277,6 @@ def _scan_document(name="", feeder=False):
 
     turn = turnctx.current()
     feeder = str(feeder).lower() in ("true", "1", "yes")
-    if turn.remote:
-        return ("Scanning only works from your own conversation here or a scheduled job, "
-                "not from Discord or stream chat.")
     if not files._can_write():
         return "Saving files is off (tools pane, Permissions), so scanning is too."
     try:

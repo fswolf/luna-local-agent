@@ -40,10 +40,11 @@ A scan is a picture of the page. Luna can't read the words on it yet.
   page on the scanner's glass, then allow." Nothing scans until you allow
   it, so the popup is also your "ready".
 - **A phone or tablet station:** the same question, on its screen.
+- **Discord:** asks the way the Discord plugin is set.
 - **A scheduled job:** scans without asking, into its own
   `job_write_dirs`, like any file a job writes. Add `scan_document` to the
   scheduler's `job_tools` for that.
-- **Discord and stream chat:** can't scan.
+- **Stream chat:** can't scan.
 
 Scans are saved under your home folder only, the same places the file
 tools can write.

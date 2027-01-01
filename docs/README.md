@@ -68,6 +68,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Jellyfin (TV remote)](jellyfin.md): play and control shows, movies and music on your TVs through your own Jellyfin server
 - [Printing](printing.md): print a whole file (PDF, Word, text, pictures, web pages), asked first, or from a scheduled job
 - [Scanning](scanning.md): scan paper from the glass or the document feeder into a PDF or a picture
+- [Wake-on-LAN](wol.md): switch on a computer on your network by name, from anywhere she can hear you or on a schedule
 - [Meshtastic (mesh radio)](mesh.md): read, search and send messages on a LoRa mesh, and talk to the agent from your handheld with no internet
 - [Book reader](reader.md): your EPUB books read aloud at the PC or on a phone station, with bookmarks
 

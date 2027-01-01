@@ -188,8 +188,15 @@ class Scanning(unittest.TestCase):
         with mock.patch.object(files, "_can_write", lambda: False):
             self.assertEqual(self.scan("x"), "Saving files is off (tools pane, Permissions), so scanning is too.")
 
-    def test_discord_and_stream_chat_cant(self):
-        self.assertIn("not from Discord or stream chat", self.scan("x", source="discord", remote="discord"))
+    def test_discord_asks_its_own_way(self):
+        seen = []
+        approve = lambda kind, title, body, warn: seen.append(kind) or True  # noqa: E731
+        self.assertIn("Scanned", self.scan("x", source="discord", remote="discord", approver=approve))
+        self.assertEqual(seen, ["scan"])
+
+    def test_stream_chat_cant_reach_it(self):
+        from core import chatroom
+        self.assertNotIn("scan_document", chatroom.TOOL_CEILING)
 
     def test_a_station_asks_on_its_own_screen(self):
         seen = []

@@ -29,6 +29,7 @@ cleaned down to plain characters before the model sees them.
 import concurrent.futures as futures
 import ipaddress
 import random
+import html
 import re
 import select
 import socket
@@ -60,9 +61,10 @@ def _private(ip):
 
 
 def _clean(name):
-    """A device's own name, made safe to show the model."""
-    name = re.sub(r"[^A-Za-z0-9._ -]", "", str(name or ""))[:48].strip(" .")
-    return name
+    """A device's own name, made safe to show the model. Entities decoded first: a TV's UPnP
+    description says 43&quot; Crystal UHD, and stripping the & and ; left "43quot"."""
+    name = re.sub(r"[^A-Za-z0-9._ -]", "", html.unescape(str(name or "")))
+    return re.sub(r" {2,}", " ", name)[:48].strip(" .")
 
 
 def _run(cmd):

@@ -24,10 +24,12 @@ a name, she finds the file first. It's a plugin, off until you switch it on:
 - **Your own conversation:** a popup every time, with the file and the
   printer. "Yes to all" doesn't cover printing.
 - **A phone or tablet station:** the same question, on its screen.
+- **Discord:** asks the way the Discord plugin is set (straight through,
+  at the desk, or as a message in Discord).
 - **A scheduled job:** prints without asking. You said yes when you
   scheduled it. `print_file` is in the scheduler's default `job_tools`;
   if you've set your own `job_tools`, add it there.
-- **Discord and stream chat:** can't print.
+- **Stream chat:** can't print.
 
 The file has to be somewhere Luna may read: under your home folder, not
 keys or credentials.

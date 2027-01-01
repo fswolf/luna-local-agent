@@ -159,10 +159,18 @@ class Printing(unittest.TestCase):
         self.assertIn("Sent timetable.pdf", got)
         self.assertEqual(self.asked, [])
 
-    def test_discord_and_stream_chat_cant(self):
-        got = self.print_it(self.file("a.txt"), source="discord", remote="discord")
-        self.assertIn("not from Discord or stream chat", got)
-        self.assertEqual(self.cups.printed(), [])
+    def test_discord_asks_its_own_way(self):
+        seen = []
+        approve = lambda kind, title, body, warn: seen.append(kind) or False  # noqa: E731
+        got = self.print_it(self.file("a.txt"), source="discord", remote="discord", approver=approve)
+        self.assertEqual((seen, got), (["print"], "The user didn't allow that - not printed. Don't retry."))
+        self.assertEqual(self.asked, [])
+        approve = lambda kind, title, body, warn: True  # noqa: E731
+        self.assertIn("Sent a.txt", self.print_it(self.file("a.txt"), source="discord", remote="discord", approver=approve))
+
+    def test_stream_chat_cant_reach_it(self):
+        from core import chatroom
+        self.assertNotIn("print_file", chatroom.TOOL_CEILING)
 
     def test_a_station_asks_on_its_own_screen(self):
         seen = []

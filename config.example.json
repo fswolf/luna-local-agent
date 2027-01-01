@@ -366,6 +366,10 @@
             "folder": "~/Documents/Scans",
             "scanner": ""
         },
+        "wol": {
+            "enabled": false,
+            "devices": {}
+        },
         "kiwix": {
             "enabled": false,
             "url": "http://localhost:8080",
