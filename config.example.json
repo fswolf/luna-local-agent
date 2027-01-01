@@ -383,6 +383,13 @@
             "printers": {},
             "every": 30
         },
+        "parcels": {
+            "enabled": false,
+            "service": "",
+            "every": 30,
+            "quiet_days": 5,
+            "keep_days": 3
+        },
         "kiwix": {
             "enabled": false,
             "url": "http://localhost:8080",

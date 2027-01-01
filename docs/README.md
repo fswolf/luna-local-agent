@@ -73,6 +73,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Speed test](speedtest.md): download, upload and ping, said against your usual speed
 - [UPS](ups.md): power cuts and low batteries said as they happen, through apcupsd (Unraid) or NUT
 - [3D printers](printer3d.md): what is printing and the time left, and word with a camera picture when a print finishes or fails (Klipper, OctoPrint, PrusaLink)
+- [Parcels](parcels.md): track parcels from any carrier and hear when they are out for delivery, delivered or stuck (Ship24 or 17TRACK)
 - [Meshtastic (mesh radio)](mesh.md): read, search and send messages on a LoRa mesh, and talk to the agent from your handheld with no internet
 - [Book reader](reader.md): your EPUB books read aloud at the PC or on a phone station, with bookmarks
 

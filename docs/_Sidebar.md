@@ -64,6 +64,7 @@
 - [Speed test](speedtest.md)
 - [UPS](ups.md)
 - [3D printers](printer3d.md)
+- [Parcels](parcels.md)
 - [Meshtastic (mesh radio)](mesh.md)
 - [Book reader](reader.md)
 
