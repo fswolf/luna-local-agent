@@ -68,6 +68,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Home and devices](devices.md): Home Assistant, Jellyfin TVs, Meshtastic mesh radio
 - [Jellyfin (TV remote)](jellyfin.md): play and control shows, movies and music on your TVs through your own Jellyfin server
 - [Printing](printing.md): print a whole file (PDF, Word, text, pictures, web pages), asked first, or from a scheduled job
+- [Labels](labels.md): labels with text, a QR code or a barcode, drawn to fit (DYMO, Brother QL, Zebra and other label printers)
 - [Scanning](scanning.md): scan paper from the glass or the document feeder into a PDF or a picture
 - [Wake-on-LAN](wol.md): switch on a computer on your network by name, from anywhere she can hear you or on a schedule
 - [Speed test](speedtest.md): download, upload and ping, said against your usual speed

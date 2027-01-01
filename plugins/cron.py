@@ -68,7 +68,7 @@ _SCRIPT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$")
 DEFAULT_TOOLS = ["get_datetime", "time_until", "system_status", "system_health", "last_boot", "web_search",
                  "list_files", "read_file", "write_file", "edit_file", "write_document",
                  "print_file", "wake_device", "speed_test", "printer3d_status",
-                 "track_parcel", "list_parcels"]      # only there while their plugins are on
+                 "track_parcel", "list_parcels", "print_label"]      # only there while their plugins are on
 OWN_TOOLS = {"schedule_job", "list_jobs", "cancel_job", "approve_job_script"}  # a job never schedules jobs, or approves one
 
 _lock = threading.Lock()

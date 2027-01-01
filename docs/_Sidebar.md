@@ -59,6 +59,7 @@
 - [Home and devices](devices.md)
 - [Jellyfin (TV remote)](jellyfin.md)
 - [Printing](printing.md)
+- [Labels](labels.md)
 - [Scanning](scanning.md)
 - [Wake-on-LAN](wol.md)
 - [Speed test](speedtest.md)

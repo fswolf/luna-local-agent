@@ -76,6 +76,8 @@ EXTRAS = {
     "mesh": (["meshtastic"], "Meshtastic mesh radios: read, search and send mesh messages"),
     "browser": (["playwright"], "test web pages and games in a headless browser while coding (try_page): "
                                 "about 150 MB. Without it: syntax checks only, nothing actually runs the page"),
+    "labels": (["pillow", "segno", "brother_ql_next"], "print labels with text, QR codes and barcodes (DYMO, "
+                                                       "Brother QL, Zebra). Without it: no label printing"),
     "gameboy": (["mcp", "pyboy", "pillow"], "Game Boy games you have, played from the screen (Pokemon Red and "
                                             "Blue read as text)"),
 }

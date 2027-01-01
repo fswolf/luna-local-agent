@@ -383,6 +383,12 @@
             "printers": {},
             "every": 30
         },
+        "labels": {
+            "enabled": false,
+            "printers": {},
+            "printer": "",
+            "font": ""
+        },
         "parcels": {
             "enabled": false,
             "service": "",
