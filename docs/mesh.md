@@ -31,7 +31,7 @@ Wikipedia by radio.
     parts (`1/3`, `2/3`...).
 - **Answers your own nodes.** A direct message to the base station from
   one of your `owner_nodes` gets a normal private turn, the same as
-  [Discord](devices.md): your history, your tools. The reply is kept to
+  [Discord](plugins.md#discord-remote-access): your history, your tools. The reply is kept to
   a sentence or two and sent back to your node. A permission question
   goes to the desk, since a yes or no over the mesh is too slow. Direct
   messages from anyone else are logged, never answered.

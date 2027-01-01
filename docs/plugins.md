@@ -115,18 +115,73 @@ credential; that stays in `config.json` with the rest of the behaviour.
 
 ## The plugins
 
-| Page | What's on it |
-|------|--------------|
-| [Stream chat](chat.md) | pomf.tv, Twitch, YouTube and IRC: answering your stream's chat, flood defences, what viewers can reach |
-| [Games](games.md) | Minecraft, the text adventures (`/adventure`), Vibe City, REALITI, chess, Game Boy: unattended play, notes, watching a game |
-| [Home and devices](devices.md) | Home Assistant |
-| [Toys (18+)](toys.md) | Lovense, Buttplug.io through Intiface Central |
-| [Asking a bigger model](ask.md) | Claude, Grok, ChatGPT and DeepSeek: the agent asks one a question when you tell it to, or unprompted when stuck if you switch that on |
-| [Offline library](library.md) | Kiwix: Wikipedia and other reference books on your own disks, searched and read with no internet |
-| [Book reader](reader.md) | your EPUB books read aloud, at the PC or on a phone station, with a bookmark per book |
-| [OpenSERP](web.md#your-own-search-server-openserp) | your own search server behind web search: Google, Bing, Baidu and more, and pages that need a browser |
-| [Webtriage](webtriage.md) | read-only checks inside a web app on a server: indicators from logs, suspicious PHP, logs and recent changes |
-| [Cron and Discord](#sysadmin-cron-and-discord) | scheduled jobs, and the same Luna from your phone (below) |
+Every plugin that ships, by what it's for. Each one is off until you
+switch it on with its command (`/home on`), and each has its own page.
+
+### Around the house
+
+| Plugin | Command | What it does |
+|--------|---------|--------------|
+| [Home automation](home.md) | `/home` | your lights, plugs, sensors and thermostat through Home Assistant on your own network; locks and garage doors always ask |
+| [Jellyfin (TV remote)](jellyfin.md) | `/jellyfin` | plays and controls shows, movies and music on your TVs through your own Jellyfin server |
+| [Meshtastic (mesh radio)](mesh.md) | `/mesh` | reads, searches and sends messages on a LoRa mesh, and answers your own handheld, with no internet |
+| [Parcels](parcels.md) | `/parcels` | tracks parcels from any carrier (Ship24 or 17TRACK): out for delivery, delivered, missed, stuck |
+| [Book reader](reader.md) | `/reader` | reads your EPUB books aloud, at the PC or on a phone station, with a bookmark per book |
+
+### Printers and paper
+
+| Plugin | Command | What it does |
+|--------|---------|--------------|
+| [Printing](printing.md) | `/printer` | prints a whole file (PDF, Word, text, pictures, web pages), asked first |
+| [Labels](labels.md) | `/labels` | labels with text, a QR code or a barcode, drawn to fit (DYMO, Brother QL, Zebra and other label printers) |
+| [Scanning](scanning.md) | `/scanner` | scans paper from the glass or the document feeder into a PDF or a picture |
+| [3D printers](printer3d.md) | `/printer3d` | Klipper, OctoPrint and PrusaLink: what's printing, time left, and word with a camera picture when a print finishes or fails |
+
+### Network and power
+
+| Plugin | Command | What it does |
+|--------|---------|--------------|
+| [Wake-on-LAN](wol.md) | `/wol` | switches on a computer on your network by name |
+| [Speed test](speedtest.md) | `/speedtest` | download, upload and ping, said against your usual speed |
+| [UPS](ups.md) | `/ups` | power cuts and low batteries said as they happen, through apcupsd (Unraid) or NUT |
+| [Webtriage](webtriage.md) | `/webtriage` | read-only checks inside a web app on a server: indicators from logs, suspicious PHP, logs and recent changes |
+
+### Research
+
+| Plugin | Command | What it does |
+|--------|---------|--------------|
+| [Asking a bigger model](ask.md) | `/ask` | Claude, Grok, ChatGPT or DeepSeek: the agent asks one a question when you tell it to, or unprompted when stuck if you switch that on |
+| [Offline library](library.md) | `/kiwix` | Wikipedia and other reference books on your own disks through Kiwix, searched and read with no internet |
+| [OpenSERP](web.md#your-own-search-server-openserp) | `/openserp` | your own search server behind web search: Google, Bing, Baidu and more, and pages that need a browser |
+
+### Remote and unattended
+
+| Plugin | Command | What it does |
+|--------|---------|--------------|
+| [Scheduled jobs](#scheduled-jobs) | `/cron` | work done on its own on a timer, reported out loud and in the chat (below, and [Scheduled jobs](jobs.md)) |
+| [Discord](#discord-remote-access) | `/discord` | the same Luna from your phone, for the owner only, with approvals answered in the chat (below) |
+| [Stream chat](chat.md) | `/pomf` `/twitch` `/youtube` `/irc` | answers your stream's chat out loud, with flood defences and limits on what viewers can reach |
+
+### Games and play
+
+| Plugin | Command | What it does |
+|--------|---------|--------------|
+| [Minecraft](games.md#minecraft) | `/minecraft` | joins your world and plays towards a goal |
+| [Text adventures](games.md#text-adventures) | `/adventure` | Zork I to III, Starcross, Planetfall, The Hitchhiker's Guide |
+| [Vibe City](games.md#vibe-city) | `/vibecity` | plays mayor in your open Vibe City window |
+| [REALITI](games.md#realiti) | `/realiti` | visits REALITI Relax, a world of rooms made for AI residents |
+| [Chess](games.md#chess) | `/chess` | plays chess against you on a board you drag pieces on |
+| [Game Boy](games.md#game-boy) | `/gameboy` | plays Game Boy games, with Pokemon Red and Blue read as text |
+| [Toys (18+)](toys.md) | `/lovense` `/intiface` | Lovense, and devices of most brands through Intiface Central, with limits you set |
+
+### Hardware
+
+| Plugin | Command | What it does |
+|--------|---------|--------------|
+| [Camera light](vision.md#the-camera-light-and-hooks) | `/camera_led` | switches the webcam's light on while the camera is in use (Linux) |
+
+`/example` is the template for [writing your own](#writing-one): it
+connects to nothing and answers nothing.
 
 ## Sysadmin: cron and Discord
 

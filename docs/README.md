@@ -39,17 +39,14 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Coding with Luna](coding.md): one coding job from start to finish: AGENTS.md, code navigation, plans, undo, the second look before done, and recipes from finished work
 - [Scheduled jobs](jobs.md): unattended work on a timer, and a walkthrough copying a web server's backups to a NAS every week
 - [Sysadmin](sysadmin.md): looking after your machines, scheduled checks, other boxes over SSH, helper scripts (health, backups, CVEs, updates, website security), from your phone
-- [Webtriage](webtriage.md): read-only checks inside a web app on a server: indicators from a log, suspicious PHP, upload directories, logs and recent changes
 
 ### Tools and research
 
 - [Tool calling](tools.md): every tool, the built-in manual, turning them off, MCP servers
 - [Files and commands](files.md): reading, writing with approval, allow-all, run_command
 - [Web](web.md): search, research, reading pages, and your own search server (OpenSERP)
-- [Asking a bigger model](ask.md): one question to Claude, Grok, ChatGPT or DeepSeek when you ask for it
 - [Email](email.md): checking, reading and searching your inbox, sending with your OK
 - [Vision](vision.md): looking at your screen, the webcam, noticing you're there
-- [Offline library](library.md): Wikipedia and other reference books on your own disks through Kiwix, no internet needed
 
 ### Your day
 
@@ -60,23 +57,44 @@ Everything the README only touches on, one subject per page, grouped the way the
 - [Lists](lists.md): shopping, to-do and any other, ticked off on your phone at the store
 - [Offers](offers.md): things the watchers find (a full disk, a date coming up), offered as help
 
-### Your house and devices
+### People
 
 - [People in the house](people.md): who's talking, by voice or face, and their own memories
 - [Who is talking](who.md): how every turn is matched to a person, and what changes for a guest
-- [Home automation](home.md): Home Assistant on your own network, setup, what always asks, local devices
-- [Home and devices](devices.md): Home Assistant, Jellyfin TVs, Meshtastic mesh radio
-- [Jellyfin (TV remote)](jellyfin.md): play and control shows, movies and music on your TVs through your own Jellyfin server
-- [Printing](printing.md): print a whole file (PDF, Word, text, pictures, web pages), asked first, or from a scheduled job
-- [Labels](labels.md): labels with text, a QR code or a barcode, drawn to fit (DYMO, Brother QL, Zebra and other label printers)
-- [Scanning](scanning.md): scan paper from the glass or the document feeder into a PDF or a picture
-- [Wake-on-LAN](wol.md): switch on a computer on your network by name, from anywhere she can hear you or on a schedule
-- [Speed test](speedtest.md): download, upload and ping, said against your usual speed
-- [UPS](ups.md): power cuts and low batteries said as they happen, through apcupsd (Unraid) or NUT
-- [3D printers](printer3d.md): what is printing and the time left, and word with a camera picture when a print finishes or fails (Klipper, OctoPrint, PrusaLink)
-- [Parcels](parcels.md): track parcels from any carrier and hear when they are out for delivery, delivered or stuck (Ship24 or 17TRACK)
-- [Meshtastic (mesh radio)](mesh.md): read, search and send messages on a LoRa mesh, and talk to the agent from your handheld with no internet
-- [Book reader](reader.md): your EPUB books read aloud at the PC or on a phone station, with bookmarks
+
+### Plugins
+
+Each one is off until you switch it on with its command. [All plugins](plugins.md#the-plugins) lists them with their commands; [writing your own](plugins.md#writing-one) is on the same page.
+
+- Around the house
+  - [Home automation](home.md): Home Assistant on your own network, setup, what always asks, local devices
+  - [Jellyfin (TV remote)](jellyfin.md): play and control shows, movies and music on your TVs through your own Jellyfin server
+  - [Meshtastic (mesh radio)](mesh.md): read, search and send messages on a LoRa mesh, and talk to the agent from your handheld with no internet
+  - [Parcels](parcels.md): track parcels from any carrier and hear when they are out for delivery, delivered or stuck (Ship24 or 17TRACK)
+  - [Book reader](reader.md): your EPUB books read aloud at the PC or on a phone station, with bookmarks
+- Printers and paper
+  - [Printing](printing.md): print a whole file (PDF, Word, text, pictures, web pages), asked first, or from a scheduled job
+  - [Labels](labels.md): labels with text, a QR code or a barcode, drawn to fit (DYMO, Brother QL, Zebra and other label printers)
+  - [Scanning](scanning.md): scan paper from the glass or the document feeder into a PDF or a picture
+  - [3D printers](printer3d.md): what is printing and the time left, and word with a camera picture when a print finishes or fails (Klipper, OctoPrint, PrusaLink)
+- Network and power
+  - [Wake-on-LAN](wol.md): switch on a computer on your network by name, from anywhere she can hear you or on a schedule
+  - [Speed test](speedtest.md): download, upload and ping, said against your usual speed
+  - [UPS](ups.md): power cuts and low batteries said as they happen, through apcupsd (Unraid) or NUT
+  - [Webtriage](webtriage.md): read-only checks inside a web app on a server: indicators from a log, suspicious PHP, upload directories, logs and recent changes
+- Research
+  - [Asking a bigger model](ask.md): one question to Claude, Grok, ChatGPT or DeepSeek when you ask for it
+  - [Offline library](library.md): Wikipedia and other reference books on your own disks through Kiwix, no internet needed
+  - [Your own search server (OpenSERP)](web.md#your-own-search-server-openserp): Google, Bing, Baidu and more behind web search, and pages that need a browser
+- Remote and unattended
+  - [Scheduled jobs](jobs.md): unattended work on a timer, and a walkthrough copying a web server's backups to a NAS every week
+  - [Discord](plugins.md#discord-remote-access): the same Luna from your phone, for the owner only, with approvals answered in the chat
+  - [Stream chat](chat.md): pomf.tv, Twitch, YouTube and IRC, and what viewers can and can't reach
+- Games and play
+  - [Games](games.md): chess, Minecraft, the text adventure library (Zork I to III, Starcross, Planetfall, The Hitchhiker's Guide), Vibe City, REALITI, Game Boy, unattended play
+  - [Toys (18+)](toys.md): Lovense, and 750+ devices of most brands through Buttplug.io (Intiface Central), driven during a roleplay with limits you set
+- Hardware
+  - [Camera light](vision.md#the-camera-light-and-hooks): the webcam's light switched on while the camera is in use (Linux)
 
 ### Talking to it from elsewhere
 
@@ -100,7 +118,7 @@ Everything the README only touches on, one subject per page, grouped the way the
 
 ### Extending it
 
-- [Plugins](plugins.md): how they work, writing your own, scheduled jobs and Discord
+- [Plugins](plugins.md): how they work, every plugin and its command, writing your own, scheduled jobs and Discord
 - [Development](development.md): project structure, extras
 
 ### Why it's built this way
@@ -199,6 +217,10 @@ Everything the README only touches on, one subject per page, grouped the way the
 - Runs your [smart home](home.md) through a Home Assistant on your own network, locks and garage doors always asking first
 - Works your TVs through your own [Jellyfin](jellyfin.md) server: "play the next episode of Frieren on the Samsung TV", pause, seek, volume, subtitles
 - [Reads your books aloud](reader.md): EPUBs from your own folder, a chapter at a time, at the PC or on your phone, each with its own bookmark
+- [Prints](printing.md) a whole file, [scans](scanning.md) paper into a PDF, and prints [labels](labels.md) with text, QR codes and barcodes on DYMO, Brother QL and Zebra printers
+- Watches your [3D printers](printer3d.md) (Klipper, OctoPrint, PrusaLink) and says when a print finishes or fails, with a picture from the camera
+- Says when your [UPS](ups.md) goes on battery or runs low, [wakes computers](wol.md) on your network, and [tests your internet speed](speedtest.md) against your usual
+- [Tracks parcels](parcels.md) from any carrier and says when one is out for delivery, delivered, missed or stuck
 - [Relay stations](stations.md): talk from another room through an old phone or tablet, no extra hardware, or a [Stack-chan](stack-chan.md) robot
 
 ### Companion and portrait

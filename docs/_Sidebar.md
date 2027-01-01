@@ -31,17 +31,14 @@
 - [Coding with Luna](coding.md)
 - [Scheduled jobs](jobs.md)
 - [Sysadmin](sysadmin.md)
-- [Webtriage](webtriage.md)
 
 **Tools and research**
 
 - [Tool calling](tools.md)
 - [Files and commands](files.md)
 - [Web](web.md)
-- [Asking a bigger model](ask.md)
 - [Email](email.md)
 - [Vision](vision.md)
-- [Offline library](library.md)
 
 **Your day**
 
@@ -52,22 +49,43 @@
 - [Lists](lists.md)
 - [Offers](offers.md)
 
-**Your house and devices**
+**People**
 
 - [People in the house](people.md)
-- [Home automation](home.md)
-- [Home and devices](devices.md)
-- [Jellyfin (TV remote)](jellyfin.md)
-- [Printing](printing.md)
-- [Labels](labels.md)
-- [Scanning](scanning.md)
-- [Wake-on-LAN](wol.md)
-- [Speed test](speedtest.md)
-- [UPS](ups.md)
-- [3D printers](printer3d.md)
-- [Parcels](parcels.md)
-- [Meshtastic (mesh radio)](mesh.md)
-- [Book reader](reader.md)
+- [Who is talking](who.md)
+
+**Plugins**
+
+- [All plugins, and writing your own](plugins.md)
+- Around the house
+  - [Home automation](home.md)
+  - [Jellyfin (TV remote)](jellyfin.md)
+  - [Meshtastic (mesh radio)](mesh.md)
+  - [Parcels](parcels.md)
+  - [Book reader](reader.md)
+- Printers and paper
+  - [Printing](printing.md)
+  - [Labels](labels.md)
+  - [Scanning](scanning.md)
+  - [3D printers](printer3d.md)
+- Network and power
+  - [Wake-on-LAN](wol.md)
+  - [Speed test](speedtest.md)
+  - [UPS](ups.md)
+  - [Webtriage](webtriage.md)
+- Research
+  - [Asking a bigger model](ask.md)
+  - [Offline library (Kiwix)](library.md)
+  - [Your own search server (OpenSERP)](web.md#your-own-search-server-openserp)
+- Remote and unattended
+  - [Scheduled jobs](jobs.md)
+  - [Discord](plugins.md#discord-remote-access)
+  - [Stream chat](chat.md)
+- Games and play
+  - [Games](games.md)
+  - [Toys (18+)](toys.md)
+- Hardware
+  - [Camera light](vision.md#the-camera-light-and-hooks)
 
 **From elsewhere**
 
@@ -90,7 +108,7 @@
 
 **Extending it**
 
-- [Plugins](plugins.md)
+- [Writing a plugin](plugins.md#writing-one)
 - [Development](development.md)
 - [Terminology](terminology.md)
 
