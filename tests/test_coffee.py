@@ -14,6 +14,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests.offline import FAKE  # noqa: E402,F401  (first: no real servers)
+from tests import stand_file  # noqa: E402
 
 from life import coffee, nightstand  # noqa: E402
 import config  # noqa: E402
@@ -30,10 +31,11 @@ class Coffee(unittest.TestCase):
                   mock.patch.object(coffee, "_walked_away", lambda: self.away),
                   mock.patch.object(nightstand, "changed", lambda: None),
                   mock.patch("mind.mood._nudge", lambda **kw: self.nudges.append(kw)),
-                  mock.patch.object(config, "PORTRAIT_COFFEE_MINUTES", 10, create=True),
-                  mock.patch.object(config, "PORTRAIT_COFFEE_WAKE", 0.05, create=True)):
+                  ):
             p.start()
             self.addCleanup(p.stop)
+        stand_file.use_copy(self)
+        stand_file.change("cup", minutes=10, wake=0.05)
 
     def test_never_by_the_clock(self):
         for now in range(0, 24 * 3600, 900):

@@ -28,7 +28,7 @@ picks one and says why:
             open portrait or as it was left): left undressed after a
             scene, she gets dressed when she feels like it - or doesn't
   nightstand  what to have with her from her nightstand (life/nightstand.py): her
-            book, Mochi the plushie, her coffee, her blanket, her binky, or none
+            book, Mochi the plushie, her coffee, whatever else is on it, or none
             of it. Asked and answered like wear (tools/nightstand.py)
   rest      nothing at all
 

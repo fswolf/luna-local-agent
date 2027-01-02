@@ -1277,8 +1277,8 @@ function musicEvent(ev) {
   // the music stopped, or the next song isn't a rave one: the set goes
   if (music.raved && (!music.on || !music.rave)) {
     music.raved = false;
-    if (!given.pacifier) propEvent({ name: 'pacifier', on: false });    // (a binky she took herself stays in)
-    propEvent({ name: 'glowstick_pink', on: false });
+    if (!given.pacifier) propEvent({ name: 'pacifier', on: false });    // (a binky she took herself stays in,
+    if (!given.glowstick_pink) propEvent({ name: 'glowstick_pink', on: false });   // and glow sticks off her nightstand)
   }
 }
 // called from idleMoves: dance in runs of a few, with short breaks of bobbing

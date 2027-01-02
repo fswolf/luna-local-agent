@@ -421,7 +421,7 @@ def change(path, value):
     except ValueError as e:
         return False, str(e), None
     except OSError as e:
-        return False, f"couldn't write config.json: {e}", None
+        return False, f"couldn't write {config.file_of(path)}: {e}", None
 
     _pane()._after(path, saved)
     logbook.info("settings", "web: %s changed", path)
@@ -434,7 +434,7 @@ def reset(path):
     try:
         removed = config.reset_setting(path)
     except (OSError, ValueError) as e:
-        return False, f"couldn't write config.json: {e}", None
+        return False, f"couldn't write {config.file_of(path)}: {e}", None
     if path == "generation.sampling" and isinstance(config.GENERATION, dict):
         config.GENERATION.pop("sampling", None)          # no table: every model back to its server's, now
         return True, "cleared: every model gets its server's own settings", entry(path)

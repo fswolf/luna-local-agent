@@ -1,6 +1,8 @@
 """The nightstand: the things the model can have with it on the portrait.
 
-A book, Mochi the plushie, a coffee cup, a blanket and a binky. The model picks
+What's on it is portrait/nightstand.json, its own file and not config.json: a
+book, Mochi the plushie, a coffee cup, glow sticks, a blanket and a binky as
+shipped, each with a switch, the words that mean it and its model. The model picks
 them itself, the way it picks its clothes: in a conversation with the
 use_nightstand tool (tools/nightstand.py), or in free time (mind/freetime.py).
 Nothing here comes out by the clock or by the mood. Until 2026-12-28 it did, so
@@ -9,45 +11,173 @@ which was never.
 
 What's taken stays out until it's put back, over a restart too. The exceptions
 are things that end by themselves: the book goes down when you talk to the model
-(life/reading.py), and falling asleep puts the book and the cup away
-(life/dozing.py). Walking off puts down whatever is in the portrait's hands.
+(life/reading.py), and falling asleep puts back what's in the hands, less what it
+keeps asleep (keeps_asleep: Mochi; life/dozing.py). Walking off puts down whatever
+is in the portrait's hands.
 
-The book, Mochi and the cup need both hands, so it's one of those at a time. The
-blanket and the binky are worn, and go with anything. What each does while it's
-out is its own module: life/reading.py turns pages, life/plushie.py squeezes,
-life/coffee.py sips. The two worn ones have nothing to do, so they live here.
+Held things (hands: true) are one at a time; worn ones go with anything. The book,
+Mochi and the cup have routines of their own: life/reading.py turns pages,
+life/plushie.py squeezes, life/coffee.py sips. Anything else on the file is
+simple: its prop shows while it's out (a .glb in portrait/props/, placed in the
+pose studio), and that's all, so a new entry with a prop is a new thing to take.
 
-The glow sticks aren't on it: they belong to the rave set (/rave, life/music.py).
+The rave set (/rave, life/music.py) shows the same pacifier and glow sticks; the
+portrait has one of each, whoever asked for it.
 
 /nightstand shows what's out; /nightstand mochi takes him out, /nightstand off
 mochi puts him back. /read, /plushie, /coffee and /blanket still work.
 """
+import json
+import os
 import re
 import threading
+import time
 
 import config
 from core import logbook
 
-# item: what it's called, where it is once it's out, whether it needs the hands, and
-# the words that mean it
-ITEMS = {
-    "book": {"name": "your book", "out": "your book in your hands", "hands": True,
-             "words": ("book", "novel", "moonlit library")},
-    "mochi": {"name": "Mochi, your moon-cat plushie", "out": "Mochi in your arms", "hands": True,
-              "words": ("mochi", "plushie", "plush", "teddy bear", "teddy", "moon-cat", "stuffie", "stuffed animal", "stuffed cat")},
-    "cup": {"name": "your coffee cup", "out": "your coffee cup in your hands", "hands": True,
-            "words": ("cup", "mug", "coffee")},
-    "blanket": {"name": "your blanket", "out": "your blanket round your shoulders", "hands": False,
-                "words": ("blanket", "blankie")},
-    "binky": {"name": "your binky", "out": "your binky in your mouth", "hands": False,
-              "words": ("binky", "pacifier", "paci", "soother")},
-}
-_WORN_PROP = {"blanket": "blanket", "binky": "pacifier"}      # portrait/viewer/props.js
+FILE = os.path.join(config.BASE_DIR, "portrait", "nightstand.json")
+ROUTINES = ("book", "mochi", "cup")      # the ones with a routine of their own (_module)
 _KEPT = "nightstand"            # what's out, in the notebook, for the next start
+WATCH_EVERY = 15                # seconds between looks at the simple ones (tick)
+NUMBERS = ("minutes", "sip_minutes", "wake")     # a thing's settings that are numbers (the cup's)
+DEFAULTS = {"enabled": True, "minutes": 40, "sip_minutes": 4, "wake": 0.03}   # what a reset puts back
 
-_worn = {"blanket": False, "binky": False}
+_file = {"stamp": None, "items": {}}
+_out = {}                      # the simple ones: out or not
 _own = set()                   # out, and on the nightstand when it was taken (switched_off)
 _lock = threading.RLock()
+_watching = {"thread": None}
+
+
+def items():
+    """What's on the file, in its order: {key: {"enabled", "name", "out", "short", "hands",
+    "words", "prop", ...}}. Read again when the file changes; a broken one keeps what was
+    read before, and says so in the log."""
+    try:
+        stamp = os.stat(FILE).st_mtime_ns
+    except OSError:
+        stamp = None
+    if stamp != _file["stamp"]:
+        _file["stamp"] = stamp
+        got = _load()
+        if got is not None:
+            _file["items"] = got
+    return _file["items"]
+
+
+def _raw():
+    """The file as it is, {...}. Raises OSError or ValueError."""
+    with open(FILE, encoding="utf-8") as f:
+        raw = json.load(f)
+    if not isinstance(raw, dict):
+        raise ValueError("it isn't a {...} of things")
+    return raw
+
+
+def _load():
+    try:
+        raw = _raw()
+    except FileNotFoundError:
+        logbook.warn("nightstand", "%s isn't there: nothing on the nightstand", FILE)
+        return {}
+    except (OSError, ValueError) as e:
+        logbook.warn("nightstand", "%s can't be read (%s): what it said before stands", FILE, e)
+        return None
+    got = {}
+    for key, entry in raw.items():
+        if str(key).startswith("_"):
+            continue
+        if not isinstance(entry, dict) or not re.fullmatch(r"[a-z0-9_]+", str(key)):
+            logbook.warn("nightstand", "%s: %r isn't a thing (a lower-case name with a {...}): left out", FILE, key)
+            continue
+        if key not in ROUTINES and not str(entry.get("prop") or "").strip():
+            logbook.warn("nightstand", "%s: %s has no prop, so nothing to show: left out", FILE, key)
+            continue
+        spoken = key.replace("_", " ")
+        words = entry.get("words") if isinstance(entry.get("words"), list) else []
+        name = str(entry.get("name") or f"your {spoken}")
+        got[key] = {**entry, "enabled": entry.get("enabled", True) is not False,
+                    "hands": key in ROUTINES or entry.get("hands") is True,      # the routines hold theirs: always held
+                    "keeps_asleep": entry.get("keeps_asleep") is True, "name": name,
+                    "out": str(entry.get("out") or name), "short": str(entry.get("short") or f"the {spoken}"),
+                    "prop": str(entry.get("prop") or "").strip(),
+                    "words": tuple(w for w in (" ".join(str(x).lower().split()) for x in words) if w) or (spoken,)}
+    return got
+
+
+def number(item, key, default):
+    """One of a thing's numbers (the cup's minutes), or the default when it isn't one."""
+    value = items().get(item, {}).get(key, default)
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return default
+    return value if value == value and 0 <= value < 1e12 else default
+
+
+# -- the settings page's Nightstand section (ui/settings_pane.py) -------------
+def setting_paths():
+    """nightstand.<thing>.enabled for each, and the cup's numbers: what the settings page shows."""
+    paths = []
+    for item, entry in items().items():
+        paths.append(f"nightstand.{item}.enabled")
+        paths += [f"nightstand.{item}.{k}" for k in NUMBERS if k in entry]
+    return paths
+
+
+def setting(path):
+    """A nightstand.<thing>.<key> as it is in the file, or None."""
+    parts = path.split(".")
+    if len(parts) != 3 or parts[0] != "nightstand":
+        return None
+    return items().get(parts[1], {}).get(parts[2])
+
+
+def save_setting(path, raw):
+    """Set a nightstand.<thing>.enabled or one of its numbers in the file, the rest of the
+    file as it is. Returns the value. ValueError for one that isn't there or a value that
+    doesn't fit; OSError when it can't be written."""
+    parts = path.split(".")
+    if len(parts) != 3 or parts[0] != "nightstand" or parts[2] not in ("enabled",) + NUMBERS:
+        raise ValueError(f"{path}: the nightstand's settings are nightstand.<thing>.enabled and the cup's numbers")
+    with _lock:
+        data = _raw()
+        entry = data.get(parts[1])
+        if not isinstance(entry, dict):
+            raise ValueError(f"{parts[1]} isn't on the nightstand ({FILE})")
+        if parts[2] != "enabled" and parts[2] not in entry:
+            raise ValueError(f"{parts[1]} has no {parts[2]}: that's the cup's")
+        text = str(raw).strip().lower()
+        if parts[2] == "enabled":
+            if isinstance(raw, bool):
+                value = raw
+            elif text in ("true", "on", "yes", "1"):
+                value = True
+            elif text in ("false", "off", "no", "0"):
+                value = False
+            else:
+                raise ValueError(f"{path} is on/off - say true or false, not {raw!r}")
+        else:
+            try:
+                value = float(raw)
+            except (TypeError, ValueError):
+                raise ValueError(f"{path} is a number, not {raw!r}") from None
+            if value != value or abs(value) > 1e12 or value < 0:
+                raise ValueError(f"{path} needs an ordinary number of 0 or more, not {raw!r}")
+            if value == int(value) and isinstance(entry.get(parts[2], 0), int):
+                value = int(value)
+        entry[parts[2]] = value
+        write(data)
+    return value
+
+
+def write(data):
+    """The file, one line for each thing (core/config_file.py write_stand)."""
+    from core import config_file
+
+    config_file.write_stand(data, FILE)
+    _file["stamp"] = None                                  # read again at once: the same second's stamp may not move
 
 
 def _module(item):
@@ -70,72 +200,79 @@ def shows():
     return str(getattr(config, "PORTRAIT_MODEL", "")).lower().endswith((".vrm", ".glb"))
 
 
-_SWITCH = {"blanket": "PORTRAIT_BLANKET", "binky": "PORTRAIT_BINKY"}     # the worn ones' settings
-
-
-def _enabled(item):
-    """Is it on the nightstand (portrait.nightstand.<item>.enabled)? The book, Mochi and the
-    cup ask their own module, which reads the same setting."""
-    mod = _module(item)
-    return mod.enabled() if mod else bool(getattr(config, _SWITCH[item], True))
+def enabled(item):
+    """Is it on the nightstand (its "enabled" in the file)?"""
+    return bool(items().get(item, {}).get("enabled"))
 
 
 def have():
-    """What there is to take, out or not: all of it, less what's switched off
-    (portrait.nightstand.<item>.enabled). [] on a portrait that can't show it."""
+    """What there is to take, out or not: all of it, less what's switched off. [] on a
+    portrait that can't show it."""
     if not shows():
         return []
-    return [i for i in ITEMS if _enabled(i)]
+    return [i for i, e in items().items() if e["enabled"]]
+
+
+def held(item):
+    """Does it take the hands (one at a time)?"""
+    return bool(items().get(item, {}).get("hands"))
 
 
 def settle(item):
-    """Just switched off in the settings: a worn one that's out goes back now. The book,
+    """Just switched off in the settings: a simple one that's out goes back now. The book,
     Mochi and the cup go back on their own module's next tick (switched_off)."""
-    if item in _SWITCH and switched_off(item):
+    if item not in ROUTINES and switched_off(item):
         put_back(item)
 
 
 def switched_off(item):
-    """It's out, and has been switched off in the settings since (or the portrait swapped for one
-    that can't hold it): it goes back. One you handed over with it switched off stays: /read and
-    the rest work either way."""
+    """It's out, and has been switched off since (or taken off the file, or the portrait swapped
+    for one that can't hold it): it goes back. One you handed over with it switched off stays:
+    /read and the rest work either way."""
     return item in _own and is_out(item) and item not in have()
 
 
 def is_out(item):
     mod = _module(item)
-    return mod.holding() if mod else _worn[item]
+    return mod.holding() if mod else bool(_out.get(item))
 
 
 def out():
     """What's out now, what's in the hands first."""
-    return [i for i in ITEMS if is_out(i)]
+    now = [i for i in dict.fromkeys(list(items()) + list(ROUTINES) + list(_out)) if is_out(i)]
+    return sorted(now, key=lambda i: not held(i))
 
 
 def _put_down(item):
     """What's in the hands, down. The book without the look up it gets when you interrupt."""
-    return _module(item).finish(**({"look_up": False} if item == "book" else {}))
+    mod = _module(item)
+    if mod is None:
+        return put_back(item)
+    return mod.finish(**({"look_up": False} if item == "book" else {}))
 
 
 def take(item):
     """Take it out. What's in the hands goes back first when this needs them. False if
-    it's out already (an empty cup is a fresh one: life/coffee.py)."""
+    it's out already or isn't on the file (an empty cup is a fresh one: life/coffee.py)."""
     with _lock:
+        entry = items().get(item)
+        if entry is None:
+            return False
         mod = _module(item)
-        if mod is None:
-            if _worn[item]:
-                return False
-            _wear(item, True)
-        else:
-            for other in ITEMS:
-                if other != item and ITEMS[other]["hands"] and is_out(other):
+        if is_out(item) and mod is None:
+            return False
+        if entry["hands"]:
+            for other in out():
+                if other != item and held(other):
                     _put_down(other)
             from life import dozing
 
-            if ITEMS[item]["hands"] and item != "mochi" and dozing.asleep():
+            if not entry["keeps_asleep"] and dozing.asleep():
                 dozing.wake(startle=False)                     # nobody reads or drinks asleep: being handed one wakes it
-            if not mod.begin():
-                return False
+        if mod is None:
+            _show(item, True)
+        elif not mod.begin():
+            return False
         (_own.add if item in have() else _own.discard)(item)
         changed()
         return True
@@ -146,30 +283,37 @@ def put_back(item):
     with _lock:
         mod = _module(item)
         if mod is None:
-            if not _worn[item]:
+            if not _out.get(item):
                 return False
-            _wear(item, False)
+            _show(item, False)
         elif not _put_down(item):
             return False
         changed()
         return True
 
 
-def fits(items):
+def falling_asleep():
+    """Dozing off: what's in the hands goes back, less what it keeps asleep (Mochi)."""
+    for item in out():
+        if held(item) and not items().get(item, {}).get("keeps_asleep"):
+            put_back(item)
+
+
+def fits(wanted):
     """These, less what the hands have no room for: one thing at a time, the first of them."""
     want, hands = [], False
-    for i in items:
-        if i in want or ITEMS[i]["hands"] and hands:
+    for i in wanted:
+        if i in want or held(i) and hands:
             continue
-        hands = hands or ITEMS[i]["hands"]
+        hands = hands or held(i)
         want.append(i)
     return want
 
 
-def have_out(items):
+def have_out(wanted):
     """Exactly these out: the rest goes back, the new ones come out. What changed, as
     (taken, put back). Two that need the hands: the first of them."""
-    want = fits(items)
+    want = fits(wanted)
     with _lock:
         before = out()
         back = [i for i in before if i not in want]
@@ -181,10 +325,14 @@ def have_out(items):
         return taken, back
 
 
-def _wear(item, on):
-    _worn[item] = on
-    _emit("prop", name=_WORN_PROP[item], on=on)
-    logbook.info("nightstand", "%s %s", item, "on" if on else "back")
+def _prop(item):
+    return items().get(item, {}).get("prop") or item
+
+
+def _show(item, on):
+    _out[item] = on
+    _emit("prop", name=_prop(item), on=on)
+    logbook.info("nightstand", "%s %s", item, "out" if on else "back")
 
 
 def changed():
@@ -201,20 +349,56 @@ def changed():
 
 
 def restore():
-    """At startup, once each routine has told an open portrait it's holding nothing: what
-    was out comes out again. Not the book: that one goes down whenever you're back."""
+    """At startup, once each routine has told an open portrait it's holding nothing: the simple
+    ones are told to an open portrait as put away, then what was out comes out again. Not the
+    book: that one goes down whenever you're back."""
     try:
         from mind import notebook
 
         kept = notebook.get(_KEPT) or []
     except Exception:
         kept = []
-    _emit("prop", name=_WORN_PROP["binky"], on=False)
+    for item in items():
+        if item not in ROUTINES:
+            _emit("prop", name=_prop(item), on=False)
     mine = have()
     for item in kept if isinstance(kept, list) else ():
         if item in mine and item != "book":
             take(item)
     changed()
+
+
+def start():
+    """The simple ones watched (tick), from main.py after restore."""
+    if _watching["thread"] is None:
+        _watching["thread"] = threading.Thread(target=_loop, daemon=True, name="nightstand")
+        _watching["thread"].start()
+
+
+def _walked_away():
+    try:
+        from mind import mood
+
+        return bool(mood.away())
+    except Exception:
+        return False
+
+
+def tick():
+    """The simple ones' routine: switched off, or held and walked away from, it goes back."""
+    gone = _walked_away()
+    for item in out():
+        if item not in ROUTINES and (switched_off(item) or gone and held(item)):
+            put_back(item)
+
+
+def _loop():
+    while True:
+        time.sleep(WATCH_EVERY)
+        try:
+            tick()
+        except Exception as e:
+            logbook.warn("nightstand", "watching the simple ones: %s", e)
 
 
 # ---------------------------------------------------------------------------
@@ -231,14 +415,20 @@ def called(item):
         from life import storybook
 
         c = storybook.coming()
-        return f"your book ({storybook.TITLE}, next: {c['label']})" if c else ITEMS[item]["name"]
-    return ITEMS[item]["name"]
+        return f"your book ({storybook.TITLE}, next: {c['label']})" if c else _entry(item)["name"]
+    return _entry(item)["name"]
+
+
+def _entry(item):
+    """A thing's entry; one taken off the file while out still has words for it."""
+    spoken = item.replace("_", " ")
+    return items().get(item) or {"name": f"your {spoken}", "out": f"your {spoken}", "short": f"the {spoken}"}
 
 
 def _where(item):
     if item == "cup" and _module("cup").empty():
         return "your coffee cup in your hands, empty now"
-    return ITEMS[item]["out"]
+    return _entry(item)["out"]
 
 
 def on_now():
@@ -247,26 +437,53 @@ def on_now():
     return ("You have with you: " + _and(map(_where, now)) + ".") if now else "It's all on your nightstand, nothing's out."
 
 
-def short(items):
+def short(things):
     """"Mochi and the blanket", for the free time log."""
-    names = {"mochi": "Mochi", "book": "the book", "cup": "the coffee cup", "blanket": "the blanket", "binky": "the binky"}
-    return _and(names[i] for i in items) if items else "nothing"
+    return _and(_entry(i)["short"] for i in things) if things else "nothing"
+
+
+def _plain(text):
+    """Lower case, words only, one space between: "Moon-Cat!" is "moon cat". Letters of any script."""
+    return " ".join(re.sub(r"[\W_]+", " ", str(text or "").lower()).split())
 
 
 def named(text):
     """The items something said names, in the order they're said."""
-    said = " " + " ".join(re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).split()) + " "
+    said = f" {_plain(text)} "
     found = {}
-    for item, info in ITEMS.items():
+    for item, info in items().items():
         for word in info["words"]:
-            at = re.search(rf" {word.replace('-', ' ')}s? ", said)
+            word = _plain(word)
+            at = re.search(rf" {re.escape(word)}s? ", said) if word else None
             if at:
                 found[item] = min(found.get(item, at.start()), at.start())
     return sorted(found, key=found.get)
 
 
 def describe():
-    """A line for the prompt (mind/situation.py) about the two that are worn; the book, Mochi and
-    the cup have lines of their own."""
-    worn = [ITEMS[i]["out"] for i in ("blanket", "binky") if _worn[i] and shows()]
-    return f"From your nightstand: {_and(worn)}" if worn else ""
+    """A line for the prompt (mind/situation.py) about the simple ones that are out; the book,
+    Mochi and the cup have lines of their own."""
+    simple = [_entry(i)["out"] for i in out() if i not in ROUTINES] if shows() else []
+    return f"From your nightstand: {_and(simple)}" if simple else ""
+
+
+def _or(things):
+    things = list(things)
+    return things[0] if len(things) == 1 else ", ".join(things[:-1]) + " or " + things[-1]
+
+
+def hands_line(mine):
+    """What the hands can have at once, for what's on it: "Your hands hold one thing at a time
+    (the book, Mochi or the coffee cup); the blanket and the binky go with anything." Empty
+    when there's nothing to say (one held thing and nothing worn)."""
+    hold = [_entry(i)["short"] for i in mine if held(i)]
+    worn = [_entry(i)["short"] for i in mine if not held(i)]
+    parts = []
+    if len(hold) > 1:
+        parts.append(f"Your hands hold one thing at a time ({_or(hold)})")
+    if worn and hold:
+        parts.append(f"{_and(worn)} {'goes' if len(worn) == 1 else 'go'} with anything")
+    if not parts:
+        return ""
+    line = "; ".join(parts) + "."
+    return line[:1].upper() + line[1:]

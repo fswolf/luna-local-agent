@@ -73,21 +73,27 @@ def _all_paths():
     seen = dict.fromkeys(SCHEMA)
     for path in list(config.SETTINGS) + list(_example_values()) + [p for p, _ in _leaves(config.settings)]:
         seen.setdefault(path, None)
+    try:
+        from life import nightstand
+
+        stand = nightstand.setting_paths()                 # its own file: what's on it now, new things too
+    except Exception:
+        stand = []
+    for path in [p for p in seen if p.startswith("nightstand.") and p not in stand]:
+        del seen[path]                                     # taken off the file
+    for path in stand:
+        seen.setdefault(path, None)
 
     return list(seen)
 
 
 def _section(path):
     """The heading a setting sits under. Plugins get one each."""
-    from config.schema import MERGED, PATH_SECTIONS, PREFIX_SECTIONS, SECTIONS
+    from config.schema import MERGED, PATH_SECTIONS, SECTIONS
 
     if path in PATH_SECTIONS:
         key = PATH_SECTIONS[path]
         return key, SECTIONS.get(key, key.title())
-
-    for prefix, key in PREFIX_SECTIONS.items():
-        if path.startswith(prefix + "."):
-            return key, SECTIONS.get(key, key.title())
 
     parts = path.split(".")
 
@@ -123,6 +129,12 @@ def describe(path):
 
     value = _value(path)[0]
 
+    if path.startswith("nightstand.") and path.endswith(".enabled"):
+        from life import nightstand               # a thing added to portrait/nightstand.json
+
+        name = nightstand._entry(path.split(".")[1])["name"]
+        return "bool", f"{name[:1].upper()}{name[1:]} on the avatar's nightstand", ()
+
     # a key the schema doesn't know whose name says it's a login: hide it
     if re.search(r"(token|password|passwd|secret|api_?key|auth|cookie)", path.split(".")[-1], re.I) \
             and not isinstance(value, (bool, int, float)):
@@ -142,6 +154,12 @@ def _value(path):
     if path in config.KEY_FILES:
         key = config.stored_key(path)              # its own file, not config.json
         return key, bool(key)
+
+    if path.startswith("nightstand."):
+        from life import nightstand               # portrait/nightstand.json, not config.json
+
+        value = nightstand.setting(path)
+        return value, value is False
 
     stored = config._stored(path)
 
@@ -277,14 +295,10 @@ def _clip(text, width):
 def _short(path, group_key):
     """The name within its section: 'mode' under Listening, not 'stt.mode';
     'speed' under Voice, not 'tts.speed' (a merged section, config.schema.MERGED)."""
-    from config.schema import MERGED, PATH_SECTIONS, PREFIX_SECTIONS
+    from config.schema import MERGED, PATH_SECTIONS
 
     if PATH_SECTIONS.get(path) == group_key:
         return path.rsplit(".", 1)[-1]                 # 'roleplay' under Roleplay, not 'tools.roleplay'
-
-    for prefix, key in PREFIX_SECTIONS.items():
-        if key == group_key and path.startswith(prefix + "."):
-            return path[len(prefix) + 1:]              # 'cup.minutes' under Nightstand
 
     if path.startswith(group_key + "."):
         return path[len(group_key) + 1:]
@@ -434,7 +448,7 @@ def _save(path, raw):
     except ValueError as e:
         return _status(f"  {e}")
     except OSError as e:
-        return _status(f"  couldn't write config.json: {e}")
+        return _status(f"  couldn't write {config.file_of(path)}: {e}")
 
     _after(path, value)
     kind = describe(path)[0]
@@ -465,10 +479,10 @@ def _after(path, value):
             from web import livefeed
 
             livefeed.emit("jiggle", amount=float(value))
-        elif path.startswith("portrait.nightstand.") and path.endswith(".enabled") and not value:
+        elif path.startswith("nightstand.") and path.endswith(".enabled") and not value:
             from life import nightstand
 
-            nightstand.settle(path.split(".")[2])
+            nightstand.settle(path.split(".")[1])
         elif path == "portrait.frame":
             from web import livefeed
 
@@ -650,7 +664,7 @@ def reset():
     try:
         removed = config.reset_setting(path)
     except (OSError, ValueError) as e:
-        return _status(f"  couldn't write config.json: {e}")
+        return _status(f"  couldn't write {config.file_of(path)}: {e}")
 
     _status(f"  {path}: back to the default after a restart" if removed
             else f"  {path} isn't set in config.json - already the default")

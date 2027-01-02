@@ -134,7 +134,7 @@ _HELP_SECTIONS = [
         ("/holo", "hologram look on or off"),
         ("/lights", "light strips on the robot avatar on or off"),
         ("/outfit", "clothes on a human avatar: dressed, underwear, or one piece off or on; /outfit set <name> for another underwear set; /outfit wear <name> for another outfit (nightgown)"),
-        ("/nightstand", "the avatar's book, plushie, coffee, blanket and binky, and what it has with it; it picks for itself. /nightstand mochi hands it something, /nightstand off mochi puts it back"),
+        ("/nightstand", "what's on the avatar's nightstand (portrait/nightstand.json) and what it has with it; it picks for itself. /nightstand mochi hands it something, /nightstand off mochi puts it back"),
         ("/blanket", "a blanket round the avatar's shoulders, on or off"),
         ("/rave", "rave gear (a pacifier and glow sticks), on or off"),
         ("/coffee", "a coffee now (/coffee off, sip)"),

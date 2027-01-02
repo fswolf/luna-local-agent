@@ -13,7 +13,7 @@ What's in it is life/storybook.py: once she's had it open for a quiet moment she
 reads the next chapter, one each time she takes it, and writes a note on it.
 That note is what she knows of it when you talk (describe).
 
-portrait.nightstand.book.enabled off: there's no book on the nightstand.
+Switched off (portrait/nightstand.json): there's no book on the nightstand.
 """
 import random
 import threading
@@ -37,7 +37,9 @@ _lock = threading.Lock()
 
 
 def enabled():
-    return bool(getattr(config, "PORTRAIT_READING", True))
+    from life import nightstand
+
+    return nightstand.enabled("book")
 
 
 def holding():

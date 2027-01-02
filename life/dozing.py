@@ -124,8 +124,7 @@ def begin(now=None, by_hand=True):
         _state.update(on=True, since=now, by_hand=by_hand, away=_present() is False, quiet_from=now - _idle())
     from life import nightstand
 
-    for item in ("book", "cup"):                       # she falls asleep over them (Mochi stays in her arms)
-        nightstand.put_back(item)
+    nightstand.falling_asleep()                        # what's in her hands goes back (Mochi stays in her arms)
     _emit("gesture", name="sleepy_lean", src="dozing")
     _state["blanket"] = not _blanket_on()              # ours to take off again
     if _state["blanket"]:

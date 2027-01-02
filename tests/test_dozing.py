@@ -11,6 +11,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests.offline import FAKE  # noqa: E402,F401  (first: no real servers)
+from tests import stand_file  # noqa: E402
 
 import config  # noqa: E402
 from life import coffee, dozing, nightstand, plushie, reading  # noqa: E402
@@ -35,7 +36,6 @@ class Dozing(unittest.TestCase):
             mock.patch.object(plushie, "_emit", emit),
             mock.patch.object(nightstand, "_emit", emit),
             mock.patch.object(nightstand, "changed", lambda: None),
-            mock.patch.dict(nightstand._worn, blanket=False, binky=False),
             mock.patch.object(dozing, "_later", later),
             mock.patch.object(reading.threading, "Timer", lambda s, f: mock.Mock(start=f)),
             mock.patch.object(dozing, "_idle", lambda: self.idle),
@@ -51,6 +51,7 @@ class Dozing(unittest.TestCase):
         ]
         for p in self.patches:
             p.start()
+        stand_file.use_copy(self)
 
     def tearDown(self):
         for p in self.patches:

@@ -667,26 +667,6 @@
         "meaning_margin": 0.04,
         "sounds": true,
         "sound_volume": 0.8,
-        "nightstand": {
-            "book": {
-                "enabled": true
-            },
-            "mochi": {
-                "enabled": true
-            },
-            "cup": {
-                "enabled": true,
-                "minutes": 40,
-                "sip_minutes": 4,
-                "wake": 0.03
-            },
-            "blanket": {
-                "enabled": true
-            },
-            "binky": {
-                "enabled": true
-            }
-        },
         "dozing": {
             "enabled": true,
             "from": 22,

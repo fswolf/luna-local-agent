@@ -23,7 +23,7 @@ from core import config_file  # noqa: E402
 # Left out of config.example.json on purpose (see core/config_file.py)
 LEFT_OUT = {"name", "tools.disabled", "tts.elevenlabs.stability", "tts.elevenlabs.similarity_boost",
             "portrait.fan.gain",
-            "tts.api_key"}
+            "tts.api_key"}          # and nightstand.*: portrait/nightstand.json (life/nightstand.py)
 
 
 def leaves(node, prefix=""):
@@ -39,7 +39,7 @@ class TheExample(unittest.TestCase):
     def test_it_has_every_setting(self):
         with open(config_file.EXAMPLE, encoding="utf-8") as f:
             have = set(leaves(json.load(f)))
-        self.assertEqual([k for k in SCHEMA if k not in have and k not in LEFT_OUT], [])
+        self.assertEqual([k for k in SCHEMA if k not in have and k not in LEFT_OUT and not k.startswith("nightstand.")], [])
         self.assertEqual([k for k in LEFT_OUT if k in have], [])
 
     def test_each_changed_default_is_the_example_s_and_the_code_s(self):
@@ -79,10 +79,12 @@ class Filling(unittest.TestCase):
         self.patches = [mock.patch.object(config_file, "CONFIG", os.path.join(self.dir, "config.json")),
                         mock.patch.object(config_file, "CHANGED", []),         # its own, in the tests about them
                         mock.patch.object(config_file, "EXAMPLE", os.path.join(self.dir, "example.json")),
-                        mock.patch.object(config_file, "STATE", os.path.join(self.dir, "agent", "state.json"))]
+                        mock.patch.object(config_file, "STATE", os.path.join(self.dir, "agent", "state.json")),
+                        mock.patch.object(config_file, "STAND", os.path.join(self.dir, "nightstand.json"))]   # never yours
         for p in self.patches:
             p.start()
         self.write(config_file.EXAMPLE, self.EXAMPLE)
+        shutil.copy(os.path.join(config.BASE_DIR, "portrait", "nightstand.json"), config_file.STAND)
 
     def tearDown(self):
         for p in self.patches:
@@ -127,40 +129,59 @@ class Filling(unittest.TestCase):
         self.write(config_file.EXAMPLE, {"portrait": {"sticky_notes": True}})
         self.write(config_file.CONFIG, {"portrait": {"sticky_notes": False, "plushie": {"moods": ["sad"], "after": 5}}})
         notes = config_file.update()
-        self.assertEqual(self.mine()["portrait"], {"sticky_notes": False, "nightstand": {"mochi": {}}})
+        self.assertEqual(self.mine()["portrait"], {"sticky_notes": False})
         self.assertEqual(notes, ["config.json: 2 settings that no longer do anything taken out."])
         self.assertEqual(config_file.update(), [])
 
-    def test_the_nightstand_moves_with_your_values(self):
-        stand = {"book": {"enabled": True}, "mochi": {"enabled": True},
-                 "cup": {"enabled": True, "minutes": 40, "sip_minutes": 4, "wake": 0.03},
-                 "blanket": {"enabled": True}, "binky": {"enabled": True}}
-        self.write(config_file.EXAMPLE, {"portrait": {"nightstand": stand, "dozing": {"enabled": True}}})
+    def stand(self):
+        with open(config_file.STAND, encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_the_nightstand_goes_to_its_own_file_with_your_values(self):
+        self.write(config_file.EXAMPLE, {"portrait": {"dozing": {"enabled": True}}})
         self.write(config_file.CONFIG, {"portrait": {"coffee": {"enabled": False, "from": 5, "to": 11, "minutes": 20},
-                                                     "reading": {"enabled": True, "after": 10, "minutes": 60, "mine": 1},
+                                                     "reading": {"enabled": True, "after": 10, "minutes": 60},
                                                      "plushie": {"enabled": False}, "dozing": {"enabled": False}}})
+        with open(config_file.STAND, encoding="utf-8") as f:
+            before = f.read().splitlines()
         notes = config_file.update()
-        self.assertEqual(self.mine()["portrait"], {"nightstand": {
-            "book": {"enabled": True, "mine": 1}, "mochi": {"enabled": False},
-            "cup": {"enabled": False, "minutes": 20, "sip_minutes": 4, "wake": 0.03},
-            "blanket": {"enabled": True}, "binky": {"enabled": True}}, "dozing": {"enabled": False}})
-        self.assertIn("config.json: 5 settings moved to their new place (the nightstand's under portrait.nightstand), "
-                      "with your values.", notes)
+        self.assertEqual(self.mine()["portrait"], {"dozing": {"enabled": False}})
+        stand = self.stand()
+        self.assertEqual((stand["cup"]["enabled"], stand["cup"]["minutes"], stand["cup"]["wake"]), (False, 20, 0.03))
+        self.assertEqual((stand["mochi"]["enabled"], stand["book"]["enabled"]), (False, True))
+        self.assertNotIn("from", stand["cup"])
+        self.assertIn("config.json: 4 nightstand settings moved to portrait/nightstand.json, with your values.", notes)
         self.assertIn("config.json: 4 settings that no longer do anything taken out.", notes)
+        with open(config_file.STAND, encoding="utf-8") as f:
+            after = f.read().splitlines()
+        self.assertEqual([a[:12] for a, b in zip(before, after) if a != b], ['  "mochi": {', '  "cup": {"e'])   # only theirs
         self.assertEqual(config_file.update(), [])                   # once
 
-    def test_a_new_block_already_there_keeps_its_values(self):
-        self.write(config_file.EXAMPLE, {"portrait": {"nightstand": {"cup": {"enabled": True, "minutes": 40}}}})
+    def test_the_days_own_block_wins(self):
+        self.write(config_file.EXAMPLE, {"portrait": {"sounds": True}})
         self.write(config_file.CONFIG, {"portrait": {"coffee": {"enabled": False, "minutes": 20},
-                                                     "nightstand": {"cup": {"minutes": 55}}}})
-        config_file.update()
-        self.assertEqual(self.mine()["portrait"], {"nightstand": {"cup": {"minutes": 55, "enabled": False}}})
+                                                     "nightstand": {"cup": {"minutes": 55}, "binky": {"enabled": False},
+                                                                    "lamp": {"enabled": True}, "blanket": 3}}})
+        notes = config_file.update()
+        stand = self.stand()
+        self.assertEqual((stand["cup"]["enabled"], stand["cup"]["minutes"], stand["binky"]["enabled"]), (False, 55, False))
+        self.assertNotIn("lamp", stand)                              # not on the file: nothing to set
+        self.assertEqual(self.mine()["portrait"], {"sounds": True})
+        self.assertIn("config.json: 3 nightstand settings moved to portrait/nightstand.json, with your values.", notes)
 
     def test_an_old_value_that_isnt_a_block_is_left_alone(self):
-        self.write(config_file.EXAMPLE, {"portrait": {"nightstand": {"mochi": {"enabled": True}}}})
+        self.write(config_file.EXAMPLE, {"portrait": {"sounds": True}})
         self.write(config_file.CONFIG, {"portrait": {"plushie": 3}})
         config_file.update()
-        self.assertEqual(self.mine()["portrait"], {"nightstand": {"mochi": {"enabled": True}}, "plushie": 3})
+        self.assertEqual(self.mine()["portrait"], {"plushie": 3, "sounds": True})
+
+    def test_no_file_to_take_them_leaves_them(self):
+        os.remove(config_file.STAND)
+        self.write(config_file.EXAMPLE, {"portrait": {"sounds": True}})
+        self.write(config_file.CONFIG, {"portrait": {"plushie": {"enabled": False}}})
+        notes = config_file.update()
+        self.assertEqual(self.mine()["portrait"]["plushie"], {"enabled": False})
+        self.assertTrue(any("couldn't go to portrait/nightstand.json" in n for n in notes), notes)
 
     def test_retired_ones_are_gone_everywhere(self):
         with open(os.path.join(config.BASE_DIR, "config.example.json"), encoding="utf-8") as f:

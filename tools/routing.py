@@ -136,7 +136,7 @@ ABOUT = {
     "Wardrobe": ("What you're wearing in your portrait: putting clothes on or taking them off, changing your "
                  "outfit or underwear, getting dressed or undressed."),
     "Nightstand": ("Things to have with you in your portrait: reading your book, hugging or cuddling Mochi your plushie "
-                   "teddy, a cup of coffee, wrapping up in your blanket, your binky or pacifier. Getting one, or putting it away."),
+                   "teddy, a cup of coffee, glow sticks, wrapping up in your blanket, your binky or pacifier. Getting one, or putting it away."),
     "Jobs": ("Running a script or a check on a schedule, every day, week or month: updates, backups, "
              "health checks, scripts in agent/jobs."),
 }

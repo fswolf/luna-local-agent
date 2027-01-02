@@ -157,7 +157,7 @@ Slash commands:
 | `/look` | List windows, or test a screenshot |
 | `/camera` | Webcam: `/camera on`, `off`, `list`, `test` |
 | `/presence` | Webcam presence: `/presence on`, `off`, or status |
-| `/nightstand` | What the avatar has with it and what's still on its [nightstand](portrait.md#the-nightstand): `/nightstand mochi` hands it something (`book`, `mochi`, `cup`, `blanket`, `binky`), `/nightstand off mochi` puts it back, `/nightstand off` puts everything back |
+| `/nightstand` | What the avatar has with it and what's still on its [nightstand](portrait.md#the-nightstand): `/nightstand mochi` hands it something (`book`, `mochi`, `cup`, `glowsticks`, `blanket`, `binky`, or anything added to `portrait/nightstand.json`), `/nightstand off mochi` puts it back, `/nightstand off` puts everything back |
 | `/coffee` | A cup of coffee for the avatar ([portrait.md](portrait.md#the-nightstand)): `/coffee` pours one now, `/coffee sip`, `/coffee off` |
 | `/read` | The avatar reads its book until you talk to it, a chapter each time ([portrait.md](portrait.md#the-book)): `/read` now, `/read off`, `/read page`, `/read look`, `/read notes` for what it wrote about each chapter, `/read chapter 3` to move the bookmark |
 | `/music` | What's playing. `/music play <song, artist, album or folder>` (nothing after it: everything, shuffled), `queue`, `pause`, `resume`, `next`, `back`, `stop`, `volume <0-100>`, `library`: the music player ([music.md](music.md#playing-your-music)). With `music.url` set, also what the music listener reported (style, tempo); `/music now` listens again |

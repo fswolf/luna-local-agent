@@ -28,6 +28,7 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(ROOT, "config.json")
 EXAMPLE = os.path.join(ROOT, "config.example.json")
+STAND = os.path.join(ROOT, "portrait", "nightstand.json")      # the nightstand's own file (life/nightstand.py)
 # her folder (config.AGENT_DIR, the same rule: this module doesn't import config)
 STATE = os.path.join(os.path.abspath(os.path.expanduser(os.environ.get("LUNA_AGENT_DIR") or os.path.join(ROOT, "agent"))),
                      "config_updates.json")
@@ -66,15 +67,15 @@ RETIRED = (
     "portrait.plushie.moods", "portrait.plushie.after", "portrait.plushie.minutes",
 )
 
-# Blocks an update moved: (old, new). The old one's values go into the new one
-# (what's set there already stays), then the old one goes, so a setting you
-# changed keeps its value under its new name. Before the fill-in, or the new
-# block's defaults would be written first and win.
+# The nightstand went to its own file, portrait/nightstand.json (2027-01-02): these
+# blocks in config.json go there, one thing each, with your values, and come out of
+# config.json. Later ones win: portrait.nightstand (what it was for a day) over the
+# older blocks it replaced. Before the fill-in, so nothing is written back.
 MOVED = (
-    # the nightstand's things, one block each (2027-01-02)
-    ("portrait.reading", "portrait.nightstand.book"),
-    ("portrait.plushie", "portrait.nightstand.mochi"),
-    ("portrait.coffee", "portrait.nightstand.cup"),
+    ("portrait.reading", "book"),
+    ("portrait.plushie", "mochi"),
+    ("portrait.coffee", "cup"),
+    ("portrait.nightstand", None),      # {thing: {...}}
 )
 
 NOTES = []          # what this start changed, for the screen once it's up (main.py)
@@ -175,28 +176,65 @@ def _retire(data):
     return gone
 
 
+def write_stand(data, path=None):
+    """The nightstand's file, one line for each thing, as it's shipped: a save changes only
+    its own line. Here, with only the standard library, so this can write it before config
+    is imported; life/nightstand.py writes it the same way."""
+    path = path or STAND
+    keys = list(data)
+    text = ""
+    for n, key in enumerate(keys):
+        last = n == len(keys) - 1
+        text += f"  {json.dumps(key, ensure_ascii=False)}: {json.dumps(data[key], ensure_ascii=False)}{'' if last else ','}\n"
+        if key == "_about" and not last:
+            text += "\n"                              # a blank line between the note and the things
+    text = "{\n" + text + "}\n"
+    temp = path + ".tmp"
+    with open(temp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(temp, path)
+
+
 def _move(data):
-    """MOVED blocks to their new place. Returns (settings moved, RETIRED ones dropped on the
-    way). An old one that isn't a {...} block is left as it is: nothing this can read."""
-    moved = dropped = 0
-    for old, new in MOVED:
+    """MOVED blocks out of config.json and into the nightstand's file. Returns (settings moved,
+    RETIRED ones dropped on the way, a note when it couldn't). A block that isn't a {...} is
+    left as it is: nothing this can read. Nothing comes out of config.json unless the file
+    took it."""
+    found, dropped, moved = [], 0, {}
+    for old, item in MOVED:
         *parents, last = old.split(".")
         parent = _get(data, ".".join(parents))[0]
         block = parent.get(last) if isinstance(parent, dict) else None
         if not isinstance(block, dict):
             continue
-        there, found = _get(data, new)
-        target = dict(there) if found and isinstance(there, dict) else {}
-        for key, value in block.items():
-            if f"{old}.{key}" in RETIRED:
-                dropped += 1                    # did nothing already: not carried over
+        found.append((parent, last))
+        for thing, values in (block.items() if item is None else [(item, block)]):
+            if not isinstance(values, dict):
                 continue
-            if key not in target:
-                target[key] = value
-                moved += 1
-        _set(data, new, target)
+            for key, value in values.items():
+                if item is not None and f"{old}.{key}" in RETIRED:
+                    dropped += 1                    # did nothing already: not carried over
+                    continue
+                moved.setdefault(thing, {})[key] = value
+    if not found:
+        return 0, 0, ""
+    count = sum(len(v) for v in moved.values())
+    if moved:
+        try:
+            stand = _read(STAND)
+            for thing, values in moved.items():
+                entry = stand.get(thing)
+                if isinstance(entry, dict):
+                    entry.update(values)
+                else:
+                    count -= len(values)           # not on the file any more: nothing to set
+            write_stand(stand)
+        except (OSError, ValueError) as e:
+            return 0, 0, (f"config.json's nightstand settings couldn't go to portrait/nightstand.json ({e}), "
+                          "so they were left where they are; they do nothing there.")
+    for parent, last in found:
         del parent[last]
-    return moved, dropped
+    return count, dropped, ""
 
 
 def update():
@@ -220,7 +258,9 @@ def update():
         state = {}
     applied = list(state.get("applied") or [])
 
-    moved, dropped = _move(mine)
+    moved, dropped, stuck = _move(mine)
+    if stuck:
+        NOTES.append(stuck)
     data, added = complete(mine, example)
     changed = _changed(data, applied, fresh)
     NOTES.extend(changed)
@@ -240,8 +280,8 @@ def update():
         NOTES.append(f"config.json: {added} setting{'s' if added != 1 else ''} it didn't have yet "
                      "written in at their defaults.")
     if moved:
-        NOTES.append(f"config.json: {moved} setting{'s' if moved != 1 else ''} moved to {'their' if moved != 1 else 'its'} "
-                     "new place (the nightstand's under portrait.nightstand), with your values.")
+        NOTES.append(f"config.json: {moved} nightstand setting{'s' if moved != 1 else ''} moved to portrait/nightstand.json, "
+                     "with your values.")
     if retired:
         NOTES.append(f"config.json: {retired} setting{'s' if retired != 1 else ''} that no longer "
                      f"do{'es' if retired == 1 else ''} anything taken out.")

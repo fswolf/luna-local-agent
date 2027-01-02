@@ -315,6 +315,7 @@ plushie.start()               # Mochi, when she takes him (life/plushie.py), on 
 from life import nightstand  # noqa: E402
 
 nightstand.restore()          # what she had with her comes out again (life/nightstand.py)
+nightstand.start()            # and what has no routine of its own goes back when it should
 
 # Relay stations (web/station.py): an old phone or tablet in another room,
 # when switched on in the settings

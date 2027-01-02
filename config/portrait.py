@@ -111,35 +111,11 @@ PORTRAIT_GESTURES_OFFERED = int(_portrait_cfg.get("gestures_offered", 8))
 # gesture file names one, sound: 'touch-self'. No file there, no sound.
 # sound_volume 0-1.
 PORTRAIT_SOUNDS = flag(_portrait_cfg.get("sounds", True))
-# What's on her nightstand (life/nightstand.py): her book, Mochi the plushie, her coffee
-# cup, a blanket and a binky, hers to take and put back. enabled off takes one off it.
-# The cup: a sip every few minutes, each one waking her up a little (energy, 0 for
-# none), until it's empty after `minutes`.
-#   "nightstand": { "book": { "enabled": true }, "mochi": { "enabled": true },
-#                   "cup": { "enabled": true, "minutes": 40, "sip_minutes": 4, "wake": 0.03 },
-#                   "blanket": { "enabled": true }, "binky": { "enabled": true } }
-# Until 2027-01-02 these were portrait.reading, portrait.plushie and portrait.coffee:
-# those are still read, under what the new block sets (core/config_file.py moves them
-# over on the next start).
-_stand_cfg = dict(_portrait_cfg.get("nightstand", {}) or {})
-
-
-def _stand(item, old=""):
-    """One thing's settings: its block, over the old one it used to have."""
-    was = _portrait_cfg.get(old) if old else None
-    now = _stand_cfg.get(item)
-    return {**(was if isinstance(was, dict) else {}), **(now if isinstance(now, dict) else {})}
-
-
-_cup_cfg = _stand("cup", "coffee")
-PORTRAIT_COFFEE = flag(_cup_cfg.get("enabled", True))
-PORTRAIT_COFFEE_MINUTES = max(1.0, float(_cup_cfg.get("minutes", 40)))
-PORTRAIT_COFFEE_SIP_MINUTES = float(_cup_cfg.get("sip_minutes", 4))
-PORTRAIT_COFFEE_WAKE = float(_cup_cfg.get("wake", 0.03))
-PORTRAIT_READING = flag(_stand("book", "reading").get("enabled", True))
-PORTRAIT_PLUSHIE = flag(_stand("mochi", "plushie").get("enabled", True))
-PORTRAIT_BLANKET = flag(_stand("blanket").get("enabled", True))
-PORTRAIT_BINKY = flag(_stand("binky").get("enabled", True))
+# What's on her nightstand (her book, Mochi, her coffee, glow sticks, a blanket and a
+# binky, with their switches and the cup's timing) is portrait/nightstand.json, not
+# here: life/nightstand.py reads it. Until 2027-01-02 it was portrait.reading,
+# portrait.plushie and portrait.coffee here, then portrait.nightstand: the first
+# start after that moves what config.json has over (core/config_file.py).
 # Late at night (from `from` to `to` o'clock), when nobody has talked to her
 # for `after` minutes, she pulls her blanket round her and dozes off
 # (life/dozing.py) until you're back, or for `minutes` at most.

@@ -150,31 +150,52 @@ if __name__ == "__main__":
 
 
 class Nightstand(unittest.TestCase):
-    """portrait.nightstand.* is one section of its own, each setting by its thing's name."""
+    """nightstand.*: its own section, kept in portrait/nightstand.json (a copy here), not config.json."""
 
-    def test_one_section(self):
-        paths = [p for p in SCHEMA if p.startswith("portrait.nightstand.")]
-        self.assertEqual(sorted(paths), sorted([
-            "portrait.nightstand.book.enabled", "portrait.nightstand.mochi.enabled", "portrait.nightstand.cup.enabled",
-            "portrait.nightstand.cup.minutes", "portrait.nightstand.cup.sip_minutes", "portrait.nightstand.cup.wake",
-            "portrait.nightstand.blanket.enabled", "portrait.nightstand.binky.enabled"]))
-        for path in paths:
+    def setUp(self):
+        from tests import stand_file
+
+        stand_file.use_copy(self)
+
+    def test_one_section_from_its_own_file(self):
+        stand = [p for p in settings_pane._all_paths() if p.startswith("nightstand.")]
+        self.assertEqual(stand, [
+            "nightstand.book.enabled", "nightstand.mochi.enabled", "nightstand.cup.enabled",
+            "nightstand.cup.minutes", "nightstand.cup.sip_minutes", "nightstand.cup.wake",
+            "nightstand.glowsticks.enabled", "nightstand.blanket.enabled", "nightstand.binky.enabled"])
+        for path in stand:
             self.assertEqual(settings_pane._section(path), ("nightstand", "Nightstand"), path)
-        self.assertEqual(settings_pane._short("portrait.nightstand.cup.minutes", "nightstand"), "cup.minutes")
-        self.assertEqual(settings_pane._section("portrait.dozing.enabled")[0], "portrait")
-
-    def test_right_after_the_portrait(self):
+        self.assertEqual(settings_pane._short("nightstand.cup.minutes", "nightstand"), "cup.minutes")
+        self.assertEqual(settings_pane._value("nightstand.cup.minutes"), (40, False))
         keys = list(SECTIONS)
         self.assertEqual(keys[keys.index("portrait") + 1], "nightstand")
 
+    def test_a_thing_added_to_the_file(self):
+        from tests import stand_file
+
+        stand_file.change("fan", name="your paper fan", prop="fan", hands=True)
+        self.assertIn("nightstand.fan.enabled", settings_pane._all_paths())
+        self.assertEqual(settings_pane.describe("nightstand.fan.enabled"), ("bool", "Your paper fan on the avatar's nightstand", ()))
+        stand_file.change("fan", prop="")                                   # taken off (no prop: left out)
+        self.assertNotIn("nightstand.fan.enabled", settings_pane._all_paths())
+
+    def test_saved_there_and_not_in_config_json(self):
+        from life import nightstand
+
+        with mock.patch.object(config, "_store", side_effect=AssertionError("config.json")):
+            self.assertEqual(config.save_any("nightstand.glowsticks.enabled", "false"), (False, True))
+        self.assertNotIn("glowsticks", nightstand.have())
+        self.assertEqual(settings_pane._value("nightstand.glowsticks.enabled"), (False, True))
+
     def test_the_old_names_are_gone(self):
-        for old in ("portrait.coffee.enabled", "portrait.reading.enabled", "portrait.plushie.enabled"):
+        for old in ("portrait.coffee.enabled", "portrait.reading.enabled", "portrait.plushie.enabled",
+                    "portrait.nightstand.cup.enabled"):
             self.assertNotIn(old, SCHEMA)
             self.assertNotIn(old, config.SETTINGS)
 
     def test_switching_one_off_puts_it_back(self):
         from life import nightstand
         with mock.patch.object(nightstand, "settle") as settle:
-            settings_pane._after("portrait.nightstand.binky.enabled", False)
-            settings_pane._after("portrait.nightstand.binky.enabled", True)
+            settings_pane._after("nightstand.binky.enabled", False)
+            settings_pane._after("nightstand.binky.enabled", True)
         settle.assert_called_once_with("binky")

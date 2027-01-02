@@ -106,7 +106,7 @@ def handle(text):
         if len(parts) == 2:
             path = parts[1]
 
-            if path not in config.SETTINGS and path not in SCHEMA:
+            if path not in config.SETTINGS and path not in SCHEMA and not path.startswith("nightstand."):
                 ui.add_message("system", f"No setting called {path!r}. /set lists them; "
                                "the settings pane (Tab three times) has every one.")
                 return True
@@ -120,13 +120,13 @@ def handle(text):
             # the table's settings may apply now; any other one the schema
             # knows (plugins, the theme...) is saved for the next start
             applied, live = (config.save_setting(path, value) if path in config.SETTINGS
-                             else config.save_any(path, value) if path in SCHEMA
+                             else config.save_any(path, value) if path in SCHEMA or path.startswith("nightstand.")
                              else config.save_setting(path, value))
         except ValueError as e:
             ui.add_message("system", f"Couldn't set that: {e}")
             return True
         except OSError as e:
-            ui.add_message("system", f"Couldn't write config.json: {e}")
+            ui.add_message("system", f"Couldn't write {config.file_of(path)}: {e}")
             return True
 
         # What the settings pane does after a change, the same here: stt.mode

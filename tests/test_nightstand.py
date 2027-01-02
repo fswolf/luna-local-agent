@@ -1,4 +1,4 @@
-"""Her nightstand (life/nightstand.py): the book, Mochi, the cup, the blanket and the binky,
+"""Her nightstand (life/nightstand.py): what's on portrait/nightstand.json (a copy of it here),
 taken and put back by her own choice, in a conversation (tools/nightstand.py) or her free time
 (mind/freetime.py), and by nothing else. The notebook is a temporary one, the portrait events
 are caught.
@@ -15,6 +15,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests.offline import FAKE  # noqa: E402,F401  (first: no real servers)
+from tests import stand_file  # noqa: E402
 
 import config  # noqa: E402
 import tools  # noqa: E402
@@ -24,7 +25,7 @@ from mind import freetime, notebook, reflect, situation  # noqa: E402
 from tools import nightstand as stand  # noqa: E402
 from web import livefeed  # noqa: E402
 
-PROP = {"book_open": "book", "plush": "mochi", "mug": "cup", "blanket": "blanket", "pacifier": "binky"}
+PROP = {"book_open": "book", "plush": "mochi", "mug": "cup", "blanket": "blanket", "pacifier": "binky", "glowstick_pink": "glowsticks"}
 
 
 class Base(unittest.TestCase):
@@ -38,13 +39,12 @@ class Base(unittest.TestCase):
         for p in (mock.patch.object(notebook, "DB_FILE", os.path.join(self.dir, "nb.db")),
                   mock.patch.object(livefeed, "emit", lambda kind, **d: self.events.append((kind, d))),
                   mock.patch.object(livefeed, "portrait_open", lambda: True),
-                  mock.patch.dict(nightstand._worn, blanket=False, binky=False),
                   mock.patch.object(nightstand, "_own", set()), mock.patch.dict(dozing._state, on=False),
                   mock.patch.object(config, "PORTRAIT_MODEL", "models/sora/sora.vrm"),
-                  mock.patch.object(config, "PORTRAIT_READING", True), mock.patch.object(config, "PORTRAIT_COFFEE", True),
-                  mock.patch.object(config, "PORTRAIT_PLUSHIE", True)):
+                  ):
             p.start()
             self.addCleanup(p.stop)
+        stand_file.use_copy(self)
 
     def said(self):
         """[(item, out or back)] the portrait was told, in order."""
@@ -91,7 +91,7 @@ class Things(Base):
         nightstand.take("mochi")
         for mod in (coffee, plushie, reading):
             mod._state.update(on=False)
-        nightstand._worn.update(blanket=False, binky=False)
+        nightstand._out.clear()
         self.said()
         nightstand.restore()
         self.assertEqual(nightstand.out(), ["mochi", "blanket"])
@@ -110,18 +110,18 @@ class Things(Base):
         self.assertEqual(notebook.get("nightstand"), [])
 
     def test_switched_off_isnt_on_it(self):
-        with mock.patch.object(config, "PORTRAIT_COFFEE", False):
-            self.assertEqual(nightstand.have(), ["book", "mochi", "blanket", "binky"])
+        with stand_file.switched("cup"):
+            self.assertEqual(nightstand.have(), ["book", "mochi", "glowsticks", "blanket", "binky"])
         with mock.patch.object(config, "PORTRAIT_MODEL", "models/sigewinne/x.model3.json"):
             self.assertEqual(nightstand.have(), [])
 
     def test_switched_off_while_she_has_it(self):
         """She keeps things for days now: without this, one switched off stayed out until a restart."""
-        for item, mod, setting in (("mochi", plushie, "PORTRAIT_PLUSHIE"), ("cup", coffee, "PORTRAIT_COFFEE"), ("book", reading, "PORTRAIT_READING")):
+        for item, mod in (("mochi", plushie), ("cup", coffee), ("book", reading)):
             nightstand.take(item)
             mod.tick()
             self.assertTrue(nightstand.is_out(item))
-            with mock.patch.object(config, setting, False):
+            with stand_file.switched(item):
                 mod.tick()
                 self.assertFalse(nightstand.is_out(item), item)
                 self.assertEqual(notebook.get("nightstand"), [])
@@ -179,14 +179,14 @@ class TheTool(Base):
     def test_a_look_or_something_it_hasnt_got_changes_nothing(self):
         from llm import claims
 
-        for args in (("list",), ("",), ("glow sticks",), ("", "lamp")):
+        for args in (("list",), ("",), ("lava lamp",), ("", "lamp")):
             said = stand._use_nightstand(*args)
             self.assertTrue(said.startswith("Nothing has changed."), said)
-            self.assertIn("On your nightstand: your book (The Moonlit Library, next: chapter one), Mochi, your moon-cat plushie", said)
+            self.assertIn("On your nightstand: your book (The Moonlit Library, next: chapter one), Mochi (your moon-cat plushie)", said)
             self.assertTrue(claims._DID_NOTHING.match(said))
-        self.assertIn("nothing called 'glow sticks'", stand._use_nightstand("glow sticks"))
+        self.assertIn("nothing called 'lava lamp'", stand._use_nightstand("lava lamp"))
         self.assertEqual(self.said(), [])
-        with mock.patch.object(config, "PORTRAIT_READING", False):
+        with stand_file.switched("book"):
             self.assertIn("The book isn't on your nightstand.", stand._use_nightstand("book"))
             self.assertEqual(nightstand.out(), [])
 
@@ -222,7 +222,7 @@ class HerOwnWords(Base):
                 (["mochi", "blanket"], "keep Mochi", ["mochi", "blanket"]), (["mochi"], "keep Mochi, and my binky", ["mochi", "binky"]),
                 (["cup"], "stay as I am", ["cup"]), (["mochi"], "my blanket, without Mochi", ["blanket"]),
                 ([], "**Mochi**, \"blanket\"", ["mochi", "blanket"]), ([], "mochi, book, binky", ["mochi", "binky"]),
-                ([], "- Mochi, your moon-cat plushie\n- your blanket", ["mochi", "blanket"]), ([], "Blanket\nMochi", ["mochi", "blanket"]),
+                ([], "- Mochi (your moon-cat plushie)\n- your blanket", ["mochi", "blanket"]), ([], "Blanket\nMochi", ["mochi", "blanket"]),
                 (["mochi"], "Mochi\n\nIt's quiet, no need for a book.", ["mochi"]), ([], "nothing but the blanket", ["blanket"]),
                 (["mochi", "blanket"], "nothing except Mochi", ["mochi"]), (["mochi"], "everything except the book", ["mochi", "blanket", "binky"]),
                 (["mochi"], "leave everything as it is", ["mochi"]), (["mochi", "blanket"], "put everything back except the blanket", ["blanket"]),
@@ -278,7 +278,7 @@ class FreeTime(Base):
         nightstand.take("mochi")
         line = next(x for x in freetime._choice_prompt(freetime.menu()).splitlines() if x.startswith("- nightstand"))
         self.assertIn("(you have Mochi in your arms; on it: ", line)
-        for name in ("the book", "the coffee cup", "the blanket", "the binky"):
+        for name in ("the book", "the coffee cup", "the glow sticks", "the blanket", "the binky"):
             self.assertIn(name, line)
 
     def test_kept_is_said_once(self):
@@ -316,7 +316,7 @@ class Commands(Base):
             def run(text):
                 self.assertTrue(life.handle(text))
                 return said.call_args[0][1]
-            self.assertIn("On the nightstand: the book, Mochi, the coffee cup, the blanket and the binky.", run("/nightstand"))
+            self.assertIn("On the nightstand: the book, Mochi, the coffee cup, the glow sticks, the blanket and the binky.", run("/nightstand"))
             self.assertEqual(run("/nightstand mochi blanket"), "Taken out: Mochi and the blanket.")
             self.assertEqual(run("/nightstand mochi"), "That's out already.")
             self.assertEqual(run("/nightstand mochi book"), "That's out already.")             # one thing in the hands: the first
@@ -338,60 +338,229 @@ class Commands(Base):
                 self.assertIn("can't hold anything", run("/nightstand"))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class Switches(Base):
-    """portrait.nightstand.<item>.enabled: the blanket and the binky have theirs too."""
+    """"enabled" in the file: a thing switched off isn't on the nightstand, and isn't named."""
 
     def test_the_worn_ones_can_be_switched_off(self):
         self.assertIn("blanket", nightstand.have())
-        with mock.patch.object(config, "PORTRAIT_BLANKET", False, create=True), \
-                mock.patch.object(config, "PORTRAIT_BINKY", False, create=True):
-            self.assertEqual(nightstand.have(), ["book", "mochi", "cup"])
+        with stand_file.switched("blanket"), stand_file.switched("binky"):
+            self.assertEqual(nightstand.have(), ["book", "mochi", "cup", "glowsticks"])
 
     def test_switched_off_while_worn_goes_back_at_once(self):
         nightstand.take("binky")
         self.said()
-        with mock.patch.object(config, "PORTRAIT_BINKY", False, create=True):
+        with stand_file.switched("binky"):
             nightstand.settle("binky")
         self.assertEqual(self.said(), [("binky", False)])
         self.assertFalse(nightstand.is_out("binky"))
 
+    def test_or_on_the_next_look(self):
+        nightstand.take("glowsticks")
+        self.said()
+        with stand_file.switched("glowsticks"):
+            nightstand.tick()
+        self.assertEqual(self.said(), [("glowsticks", False)])
+
     def test_one_you_handed_over_switched_off_stays(self):
-        with mock.patch.object(config, "PORTRAIT_BLANKET", False, create=True):
+        with stand_file.switched("blanket"):
             nightstand.take("blanket")
             nightstand.settle("blanket")
+            nightstand.tick()
         self.assertTrue(nightstand.is_out("blanket"))
 
     def test_the_held_ones_are_left_to_their_own_tick(self):
         nightstand.take("cup")
-        with mock.patch.object(config, "PORTRAIT_COFFEE", False):
+        with stand_file.switched("cup"):
             nightstand.settle("cup")                 # life/coffee.py puts it back on its next tick
             self.assertTrue(nightstand.switched_off("cup"))
 
+    def test_the_tool_names_only_whats_on(self):
+        with stand_file.switched("glowsticks"), stand_file.switched("binky"):
+            text = tools._spec(tools._REGISTRY["use_nightstand"])["function"]["description"]
+            listing = stand.listing()
+        self.assertEqual(text, "Take something from your nightstand to have with you in your portrait, or put it back: your book, "
+                         "Mochi (your moon-cat plushie), your coffee cup or your blanket. They're yours to use whenever you feel "
+                         "like it, for as long as you like. You only have one with you when you call this: writing that you hug "
+                         "Mochi or put your book down changes nothing. Your hands hold one thing at a time (the book, Mochi or "
+                         "the coffee cup); the blanket goes with anything.")
+        for gone in ("binky", "glow", "pacifier"):
+            self.assertNotIn(gone, text + listing)
+        self.assertIn("(the book, Mochi or the coffee cup); the blanket goes with anything.", listing)
+        with stand_file.switched("mochi"), stand_file.switched("cup"), stand_file.switched("glowsticks"):
+            self.assertEqual(stand._told(["book", "blanket"]).split("call this: ")[1],
+                             "writing that you put your book down changes nothing. The blanket goes with anything.")
+        self.assertIn("(the book, Mochi, the coffee cup or the glow sticks); the blanket and the binky go with anything.",
+                      tools._spec(tools._REGISTRY["use_nightstand"])["function"]["description"])
 
-class OldSettings(unittest.TestCase):
-    """config/portrait.py: portrait.nightstand, over the old portrait.reading/plushie/coffee."""
 
-    def stand(self, portrait, item, old=""):
-        from config import portrait as cfg
-        with mock.patch.object(cfg, "_portrait_cfg", portrait), \
-                mock.patch.object(cfg, "_stand_cfg", dict(portrait.get("nightstand") or {})):
-            return cfg._stand(item, old)
+class TheGlowSticks(Base):
+    def test_one_in_each_hand(self):
+        nightstand.take("mochi")
+        nightstand.take("blanket")
+        self.said()
+        self.assertTrue(nightstand.take("glowsticks"))
+        self.assertEqual(self.said(), [("mochi", False), ("glowsticks", True)])
+        self.assertEqual(nightstand.out(), ["glowsticks", "blanket"])
+        self.assertIn("From your nightstand: a glow stick in each hand and your blanket round your shoulders", situation._hands())
+        self.assertEqual(nightstand.named("my glowsticks, and a glow stick"), ["glowsticks"])
 
-    def test_old_keys_still_read(self):
-        self.assertEqual(self.stand({"coffee": {"enabled": False, "minutes": 20}}, "cup", "coffee"),
-                         {"enabled": False, "minutes": 20})
-        self.assertEqual(self.stand({"plushie": {"enabled": False}}, "mochi", "plushie"), {"enabled": False})
+    def test_dozing_off_puts_them_back(self):
+        nightstand.take("glowsticks")
+        self.said()
+        nightstand.falling_asleep()
+        self.assertEqual(self.said(), [("glowsticks", False)])
 
-    def test_the_new_block_wins_key_by_key(self):
-        self.assertEqual(self.stand({"coffee": {"enabled": False, "minutes": 20},
-                                     "nightstand": {"cup": {"minutes": 55}}}, "cup", "coffee"),
-                         {"enabled": False, "minutes": 55})
+    def test_walking_off_puts_them_down_not_the_blanket(self):
+        nightstand.take("glowsticks")
+        nightstand.take("blanket")
+        with mock.patch.object(nightstand, "_walked_away", lambda: True):
+            nightstand.tick()
+        self.assertEqual(nightstand.out(), ["blanket"])
 
-    def test_nothing_set_is_empty(self):
-        self.assertEqual(self.stand({}, "blanket"), {})
-        self.assertEqual(self.stand({"nightstand": {"binky": 3}, "reading": "x"}, "binky"), {})
-        self.assertEqual(self.stand({"reading": "x"}, "book", "reading"), {})
+    def test_the_rave_set_leaves_hers(self):
+        from commands import portrait
+
+        nightstand.take("glowsticks")
+        with mock.patch("web.livefeed.emit") as emit, mock.patch("ui.add_message"), mock.patch.dict(portrait._rave, on=True):
+            portrait.handle("/rave off")
+        emit.assert_any_call("prop", name="glowstick_pink", on=True)
+
+
+class ItsFile(Base):
+    """portrait/nightstand.json: read as it changes, and a new entry is a new thing to take."""
+
+    def test_a_new_thing(self):
+        stand_file.change("fan", name="your paper fan", out="your paper fan in your hand", short="the fan", hands=True,
+                          prop="fan", words=["paper fan", "fan"])
+        self.assertIn("fan", nightstand.have())
+        self.assertEqual(stand._use_nightstand("my fan"), "Done. You have with you: your paper fan in your hand.")
+        self.assertEqual([d for k, d in self.events if k == "prop"][-1:], [{"name": "fan", "on": True}])
+        self.assertIn("your paper fan", tools._spec(tools._REGISTRY["use_nightstand"])["function"]["description"])
+        self.assertIn("the glow sticks or the fan)", stand.listing())
+        self.assertEqual(stand._also(), "Also: your paper fan, paper fan, fan.")            # for matching (tools/routing.py)
+        nightstand.take("book")
+        self.assertEqual(nightstand.out(), ["book"])                                      # one thing in the hands
+
+    def test_defaults_for_what_it_leaves_out(self):
+        stand_file.change("hat", prop="hat")
+        self.assertEqual({k: nightstand.items()["hat"][k] for k in ("enabled", "hands", "name", "out", "short", "words")},
+                         {"enabled": True, "hands": False, "name": "your hat", "out": "your hat", "short": "the hat", "words": ("hat",)})
+
+    def test_what_it_cant_use_is_left_out(self):
+        stand_file.change("lamp", name="your lamp")                        # no prop: nothing to show
+        stand_file.change("Big Lamp", prop="lamp")
+        self.assertNotIn("lamp", nightstand.items())
+        self.assertNotIn("Big Lamp", nightstand.items())
+        self.assertIn("book", nightstand.items())
+
+    def test_a_broken_file_keeps_what_it_said(self):
+        self.assertIn("mochi", nightstand.have())
+        with open(nightstand.FILE, "w") as f:
+            f.write('{"book": {"enabled": true,')
+        nightstand._file["stamp"] = None
+        with mock.patch.object(nightstand.logbook, "warn") as warned:
+            self.assertIn("mochi", nightstand.have())
+        self.assertIn("can't be read", warned.call_args[0][1])
+
+    def test_numbers(self):
+        self.assertEqual(nightstand.number("cup", "minutes", 1), 40)
+        stand_file.change("cup", minutes="lots")
+        self.assertEqual(nightstand.number("cup", "minutes", 40), 40)
+
+    def test_keeps_asleep(self):
+        stand_file.change("fan", hands=True, prop="fan")
+        with mock.patch.object(dozing, "_later", lambda *a: None):
+            for item, asleep in (("mochi", True), ("fan", False)):
+                dozing._state["on"] = True
+                nightstand.take(item)
+                self.assertEqual(dozing.asleep(), asleep, item)
+
+    def test_saving_a_switch_changes_only_its_line(self):
+        before = open(nightstand.FILE).read().splitlines()
+        self.assertEqual(config.save_any("nightstand.binky.enabled", "off"), (False, True))
+        self.assertEqual(config.save_any("nightstand.cup.minutes", "25"), (25, True))
+        after = open(nightstand.FILE).read().splitlines()
+        self.assertEqual([i for i, (a, b) in enumerate(zip(before, after)) if a != b],
+                         [before.index(next(x for x in before if x.startswith('  "cup"'))),
+                          before.index(next(x for x in before if x.startswith('  "binky"')))])
+        self.assertNotIn("binky", nightstand.have())
+        self.assertEqual(nightstand.number("cup", "minutes", 40), 25)
+        for path, raw in (("nightstand.binky.enabled", "maybe"), ("nightstand.cup.minutes", "-3"), ("nightstand.cup.minutes", "nan"),
+                          ("nightstand.lamp.enabled", "on"), ("nightstand.cup.words", "x"), ("nightstand.cup", "1"),
+                          ("nightstand.binky.minutes", "5")):
+            with self.assertRaises(ValueError, msg=(path, raw)):
+                config.save_any(path, raw)
+
+    def test_words_are_words_whatever_is_in_them(self):
+        stand_file.change("fan", prop="fan", words=["c++ fan", "(fan)", "éventail", "ぬいぐるみ", "", "  Paper   FAN "])
+        for said, want in {"my c++ fan": ["fan"], "the (fan) please": ["fan"], "un éventail": ["fan"], "ぬいぐるみ": ["fan"],
+                           "a paper fan": ["fan"], "fanatic": [], "a c": []}.items():
+            self.assertEqual(nightstand.named(said), want, said)
+
+    def test_the_routines_are_always_held(self):
+        stand_file.change("cup", hands=False)
+        self.assertTrue(nightstand.held("cup"))
+        nightstand.take("book")
+        nightstand.take("cup")
+        self.assertEqual(nightstand.out(), ["cup"])
+
+    def test_a_number_below_nothing_is_the_default(self):
+        stand_file.change("cup", wake=-1)
+        self.assertEqual(nightstand.number("cup", "wake", 0.03), 0.03)
+
+    def test_reset(self):
+        config.save_any("nightstand.binky.enabled", "off")
+        config.save_any("nightstand.cup.minutes", "25")
+        self.assertTrue(config.reset_setting("nightstand.binky.enabled"))
+        self.assertTrue(config.reset_setting("nightstand.cup.minutes"))
+        self.assertFalse(config.reset_setting("nightstand.cup.minutes"))                 # at it already
+        self.assertEqual((nightstand.setting("nightstand.binky.enabled"), nightstand.setting("nightstand.cup.minutes")), (True, 40))
+        self.assertEqual(config.current("nightstand.cup.minutes"), 40)
+        self.assertEqual(config.file_of("nightstand.cup.minutes"), "portrait/nightstand.json")
+
+    def test_set_by_hand(self):
+        from commands import settings
+
+        stand_file.change("fan", prop="fan")
+        with mock.patch("ui.add_message") as said:
+            self.assertTrue(settings.handle("/set nightstand.fan.enabled off"))
+            self.assertIn("nightstand.fan.enabled", said.call_args[0][1])
+            settings.handle("/set nightstand.fan.enabled")
+            self.assertIn("nightstand.fan.enabled = ", said.call_args[0][1])
+        self.assertFalse(nightstand.enabled("fan"))
+
+    def test_the_file_is_written_whatever_is_left_in_it(self):
+        import json
+        from core import config_file
+
+        path = os.path.join(self.dir, "w.json")
+        for data in ({}, {"_about": "x"}, {"_about": "x", "book": {}}, {"book": {}}, {"book": {}, "_about": "x"}):
+            config_file.write_stand(data, path)
+            with open(path, encoding="utf-8") as f:
+                self.assertEqual(json.load(f), data)
+
+    def test_watched_from_main_only(self):
+        with mock.patch.object(nightstand.threading, "Thread") as thread:
+            nightstand.restore()
+        thread.assert_not_called()
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py"), encoding="utf-8") as f:
+            self.assertIn("nightstand.start()", f.read())
+
+    def test_the_shipped_file(self):
+        with open(stand_file.SHIPPED, encoding="utf-8") as f:
+            text = f.read()
+        import json
+
+        data = json.loads(text)
+        self.assertEqual(list(data), ["_about", "book", "mochi", "cup", "glowsticks", "blanket", "binky"])
+        from core import config_file
+
+        path = os.path.join(self.dir, "again.json")
+        config_file.write_stand(data, path)
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), text)                                  # as shipped: a save moves nothing else
+        self.assertNotIn("\u2014", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

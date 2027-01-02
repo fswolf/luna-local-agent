@@ -371,14 +371,6 @@ SETTINGS = {
     "portrait.room_shadow_darkness": ("PORTRAIT_ROOM_SHADOW_DARKNESS", True),
     "portrait.jiggle":            ("PORTRAIT_JIGGLE",              True),
     "portrait.touch_talk":        ("PORTRAIT_TOUCH_TALK",          True),
-    "portrait.nightstand.book.enabled":    ("PORTRAIT_READING",        True),
-    "portrait.nightstand.mochi.enabled":   ("PORTRAIT_PLUSHIE",        True),
-    "portrait.nightstand.cup.enabled":     ("PORTRAIT_COFFEE",         True),
-    "portrait.nightstand.cup.minutes":     ("PORTRAIT_COFFEE_MINUTES", True),
-    "portrait.nightstand.cup.sip_minutes": ("PORTRAIT_COFFEE_SIP_MINUTES", True),
-    "portrait.nightstand.cup.wake":        ("PORTRAIT_COFFEE_WAKE",    True),
-    "portrait.nightstand.blanket.enabled": ("PORTRAIT_BLANKET",        True),
-    "portrait.nightstand.binky.enabled":   ("PORTRAIT_BINKY",          True),
     "portrait.dozing.enabled":    ("PORTRAIT_DOZING",              True),
     "portrait.dozing.from":       ("PORTRAIT_DOZING_FROM",         True),
     "portrait.dozing.to":         ("PORTRAIT_DOZING_TO",           True),
@@ -412,6 +404,11 @@ def current(path):
 
     if name and name in globals():
         return globals()[name]
+
+    if path.startswith("nightstand."):
+        from life import nightstand               # portrait/nightstand.json, not config.json
+
+        return nightstand.setting(path)
 
     node = settings
 
@@ -705,6 +702,13 @@ def save_key(path, value):
     return True
 
 
+def file_of(path):
+    """Which file a setting is kept in, for a message that it couldn't be written."""
+    if path in KEY_FILES:
+        return f"~/.config/ai-voice/{KEY_FILES[path][0]}"
+    return "portrait/nightstand.json" if path.startswith("nightstand.") else "config.json"
+
+
 def save_any(path, raw):
     """Save any setting, including the ones /set doesn't know.
 
@@ -717,6 +721,10 @@ def save_any(path, raw):
     if path in KEY_FILES:
         save_key(path, raw)
         return stored_key(path), True
+    if path.startswith("nightstand."):
+        from life import nightstand               # portrait/nightstand.json, read again as it changes
+
+        return nightstand.save_setting(path, raw), True
     if path in SETTINGS:
         return save_setting(path, raw)
 
@@ -837,6 +845,14 @@ def reset_setting(path):
     Returns True if there was anything to remove."""
     if path in KEY_FILES:
         return save_key(path, "")
+    if path.startswith("nightstand."):
+        from life import nightstand               # its own file: back to on, or the cup's own numbers
+
+        default = nightstand.DEFAULTS.get(path.split(".")[-1])
+        if default is None or nightstand.setting(path) == default:
+            return False
+        nightstand.save_setting(path, default)
+        return True
     stored = _load_json(CONFIG_FILE, strict=True)   # a typo in it: say so, don't overwrite it
     node, parts = stored, path.split(".")
 

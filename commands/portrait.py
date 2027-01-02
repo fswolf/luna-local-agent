@@ -91,13 +91,13 @@ def handle(text):
 
     if text in ("/rave", "/rave on", "/rave off"):
         # the rave set: a pacifier and a glow stick in each hand (portrait/props, props.js). A binky
-        # she took from her nightstand herself stays when the set goes
+        # or glow sticks she took from her nightstand herself stay when the set goes
         from life import nightstand
 
         word = text.split()[1] if " " in text else ("off" if _rave["on"] else "on")
         _rave["on"] = word == "on"
         livefeed.emit("prop", name="pacifier", on=_rave["on"] or nightstand.is_out("binky"))
-        livefeed.emit("prop", name="glowstick_pink", on=_rave["on"])
+        livefeed.emit("prop", name="glowstick_pink", on=_rave["on"] or nightstand.is_out("glowsticks"))
         ui.add_message("system", "Rave set on: pacifier and glow sticks." if _rave["on"] else "Rave set off.")
         return True
 

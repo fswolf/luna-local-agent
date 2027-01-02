@@ -4,19 +4,18 @@ Hers to take from her nightstand whenever she feels like one (life/nightstand.py
 or yours to give her with /coffee: the portrait gets a "prop" event and plays
 coffee_pickup, and the mug (portrait/props/mug.glb) appears in her hand. Every
 few minutes after that she takes a sip (coffee_sip), and each sip wakes her up a
-little (portrait.nightstand.cup.wake, a small nudge to her mood's energy). After
-portrait.nightstand.cup.minutes the cup is empty: she's told so, and has it in her hand
+little (the cup's "wake" in portrait/nightstand.json, a small nudge to her mood's energy). After
+the cup's "minutes" the cup is empty: she's told so, and has it in her hand
 until she puts it back (coffee_putdown) or takes a fresh one.
 
 A sip waits while she's in the middle of a turn, so she never drinks over her
-own words. Walking off puts the mug down. portrait.nightstand.cup.enabled off: there's no
+own words. Walking off puts the mug down. Switched off (portrait/nightstand.json): there's no
 cup on the nightstand.
 """
 import random
 import threading
 import time
 
-import config
 from core import logbook
 
 FIRST_SIP = (25, 50)          # seconds after picking it up
@@ -26,7 +25,9 @@ _lock = threading.Lock()
 
 
 def enabled():
-    return bool(getattr(config, "PORTRAIT_COFFEE", True))
+    from life import nightstand
+
+    return nightstand.enabled("cup")
 
 
 def _busy():
@@ -57,7 +58,9 @@ def _emit(kind, /, **data):
 
 
 def _next_sip(now):
-    minutes = max(0.5, float(getattr(config, "PORTRAIT_COFFEE_SIP_MINUTES", 4)))
+    from life import nightstand
+
+    minutes = max(0.5, nightstand.number("cup", "sip_minutes", nightstand.DEFAULTS["sip_minutes"]))
     return now + minutes * 60 * random.uniform(0.7, 1.3)
 
 
@@ -87,9 +90,11 @@ def finish():
 
 
 def empty(now=None):
-    """Drunk up: it's been portrait.nightstand.cup.minutes since she poured it."""
+    """Drunk up: it's been the cup's "minutes" (portrait/nightstand.json) since she poured it."""
     now = time.monotonic() if now is None else now
-    minutes = float(getattr(config, "PORTRAIT_COFFEE_MINUTES", 40))
+    from life import nightstand
+
+    minutes = max(1.0, nightstand.number("cup", "minutes", nightstand.DEFAULTS["minutes"]))
     return _state["on"] and now - _state["since"] >= minutes * 60
 
 
@@ -102,7 +107,9 @@ def sip(now=None):
         _state["sips"] += 1
         _state["sip_at"] = _next_sip(now)
     _emit("gesture", name="coffee_sip", src="coffee")
-    wake = float(getattr(config, "PORTRAIT_COFFEE_WAKE", 0.03))
+    from life import nightstand
+
+    wake = nightstand.number("cup", "wake", nightstand.DEFAULTS["wake"])
     if wake:
         try:
             from mind import mood

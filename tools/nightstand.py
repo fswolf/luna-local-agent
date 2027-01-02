@@ -1,15 +1,62 @@
 """What the model has with it from its nightstand, by its own choice (life/nightstand.py).
 
-A book, Mochi the plushie, a coffee cup, a blanket and a binky. In a
+What's on it is portrait/nightstand.json, and what this tool says is built from it each
+turn (_own_things): only what's switched on is named. In a
 conversation this tool is what takes one or puts it back, the way change_outfit is
 what changes the clothes (tools/wardrobe.py): the model calls it, or writes that it
 hugs him and nothing on screen changes. In free time it's asked, and says in its
 own words what it wants to have with it (pick, listing)."""
+import json
 import random
 import re
 
-from . import tool
+from . import routing, tool
 from .wardrobe import _EXCEPT
+
+
+def _told(mine):
+    """What the tool says, for what's on the nightstand. With all of it on: "Take something from
+    your nightstand to have with you in your portrait, or put it back: your book, Mochi (your
+    moon-cat plushie), your coffee cup, your glow sticks, your blanket or your binky. They're
+    yours to use ... Your hands hold one thing at a time (the book, Mochi, the coffee cup or the
+    glow sticks); the blanket and the binky go with anything." Less what's switched off.
+    """
+    from life import nightstand
+
+    moves = ([f"hug {nightstand.short(['mochi'])}"] if "mochi" in mine else []) + (["put your book down"] if "book" in mine else [])
+    moves = " or ".join(moves) or "pick one up or put it down"
+    text = ("Take something from your nightstand to have with you in your portrait, or put it back: "
+            f"{nightstand._or(nightstand.called(i) if i != 'book' else nightstand._entry(i)['name'] for i in mine)}. "
+            "They're yours to use whenever you feel like it, for as long as you like. You only have one with you when you "
+            f"call this: writing that you {moves} changes nothing.")
+    hands = nightstand.hands_line(mine)
+    return f"{text} {hands}" if hands else text
+
+
+def _also():
+    """For matching what's said to this tool (tools/routing.py): the things added to the file,
+    which its words don't know ("your paper fan, fan")."""
+    from life import nightstand
+
+    new = [i for i in nightstand.have() if i not in _SHIPPED]
+    return "Also: " + "; ".join(f"{nightstand._entry(i)['name']}, {', '.join(nightstand._entry(i)['words'])}"
+                                for i in new) + "." if new else ""
+
+
+_SHIPPED = ("book", "mochi", "cup", "glowsticks", "blanket", "binky")     # routing.ABOUT["Nightstand"] names these
+routing.ABOUT_NOW["Nightstand"] = _also
+
+
+def _own_things(spec):
+    """use_nightstand naming only what's on it this turn (switched off: not a word of it)."""
+    from life import nightstand
+
+    mine = nightstand.have()
+    if not mine:
+        return spec
+    spec = json.loads(json.dumps(spec))
+    spec["function"]["description"] = _told(mine)
+    return spec
 
 
 def _there():
@@ -27,11 +74,8 @@ def _there():
 
 @tool(
     "use_nightstand",      # not "nightstand": its thinking says that word without meaning the tool (thoughtlog.decided)
-    "Take something from your nightstand to have with you in your portrait, or put it back: your book, Mochi (your "
-    "moon-cat plushie), your coffee cup, your blanket or your binky. They're yours to use whenever you feel like it, "
-    "for as long as you like. You only have one with you when you call this: writing that you hug Mochi or put your "
-    "book down changes nothing. Your hands hold one thing at a time (the book, Mochi or the cup); the blanket and the "
-    "binky go with anything.",
+    "Take something from your nightstand to have with you in your portrait, or put it back. They're yours to use "
+    "whenever you feel like it, for as long as you like.",          # what's on it is said each turn: _own_things
     {
         "take": {
             "type": "string",
@@ -43,6 +87,7 @@ def _there():
         },
     },
     available=_there,
+    now=_own_things,
 )
 def _use_nightstand(take="", put_back=""):
     from life import nightstand
@@ -193,7 +238,8 @@ def listing():
     from life import nightstand
 
     mine = nightstand.have()
+    hands = nightstand.hands_line(mine)
     return "\n".join([f"- {nightstand.called(i)}" for i in random.sample(mine, len(mine))]
                      + [nightstand.on_now(),
-                        "Have any of it with you, or none, or stay as you are; what you don't name goes back. Your hands hold "
-                        "one thing at a time (the book, Mochi or the cup); the blanket and the binky go with anything."])
+                        "Have any of it with you, or none, or stay as you are; what you don't name goes back."
+                        + (f" {hands}" if hands else "")])
