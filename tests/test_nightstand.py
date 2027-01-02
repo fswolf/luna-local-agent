@@ -571,6 +571,37 @@ class ItsFile(Base):
         with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py"), encoding="utf-8") as f:
             self.assertIn("nightstand.start()", f.read())
 
+    def test_a_save_says_what_is_wrong_with_the_file(self):
+        nightstand.items()                                                  # read while it was fine (what stands)
+        with open(nightstand.FILE, "w") as f:
+            f.write('{"book": {"enabled": true,')
+        for save in (lambda: config.save_any("nightstand.cup.minutes", "5"), lambda: config.reset_setting("nightstand.binky.enabled")):
+            with self.assertRaises(ValueError) as said:
+                save()
+            self.assertIn("nightstand.json can't be read (line 1, column ", str(said.exception))
+            self.assertIn("fix it by hand, then save again", str(said.exception))
+        with open(nightstand.FILE, "w") as f:
+            f.write("[1, 2]")
+        with self.assertRaisesRegex(ValueError, r"nightstand\.json can't be read \(it isn't a \{\.\.\.\} of things\)"):
+            config.save_any("nightstand.cup.minutes", "5")
+        os.remove(nightstand.FILE)
+        with mock.patch.object(nightstand, "EXAMPLE", os.path.join(self.dir, "none.json")):
+            with self.assertRaisesRegex(ValueError, "isn't there, and neither is portrait/nightstand.example.json"):
+                config.save_any("nightstand.cup.minutes", "5")
+        from commands import settings
+
+        with open(nightstand.FILE, "w") as f:
+            f.write("{oops")
+        with mock.patch("ui.add_message") as shown:
+            settings.handle("/set nightstand.cup.minutes 5")
+        self.assertIn("Couldn't set that: ", shown.call_args[0][1])
+        self.assertIn("can't be read (line 1, column 2", shown.call_args[0][1])
+        from web import settings_web
+
+        ok, said, _ = settings_web.reset("nightstand.binky.enabled")
+        self.assertFalse(ok)
+        self.assertTrue(said.startswith(os.path.relpath(nightstand.FILE, config.BASE_DIR) + " can't be read"), said)
+
     def test_the_shipped_one_until_yours_is_made(self):
         os.remove(nightstand.FILE)
         nightstand._file["stamp"] = "gone"

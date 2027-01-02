@@ -433,7 +433,9 @@ def reset(path):
         return False, f"unknown setting {path!r}", None
     try:
         removed = config.reset_setting(path)
-    except (OSError, ValueError) as e:
+    except ValueError as e:
+        return False, str(e), None                       # says which file and what's wrong with it
+    except OSError as e:
         return False, f"couldn't write {config.file_of(path)}: {e}", None
     if path == "generation.sampling" and isinstance(config.GENERATION, dict):
         config.GENERATION.pop("sampling", None)          # no table: every model back to its server's, now

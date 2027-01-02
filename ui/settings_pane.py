@@ -663,7 +663,9 @@ def reset():
 
     try:
         removed = config.reset_setting(path)
-    except (OSError, ValueError) as e:
+    except ValueError as e:
+        return _status(f"  {e}")                     # says which file and what's wrong with it
+    except OSError as e:
         return _status(f"  couldn't write {config.file_of(path)}: {e}")
 
     _status(f"  {path}: back to the default after a restart" if removed

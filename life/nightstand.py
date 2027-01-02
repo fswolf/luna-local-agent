@@ -175,15 +175,33 @@ def shipped(path):
     return entry.get(parts[-1], DEFAULTS.get(parts[-1]))
 
 
+def _readable():
+    """The file for a save, or a ValueError that names it and says what's wrong with it: the
+    settings page, /set and the TUI show that, not json's own words."""
+    where = os.path.relpath(_which(), config.BASE_DIR)
+    try:
+        return _raw()
+    except FileNotFoundError:
+        raise ValueError(f"{where} isn't there, and neither is portrait/nightstand.example.json to make it from: "
+                         "nothing to save to") from None
+    except json.JSONDecodeError as e:
+        raise ValueError(f"{where} can't be read (line {e.lineno}, column {e.colno}: {e.msg}): "
+                         "fix it by hand, then save again") from None
+    except ValueError as e:
+        raise ValueError(f"{where} can't be read ({e}): fix it by hand, then save again") from None
+    except OSError as e:
+        raise ValueError(f"{where} can't be read ({e.strerror or e})") from None
+
+
 def save_setting(path, raw):
     """Set a nightstand.<thing>.enabled or one of its numbers in the file, the rest of the
     file as it is. Returns the value. ValueError for one that isn't there or a value that
-    doesn't fit; OSError when it can't be written."""
+    doesn't fit, or a file that can't be read (_readable); OSError when it can't be written."""
     parts = path.split(".")
     if len(parts) != 3 or parts[0] != "nightstand" or parts[2] not in ("enabled",) + NUMBERS:
         raise ValueError(f"{path}: the nightstand's settings are nightstand.<thing>.enabled and the cup's numbers")
     with _lock:
-        data = _raw()
+        data = _readable()
         entry = data.get(parts[1])
         if not isinstance(entry, dict):
             raise ValueError(f"{parts[1]} isn't on the nightstand ({FILE})")
