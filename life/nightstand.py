@@ -394,7 +394,8 @@ def _show(item, on):
 
 def changed():
     """What's out is kept for the next start. Called for every change, the ones the
-    routines make themselves too (falling asleep over the book)."""
+    routines make themselves too (falling asleep over the book). What went back leaves _own."""
+    _own.intersection_update(out())
     try:
         from mind import notebook
 

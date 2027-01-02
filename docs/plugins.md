@@ -145,6 +145,7 @@ switch it on with its command (`/home on`), and each has its own page.
 | [Speed test](speedtest.md) | `/speedtest` | download, upload and ping, said against your usual speed |
 | [UPS](ups.md) | `/ups` | power cuts and low batteries said as they happen, through apcupsd (Unraid) or NUT |
 | [Webtriage](webtriage.md) | `/webtriage` | read-only checks inside a web app on a server: indicators from logs, suspicious PHP, logs and recent changes |
+| [Web watch](webwatch.md) | `/webwatch` | watches websites on a timer: down, back up, wrong answer, slow, or a certificate about to run out |
 
 ### Research
 

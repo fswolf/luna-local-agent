@@ -369,6 +369,15 @@ class Switches(Base):
             nightstand.tick()
         self.assertTrue(nightstand.is_out("blanket"))
 
+    def test_what_went_back_is_forgotten(self):
+        nightstand.take("blanket")
+        nightstand.take("book")
+        self.assertEqual(nightstand._own, {"blanket", "book"})
+        nightstand.put_back("blanket")
+        reading.finish(look_up=False)                  # the book's own routine puts it down, and says so
+        nightstand.changed()
+        self.assertEqual(nightstand._own, set())
+
     def test_the_held_ones_are_left_to_their_own_tick(self):
         nightstand.take("cup")
         with stand_file.switched("cup"):

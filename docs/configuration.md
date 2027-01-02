@@ -58,6 +58,10 @@ default, because you can't turn a dial that isn't there. On every start
   whatever it is, for the rare one that was wrong. It happens once and
   says on screen what it changed, with how to put yours back.
 
+The avatar's nightstand has a file of its own the same way:
+`portrait/nightstand.json` is yours, made from the shipped
+`portrait/nightstand.example.json` ([Portrait](portrait.md#its-own-file)).
+
 A few settings are left out on purpose, because their absence means
 something: `name` lives in `agent.json`; `tools.disabled` missing is how
 the first start can pick the starter set of tools; the ElevenLabs

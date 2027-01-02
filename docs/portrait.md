@@ -711,13 +711,26 @@ yours once; one you take out stays out. One line for each thing:
 | `out` | Where it is once it's out: "your blanket round your shoulders" |
 | `short` | What it's called in a list: "the blanket" |
 | `hands` | `true`: held, one held thing at a time. `false`: worn, with anything |
-| `words` | What people call it, for the tool, free time and `/nightstand`: letters and digits in any language, with spaces, hyphens and apostrophes. A word with other symbols in it ("c++") is left out, with a line in the log |
+| `words` | What people call it, for the tool, free time and `/nightstand`: letters and digits in any language, with spaces, hyphens and apostrophes. A word with other symbols in it ("c++") is left out, with a line in the log. Japanese and Chinese words are found without spaces around them |
 | `prop` | Its model in `portrait/props/`, by name without `.glb` |
 | `keeps_asleep` | `true`: stays in the arms when the avatar dozes off (Mochi) |
 
 The cup also has `minutes` (how long a cup lasts), `sip_minutes` (about how
 often it sips) and `wake` (how much each sip lifts energy, 0 for none). Changes
 count from the next message, with no restart.
+
+Keys starting with `_` are notes. A thing's own name (`"cup"`) is lower-case
+letters, digits and underscores, and anything but the book, Mochi and the cup
+needs a `prop`: a thing that doesn't fit is left out, with a line in the log.
+What an entry leaves out has a default: `name` "your fan", `short` "the fan",
+`words` its name, `hands` false.
+
+The settings page and `/set nightstand.<thing>.enabled` save to your file, one
+line for each thing, so a file you laid out by hand comes back one line per thing
+after the first save there. A file that can't be read (a missing comma) leaves
+what was read before standing, and the log says why; a save then names the file
+and what's wrong with it. Broken already at the start, the nightstand is empty
+until it's fixed.
 
 A thing switched off isn't on the nightstand for the model to pick, and one
 that's out goes back. What the `use_nightstand` tool and the free-time choice
@@ -742,8 +755,12 @@ placement, the way the pacifier has it.
 
 The rave set (`music.rave`) shows the same pacifier and glow sticks. The
 portrait has one of each, so nothing is shown twice, and the set going at the
-end of a song leaves the ones the avatar took from its nightstand. Dozing off
-has its own blanket (`portrait.dozing`).
+end of a song leaves the ones the avatar took from its nightstand. The rave set
+always uses the props named `pacifier` and `glowstick_pink`, whatever `prop` the
+binky and the glow sticks have in the file. A rave song's set is the portrait's
+own, so Luna doesn't know the glow sticks are in the hands: if the model takes
+the book then, the portrait puts the glow sticks down first. Dozing off has its
+own blanket (`portrait.dozing`).
 
 Before 2027-01-02 the nightstand's settings were in `config.json`
 (`portrait.reading`, `portrait.plushie`, `portrait.coffee`, then for a day

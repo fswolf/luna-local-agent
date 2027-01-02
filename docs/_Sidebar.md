@@ -95,6 +95,7 @@
   - [Speed test](speedtest.md)
   - [UPS](ups.md)
   - [Webtriage](webtriage.md)
+  - [Web watch](webwatch.md)
 - Research
   - [Asking a bigger model](ask.md)
   - [Offline library (Kiwix)](library.md)
