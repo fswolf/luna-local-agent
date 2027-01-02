@@ -187,3 +187,6 @@ AGENTS.md
 client/node_modules/
 client/build/
 client/dist/
+
+# agent notes, local only
+CLAUDE.md
