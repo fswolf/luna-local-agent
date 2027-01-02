@@ -79,11 +79,11 @@ def _there():
     {
         "take": {
             "type": "string",
-            "description": "What to take, with commas between: 'mochi', 'blanket, book', or 'list' for what's there and what you have.",
+            "description": "What to take, with commas between for more than one, or 'list' for what's there and what you have.",
         },
         "put_back": {
             "type": "string",
-            "description": "What to put back, with commas between: 'book', or 'everything'.",
+            "description": "What to put back, with commas between for more than one, or 'everything'.",
         },
     },
     available=_there,

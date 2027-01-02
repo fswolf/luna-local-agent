@@ -5,6 +5,7 @@ are caught.
 
     python -m unittest discover tests        (from the repo folder)
 """
+import json
 import os
 import shutil
 import sys
@@ -383,8 +384,13 @@ class Switches(Base):
                          "like it, for as long as you like. You only have one with you when you call this: writing that you hug "
                          "Mochi or put your book down changes nothing. Your hands hold one thing at a time (the book, Mochi or "
                          "the coffee cup); the blanket goes with anything.")
+        params = json.dumps(tools._spec(tools._REGISTRY["use_nightstand"])["function"]["parameters"])
         for gone in ("binky", "glow", "pacifier"):
-            self.assertNotIn(gone, text + listing)
+            self.assertNotIn(gone, text + listing + params)
+        with stand_file.switched("book"), stand_file.switched("mochi"), stand_file.switched("blanket"):
+            params = json.dumps(tools._spec(tools._REGISTRY["use_nightstand"])["function"]["parameters"]).lower()
+        for gone in ("book", "mochi", "blanket"):
+            self.assertNotIn(gone, params)
         self.assertIn("(the book, Mochi or the coffee cup); the blanket goes with anything.", listing)
         with stand_file.switched("mochi"), stand_file.switched("cup"), stand_file.switched("glowsticks"):
             self.assertEqual(stand._told(["book", "blanket"]).split("call this: ")[1],
