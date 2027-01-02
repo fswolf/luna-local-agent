@@ -6,5 +6,5 @@
   "cup": {"enabled": true, "name": "your coffee cup", "out": "your coffee cup in your hands", "short": "the coffee cup", "hands": true, "words": ["cup", "mug", "coffee"], "minutes": 40, "sip_minutes": 4, "wake": 0.03},
   "glowsticks": {"enabled": true, "name": "your glow sticks", "out": "a glow stick in each hand", "short": "the glow sticks", "hands": true, "prop": "glowstick_pink", "words": ["glow stick", "glowstick", "light stick"]},
   "blanket": {"enabled": true, "name": "your blanket", "out": "your blanket round your shoulders", "short": "the blanket", "hands": false, "prop": "blanket", "words": ["blanket", "blankie"]},
-  "binky": {"enabled": true, "name": "your binky", "out": "your binky in your mouth", "short": "the binky", "hands": false, "prop": "pacifier", "words": ["binky", "pacifier", "paci", "soother"]}
+  "binky": {"enabled": false, "name": "your binky", "out": "your binky in your mouth", "short": "the binky", "hands": false, "prop": "pacifier", "words": ["binky", "pacifier", "paci", "soother"]}
 }
