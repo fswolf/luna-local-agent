@@ -103,6 +103,7 @@ Each one is off until you switch it on with its command. [All plugins](plugins.m
   - [UPS](ups.md): power cuts and low batteries said as they happen, through apcupsd (Unraid) or NUT
   - [Webtriage](webtriage.md): read-only checks inside a web app on a server: indicators from a log, suspicious PHP, upload directories, logs and recent changes
   - [Web watch](webwatch.md): watch websites on a timer: down, back up, wrong answer, slow, or a certificate about to run out
+  - [Auth watch](authwatch.md): new users, new addresses, failed logins, and cron, timer and sudo changes on servers, said as they happen
 - Research
   - [Asking a bigger model](ask.md): one question to Claude, Grok, ChatGPT or DeepSeek when you ask for it
   - [Offline library](library.md): Wikipedia and other reference books on your own disks through Kiwix, no internet needed

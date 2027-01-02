@@ -146,6 +146,7 @@ switch it on with its command (`/home on`), and each has its own page.
 | [UPS](ups.md) | `/ups` | power cuts and low batteries said as they happen, through apcupsd (Unraid) or NUT |
 | [Webtriage](webtriage.md) | `/webtriage` | read-only checks inside a web app on a server: indicators from logs, suspicious PHP, logs and recent changes |
 | [Web watch](webwatch.md) | `/webwatch` | watches websites on a timer: down, back up, wrong answer, slow, or a certificate about to run out |
+| [Auth watch](authwatch.md) | `/authwatch` | watches login and account changes on servers: new users, new addresses, failed logins, cron, timer and sudo changes |
 
 ### Research
 

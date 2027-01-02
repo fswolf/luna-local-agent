@@ -96,6 +96,7 @@
   - [UPS](ups.md)
   - [Webtriage](webtriage.md)
   - [Web watch](webwatch.md)
+  - [Auth watch](authwatch.md)
 - Research
   - [Asking a bigger model](ask.md)
   - [Offline library (Kiwix)](library.md)
