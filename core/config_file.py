@@ -229,9 +229,10 @@ def _stand(state):
     return notes
 
 
-def _moving(key, value):
-    """A value on its way to the nightstand, as the nightstand reads it (life/nightstand.py): a
-    switch is true or false, the cup's numbers are numbers of 0 or more. (value, why not): why
+def stand_value(key, value):
+    """A nightstand value as the nightstand reads it: on the way out of config.json here, and
+    in its own file (life/nightstand.py). A switch is true or false, the cup's numbers are
+    numbers of 0 or more. (value, why not): why
     not is "" when it can be read. Anything else goes as it is."""
     if key == "enabled":
         if isinstance(value, bool):
@@ -276,7 +277,7 @@ def _move(data):
                 if item is not None and f"{old}.{key}" in RETIRED:
                     dropped += 1                    # did nothing already: not carried over
                     continue
-                value, why = _moving(key, value)
+                value, why = stand_value(key, value)
                 if why:
                     lost.append(f"{where}.{key} ({why})")
                     continue

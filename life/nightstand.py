@@ -35,7 +35,7 @@ import threading
 import time
 
 import config
-from core import logbook
+from core import config_file, logbook
 
 FILE = os.path.join(config.BASE_DIR, "portrait", "nightstand.json")            # yours, never pushed
 EXAMPLE = os.path.join(config.BASE_DIR, "portrait", "nightstand.example.json")  # shipped: yours is made from it
@@ -102,15 +102,35 @@ def _load():
             logbook.warn("nightstand", "%s: %s has no prop, so nothing to show: left out", FILE, key)
             continue
         spoken = key.replace("_", " ")
-        words = entry.get("words") if isinstance(entry.get("words"), list) else []
+        on, why = config_file.stand_value("enabled", entry.get("enabled", True))
+        if why:
+            logbook.warn("nightstand", "%s: %s's enabled: %s, so it's on (true or false)", FILE, key, why)
+            on = True
         name = str(entry.get("name") or f"your {spoken}")
-        got[key] = {**entry, "enabled": entry.get("enabled", True) is not False,
+        got[key] = {**entry, "enabled": on,
                     "hands": key in ROUTINES or entry.get("hands") is True,      # the routines hold theirs: always held
                     "keeps_asleep": entry.get("keeps_asleep") is True, "name": name,
                     "out": str(entry.get("out") or name), "short": str(entry.get("short") or f"the {spoken}"),
                     "prop": str(entry.get("prop") or "").strip(),
-                    "words": tuple(w for w in (" ".join(str(x).lower().split()) for x in words) if w) or (spoken,)}
+                    "words": _words(key, entry.get("words")) or (spoken,)}
     return got
+
+
+def _words(key, words):
+    """A thing's words, the ones that can be matched: letters and digits in any script, with
+    spaces, hyphens and apostrophes ("moon-cat", "o'clock"). A word with other symbols in it
+    ("c++", "(fan)") would be matched without them, as something else, so it's left out and
+    said in the log."""
+    kept = []
+    for word in words if isinstance(words, list) else []:
+        word = " ".join(str(word).lower().split())
+        if not word:
+            continue
+        if not re.fullmatch(r"[\w\s'\-]+", word) or not _plain(word):
+            logbook.warn("nightstand", "%s: %s's word %r has symbols in it and can't be matched: left out", FILE, key, word)
+            continue
+        kept.append(word)
+    return tuple(kept)
 
 
 def number(item, key, default):
@@ -195,8 +215,6 @@ def save_setting(path, raw):
 
 def write(data):
     """The file, one line for each thing (core/config_file.py write_stand)."""
-    from core import config_file
-
     config_file.write_stand(data, FILE)
     _file["stamp"] = None                                  # read again at once: the same second's stamp may not move
 
@@ -463,19 +481,26 @@ def short(things):
     return _and(_entry(i)["short"] for i in things) if things else "nothing"
 
 
+_UNSPACED = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")   # kana, CJK: no spaces between words
+
+
 def _plain(text):
     """Lower case, words only, one space between: "Moon-Cat!" is "moon cat". Letters of any script."""
     return " ".join(re.sub(r"[\W_]+", " ", str(text or "").lower()).split())
 
 
 def named(text):
-    """The items something said names, in the order they're said."""
+    """The items something said names, in the order they're said. A word in Japanese or Chinese,
+    written without spaces, is found inside what's said ("ミルクをください" names ミルク)."""
     said = f" {_plain(text)} "
     found = {}
     for item, info in items().items():
         for word in info["words"]:
             word = _plain(word)
-            at = re.search(rf" {re.escape(word)}s? ", said) if word else None
+            if not word:
+                continue
+            at = (re.search(re.escape(word), said) if _UNSPACED.search(word)
+                  else re.search(rf" {re.escape(word)}s? ", said))
             if at:
                 found[item] = min(found.get(item, at.start()), at.start())
     return sorted(found, key=found.get)

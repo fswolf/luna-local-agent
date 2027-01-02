@@ -498,10 +498,25 @@ class ItsFile(Base):
                 config.save_any(path, raw)
 
     def test_words_are_words_whatever_is_in_them(self):
-        stand_file.change("fan", prop="fan", words=["c++ fan", "(fan)", "éventail", "ぬいぐるみ", "", "  Paper   FAN "])
-        for said, want in {"my c++ fan": ["fan"], "the (fan) please": ["fan"], "un éventail": ["fan"], "ぬいぐるみ": ["fan"],
-                           "a paper fan": ["fan"], "fanatic": [], "a c": []}.items():
+        with mock.patch.object(nightstand.logbook, "warn") as warned:
+            stand_file.change("fan", prop="fan", words=["c++ fan", "(fan)", "!!!", "éventail", "ぬいぐるみ", "", "  Paper   FAN ",
+                                                        "o'clock fan", "moon-fan", 7])
+            self.assertEqual(nightstand.items()["fan"]["words"], ("éventail", "ぬいぐるみ", "paper fan", "o'clock fan", "moon-fan", "7"))
+        self.assertEqual(sorted(str(c[0][4]) for c in warned.call_args_list), ["!!!", "(fan)", "c++ fan"])
+        for said, want in {"un éventail": ["fan"], "ぬいぐるみ": ["fan"], "ぬいぐるみをください": ["fan"], "a paper fan": ["fan"],
+                           "the Moon-Fan": ["fan"], "my moon fan": ["fan"], "an o'clock fan": ["fan"],
+                           "my c++ fan": [], "a c fan": [], "the (fan)": [], "fanatic": []}.items():
             self.assertEqual(nightstand.named(said), want, said)
+        stand_file.change("fan", words=["++"])
+        self.assertEqual(nightstand.items()["fan"]["words"], ("fan",))                      # none left: its name
+
+    def test_enabled_is_true_or_false(self):
+        with mock.patch.object(nightstand.logbook, "warn") as warned:
+            for value, on in (("no", False), (0, False), ("off", False), ("false", False), (False, False),
+                              ("yes", True), (1, True), ("maybe", True), (None, True)):
+                stand_file.change("blanket", enabled=value)
+                self.assertEqual(nightstand.enabled("blanket"), on, value)
+        self.assertEqual(len(warned.call_args_list), 2)                                    # "maybe" and null
 
     def test_the_routines_are_always_held(self):
         stand_file.change("cup", hands=False)

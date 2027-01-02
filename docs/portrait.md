@@ -706,12 +706,12 @@ yours once; one you take out stays out. One line for each thing:
 
 | Key | What it is |
 |---|---|
-| `enabled` | On the nightstand or not (`true` or `false`). Also in the Nightstand section of the settings page, which saves to this file; a reset there puts back the shipped value |
+| `enabled` | On the nightstand or not (`true` or `false`; anything else counts as on, with a line in the log). Also in the Nightstand section of the settings page, which saves to this file; a reset there puts back the shipped value |
 | `name` | What it's called on the list of what's there: "your blanket" |
 | `out` | Where it is once it's out: "your blanket round your shoulders" |
 | `short` | What it's called in a list: "the blanket" |
 | `hands` | `true`: held, one held thing at a time. `false`: worn, with anything |
-| `words` | What people call it, for the tool, free time and `/nightstand` |
+| `words` | What people call it, for the tool, free time and `/nightstand`: letters and digits in any language, with spaces, hyphens and apostrophes. A word with other symbols in it ("c++") is left out, with a line in the log |
 | `prop` | Its model in `portrait/props/`, by name without `.glb` |
 | `keeps_asleep` | `true`: stays in the arms when the avatar dozes off (Mochi) |
 
