@@ -846,9 +846,9 @@ def reset_setting(path):
     if path in KEY_FILES:
         return save_key(path, "")
     if path.startswith("nightstand."):
-        from life import nightstand               # its own file: back to on, or the cup's own numbers
+        from life import nightstand               # its own file: back to what's shipped
 
-        default = nightstand.DEFAULTS.get(path.split(".")[-1])
+        default = nightstand.shipped(path)
         if default is None or nightstand.setting(path) == default:
             return False
         nightstand.save_setting(path, default)

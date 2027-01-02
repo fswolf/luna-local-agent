@@ -67,6 +67,18 @@ Everything runs locally. No cloud APIs required.
 
 Every feature has a page in the [documentation](docs/README.md).
 
+## Desktop app, browser or terminal
+
+<img width="1210" alt="Luna's web window: the chat on the left, with the replies in the middle, your messages on the left and the agent's notes in small yellow boxes on the right, beside the portrait reading a book in its room" src="assets/web-ui.jpg" />
+
+<img width="1210" alt="Luna in the terminal: the status box and the conversation on the left, beside the animated portrait" src="assets/luna-desktop.png" />
+
+Three ways to use it, all the same agent and the same conversation:
+
+- **The desktop app:** a download that connects to your model server ([the desktop app](#the-desktop-app))
+- **The web UI:** `./start_web.sh` (or `./start.sh --web`) opens the chat in a window of its own beside the portrait, with no terminal; the one you started it from can close
+- **The terminal:** `./start.sh` is the full-screen terminal interface, for a server or an SSH session where the agent works as a tasked bot with no portrait at all. `/chat` opens the web window beside it
+
 ## See inside it
 
 <img width="1210" alt="The live view: the reply streaming in, each word shaded by its probability, with the second look and review flags underneath" src="assets/live-view.png" />

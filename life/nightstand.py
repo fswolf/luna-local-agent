@@ -43,7 +43,7 @@ ROUTINES = ("book", "mochi", "cup")      # the ones with a routine of their own 
 _KEPT = "nightstand"            # what's out, in the notebook, for the next start
 WATCH_EVERY = 15                # seconds between looks at the simple ones (tick)
 NUMBERS = ("minutes", "sip_minutes", "wake")     # a thing's settings that are numbers (the cup's)
-DEFAULTS = {"enabled": True, "minutes": 40, "sip_minutes": 4, "wake": 0.03}   # what a reset puts back
+DEFAULTS = {"enabled": True, "minutes": 40, "sip_minutes": 4, "wake": 0.03}   # when the shipped file doesn't say
 
 _file = {"stamp": None, "items": {}}
 _out = {}                      # the simple ones: out or not
@@ -139,6 +139,20 @@ def setting(path):
     if len(parts) != 3 or parts[0] != "nightstand":
         return None
     return items().get(parts[1], {}).get(parts[2])
+
+
+def shipped(path):
+    """What the shipped file (nightstand.example.json) has for a nightstand.<thing>.<key>:
+    what a reset puts back. DEFAULTS when it doesn't say; None for a thing it doesn't have."""
+    parts = path.split(".")
+    try:
+        with open(EXAMPLE, encoding="utf-8") as f:
+            entry = json.load(f).get(parts[1])
+    except (OSError, ValueError, IndexError, AttributeError):
+        entry = None
+    if not isinstance(entry, dict):
+        return DEFAULTS.get(parts[-1]) if parts[-1] == "enabled" else None
+    return entry.get(parts[-1], DEFAULTS.get(parts[-1]))
 
 
 def save_setting(path, raw):

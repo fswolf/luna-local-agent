@@ -509,12 +509,16 @@ class ItsFile(Base):
         self.assertEqual(nightstand.number("cup", "wake", 0.03), 0.03)
 
     def test_reset(self):
-        config.save_any("nightstand.binky.enabled", "off")
+        config.save_any("nightstand.blanket.enabled", "off")
         config.save_any("nightstand.cup.minutes", "25")
-        self.assertTrue(config.reset_setting("nightstand.binky.enabled"))
+        self.assertTrue(config.reset_setting("nightstand.blanket.enabled"))
+        self.assertTrue(config.reset_setting("nightstand.binky.enabled"))                # on in the test's copy: shipped off
         self.assertTrue(config.reset_setting("nightstand.cup.minutes"))
         self.assertFalse(config.reset_setting("nightstand.cup.minutes"))                 # at it already
-        self.assertEqual((nightstand.setting("nightstand.binky.enabled"), nightstand.setting("nightstand.cup.minutes")), (True, 40))
+        self.assertEqual([nightstand.setting(f"nightstand.{p}") for p in ("blanket.enabled", "binky.enabled", "cup.minutes")],
+                         [True, False, 40])
+        stand_file.change("fan", prop="fan", enabled=False)
+        self.assertTrue(config.reset_setting("nightstand.fan.enabled"))                 # not shipped: on
         self.assertEqual(config.current("nightstand.cup.minutes"), 40)
         self.assertEqual(config.file_of("nightstand.cup.minutes"), "portrait/nightstand.json")
 
@@ -549,12 +553,13 @@ class ItsFile(Base):
     def test_the_shipped_one_until_yours_is_made(self):
         os.remove(nightstand.FILE)
         nightstand._file["stamp"] = "gone"
-        self.assertIn("binky", nightstand.have())                          # read from the example
-        config.save_any("nightstand.binky.enabled", "off")
+        self.assertIn("blanket", nightstand.have())                        # read from the example
+        self.assertNotIn("binky", nightstand.have())                       # shipped switched off
+        config.save_any("nightstand.blanket.enabled", "off")
         self.assertTrue(os.path.exists(nightstand.FILE))                   # yours, made by the save
-        self.assertNotIn("binky", nightstand.have())
+        self.assertNotIn("blanket", nightstand.have())
         with open(stand_file.SHIPPED, encoding="utf-8") as f:
-            self.assertIn('"binky": {"enabled": true', f.read())              # the shipped one untouched
+            self.assertIn('"blanket": {"enabled": true', f.read())            # the shipped one untouched
 
     def test_the_shipped_file(self):
         with open(stand_file.SHIPPED, encoding="utf-8") as f:
@@ -563,6 +568,8 @@ class ItsFile(Base):
 
         data = json.loads(text)
         self.assertEqual(list(data), ["_about", "book", "mochi", "cup", "glowsticks", "blanket", "binky"])
+        self.assertEqual({k: v["enabled"] for k, v in data.items() if k != "_about"},
+                         {"book": True, "mochi": True, "cup": True, "glowsticks": False, "blanket": True, "binky": False})
         from core import config_file
 
         path = os.path.join(self.dir, "again.json")

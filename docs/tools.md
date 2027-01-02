@@ -56,7 +56,7 @@ blurred here). Click a long one to read all of it.
 | `read_manual` | Luna's manual (these docs): what it can do and the exact command or setting for it, so "how do I get you to play chess?" gets `/chess on`. Everyday words find the right page too: "can I talk to you from my phone?" finds [Stations](stations.md) |
 | `make_texture` | New textures for the 3D avatar through ComfyUI, from a template ([Textures](textures.md)) |
 | `change_outfit` | Changes what the avatar has on: a piece on or off, an outfit (the nightgown), an underwear set by name, or back into its everyday clothes. The model's choice: it can do all of what you ask, part of it, or none. Only on a model with outfits, sets or clothes that come off ([Companion](companion.md#the-avatars-clothes)) |
-| `use_nightstand` | Takes something from the avatar's nightstand or puts it back: what's switched on in `portrait/nightstand.json` (as shipped: the book, Mochi the plushie, the coffee cup, glow sticks, a blanket, a binky). The model's choice. Only on a 3D model ([Portrait](portrait.md#the-nightstand)) |
+| `use_nightstand` | Takes something from the avatar's nightstand or puts it back: what's switched on in `portrait/nightstand.json` (as shipped: the book, Mochi the plushie, the coffee cup and a blanket, with glow sticks and a binky switched off). The model's choice. Only on a 3D model ([Portrait](portrait.md#the-nightstand)) |
 | `send_email` | Send or reply as you: **off until you switch it on, then you approve every one** |
 | `read_page` | Open a link and read it, not just the search snippet |
 | `research` | Search, read the top pages at once, keep the parts that answer the question |

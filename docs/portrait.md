@@ -657,8 +657,9 @@ and does small idle things:
 ### The nightstand
 
 Things the avatar can have with it: as shipped, a book, Mochi the plushie, a
-coffee cup, glow sticks, a blanket and a binky. Nothing comes out by the clock or
-the mood. The model picks:
+coffee cup, glow sticks, a blanket and a binky. The glow sticks and the binky ship
+switched off; switch them on in the settings page's Nightstand section. Nothing
+comes out by the clock or the mood. The model picks:
 
 - **in conversation**, with the `use_nightstand` tool. Writing "*hugs Mochi*"
   without calling it changes nothing on screen;
@@ -705,7 +706,7 @@ yours once; one you take out stays out. One line for each thing:
 
 | Key | What it is |
 |---|---|
-| `enabled` | On the nightstand or not. Also in the Nightstand section of the settings page, which saves to this file |
+| `enabled` | On the nightstand or not (`true` or `false`). Also in the Nightstand section of the settings page, which saves to this file; a reset there puts back the shipped value |
 | `name` | What it's called on the list of what's there: "your blanket" |
 | `out` | Where it is once it's out: "your blanket round your shoulders" |
 | `short` | What it's called in a list: "the blanket" |
