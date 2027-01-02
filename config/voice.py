@@ -67,7 +67,7 @@ VOICE = _tts_env("VOICE", setting("voice", "af_bella"))
 # OpenAI speech API (voice/openai_speech.py: Kokoro-FastAPI, Pocket TTS and
 # Chatterbox wrappers, OpenAI itself); "elevenlabs" is ElevenLabs' cloud voices
 # (voice/elevenlabs.py), with its own block below and the key in
-# ~/.config/ai-voice/elevenlabs.json.
+# ~/.config/luna/elevenlabs.json.
 TTS_PROVIDER = str(_tts_cfg.get("provider", "kokoro") or "kokoro").strip().lower()
 _openai_cfg = _tts_cfg.get("openai") if isinstance(_tts_cfg.get("openai"), dict) else {}
 TTS_OPENAI_MODEL = str(_openai_cfg.get("model", "tts-1") or "tts-1")

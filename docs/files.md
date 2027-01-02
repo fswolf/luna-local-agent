@@ -58,7 +58,7 @@ value on the page; either saves it to `config.json` and applies at once:
 | write | ask / allow / off | `write_file`, `edit_file`. *allow* is the saved form of `A`: it lasts across restarts, and Luna's folder, `~/.config` and `~/.local` still ask |
 | execute | ask / off | `run_command`. There's no saved allow: every command asks, until you press A on one for [yes to all](#yes-to-all-commands) this session (a project's background work in its own folder, and commands a project's [rules](projects.md#what-the-chat-may-do-without-asking) name, are the other exceptions) |
 | home | ask / allow | Smart-home changes. *allow* still asks for locks, doors, alarms and valves |
-| email | allow / off | Reading your email (`email.enabled`). Needs a login in `~/.config/ai-voice/email.json` ([Email](email.md)) |
+| email | allow / off | Reading your email (`email.enabled`). Needs a login in `~/.config/luna/email.json` ([Email](email.md)) |
 | send email | ask / off | Sending as you (`email.send`). There's no allow: every message shows in full and asks |
 
 *off* takes the tools away entirely, so they don't cost any context
@@ -72,7 +72,7 @@ the popup, and neither the model nor a reflexive `Y` gets past it:
 - keys and logins: `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.azure`,
   `~/.kube`, `~/.docker`, `~/.config/gh`, `~/.config/gcloud`,
   `~/.config/git`, `~/.claude`, `~/.codex`, `~/.cargo/credentials.toml`,
-  `~/.vault-token`, and `~/.config/ai-voice` (Luna's own credentials)
+  `~/.vault-token`, and `~/.config/luna` (Luna's own credentials)
 - keyrings, password stores and wallets (Bitcoin, Electrum, Ethereum, Exodus, the Nano node)
 - browser, mail and chat app profiles (their cookies are logins),
   including the snap and Flatpak copies, `~/Library` on a Mac and
@@ -290,7 +290,7 @@ Some commands still ask every time, and the popup says why:
 | Hidden code | `python -c`, `bash -c`, `eval`, `$(...)`, backticks, anything piped into `sh` or `python3` |
 | Where code runs later | shell startup files (`.bashrc`, `.profile`), `~/.config`, `~/.local`, Luna's own folder, even appending |
 | Names the line doesn't spell out | `> $FILE`, `cp *.txt folder/` onto files already there, a command named by a variable |
-| Keys and passwords | anything naming `.ssh`, `.gnupg`, Luna's logins in `~/.config/ai-voice` |
+| Keys and passwords | anything naming `.ssh`, `.gnupg`, Luna's logins in `~/.config/luna` |
 | Private paths | any path the file tools refuse (the list above): `cat ~/.bitcoin/wallet.dat`, `cp -r ~/Nano`, `tar` of a browser profile |
 | sudo, background runs | always asked, as before |
 

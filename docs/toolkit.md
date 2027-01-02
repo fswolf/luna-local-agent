@@ -230,7 +230,7 @@ looks inside it, on the server: for when a site looks clean from outside
 but a log shows a payload, and you need to know whether a file was
 planted. It's a plugin, off until `/webtriage on`.
 
-Its targets live outside the repo, in `~/.config/ai-voice/webtriage.json`:
+Its targets live outside the repo, in `~/.config/luna/webtriage.json`:
 each one a web root, on this computer or over SSH with a key, and the
 logs to read. Then ask in words, with the log or the identifiers:
 

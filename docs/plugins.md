@@ -21,7 +21,7 @@ Plugins:
   [on ] youtube      answers live chat out loud
   [off] example      a template - connects to nothing, answers nothing
   [--] twitch        no API key - see plugins/twitch.py
-  [--] discord       no bot token - put it in ~/.config/ai-voice/discord.json
+  [--] discord       no bot token - put it in ~/.config/luna/discord.json
   [!!] mygame        didn't load: ModuleNotFoundError: No module named 'pygame'
 ```
 
@@ -39,7 +39,7 @@ server) are both flagged, worked out from the tools themselves.
 
 **Plugins are tracked in git, all of them**, including any you add
 later, so keep anything private out of the file itself. Credentials go
-in `~/.config/ai-voice/`, and channel or account names in
+in `~/.config/luna/`, and channel or account names in
 `config.json`.
 
 ## Writing one
@@ -93,7 +93,7 @@ GitHub. Read yours from the environment or from a file outside the repo
 entirely:
 
 ```python
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/yourplugin.json")
+CREDENTIALS_FILE = os.path.expanduser("~/.config/luna/yourplugin.json")
 key = os.environ.get("YOURPLUGIN_KEY", "") or _stored().get("apikey", "")
 ```
 
@@ -375,7 +375,7 @@ pip install discord.py
 Credentials go outside the repo:
 
 ```jsonc
-// ~/.config/ai-voice/discord.json
+// ~/.config/luna/discord.json
 {"token": "your-bot-token", "owner_ids": [123456789012345678]}
 ```
 
@@ -449,7 +449,7 @@ running something. These guards stay on in every mode:
 |-------|-----|
 | Only `owner_ids` are obeyed; everyone else is ignored and logged | Without it, anyone who can type in the channel has remote access |
 | The Permissions switches in the tools pane | Execute *off* takes commands away from Discord too; read and write *off* the same |
-| The file deny list (`.ssh`, `.gnupg`, `.env`, `~/.config/ai-voice`, keys, shell startup files) | `read_file` and `write_file` refuse them, including the bot token. A *command* isn't bound by it |
+| The file deny list (`.ssh`, `.gnupg`, `.env`, `~/.config/luna`, keys, shell startup files) | `read_file` and `write_file` refuse them, including the bot token. A *command* isn't bound by it |
 | File writes to Luna's own folder, `~/.config`, `~/.local` always ask, even on `auto` | A write there is code that runs later |
 
 The approver is attached to the Discord turn's own thread by
@@ -474,5 +474,5 @@ Discord doesn't need them any more.
 | Write-guard on its own code by path string | **no.** Paths are resolved, and the app folder is excluded outright |
 
 Both plugins are tracked in git like every other plugin. Neither holds
-anything personal: the token lives in `~/.config/ai-voice/`, and your
+anything personal: the token lives in `~/.config/luna/`, and your
 jobs in the gitignored `agent/cron.json`.

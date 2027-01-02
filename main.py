@@ -10,6 +10,7 @@ import threading
 from core import config_file
 
 config_file.update()      # config.json with every setting in it (core/config_file.py), before it's read
+config_file.migrate_user_dir()   # ~/.config/ai-voice -> ~/.config/luna, once, before the keys are read
 
 import config  # noqa: E402
 from config import AGENT_NAME, VOICE, TTS_URL, LM_URL, LLM_BACKEND

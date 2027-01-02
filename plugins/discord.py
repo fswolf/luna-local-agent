@@ -17,7 +17,7 @@ deny list (keys, .ssh, .env, shell startup files) applies either way.
 
 Credentials stay outside the repo:
 
-    // ~/.config/ai-voice/discord.json
+    // ~/.config/luna/discord.json
     {"token": "your-bot-token", "owner_ids": [123456789012345678]}
 
 The token comes from the Discord Developer Portal (Bot -> Reset
@@ -50,7 +50,7 @@ from core import logbook
 NAME = "discord"
 SUMMARY = "remote access - the owner talks to Luna from Discord"
 
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/discord.json")
+CREDENTIALS_FILE = config.user_file("discord.json")
 MAX_CHUNK = 1900  # Discord's limit is 2000
 
 DEFAULTS = {"channel": "", "speak": False, "remember": True, "tools": None,

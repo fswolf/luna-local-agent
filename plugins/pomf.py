@@ -23,7 +23,7 @@ connectToChat("YourName", "12345") - the second argument is it.
 
 That id and the API key are one credential - the key belongs to that
 account - so they live together, outside the repo, in
-~/.config/ai-voice/pomf.json:
+~/.config/luna/pomf.json:
 
     {"user_id": "94652", "apikey": "..."}
 
@@ -53,7 +53,7 @@ ORIGIN = "https://pomf.tv"
 # rather than on a timer of its own.
 PING_SECONDS = 25
 RECV_TIMEOUT = 30
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/pomf.json")
+CREDENTIALS_FILE = config.user_file("pomf.json")
 
 _room = None
 _thread = None

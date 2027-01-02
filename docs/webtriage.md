@@ -16,16 +16,16 @@ It is a plugin, off until you switch it on:
 
 ## Targets
 
-Targets live outside the repo, in `~/.config/ai-voice/webtriage.json`:
+Targets live outside the repo, in `~/.config/luna/webtriage.json`:
 
 ```json
 {"targets": {
   "client-site": {
-    "host": "ryan@192.168.0.82",
-    "root": "/var/www/osticket",
+    "host": "you@server.example",
+    "root": "/var/www/site",
     "logs": ["/var/log/apache2/access.log", "/var/log/apache2/error.log"]
   },
-  "local-site": {"root": "/home/ryan/public_html"}
+  "local-site": {"root": "~/public_html"}
 }}
 ```
 
@@ -90,6 +90,9 @@ with counts and what could not be checked.
   report says what it could not check.
 - **No root or sudo.** It checks what the SSH user can read. A log it
   cannot read is reported as not readable.
+- **Linux hosts.** The file list and the "since" window use GNU find's
+  `-printf` and `-newermt`; on another system they come back empty and the
+  report says so.
 - **No database or baseline yet.** Ticket rows still need a manual
   query, and there is no saved baseline or patch history. The
   `git status` list shows working-tree changes when the app has a git

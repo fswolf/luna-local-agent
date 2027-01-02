@@ -233,7 +233,7 @@ answers alike, a firewall or proxy is answering for them, and it's ignored
 it rather than mapping 254 ghosts.
 
 **A router or switch over SNMP** gives MACs for every VLAN it routes, in
-one read. Put it outside the repo, in `~/.config/ai-voice/netmap.json`:
+one read. Put it outside the repo, in `~/.config/luna/netmap.json`:
 
 ```
 {"snmp": [{"host": "10.0.0.1", "community": "public"}]}

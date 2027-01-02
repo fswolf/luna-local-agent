@@ -89,6 +89,21 @@ AGENT_FILE = os.path.join(AGENT_DIR, "agent.json")
 CONFIG_FILE = os.path.join(BASE_DIR, "config.json")
 MEMORY_FILE = os.path.join(AGENT_DIR, "memory.json")
 
+# The user's own config folder: API keys, bot tokens and target lists that
+# don't belong in the repo. ~/.config/luna on Linux and macOS, %APPDATA%\luna
+# on Windows. One place defines the name; a plugin reads a file through
+# config.user_file("webtriage.json") and never spells the path out.
+if os.name == "nt":
+    USER_DIR = os.path.abspath(os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "luna"))
+else:
+    USER_DIR = os.path.abspath(os.path.expanduser("~/.config/luna"))
+
+
+def user_file(name):
+    """A file in the user's own config folder: user_file("webtriage.json")."""
+    return os.path.join(USER_DIR, str(name))
+
+
 agent = _load_json(AGENT_FILE)
 settings = _load_json(CONFIG_FILE)
 memory = _load_json(MEMORY_FILE)
@@ -279,4 +294,3 @@ def apply_agent(data):
 
 
 GENERATION = setting("generation", {})
-

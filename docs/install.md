@@ -201,7 +201,7 @@ release (Vulkan, or Metal on a Mac, under 50 MB) and a Qwen 3.5 model sized
 for your graphics card into Luna's folder, with a progress bar, then starts
 it (the same as `bash installer/install.sh --only llama --backend llama
 --prebuilt`). Luna starts the moment one answers with a model loaded, and what it found is saved (`llm` in
-`config.json`; a key goes in `~/.config/ai-voice/llm.json`, outside the
+`config.json`; a key goes in `~/.config/luna/llm.json`, outside the
 repo), so next time it starts straight away. "Not now" closes it. Running it
 again while Luna is up just opens the window. `--web --here` keeps it on the terminal instead (Ctrl+C quits).
 Plain `./start.sh` is the terminal screen, as before.
@@ -362,7 +362,7 @@ Two more keys in the same block, both optional:
 | Key | |
 |-----|--|
 | `model` | The model id to ask for, like `"qwen3.8-27b"`. Leave it out and Luna uses whatever the server has loaded. Set it on a server that holds several models (LM Studio with JIT loading, Ollama, vLLM); if that model isn't there, Luna shows offline instead of quietly using another |
-| `api_key` | For a server that wants a key (LM Studio with authentication, vLLM `--api-key`, a hosted OpenAI-compatible endpoint). Better kept outside the repo in `~/.config/ai-voice/llm.json` as `{"api_key": "..."}`. Not needed for llama.cpp: `server/llama/.api_key` is used automatically |
+| `api_key` | For a server that wants a key (LM Studio with authentication, vLLM `--api-key`, a hosted OpenAI-compatible endpoint). Better kept outside the repo in `~/.config/luna/llm.json` as `{"api_key": "..."}`. Not needed for llama.cpp: `server/llama/.api_key` is used automatically |
 
 **The model on another machine.** Put that machine's address in the
 URLs above (`http://192.168.1.50:8080/...`), then on the model machine:
@@ -624,7 +624,7 @@ the other one. On the settings page it's **tts.provider**.
   servers accept or ignore. Set it when the server's docs name another.
 - **A key** only when the server wants one (OpenAI's own does; one at home
   usually doesn't). Type it into `tts.api_key` on the settings page, which
-  keeps it outside the repo in `~/.config/ai-voice/tts.json` (`{"api_key": "..."}`,
+  keeps it outside the repo in `~/.config/luna/tts.json` (`{"api_key": "..."}`,
   readable by you only) rather than in config.json. Empty clears it.
   `TTS_API_KEY` in the environment wins over the file.
 - **Audio** is asked for as WAV, including the streamed kind some servers
@@ -650,7 +650,7 @@ ElevenLabs** to be spoken, and it costs whatever your ElevenLabs plan
 charges per character. Everything else stays local.
 
 1. Put your API key outside the repo, in
-   `~/.config/ai-voice/elevenlabs.json`:
+   `~/.config/luna/elevenlabs.json`:
 
    ```json
    {"api_key": "your key"}

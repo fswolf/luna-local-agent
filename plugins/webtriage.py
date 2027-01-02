@@ -4,14 +4,14 @@
     /webtriage off       it goes
     /webtriage           the configured targets
 
-Targets live outside the repo, in ~/.config/ai-voice/webtriage.json:
+Targets live outside the repo, in ~/.config/luna/webtriage.json:
 
     {"targets": {
-        "client-site": {"host": "ryan@192.168.0.82",
-                        "root": "/var/www/osticket",
+        "client-site": {"host": "you@server.example",
+                        "root": "/var/www/site",
                         "logs": ["/var/log/apache2/access.log",
                                  "/var/log/apache2/error.log"]},
-        "local-site":  {"root": "/home/ryan/public_html"}
+        "local-site":  {"root": "~/public_html"}
     }}
 
 host is optional: without it the root is on this computer. Everything
@@ -31,7 +31,9 @@ working-tree changes.
 Targets are outside the repo because client hostnames and paths are
 not for GitHub. The check is a fast read, not a forensic examination:
 it only finds what is still there and readable, and it says what it
-could not check.
+could not check. The file checks assume a Linux host (GNU find's -printf
+and -newermt); on another system the file list and the "since" window
+come back empty and the report says so.
 """
 import json
 import os
@@ -41,13 +43,14 @@ import shutil
 import subprocess
 import time
 
+import config
 from core import logbook
 
 NAME = "webtriage"
 SUMMARY = "read-only checks inside a web app: indicators, suspicious PHP, logs, changes"
 TITLE = "Webtriage"
 
-TARGETS_FILE = os.path.expanduser("~/.config/ai-voice/webtriage.json")
+TARGETS_FILE = config.user_file("webtriage.json")
 MAX_LINES = 200
 SECTION_TIMEOUT = 45
 SCAN_TIMEOUT = 240
@@ -55,14 +58,6 @@ MAX_INDICATORS = 30
 MAX_INDICATOR_CHARS = 200
 
 _running = False
-
-# The high-signal patterns are short webshells. Anything else in the
-# combined grep is a heuristic and reported at MED.
-_HIGH_CODE = re.compile(
-    r"<\?=\s*\$_(?:POST|GET|REQUEST|COOKIE|SERVER)\s*\["
-    r"|<\?php\s+(?:eval|assert|system|shell_exec|passthru|popen|exec)\s*\(\s*\$_(?:POST|GET|REQUEST|COOKIE)",
-    re.IGNORECASE,
-)
 
 
 class Cant(Exception):
@@ -200,9 +195,12 @@ tmo find . -type f \
      -o -ipath '*/attachments/*' -o -ipath '*/avatars/*' -o -ipath '*/images/*' \) \
   -printf 'UPLOAD\t%P\t%s\t%T@\n' 2>/dev/null | head -n __MAX__
 
-SUSPECT='<\?=[[:space:]]*\$_(POST|GET|REQUEST|COOKIE|SERVER)[[:space:]]*\[|<\?php[[:space:]]+(eval|assert|system|shell_exec|passthru|popen|exec)[[:space:]]*\([[:space:]]*\$_(POST|GET|REQUEST|COOKIE)|eval[[:space:]]*\(|base64_decode[[:space:]]*\(|gzinflate[[:space:]]*\(|gzuncompress[[:space:]]*\(|gzdecode[[:space:]]*\(|assert[[:space:]]*\(|(^|[^[:alnum:]_])(system|shell_exec|passthru|popen|proc_open|exec)[[:space:]]*\(|create_function[[:space:]]*\(|preg_replace[[:space:]]*\([^)]*/e'
-tmo grep -rInI -m 1 -E "$SUSPECT" --include='*.php' --exclude-dir=.git "$ROOT" 2>/dev/null \
-  | head -n __MAX__ | awk '{ print "PHPCODE\t" $0 }'
+HIGH='<\?=[[:space:]]*\$_(POST|GET|REQUEST|COOKIE|SERVER)[[:space:]]*\[|<\?php[[:space:]]+(eval|assert|system|shell_exec|passthru|popen|exec)[[:space:]]*\([[:space:]]*\$_(POST|GET|REQUEST|COOKIE)|preg_replace[[:space:]]*\([^)]*/e|create_function[[:space:]]*\('
+LOW='(^|[^[:alnum:]_>-])(eval|base64_decode|gzinflate|exec|system)[[:space:]]*\('
+tmo grep -rInI -m 1 -E "$HIGH" --include='*.php' --exclude-dir=.git "$ROOT" 2>/dev/null \
+  | head -n __MAX__ | awk '{ print "PHPHIGH\t" $0 }'
+tmo grep -rInI -m 1 -E "$LOW" --include='*.php' --exclude-dir=.git "$ROOT" 2>/dev/null \
+  | head -n __MAX__ | awk '{ print "PHPLOW\t" $0 }'
 
 if [ ${#TERMS[@]} -gt 0 ]; then
   TA=()
@@ -217,14 +215,24 @@ fi
 
 LA=()
 for t in "${TERMS[@]}"; do LA+=(-e "$t"); done
-for n in "${NAMES[@]}"; do LA+=(-e "$n"); done
 for n in "${FOUND_NAMES[@]}"; do LA+=(-e "$n"); done
+NA=()
+for n in "${NAMES[@]}"; do
+  rx=$(printf '%s' "$n" | sed 's/\./\\./g; s/\*/.*/g; s/?/./g')
+  NA+=(-e "$rx")
+done
 for log in "${LOGS[@]}"; do
   if [ ! -e "$log" ]; then printf 'LOG_MISSING\t%s\n' "$log"; continue; fi
   if [ ! -r "$log" ]; then printf 'LOG_UNREADABLE\t%s\n' "$log"; continue; fi
-  [ ${#LA[@]} -eq 0 ] && continue
-  tmo grep -anF "${LA[@]}" -- "$log" 2>/dev/null | tail -n 60 \
-    | awk -v p="$log" '{ print "LOG\t" p "\t" $0 }'
+  [ ${#LA[@]} -eq 0 ] && [ ${#NA[@]} -eq 0 ] && continue
+  if [ ${#LA[@]} -gt 0 ]; then
+    tmo grep -anF "${LA[@]}" -- "$log" 2>/dev/null | tail -n 60 \
+      | awk -v p="$log" '{ print "LOG\t" p "\t" $0 }'
+  fi
+  if [ ${#NA[@]} -gt 0 ]; then
+    tmo grep -anE "${NA[@]}" -- "$log" 2>/dev/null | tail -n 60 \
+      | awk -v p="$log" '{ print "LOG\t" p "\t" $0 }'
+  fi
 done
 
 if command -v git >/dev/null 2>&1 && git -C . rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -246,24 +254,20 @@ def _run(spec, script):
         argv = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8"]
         if spec.get("port"):
             argv += ["-p", str(spec["port"])]
-        argv += [spec["host"], "bash", "-s"]
+        argv += ["--", spec["host"], "bash", "-s"]
     else:
         argv = ["bash", "-s"]
     try:
-        result = subprocess.run(
-            argv,
-            input=script,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=SCAN_TIMEOUT,
-        )
+        proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except FileNotFoundError:
         raise Cant(f"{'ssh' if spec['host'] else 'bash'} isn't installed")
+    try:
+        out, err = proc.communicate(input=script.encode("utf-8"), timeout=SCAN_TIMEOUT)
+        return proc.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
     except subprocess.TimeoutExpired:
-        raise Cant(f"The scan took longer than {SCAN_TIMEOUT} seconds and was stopped.")
-    return result.returncode, result.stdout or "", result.stderr or ""
+        proc.kill()
+        out, err = proc.communicate()
+        return 124, (out or b"").decode("utf-8", "replace"), (err or b"").decode("utf-8", "replace")
 
 
 # ---------------------------------------------------------------------------
@@ -337,6 +341,7 @@ def _report(name, spec, names, terms, since, rc, out, err):
         why = " | ".join(line.strip() for line in err.splitlines()[:3] if line.strip()) or f"exit {rc}"
         return f"webtriage: couldn't run on {spec['host'] or 'this computer'}: {why}"
 
+    complete = "DONE" in sections
     high, med, low, info, ok = [], [], [], [], []
     seen = set()
 
@@ -352,7 +357,7 @@ def _report(name, spec, names, terms, since, rc, out, err):
         path = _under(spec["root"], path)
         found_paths.append(path)
         add(high, f"file matches an indicator name: {path} ({_bytes(size)}, {_when(ts)})")
-    if names and not sections.get("NAMES"):
+    if complete and names and not sections.get("NAMES"):
         add(ok, "no files matched the indicator names")
 
     for rest in sections.get("SHELLNAME", []):
@@ -364,16 +369,18 @@ def _report(name, spec, names, terms, since, rc, out, err):
         path, size, ts = _file_row(rest)
         path = _under(spec["root"], path)
         add(med, f"PHP file in an upload/cache/temp directory: {path} ({_bytes(size)}, {_when(ts)})")
-    if not sections.get("UPLOAD"):
+    if complete and not sections.get("UPLOAD"):
         add(ok, "no PHP files in upload/cache/temp directories")
 
-    for rest in sections.get("PHPCODE", []):
+    for rest in sections.get("PHPHIGH", []):
         path, line, text = _grep_row(rest)
-        if _HIGH_CODE.search(text):
-            add(high, f"short webshell pattern: {path}:{line}: {_short(text)}")
-        else:
-            add(med, f"suspicious PHP construct (heuristic): {path}:{line}: {_short(text)}")
-    if not sections.get("PHPCODE"):
+        add(high, f"short webshell pattern: {path}:{line}: {_short(text)}")
+    if complete and not sections.get("PHPHIGH"):
+        add(ok, "no short webshell patterns found")
+    for rest in sections.get("PHPLOW", []):
+        path, line, text = _grep_row(rest)
+        add(low, f"suspicious PHP construct (heuristic): {path}:{line}: {_short(text)}")
+    if complete and not sections.get("PHPLOW"):
         add(ok, "no suspicious PHP constructs found (heuristic)")
 
     log_terms = list(terms) + list(names) + [os.path.basename(p) for p in found_paths]
@@ -382,7 +389,7 @@ def _report(name, spec, names, terms, since, rc, out, err):
         which = _which(terms, text)
         label = f' contains indicator "{_short(which, 60)}"' if which else " contains an indicator"
         add(high, f"file{label}: {path}:{line}: {_short(text)}")
-    if terms and not sections.get("TERMS"):
+    if complete and terms and not sections.get("TERMS"):
         add(ok, "no files contained the indicator terms")
 
     for rest in sections.get("LOG", []):
@@ -395,7 +402,7 @@ def _report(name, spec, names, terms, since, rc, out, err):
         add(info, f"log not found: {rest}")
     for rest in sections.get("LOG_UNREADABLE", []):
         add(info, f"log not readable (needs adm/sudo?): {rest}")
-    if spec["logs"] and (terms or names) and not sections.get("LOG"):
+    if complete and spec["logs"] and (terms or names) and not sections.get("LOG"):
         add(ok, "no log lines matched the indicators")
     if not spec["logs"]:
         add(info, "no logs configured for this target")
@@ -404,14 +411,14 @@ def _report(name, spec, names, terms, since, rc, out, err):
         path, size, ts = _file_row(rest)
         path = _under(spec["root"], path)
         add(info, f'modified since "{since}": {path} ({_bytes(size)}, {_when(ts)})')
-    if since and not sections.get("RECENT"):
+    if complete and since and not sections.get("RECENT"):
         add(ok, f'no files modified since "{since}"')
 
     for rest in sections.get("GIT_HEAD", []):
         add(info, f"git HEAD: {_short(rest, 200)}")
     for rest in sections.get("GIT", []):
         add(info, f"git status: {_short(rest, 200)}")
-    if "GIT" not in sections and "GIT_HEAD" in sections:
+    if complete and "GIT" not in sections and "GIT_HEAD" in sections:
         add(ok, "git working tree is clean")
     if "NOGIT" in sections:
         add(info, "no git repository under root: no working-tree change list")
@@ -420,12 +427,14 @@ def _report(name, spec, names, terms, since, rc, out, err):
         path, mode, ts = _file_row(rest)
         path = _under(spec["root"], path)
         add(low, f"world-writable file: {path} (mode {mode}, {_when(ts)})")
-    if not sections.get("WW"):
+    if complete and not sections.get("WW"):
         add(ok, "no world-writable files found")
 
-    if "DONE" not in sections:
-        add(info, "the scan didn't finish cleanly: results may be partial")
-    if rc != 0:
+    if not complete:
+        add(info, "the scan was cut short (ssh dropped, timed out, or errored): what is here is partial, not a clean bill of health")
+    if rc == 124:
+        add(info, f"the scan ran past {SCAN_TIMEOUT} seconds and was stopped; the output above is partial")
+    elif rc != 0:
         add(info, f"scan command exited {rc}")
 
     caps = [kind for kind in ("NAMES", "SHELLNAME", "UPLOAD", "PHPCODE", "TERMS", "RECENT", "GIT")

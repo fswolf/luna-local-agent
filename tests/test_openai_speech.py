@@ -254,7 +254,7 @@ class Launcher(unittest.TestCase):
 
 
 class KeyFile(unittest.TestCase):
-    """tts.api_key: saved to ~/.config/ai-voice/tts.json by the settings pages, never config.json."""
+    """tts.api_key: saved to ~/.config/luna/tts.json by the settings pages, never config.json."""
 
     def setUp(self):
         import tempfile
@@ -263,7 +263,7 @@ class KeyFile(unittest.TestCase):
 
         self.config = config
         self.dir = tempfile.mkdtemp()
-        self.file = os.path.join(self.dir, "ai-voice", "tts.json")
+        self.file = os.path.join(self.dir, "luna", "tts.json")
         patch = mock.patch.object(config, "key_file", lambda path: self.file)
         patch.start()
         self.addCleanup(patch.stop)

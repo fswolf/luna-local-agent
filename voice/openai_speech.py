@@ -16,7 +16,7 @@ which most local servers accept or ignore). A server on your own machine
 needs no key. One that wants a key reads it from outside the repo, like
 every other credential:
 
-    ~/.config/ai-voice/tts.json   {"api_key": "..."}
+    ~/.config/luna/tts.json   {"api_key": "..."}
 
 (tts.api_key on the settings page saves it there), or the TTS_API_KEY
 environment variable. With a server elsewhere, each sentence she says is

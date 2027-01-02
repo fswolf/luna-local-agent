@@ -20,10 +20,11 @@ A few settings are left out on purpose, because leaving them out means
 something: "name" lives in agent.json; tools.disabled missing is what
 makes the first start pick the starter set of tools; the ElevenLabs
 voice settings and portrait.fan.gain missing mean "the voice's own" and
-"the fan's own"; tts.api_key is kept in ~/.config/ai-voice/tts.json instead.
+"the fan's own"; tts.api_key is kept in ~/.config/luna/tts.json instead.
 """
 import json
 import os
+import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(ROOT, "config.json")
@@ -33,6 +34,16 @@ STAND_EXAMPLE = os.path.join(ROOT, "portrait", "nightstand.example.json")      #
 # her folder (config.AGENT_DIR, the same rule: this module doesn't import config)
 STATE = os.path.join(os.path.abspath(os.path.expanduser(os.environ.get("LUNA_AGENT_DIR") or os.path.join(ROOT, "agent"))),
                      "config_updates.json")
+
+# The user's own config folder, mirrored here (this module runs before config is
+# imported, so it can't import config.USER_DIR): ~/.config/luna on Linux/macOS,
+# %APPDATA%\luna on Windows, and the old name it moved from.
+if os.name == "nt":
+    USER_DIR = os.path.abspath(os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "luna"))
+    LEGACY_DIR = os.path.abspath(os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "ai-voice"))
+else:
+    USER_DIR = os.path.abspath(os.path.expanduser("~/.config/luna"))
+    LEGACY_DIR = os.path.abspath(os.path.expanduser("~/.config/ai-voice"))
 
 # Settings whose value is a whole {...} of its own: taken as they are,
 # never filled in key by key (config/schema.py marks them "dict").
@@ -96,6 +107,56 @@ def _write(path, data):
         json.dump(data, f, indent=4, ensure_ascii=False)
         f.write("\n")
     os.replace(temp, path)
+
+
+def _short(path):
+    home = os.path.expanduser("~")
+    return "~" + path[len(home):] if path.startswith(home) else path
+
+
+def _merge_dir(src, dst):
+    """Copy files from src into dst that aren't already there, keeping their
+    permissions. Never overwrites. Returns the dst paths copied."""
+    copied = []
+    if not os.path.isdir(src):
+        return copied
+    for name in sorted(os.listdir(src)):
+        s, d = os.path.join(src, name), os.path.join(dst, name)
+        if os.path.isdir(s):
+            os.makedirs(d, exist_ok=True)
+            copied += _merge_dir(s, d)
+        elif not os.path.exists(d):
+            shutil.copy2(s, d)
+            copied.append(d)
+    return copied
+
+
+def _migrate_user_dir():
+    """The user config folder moved from ~/.config/ai-voice to ~/.config/luna.
+    Move the old one over once, or copy in what a newer folder is missing.
+    Never overwrites a file already in USER_DIR. Returns the notes to show."""
+    if not os.path.isdir(LEGACY_DIR):
+        return []
+    if os.path.isdir(USER_DIR):
+        copied = _merge_dir(LEGACY_DIR, USER_DIR)
+        if not copied:
+            return [f"{_short(LEGACY_DIR)} was left alone: {_short(USER_DIR)} already has everything."]
+        n = len(copied)
+        return [f"Copied {n} file{'s' if n != 1 else ''} from {_short(LEGACY_DIR)} into {_short(USER_DIR)} "
+                "that weren't there."]
+    os.makedirs(USER_DIR, exist_ok=True)
+    for name in sorted(os.listdir(LEGACY_DIR)):
+        shutil.move(os.path.join(LEGACY_DIR, name), os.path.join(USER_DIR, name))
+    try:
+        os.rmdir(LEGACY_DIR)
+    except OSError:
+        pass
+    return [f"Moved {_short(LEGACY_DIR)} to {_short(USER_DIR)}."]
+
+
+def migrate_user_dir():
+    """Move the config folder once, for main.py before config is imported."""
+    NOTES.extend(_migrate_user_dir())
 
 
 def _get(tree, path):

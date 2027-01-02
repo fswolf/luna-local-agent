@@ -8,7 +8,7 @@ import os
 from .base import flag, setting
 from .abilities import _desktop_cfg
 
-# Email (tools/mail.py). The login is in ~/.config/ai-voice/email.json,
+# Email (tools/mail.py). The login is in ~/.config/luna/email.json,
 # never here. Reading is on whenever there's a login; sending is off
 # until you say so, and even then every message asks.
 #   "email": { "enabled": true, "send": false, "max": 20 }

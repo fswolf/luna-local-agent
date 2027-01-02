@@ -6,7 +6,7 @@ Part of the config package (it was one config.py); see config/__init__.py.
 import json
 import os
 
-from .base import BASE_DIR, LM_URL, flag, setting
+from .base import BASE_DIR, LM_URL, flag, setting, user_file
 
 # -------------------------
 # Which model server
@@ -110,11 +110,11 @@ LLM_BACKEND, LM_URL = _pick_backend()
 
 # An API key for a model server that wants one (LM Studio with auth, vLLM
 # --api-key, any OpenAI-compatible endpoint): llm.api_key in config.json,
-# or better, outside the repo in ~/.config/ai-voice/llm.json as
+# or better, outside the repo in ~/.config/luna/llm.json as
 # {"api_key": "..."}. server/llama/start.sh's own key is used for llama-server.
 def _llm_key():
     try:
-        with open(os.path.expanduser("~/.config/ai-voice/llm.json"), encoding="utf-8") as f:
+        with open(user_file("llm.json"), encoding="utf-8") as f:
             key = str((json.load(f) or {}).get("api_key") or "").strip()
             if key:
                 return key
@@ -191,4 +191,3 @@ MUSIC_DUCK = flag(_music_cfg.get("duck", True))
 
 def llm_backend_label():
     return "llama.cpp" if LLM_BACKEND == "llama" else "LM Studio"
-

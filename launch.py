@@ -37,6 +37,8 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 WIN = os.name == "nt"
+USER_DIR = (os.path.abspath(os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "luna"))
+            if WIN else os.path.abspath(os.path.expanduser("~/.config/luna")))
 
 
 def up(url):
@@ -382,9 +384,9 @@ def check(py):
     v = state().get("voice", {})
     url = tts_url()
     if eleven():
-        key = os.environ.get("ELEVENLABS_API_KEY") or os.path.exists(os.path.expanduser("~/.config/ai-voice/elevenlabs.json"))
+        key = os.environ.get("ELEVENLABS_API_KEY") or os.path.exists(os.path.join(USER_DIR, "elevenlabs.json"))
         line(bool(key), "the voice comes from ElevenLabs",
-             "put {\"api_key\": \"...\"} in ~/.config/ai-voice/elevenlabs.json")
+             "put {\"api_key\": \"...\"} in ~/.config/luna/elevenlabs.json")
     elif openai_speech():
         line(voice_up(url), f"voice server (OpenAI speech API) at {url}",
              "start that server, or set tts.url in config.json")

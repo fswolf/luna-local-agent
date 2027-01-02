@@ -12,7 +12,7 @@ carrier from the number. Either one, with your own key:
                every parcel every half hour
     17TRACK    17track.net, Tracking API. Sold as a yearly quota of parcels
 
-The key goes outside the repo, in ~/.config/ai-voice/parcels.json:
+The key goes outside the repo, in ~/.config/luna/parcels.json:
 
     {"ship24": "your key"}      or     {"17track": "your key"}
 
@@ -55,7 +55,7 @@ NAME = "parcels"
 SUMMARY = "track parcels from any carrier (Ship24 or 17TRACK): out for delivery, delivered, problems, said as they happen"
 TITLE = "Parcels"
 
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/parcels.json")
+CREDENTIALS_FILE = config.user_file("parcels.json")
 STORE = "parcels.json"                  # in config.AGENT_DIR
 SERVICES = ("ship24", "17track")
 TIMEOUT = 20

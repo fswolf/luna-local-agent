@@ -43,7 +43,7 @@ and from where (your chat, a job, a project). One she sends shows in the
 chat as it happens, all of it, so a question that makes no sense is seen.
 
 Keys, never in config.json (it's in the repo):
-    ~/.config/ai-voice/ask.json   {"claude": "...", "grok": "...", "openai": "...", "deepseek": "..."}
+    ~/.config/luna/ask.json   {"claude": "...", "grok": "...", "openai": "...", "deepseek": "..."}
 or ANTHROPIC_API_KEY, XAI_API_KEY, OPENAI_API_KEY, DEEPSEEK_API_KEY in the environment.
 
 Settings, config.json plugins.ask:
@@ -71,7 +71,7 @@ from core import turnctx
 
 NAME = "ask"
 SUMMARY = "asks Claude, Grok, ChatGPT or DeepSeek a question: when you say to, or on its own when stuck (auto)"
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/ask.json")
+CREDENTIALS_FILE = config.user_file("ask.json")
 
 PROVIDERS = {
     "claude": {"label": "Claude", "env": "ANTHROPIC_API_KEY", "model": "claude-haiku-5-5"},
@@ -598,7 +598,7 @@ def available():
 
 
 def why_unavailable():
-    return "" if _keys() else "no API key - put one in ~/.config/ai-voice/ask.json (docs/ask.md)"
+    return "" if _keys() else "no API key - put one in ~/.config/luna/ask.json (docs/ask.md)"
 
 
 def running():

@@ -15,6 +15,26 @@ Where both define a key, `config.json` wins. `agent.json` is still read
 as a fallback, so an older install that never split them keeps working
 untouched.
 
+## Your own folder: keys and private lists
+
+Logins, API keys, bot tokens and lists of your own hosts and sites stay out
+of the repo, in one folder of their own:
+
+| System | Folder |
+|---|---|
+| Linux, macOS | `~/.config/luna/` |
+| Windows | `%APPDATA%\luna\` |
+
+Each file there belongs to one part of Luna: `llm.json` and `tts.json` for
+server keys, `email.json`, `discord.json`, `parcels.json`, and the host and
+site lists of [Auth watch](authwatch.md), [Web watch](webwatch.md) and
+[Webtriage](webtriage.md). Each page says which file it reads.
+
+Before January 2027 this folder was `~/.config/ai-voice/`. The first start
+after the update moves its files to `~/.config/luna/` and says so. A file
+already in the new folder is never overwritten, and file permissions are
+kept.
+
 ## Who the agent is talking to
 
 `agent.json` has a `user` block, so the prompts say "when she asks" or

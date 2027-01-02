@@ -21,7 +21,7 @@ Then Start. The page doesn't run off on its own the moment a model server
 answers: step 2 would vanish before anyone saw it.
 
 What's chosen is saved in config.json (llm and tts sections; an API key goes
-in ~/.config/ai-voice/llm.json, outside the repo), so next time the agent
+in ~/.config/luna/llm.json, outside the repo), so next time the agent
 starts straight away and this page doesn't show. It doesn't install or start
 any server itself (that was "Set it up for me", taken out 2026-12-17: the
 harness connects to servers people run, it doesn't set them up).
@@ -43,7 +43,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CONFIG = os.path.join(ROOT, "config.json")
 EXAMPLE = os.path.join(ROOT, "config.example.json")
-KEYS = os.path.expanduser("~/.config/ai-voice/llm.json")
+_USER_DIR = (os.path.abspath(os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "luna"))
+             if os.name == "nt" else os.path.abspath(os.path.expanduser("~/.config/luna")))
+KEYS = os.path.join(_USER_DIR, "llm.json")
 LLAMA_KEY = os.path.join(ROOT, "server", "llama", ".api_key")
 LOOK_EVERY = 2.0
 # Her folder, as config/base.py works it out (the desktop app keeps it in Documents/Luna)

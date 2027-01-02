@@ -71,7 +71,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 import config
 from core import logbook, safe
 
-FOLDER = os.path.expanduser("~/.config/ai-voice/station")
+FOLDER = config.user_file("station")
 DEVICES_FILE = os.path.join(FOLDER, "devices.json")
 COOKIE = "luna_station"
 COOKIE_LIFE = 10 * 365 * 24 * 3600   # a paired device stays paired: renewed on every visit, until you unpair it

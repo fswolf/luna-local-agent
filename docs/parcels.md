@@ -34,7 +34,7 @@ one works, with your own key:
 - **17TRACK** ([17track.net](https://www.17track.net), Tracking API). Sold as
   a yearly quota of parcels, with a free trial.
 
-The key goes outside the repo, in `~/.config/ai-voice/parcels.json`:
+The key goes outside the repo, in `~/.config/luna/parcels.json`:
 
 ```json
 {"ship24": "your key"}

@@ -5,7 +5,7 @@ Plain IMAP and SMTP from the standard library, so it works with Gmail,
 Outlook, Fastmail or your own server, and needs nothing installed. The
 login lives outside the repo, beside her other credentials:
 
-    ~/.config/ai-voice/email.json
+    ~/.config/luna/email.json
     {"user": "you@gmail.com", "password": "<an app password>"}
 
 Gmail and Outlook are recognised from the address; anything else adds
@@ -50,7 +50,7 @@ from core import turnctx
 
 from . import OUTSIDE, tool
 
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/email.json")
+CREDENTIALS_FILE = config.user_file("email.json")
 
 # Known providers, picked from the address's domain.
 _PROVIDERS = {
@@ -394,7 +394,7 @@ def _why():
     if not getattr(config, "EMAIL_ENABLED", True):
         return "email is off - /set email.enabled true"
 
-    return "no email login - put user and password in ~/.config/ai-voice/email.json (docs/email.md)"
+    return "no email login - put user and password in ~/.config/luna/email.json (docs/email.md)"
 
 
 def _can_send():
@@ -480,7 +480,7 @@ def _fail(what, e, acct=None):
         again = (f" Not trying that password again for {int(e.left) // 60 + 1} minutes, or until "
                  f"email.json changes." if isinstance(e, _Cooling) else "")
         return (f"Couldn't {what}: {host} refused the login ({detail}) - the user name or password in "
-                f"~/.config/ai-voice/email.json is wrong.{_app_password_hint(acct)}{again} Tell the user.")
+                f"~/.config/luna/email.json is wrong.{_app_password_hint(acct)}{again} Tell the user.")
     if kind == "folder":
         return f"Couldn't {what}: {detail}."
     if kind == "dropped":

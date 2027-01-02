@@ -18,7 +18,7 @@ Fastmail or your own server. Nothing extra to install.
 The login goes outside the repo, next to the other credentials:
 
 ```json
-// ~/.config/ai-voice/email.json
+// ~/.config/luna/email.json
 { "user": "you@gmail.com", "password": "abcd efgh ijkl mnop" }
 ```
 

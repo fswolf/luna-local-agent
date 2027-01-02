@@ -224,7 +224,7 @@ while its camera is in use. The protocol is in [Station API](station-api.md#came
   only as a hash. Unpairing removes it: a device that comes back with an
   unpaired token is told to pair again, and its copy is dropped.
 - Luna's certificate authority is made on your PC and its key never leaves
-  it (`~/.config/ai-voice/station/`). It can only vouch for home-network
+  it (`~/.config/luna/station/`). It can only vouch for home-network
   addresses and `.local` names, so even someone with the key couldn't pass
   off a real website to a device that trusts it.
 - Permission questions are always asked on the device, never answered for

@@ -136,7 +136,7 @@ never becomes a patch example, so a bigger model's words never end up in a patch
    - Grok: [console.x.ai](https://console.x.ai)
    - ChatGPT: [platform.openai.com](https://platform.openai.com)
    - DeepSeek: [platform.deepseek.com](https://platform.deepseek.com)
-2. Put the keys in `~/.config/ai-voice/ask.json`, never in `config.json` (it's in
+2. Put the keys in `~/.config/luna/ask.json`, never in `config.json` (it's in
    the repo):
 
    ```json

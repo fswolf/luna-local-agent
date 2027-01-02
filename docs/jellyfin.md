@@ -15,7 +15,7 @@ The library side is there so "play X" can find X.
 ## Setting it up
 
 1. **Make an API key** (Jellyfin's Dashboard → API Keys → +) and put it
-   outside the repo, in `~/.config/ai-voice/jellyfin.json`:
+   outside the repo, in `~/.config/luna/jellyfin.json`:
 
    ```
    {"api_key": "the key"}

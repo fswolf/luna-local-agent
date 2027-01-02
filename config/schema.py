@@ -85,7 +85,7 @@ SCHEMA = {
                      "openai (any server speaking the OpenAI speech API, at tts.url) or elevenlabs (ElevenLabs' cloud, "
                      "so replies are sent to them)",
                      ("kokoro", "openai", "elevenlabs")),
-    "tts.api_key": ("secret", "API key for a speech service that needs one (kept in ~/.config/ai-voice/tts.json, not config.json; TTS_API_KEY in the environment wins)"),
+    "tts.api_key": ("secret", "API key for a speech service that needs one (kept in ~/.config/luna/tts.json, not config.json; TTS_API_KEY in the environment wins)"),
     "tts.openai.model": ("text", "With the openai protocol: the model name the server wants (tts-1 works with most local servers)"),
     "tts.elevenlabs.voice_id": ("text", "Which ElevenLabs voice to use (/voice lists yours, /voice <name> picks one)"),
     "tts.elevenlabs.model": ("text", "ElevenLabs model: eleven_flash_v2_5 is faster, eleven_multilingual_v2 sounds richer"),
@@ -143,7 +143,7 @@ SCHEMA = {
     "llm.llama_url": ("text", "llama-server's address"),
     "llm.model": ("text", "Which model to ask for by name. Empty uses whatever is loaded"),
     "llm.stable_prompt": ("bool", "Keep the start of every prompt the same so llama-server can reuse it (faster replies)"),
-    "llm.api_key": ("secret", "API key, for a model server that needs one (safer in ~/.config/ai-voice/llm.json)"),
+    "llm.api_key": ("secret", "API key, for a model server that needs one (safer in ~/.config/luna/llm.json)"),
     "llm.embed_url": ("text", "Address of the embedding server, for remembering facts by meaning (optional)"),
     "llm.embed_query_prefix": ("text", "Text put before each memory search sent to the embedding model. Most models want this empty"),
     "llm.embed_min_score": ("float", "How close in meaning a fact must be to be recalled on that alone (0 to 1)"),
@@ -380,7 +380,7 @@ SCHEMA = {
     "shell.auto_approve_sources": ("list", "Remote plugins (like discord) whose commands run without the popup"),
 
     # --- Email --------------------------------------------------------------
-    "email.enabled": ("bool", "Let Luna read your email (login details in ~/.config/ai-voice/email.json)"),
+    "email.enabled": ("bool", "Let Luna read your email (login details in ~/.config/luna/email.json)"),
     "email.send": ("bool", "Let Luna send email (each message still asks first)"),
     "email.max": ("int", "Most messages one check or search returns"),
     "email.no_ask_to": ("list", "Addresses Luna may email without asking, comma separated (each one is logged and shown when you're back). Anyone else still asks"),
@@ -631,7 +631,7 @@ SCHEMA = {
     "plugins.labels.printers": ("dict", "Label printers by name: {\"dymo\": {\"system\": \"DYMO_LabelWriter_450\", \"size\": \"28x89mm\"}}, {\"brother\": \"192.168.0.50\", \"model\": \"QL-820NWB\", \"label\": \"62\"} or {\"zpl\": \"192.168.0.60\", \"size\": \"2x1in\"}"),
     "plugins.labels.printer": ("text", "The label printer to use when none is named. Empty is the first one"),
     "plugins.labels.font": ("text", "A .ttf font for label text. Empty is a bold system font"),
-    "plugins.parcels.enabled": ("bool", "Track parcels from startup (a Ship24 or 17TRACK key in ~/.config/ai-voice/parcels.json)"),
+    "plugins.parcels.enabled": ("bool", "Track parcels from startup (a Ship24 or 17TRACK key in ~/.config/luna/parcels.json)"),
     "plugins.parcels.service": ("text", "Which tracking service new parcels use: ship24 or 17track. Empty is whichever has a key, Ship24 first"),
     "plugins.parcels.every": ("int", "Minutes between parcel checks (10 at least)"),
     "plugins.parcels.quiet_days": ("int", "Days with no news before a parcel is said to be possibly stuck"),

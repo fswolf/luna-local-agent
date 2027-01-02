@@ -11,7 +11,7 @@ message, which is a different plugin.
 
 An API key - no sign-in. In Google Cloud Console: create a project,
 enable "YouTube Data API v3", create an API key (restrict it to that
-API). Put it outside the repo, in ~/.config/ai-voice/youtube.json:
+API). Put it outside the repo, in ~/.config/luna/youtube.json:
 
     {"api_key": "AIza..."}
 
@@ -54,7 +54,7 @@ NAME = "youtube"
 SUMMARY = "answers YouTube live chat out loud (read-only, needs an API key)"
 
 API = "https://www.googleapis.com/youtube/v3"
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/youtube.json")
+CREDENTIALS_FILE = config.user_file("youtube.json")
 
 DEFAULTS = {
     "video": "",

@@ -102,7 +102,7 @@ class Scanning(unittest.TestCase):
         self.assertRegex(out, r"\[HIGH\] short webshell pattern: .*scp/q10c037bd85\.php:1: <\?=\$_POST\[0\];")
         self.assertRegex(out, r"\[HIGH\] short webshell pattern: .*uploads/evil\.php:1:")
         self.assertRegex(out, r"\[MED\] PHP file in an upload/cache/temp directory: .*uploads/evil\.php")
-        self.assertRegex(out, r"\[MED\] suspicious PHP construct \(heuristic\): .*views/decoder\.php:1:")
+        self.assertRegex(out, r"\[LOW\] suspicious PHP construct \(heuristic\): .*views/decoder\.php:1:")
         self.assertRegex(out, r'\[HIGH\] file contains indicator "<\?=\$_POST\[0\];": .*scp/q10c037bd85\.php:1:')
         self.assertRegex(out, r"\[HIGH\] log matches indicator .*access\.log:1: .*objattr=")
         self.assertRegex(out, r"\[HIGH\] log matches indicator .*access\.log:2: .*q10c037bd85\.php")
@@ -155,16 +155,18 @@ class Scanning(unittest.TestCase):
 
     def test_a_remote_target_uses_ssh_batch_mode(self):
         spec = {"host": "ryan@example", "root": "/var/www/app", "logs": [], "port": 2222}
+        fake = mock.Mock()
+        fake.returncode = 0
+        fake.communicate.return_value = (b"NOGIT\nDONE\n", b"")
         with mock.patch.object(webtriage, "targets", lambda: {"site": spec}), \
-                mock.patch.object(webtriage.subprocess, "run") as run:
-            run.return_value = subprocess.CompletedProcess([], 0, "NOGIT\nDONE\n", "")
+                mock.patch.object(webtriage.subprocess, "Popen", return_value=fake) as popen:
             out = webtriage._scan("site", names=["q*.php"])
-        argv = run.call_args.args[0]
+        argv = popen.call_args.args[0]
         self.assertEqual(argv[0], "ssh")
         self.assertIn("BatchMode=yes", argv)
         self.assertIn("-p", argv)
-        self.assertEqual(argv[-3:], ["ryan@example", "bash", "-s"])
-        self.assertIn("q*.php", run.call_args.kwargs["input"])
+        self.assertEqual(argv[-4:], ["--", "ryan@example", "bash", "-s"])
+        self.assertIn(b"q*.php", fake.communicate.call_args.kwargs["input"])
         self.assertIn("== webtriage: site (ryan@example, root /var/www/app)", out)
 
 

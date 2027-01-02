@@ -168,7 +168,7 @@ a chat message is allowed to reach, and a transport that throws inside
 it loses the post, not the turn.
 
 **If the channel needs a registered nick**, SASL credentials go outside
-the repo, beside the pomf ones in `~/.config/ai-voice/irc.json`:
+the repo, beside the pomf ones in `~/.config/luna/irc.json`:
 
 ```json
 {"sasl_user": "luna", "sasl_password": "..."}
@@ -211,7 +211,7 @@ account, not yours. Get that account a user access token with the
 `chat:read` and `chat:edit` scopes and put it outside the repo:
 
 ```jsonc
-// ~/.config/ai-voice/twitch.json
+// ~/.config/luna/twitch.json
 {"username": "lunabot", "oauth": "oauth:abc123..."}
 ```
 
@@ -251,7 +251,7 @@ Console: create a project, enable *YouTube Data API v3*, create an API
 key (restrict it to that API), and put it outside the repo:
 
 ```jsonc
-// ~/.config/ai-voice/youtube.json
+// ~/.config/luna/youtube.json
 {"api_key": "AIza..."}
 ```
 

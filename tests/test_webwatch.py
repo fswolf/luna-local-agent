@@ -5,6 +5,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -18,6 +19,10 @@ from plugins import webwatch  # noqa: E402
 
 def response(status, text=""):
     return SimpleNamespace(status_code=status, text=text)
+
+
+def reading(ok, reason="", status=200, ms=100, cert_days=None):
+    return {"ok": ok, "reason": reason, "status": status, "ms": ms, "cert_days": cert_days}
 
 
 class TargetsFile(unittest.TestCase):
@@ -98,30 +103,135 @@ class Checking(unittest.TestCase):
         self.assertFalse(got["ok"])
 
 
-class Changes(unittest.TestCase):
-    def test_down_back_and_certificate(self):
-        up = {"ok": True, "reason": "", "status": 200, "ms": 100, "cert_days": 20}
-        down = {"ok": False, "reason": "timed out", "status": None, "ms": None, "cert_days": None}
-        self.assertEqual(webwatch.changes(up, down, "store", 14), [("down", "store is down: timed out.")])
-        self.assertEqual(webwatch.changes(down, up, "store", 14), [("back", "store is back up: HTTP 200, 100 ms.")])
+class CertText(unittest.TestCase):
+    def test_expired_and_upcoming(self):
+        self.assertEqual(webwatch._cert_text("store", -3), "store's certificate expired 3 days ago.")
+        self.assertEqual(webwatch._cert_text("store", 5), "store's certificate expires in 5 days.")
 
-        short = dict(up, cert_days=5)
-        self.assertEqual(webwatch.changes(up, short, "store", 14),
-                         [("cert", "store's certificate expires in 5 days.")])
+
+class Look(unittest.TestCase):
+    """The state machine: down needs two failures, back on recovery, slow twice,
+    and a certificate warning is said once."""
+
+    def make_target(self, name="x", **kw):
+        target = {"name": name, "url": "https://x.example.com/", "expect": 200,
+                  "contains": None, "not_contains": None, "max_ms": None}
+        target.update(kw)
+        return target
+
+    def test_one_failure_says_nothing_two_say_down_then_back(self):
+        target = self.make_target()
+        readings = [
+            reading(False, "timed out", None, None),
+            reading(False, "timed out", None, None),
+            reading(True, status=200, ms=100),
+        ]
+        with mock.patch.dict(webwatch._targets, {"x": target}, clear=True), \
+                mock.patch.dict(webwatch._state, {}, clear=True), \
+                mock.patch.object(webwatch, "_reload_targets"), \
+                mock.patch.object(webwatch, "_save_state"), \
+                mock.patch.object(webwatch, "_check", side_effect=readings), \
+                mock.patch.object(webwatch, "_tell") as tell:
+            webwatch._look(True)
+            self.assertEqual(tell.call_count, 0)          # one blip: nothing said
+            webwatch._look(True)
+            tell.assert_called_once_with("down", "x is down: timed out.")
+            webwatch._look(True)
+            self.assertEqual(tell.call_args_list[1], mock.call("back", "x is back up: HTTP 200, 100 ms."))
+
+    def test_an_expired_certificate_says_expired_days_ago(self):
+        target = self.make_target()
+        with mock.patch.dict(webwatch._targets, {"x": target}, clear=True), \
+                mock.patch.dict(webwatch._state, {}, clear=True), \
+                mock.patch.object(webwatch, "_reload_targets"), \
+                mock.patch.object(webwatch, "_save_state"), \
+                mock.patch.object(webwatch, "_check", return_value=reading(True, cert_days=-3)), \
+                mock.patch.object(webwatch, "_tell") as tell:
+            webwatch._look(True)
+        tell.assert_called_once_with("cert", "x's certificate expired 3 days ago.")
+
+    def test_slow_twice_then_back_to_normal(self):
+        target = self.make_target(max_ms=1000)
+        readings = [
+            reading(True, ms=5000),
+            reading(True, ms=5000),
+            reading(True, ms=100),
+        ]
+        with mock.patch.dict(webwatch._targets, {"x": target}, clear=True), \
+                mock.patch.dict(webwatch._state, {}, clear=True), \
+                mock.patch.object(webwatch, "_reload_targets"), \
+                mock.patch.object(webwatch, "_save_state"), \
+                mock.patch.object(webwatch, "_check", side_effect=readings), \
+                mock.patch.object(webwatch, "_tell") as tell:
+            webwatch._look(True)
+            self.assertEqual(tell.call_count, 0)          # first slow look: nothing said
+            webwatch._look(True)
+            tell.assert_called_once_with("slow", "x is slow: 5000 ms.")
+            webwatch._look(True)
+            self.assertEqual(tell.call_args_list[1], mock.call("speed", "x is back to normal speed."))
+
+
+class State(unittest.TestCase):
+    def test_state_saved_and_reloaded(self):
+        folder = tempfile.mkdtemp(prefix="webwatch-state-")
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        path = os.path.join(folder, "webwatch-state.json")
+        snap = {"name": "x", "down": True, "misses": 2, "slow": 0, "status": None,
+                "ms": None, "reason": "timed out", "cert_days": None, "cert_alerted": False, "at": 123}
+        with mock.patch.object(webwatch, "_state_file", lambda: path):
+            webwatch._state.clear()
+            webwatch._state["x"] = snap
+            webwatch._save_state()
+            self.assertTrue(os.path.exists(path))
+            self.assertEqual(webwatch._load_state()["x"]["down"], True)
+            webwatch._state.clear()
+
+
+class Reload(unittest.TestCase):
+    def test_an_edit_is_picked_up_by_mtime(self):
+        folder = tempfile.mkdtemp(prefix="webwatch-reload-")
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        path = os.path.join(folder, "webwatch.json")
+
+        def write(targets):
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"targets": targets}, f)
+
+        write([{"name": "a", "url": "https://a.example.com/"}])
+        os.utime(path, (1000, 1000))                       # a fixed old mtime
+        with mock.patch.object(webwatch, "TARGETS_FILE", path):
+            webwatch._last_mtime = None
+            webwatch._reload_targets()
+            self.assertEqual(list(webwatch._targets), ["a"])
+            write([{"name": "b", "url": "https://b.example.com/"}])   # new content, new mtime
+            webwatch._reload_targets()
+            self.assertEqual(list(webwatch._targets), ["b"])
 
 
 class StatusTool(unittest.TestCase):
-    def test_status_lists_each_site(self):
-        targets = {"store": {"name": "store", "url": "https://store.example.com/", "expect": 200,
-                             "contains": None, "not_contains": None, "max_ms": None}}
-        readings = {"store": {"ok": True, "status": 200, "ms": 123, "cert_days": 30}}
-        with mock.patch.dict(webwatch._targets, targets, clear=True), \
-                mock.patch.object(webwatch, "look", lambda: readings):
+    def test_status_lists_each_site_and_does_not_announce(self):
+        target = {"name": "store", "url": "https://store.example.com/", "expect": 200,
+                  "contains": None, "not_contains": None, "max_ms": None}
+        snap = {"name": "store", "down": False, "misses": 0, "slow": 0, "status": 200,
+                "ms": 123, "reason": "", "cert_days": 30, "cert_alerted": False, "at": time.time()}
+        with mock.patch.object(webwatch, "targets", lambda: {"store": target}), \
+                mock.patch.dict(webwatch._state, {"store": snap}, clear=True), \
+                mock.patch.object(webwatch, "_tell") as tell, \
+                mock.patch.object(webwatch, "_wake"):
             out = webwatch._webwatch_status()
-        self.assertIn("store: HTTP 200, 123 ms, certificate 30 days left.", out)
+        tell.assert_not_called()                            # answering must not announce
+        self.assertIn("store: HTTP 200, 123 ms, certificate 30 days left", out)
+
+    def test_a_site_with_no_data_yet_says_so(self):
+        target = {"name": "store", "url": "https://store.example.com/", "expect": 200,
+                  "contains": None, "not_contains": None, "max_ms": None}
+        with mock.patch.object(webwatch, "targets", lambda: {"store": target}), \
+                mock.patch.dict(webwatch._state, {}, clear=True):
+            out = webwatch._webwatch_status()
+        self.assertIn("store: no data yet", out)
 
     def test_prompt_line_names_the_down_sites(self):
-        with mock.patch.dict(webwatch._state, {"store": {"name": "store", "ok": False}}, clear=True):
+        with mock.patch.dict(webwatch._state, {"store": {"name": "store", "down": True}}, clear=True):
             self.assertEqual(webwatch.prompt_line(), "Websites down: store.\n")
 
 

@@ -18,7 +18,7 @@ it means she can never post: there's nothing to post as.
 To have her reply in chat as well, make a separate Twitch account for
 her - not your own; the same reason the pomf plugin never posts from
 yours - get it a user access token with the chat:edit and chat:read
-scopes, and put both outside the repo in ~/.config/ai-voice/twitch.json:
+scopes, and put both outside the repo in ~/.config/luna/twitch.json:
 
     {"username": "lunabot", "oauth": "oauth:abc123..."}
 
@@ -51,7 +51,7 @@ SUMMARY = "answers Twitch stream chat out loud (and in chat, with a bot account)
 
 HOST = "irc.chat.twitch.tv"
 PORT = 6697
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/twitch.json")
+CREDENTIALS_FILE = config.user_file("twitch.json")
 
 DEFAULTS = {
     "channel": "",

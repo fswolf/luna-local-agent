@@ -50,7 +50,7 @@ _DENY_DIRS = (
     ".ssh", ".gnupg", ".aws", ".azure", ".kube", ".docker", ".terraform.d",
     ".config/gh", ".config/hub", ".config/gcloud", ".config/git", ".config/op",
     ".config/rclone", ".config/doctl", ".pki",
-    ".config/ai-voice",          # pomf.json and friends
+    ".config/luna",          # pomf.json and friends
     ".claude", ".codex", ".copilot", ".config/github-copilot",
     # passwords, keyrings, wallets
     ".local/share/keyrings", ".password-store", ".config/keepassxc",

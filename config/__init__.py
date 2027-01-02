@@ -643,14 +643,14 @@ def save_setting(path, raw):
     return value, live
 
 
-# Keys kept out of config.json, each in its own file in ~/.config/ai-voice/
+# Keys kept out of config.json, each in its own file in ~/.config/luna/
 # (readable by you only). The settings pages save and clear them there;
 # what uses them reads the file each time, so a change applies at once.
 KEY_FILES = {"tts.api_key": ("tts.json", "api_key")}
 
 
 def key_file(path):
-    return os.path.expanduser(os.path.join("~/.config/ai-voice", KEY_FILES[path][0]))
+    return user_file(KEY_FILES[path][0])
 
 
 def _key_data(path):
@@ -705,7 +705,7 @@ def save_key(path, value):
 def file_of(path):
     """Which file a setting is kept in, for a message that it couldn't be written."""
     if path in KEY_FILES:
-        return f"~/.config/ai-voice/{KEY_FILES[path][0]}"
+        return user_file(KEY_FILES[path][0])
     return "portrait/nightstand.json" if path.startswith("nightstand.") else "config.json"
 
 
@@ -777,7 +777,7 @@ def permission_note(label, value):
             from tools import mail
 
             if not mail.account():
-                note += " - no login yet: ~/.config/ai-voice/email.json (docs/email.md)"
+                note += " - no login yet: ~/.config/luna/email.json (docs/email.md)"
         except Exception:
             pass
     if label == "send email" and value != "off" and not EMAIL_ENABLED:

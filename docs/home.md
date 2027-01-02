@@ -115,7 +115,7 @@ once.
 Put the token outside the repo:
 
 ```jsonc
-// ~/.config/ai-voice/homeassistant.json
+// ~/.config/luna/homeassistant.json
 {"token": "eyJhbGciOi..."}
 ```
 
@@ -222,7 +222,7 @@ container install that's `docker compose pull && docker compose up -d`.
 
 | `/home on` says | Fix |
 |-----------------|-----|
-| `no token` | Make one (step 5) and save it to `~/.config/ai-voice/homeassistant.json` |
+| `no token` | Make one (step 5) and save it to `~/.config/luna/homeassistant.json` |
 | `homeassistant.json is broken` | A stray comma or quote in that file |
 | `the token was refused` | The token is wrong or was deleted. Make a new one |
 | `can't reach Home Assistant` | It isn't running, or `url` is wrong. Open the address in a browser |

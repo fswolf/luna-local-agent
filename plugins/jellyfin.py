@@ -35,7 +35,7 @@ others only take play and pause. She says when one refuses.
 
 Setup:
     1. Put an API key (Dashboard -> API Keys) outside the repo:
-           ~/.config/ai-voice/jellyfin.json
+           ~/.config/luna/jellyfin.json
            {"api_key": "..."}            (or JELLYFIN_API_KEY)
        It does everything; next up and watched marks are plugins.jellyfin.user's
        (empty: the first admin). Or sign in as a user instead, the way the
@@ -68,7 +68,7 @@ NAME = "jellyfin"
 SUMMARY = "play and control shows, movies and music from your Jellyfin server on your TVs"
 
 DEFAULTS = {"url": "http://localhost:8096", "user": "", "default_player": "", "players": {}, "results": 8}
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/jellyfin.json")
+CREDENTIALS_FILE = config.user_file("jellyfin.json")
 TIMEOUT = 10
 TICKS = 10_000_000                     # Jellyfin counts time in 100 ns ticks
 ACTIVE_SECONDS = 960                   # a player counts as open if it was seen this recently

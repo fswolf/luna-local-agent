@@ -11,7 +11,7 @@ run of failed logins, a changed crontab or timer, or a changed sudoers
 file. Everything is read-only: it looks, it does not change anything, and
 it never needs your password.
 
-Hosts live outside the repo, in ~/.config/ai-voice/authwatch.json:
+Hosts live outside the repo, in ~/.config/luna/authwatch.json:
 
     {"hosts": ["local", "ryan@192.168.0.82"]}
 
@@ -49,7 +49,7 @@ NAME = "authwatch"
 SUMMARY = "watch login and account changes on servers: new users, new addresses, failed logins, cron, timer and sudo changes"
 TITLE = "Auth watch"
 
-HOSTS_FILE = os.path.expanduser("~/.config/ai-voice/authwatch.json")
+HOSTS_FILE = config.user_file("authwatch.json")
 LOST_AFTER = 2                # looks in a row that fail before "lost touch" is said
 RUN_TIMEOUT = 60
 SPOKEN = {"login"}

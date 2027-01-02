@@ -39,7 +39,7 @@ noise in the room he is sitting in, at whatever hour they turn up.
 ## NickServ, if the channel needs you registered
 
 Credentials are not settings - config.json is in the repo. They go in
-~/.config/ai-voice/irc.json, beside the pomf ones:
+~/.config/luna/irc.json, beside the pomf ones:
 
     {"sasl_user": "luna", "sasl_password": "..."}
 
@@ -69,7 +69,7 @@ from core import timeutil
 NAME = "irc"
 SUMMARY = "answers a channel on IRC, out loud and in the room"
 
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/irc.json")
+CREDENTIALS_FILE = config.user_file("irc.json")
 
 DEFAULTS = {
     "server": "irc.libera.chat",

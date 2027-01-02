@@ -186,11 +186,11 @@ def _needs_said(ip, now):
 # ---------------------------------------------------------------------------
 # Other subnets
 # ---------------------------------------------------------------------------
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/netmap.json")
+CREDENTIALS_FILE = config.user_file("netmap.json")
 
 
 def _snmp_hosts():
-    """[(host, community)] from ~/.config/ai-voice/netmap.json:
+    """[(host, community)] from ~/.config/luna/netmap.json:
     {"snmp": [{"host": "10.0.0.1", "community": "public"}]}"""
     import json
     try:

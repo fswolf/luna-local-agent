@@ -15,10 +15,10 @@ switch it on:
 
 ## Hosts
 
-Hosts live outside the repo, in `~/.config/ai-voice/authwatch.json`:
+Hosts live outside the repo, in `~/.config/luna/authwatch.json`:
 
 ```json
-{"hosts": ["local", "you@192.168.0.82"]}
+{"hosts": ["local", "you@server.example"]}
 ```
 
 `local` (or an empty entry) is this computer. Anything else is an SSH

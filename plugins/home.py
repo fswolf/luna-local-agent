@@ -35,7 +35,7 @@ Setup:
     2. Your profile (bottom left) -> Security -> Long-lived access
        tokens -> Create token. Copy it.
     3. Put it outside the repo:
-           ~/.config/ai-voice/homeassistant.json
+           ~/.config/luna/homeassistant.json
            {"token": "eyJhbGciOi..."}
        (or HASS_TOKEN in the environment)
     4. pip install mcp, then /home on.
@@ -65,7 +65,7 @@ NAME = "home"
 SUMMARY = "your smart home, through Home Assistant on your own network"
 
 SERVER = "home"
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/homeassistant.json")
+CREDENTIALS_FILE = config.user_file("homeassistant.json")
 
 # Timers duplicate her reminders and cost prompt space; broadcast talks
 # out of your speakers. Both off unless you clear this list.

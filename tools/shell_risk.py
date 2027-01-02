@@ -40,7 +40,7 @@ INLINE = {"bash", "sh", "zsh", "dash", "fish", "ksh", "python", "python3", "perl
 # a word before the real command (sudo asks on its own, before this)
 WRAPPERS = {"xargs", "nice", "nohup", "env", "time", "timeout", "watch", "exec", "command", "builtin",
             "stdbuf", "ionice", "doas", "sudo", "parallel", "strace", "chroot", "flock", "setsid"}
-SECRETS = re.compile(r"(\.ssh|\.gnupg|\.aws|\.netrc|\.kube|ai-voice/[\w.-]*\.json|id_(rsa|ed25519|ecdsa)"
+SECRETS = re.compile(r"(\.ssh|\.gnupg|\.aws|\.netrc|\.kube|luna/[\w.-]*\.json|id_(rsa|ed25519|ecdsa)"
                      r"|\.pem\b|/etc/shadow|/etc/sudoers|keyring|passw(or)?d|tokens?\.txt|secrets?)", re.I)
 POWERSHELL = re.compile(r"\b(remove-item|del|erase|rd|rmdir|rm|move-item|mv|clear-content|set-content|out-file"
                         r"|stop-process|kill|stop-service|restart-computer|stop-computer|format-volume|clear-disk"

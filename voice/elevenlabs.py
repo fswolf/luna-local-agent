@@ -8,7 +8,7 @@ ElevenLabs to be spoken, so the docs say so plainly.
 
 The key lives outside the repo, like every other credential:
 
-    ~/.config/ai-voice/elevenlabs.json   {"api_key": "..."}
+    ~/.config/luna/elevenlabs.json   {"api_key": "..."}
 
 or the ELEVENLABS_API_KEY environment variable. The voice, model and the
 optional voice settings are ordinary settings in config.json:
@@ -30,7 +30,7 @@ import config
 from core import logbook, safe
 
 API = "https://api.elevenlabs.io"
-CREDENTIALS_FILE = os.path.expanduser("~/.config/ai-voice/elevenlabs.json")
+CREDENTIALS_FILE = config.user_file("elevenlabs.json")
 RATE = 24000                       # pcm_24000: raw 16-bit mono, the rate Kokoro uses too
 # ElevenLabs takes speed from 0.7 to 1.2; her mood and tts.speed are squeezed into that.
 SPEED_RANGE = (0.7, 1.2)

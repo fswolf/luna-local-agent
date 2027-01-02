@@ -19,7 +19,7 @@ from .base import setting
 #
 # API keys are deliberately not in here. config.json is in the repo,
 # and a key pasted into it is a key on GitHub - plugins read their own
-# from the environment or from ~/.config/ai-voice/.
+# from the environment or from ~/.config/luna/.
 _plugins_cfg = setting("plugins", {})
 
 _chat_cfg = _plugins_cfg.get("chat") or {}
