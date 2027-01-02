@@ -147,3 +147,34 @@ class Pane(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Nightstand(unittest.TestCase):
+    """portrait.nightstand.* is one section of its own, each setting by its thing's name."""
+
+    def test_one_section(self):
+        paths = [p for p in SCHEMA if p.startswith("portrait.nightstand.")]
+        self.assertEqual(sorted(paths), sorted([
+            "portrait.nightstand.book.enabled", "portrait.nightstand.mochi.enabled", "portrait.nightstand.cup.enabled",
+            "portrait.nightstand.cup.minutes", "portrait.nightstand.cup.sip_minutes", "portrait.nightstand.cup.wake",
+            "portrait.nightstand.blanket.enabled", "portrait.nightstand.binky.enabled"]))
+        for path in paths:
+            self.assertEqual(settings_pane._section(path), ("nightstand", "Nightstand"), path)
+        self.assertEqual(settings_pane._short("portrait.nightstand.cup.minutes", "nightstand"), "cup.minutes")
+        self.assertEqual(settings_pane._section("portrait.dozing.enabled")[0], "portrait")
+
+    def test_right_after_the_portrait(self):
+        keys = list(SECTIONS)
+        self.assertEqual(keys[keys.index("portrait") + 1], "nightstand")
+
+    def test_the_old_names_are_gone(self):
+        for old in ("portrait.coffee.enabled", "portrait.reading.enabled", "portrait.plushie.enabled"):
+            self.assertNotIn(old, SCHEMA)
+            self.assertNotIn(old, config.SETTINGS)
+
+    def test_switching_one_off_puts_it_back(self):
+        from life import nightstand
+        with mock.patch.object(nightstand, "settle") as settle:
+            settings_pane._after("portrait.nightstand.binky.enabled", False)
+            settings_pane._after("portrait.nightstand.binky.enabled", True)
+        settle.assert_called_once_with("binky")

@@ -79,11 +79,15 @@ def _all_paths():
 
 def _section(path):
     """The heading a setting sits under. Plugins get one each."""
-    from config.schema import MERGED, PATH_SECTIONS, SECTIONS
+    from config.schema import MERGED, PATH_SECTIONS, PREFIX_SECTIONS, SECTIONS
 
     if path in PATH_SECTIONS:
         key = PATH_SECTIONS[path]
         return key, SECTIONS.get(key, key.title())
+
+    for prefix, key in PREFIX_SECTIONS.items():
+        if path.startswith(prefix + "."):
+            return key, SECTIONS.get(key, key.title())
 
     parts = path.split(".")
 
@@ -273,10 +277,14 @@ def _clip(text, width):
 def _short(path, group_key):
     """The name within its section: 'mode' under Listening, not 'stt.mode';
     'speed' under Voice, not 'tts.speed' (a merged section, config.schema.MERGED)."""
-    from config.schema import MERGED, PATH_SECTIONS
+    from config.schema import MERGED, PATH_SECTIONS, PREFIX_SECTIONS
 
     if PATH_SECTIONS.get(path) == group_key:
         return path.rsplit(".", 1)[-1]                 # 'roleplay' under Roleplay, not 'tools.roleplay'
+
+    for prefix, key in PREFIX_SECTIONS.items():
+        if key == group_key and path.startswith(prefix + "."):
+            return path[len(prefix) + 1:]              # 'cup.minutes' under Nightstand
 
     if path.startswith(group_key + "."):
         return path[len(group_key) + 1:]
@@ -457,6 +465,10 @@ def _after(path, value):
             from web import livefeed
 
             livefeed.emit("jiggle", amount=float(value))
+        elif path.startswith("portrait.nightstand.") and path.endswith(".enabled") and not value:
+            from life import nightstand
+
+            nightstand.settle(path.split(".")[2])
         elif path == "portrait.frame":
             from web import livefeed
 

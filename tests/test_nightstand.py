@@ -340,3 +340,58 @@ class Commands(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Switches(Base):
+    """portrait.nightstand.<item>.enabled: the blanket and the binky have theirs too."""
+
+    def test_the_worn_ones_can_be_switched_off(self):
+        self.assertIn("blanket", nightstand.have())
+        with mock.patch.object(config, "PORTRAIT_BLANKET", False, create=True), \
+                mock.patch.object(config, "PORTRAIT_BINKY", False, create=True):
+            self.assertEqual(nightstand.have(), ["book", "mochi", "cup"])
+
+    def test_switched_off_while_worn_goes_back_at_once(self):
+        nightstand.take("binky")
+        self.said()
+        with mock.patch.object(config, "PORTRAIT_BINKY", False, create=True):
+            nightstand.settle("binky")
+        self.assertEqual(self.said(), [("binky", False)])
+        self.assertFalse(nightstand.is_out("binky"))
+
+    def test_one_you_handed_over_switched_off_stays(self):
+        with mock.patch.object(config, "PORTRAIT_BLANKET", False, create=True):
+            nightstand.take("blanket")
+            nightstand.settle("blanket")
+        self.assertTrue(nightstand.is_out("blanket"))
+
+    def test_the_held_ones_are_left_to_their_own_tick(self):
+        nightstand.take("cup")
+        with mock.patch.object(config, "PORTRAIT_COFFEE", False):
+            nightstand.settle("cup")                 # life/coffee.py puts it back on its next tick
+            self.assertTrue(nightstand.switched_off("cup"))
+
+
+class OldSettings(unittest.TestCase):
+    """config/portrait.py: portrait.nightstand, over the old portrait.reading/plushie/coffee."""
+
+    def stand(self, portrait, item, old=""):
+        from config import portrait as cfg
+        with mock.patch.object(cfg, "_portrait_cfg", portrait), \
+                mock.patch.object(cfg, "_stand_cfg", dict(portrait.get("nightstand") or {})):
+            return cfg._stand(item, old)
+
+    def test_old_keys_still_read(self):
+        self.assertEqual(self.stand({"coffee": {"enabled": False, "minutes": 20}}, "cup", "coffee"),
+                         {"enabled": False, "minutes": 20})
+        self.assertEqual(self.stand({"plushie": {"enabled": False}}, "mochi", "plushie"), {"enabled": False})
+
+    def test_the_new_block_wins_key_by_key(self):
+        self.assertEqual(self.stand({"coffee": {"enabled": False, "minutes": 20},
+                                     "nightstand": {"cup": {"minutes": 55}}}, "cup", "coffee"),
+                         {"enabled": False, "minutes": 55})
+
+    def test_nothing_set_is_empty(self):
+        self.assertEqual(self.stand({}, "blanket"), {})
+        self.assertEqual(self.stand({"nightstand": {"binky": 3}, "reading": "x"}, "binky"), {})
+        self.assertEqual(self.stand({"reading": "x"}, "book", "reading"), {})

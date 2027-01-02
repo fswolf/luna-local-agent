@@ -70,12 +70,29 @@ def shows():
     return str(getattr(config, "PORTRAIT_MODEL", "")).lower().endswith((".vrm", ".glb"))
 
 
+_SWITCH = {"blanket": "PORTRAIT_BLANKET", "binky": "PORTRAIT_BINKY"}     # the worn ones' settings
+
+
+def _enabled(item):
+    """Is it on the nightstand (portrait.nightstand.<item>.enabled)? The book, Mochi and the
+    cup ask their own module, which reads the same setting."""
+    mod = _module(item)
+    return mod.enabled() if mod else bool(getattr(config, _SWITCH[item], True))
+
+
 def have():
-    """What there is to take, out or not: all of it, less what's switched off (portrait.reading,
-    portrait.plushie and portrait.coffee .enabled). [] on a portrait that can't show it."""
+    """What there is to take, out or not: all of it, less what's switched off
+    (portrait.nightstand.<item>.enabled). [] on a portrait that can't show it."""
     if not shows():
         return []
-    return [i for i in ITEMS if _module(i) is None or _module(i).enabled()]
+    return [i for i in ITEMS if _enabled(i)]
+
+
+def settle(item):
+    """Just switched off in the settings: a worn one that's out goes back now. The book,
+    Mochi and the cup go back on their own module's next tick (switched_off)."""
+    if item in _SWITCH and switched_off(item):
+        put_back(item)
 
 
 def switched_off(item):

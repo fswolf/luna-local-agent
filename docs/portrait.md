@@ -646,11 +646,11 @@ and does small idle things:
 | Tail wag | With the happy ones, and when warmth rises |
 | Blow a kiss, shy | Affectionate ones, for role-play: fingers to the lips then blown your way; hands together at the chest, looking away, then a peek. Only in your own conversations: never from stream chat, and never offered in a chat room's turn |
 | Cry | The reply contains `[cry]`, or the mood stays deeply sad for several seconds: tears well on the lower lids, streak down the cheeks with drops running along them, and the cry gesture adds a lowered head, shoulders hitching with sobs and a hand wiping each eye. They dry slowly. `"vrm": {"tears": {"left": [u, v], "right": [u, v], "length": 0.3}}` in luna.json moves them for a non-VRoid face |
-| Coffee | From [the nightstand](#the-nightstand): a mug in both hands, with a sip every few minutes that raises energy a little, until the cup is empty (`portrait.coffee.minutes`, 40). `/coffee` pours one now, `/coffee sip`, `/coffee off`. Settings: `portrait.coffee.*` |
-| Reading | From [the nightstand](#the-nightstand): an open book (*The Moonlit Library*), with a page turn or a look up at you over it every minute or so. When you talk, or presence sees you come back, the avatar looks up and puts it down. Each time it's out the model reads [a chapter](#the-book). `/read` starts it now, `/read off` stops, `/read page` and `/read look` for the moves. Setting: `portrait.reading.enabled` |
+| Coffee | From [the nightstand](#the-nightstand): a mug in both hands, with a sip every few minutes that raises energy a little, until the cup is empty (`portrait.nightstand.cup.minutes`, 40). `/coffee` pours one now, `/coffee sip`, `/coffee off`. Settings: `portrait.nightstand.cup.*` |
+| Reading | From [the nightstand](#the-nightstand): an open book (*The Moonlit Library*), with a page turn or a look up at you over it every minute or so. When you talk, or presence sees you come back, the avatar looks up and puts it down. Each time it's out the model reads [a chapter](#the-book). `/read` starts it now, `/read off` stops, `/read page` and `/read look` for the moves. Setting: `portrait.nightstand.book.enabled` |
 | Music | With the listening service set up ([music.md](music.md)), energetic music gets the avatar dancing in time with it, calm songs get a nod on every beat or a slow sway, and rave styles sometimes bring out the rave set, glow sticks pulsing on the beat. `/music` shows the last analysis |
 | Sticky notes | When the model sets a reminder, the avatar scribbles it on a little yellow sticky note, and when it comes due it holds the note up beside its face, your words written on it, while the reminder is spoken. Alarms ring instead. Skipped while the hands are full or it's dozing. Setting: `portrait.sticky_notes` |
-| The plushie | From [the nightstand](#the-nightstand): Mochi, a little lavender moon-cat plushie with pink ears and paw beans, held close, with a squeeze every minute or so until he's put back. Falling asleep keeps him in the avatar's arms. `/plushie` now, `/plushie off`, `/plushie squeeze`. Setting: `portrait.plushie.enabled`. The model is `portrait/props/plush.glb`, made in `portrait/source/props/plush/plush.blend` |
+| The plushie | From [the nightstand](#the-nightstand): Mochi, a little lavender moon-cat plushie with pink ears and paw beans, held close, with a squeeze every minute or so until he's put back. Falling asleep keeps him in the avatar's arms. `/plushie` now, `/plushie off`, `/plushie squeeze`. Setting: `portrait.nightstand.mochi.enabled`. The model is `portrait/props/plush.glb`, made in `portrait/source/props/plush/plush.blend` |
 | Dozing off | Late at night (22:00 to 6:00) when nobody has talked for 20 minutes and the portrait is open, the avatar settles, pulls a blanket round its shoulders and dozes: eyes shut, head down, slow deep breaths, a nod now and then and a little zzz off its head. When you talk, or presence sees you come back, it wakes with a start, stretches, and the blanket comes off. A book or a coffee goes back on [the nightstand](#the-nightstand) first (the book without a look up); Mochi stays, and so does a blanket that was already on. The prompt records the dozing, so the reply can mention it. After 90 minutes it wakes by itself. Not while arousal is in the aroused band or a grudge is running. `/doze` starts it now, `/doze off` ends it. Settings: `portrait.dozing.*` (`from` and `to` hours, `after` minutes of quiet, at most `minutes` asleep) |
 | Blush | Rises with a hug, a kiss or shy, when warmth jumps (flustered, then fading over a few seconds), and a little while warmth stays high |
 
@@ -686,10 +686,33 @@ that:
 - walking away puts down whatever is in the hands.
 
 The situation block says what's in the avatar's hands, so the model can mention
-it. To take the book, Mochi or the coffee off the nightstand, turn off
-`portrait.reading.enabled`, `portrait.plushie.enabled` or
-`portrait.coffee.enabled`; `/read`, `/plushie` and `/coffee` still work. It needs a
-3D model: a Live2D one or a line face can't hold anything.
+it. It needs a 3D model: a Live2D one or a line face can't hold anything.
+
+Each thing has its own switch, in the Nightstand section of the settings page.
+Turned off, it's not on the nightstand for the model to pick (one that's out goes
+back); `/read`, `/plushie`, `/coffee`, `/blanket` and `/nightstand` still hand it
+over:
+
+```json
+"portrait": {
+    "nightstand": {
+        "book":    { "enabled": true },
+        "mochi":   { "enabled": true },
+        "cup":     { "enabled": true, "minutes": 40, "sip_minutes": 4, "wake": 0.03 },
+        "blanket": { "enabled": true },
+        "binky":   { "enabled": true }
+    }
+}
+```
+
+The cup's `minutes` is how long a cup lasts, `sip_minutes` about how often it
+sips, and `wake` how much each sip lifts energy (0 for none). Dozing off has its
+own blanket and settings (`portrait.dozing`), and the rave set's pacifier is
+`music.rave`.
+
+Before 2027-01-02 these were `portrait.reading`, `portrait.plushie` and
+`portrait.coffee`. Those are still read, and the first start after the update
+moves them into `portrait.nightstand` with your values.
 
 ### The book
 

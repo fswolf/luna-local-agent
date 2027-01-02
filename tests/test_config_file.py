@@ -124,14 +124,43 @@ class Filling(unittest.TestCase):
         self.assertIn("chess", self.mine()["plugins"])
 
     def test_settings_that_do_nothing_any_more_are_taken_out(self):
-        self.write(config_file.EXAMPLE, {"portrait": {"coffee": {"enabled": True, "minutes": 40}, "reading": {"enabled": True}}})
-        self.write(config_file.CONFIG, {"portrait": {"coffee": {"enabled": False, "from": 5, "to": 11, "minutes": 20},
-                                                     "reading": {"enabled": True, "after": 10, "minutes": 60, "mine": 1}, "plushie": 3}})
+        self.write(config_file.EXAMPLE, {"portrait": {"sticky_notes": True}})
+        self.write(config_file.CONFIG, {"portrait": {"sticky_notes": False, "plushie": {"moods": ["sad"], "after": 5}}})
         notes = config_file.update()
-        self.assertEqual(self.mine()["portrait"], {"coffee": {"enabled": False, "minutes": 20},
-                                                   "reading": {"enabled": True, "mine": 1}, "plushie": 3})
-        self.assertEqual(notes, ["config.json: 4 settings that no longer do anything taken out."])
+        self.assertEqual(self.mine()["portrait"], {"sticky_notes": False, "nightstand": {"mochi": {}}})
+        self.assertEqual(notes, ["config.json: 2 settings that no longer do anything taken out."])
         self.assertEqual(config_file.update(), [])
+
+    def test_the_nightstand_moves_with_your_values(self):
+        stand = {"book": {"enabled": True}, "mochi": {"enabled": True},
+                 "cup": {"enabled": True, "minutes": 40, "sip_minutes": 4, "wake": 0.03},
+                 "blanket": {"enabled": True}, "binky": {"enabled": True}}
+        self.write(config_file.EXAMPLE, {"portrait": {"nightstand": stand, "dozing": {"enabled": True}}})
+        self.write(config_file.CONFIG, {"portrait": {"coffee": {"enabled": False, "from": 5, "to": 11, "minutes": 20},
+                                                     "reading": {"enabled": True, "after": 10, "minutes": 60, "mine": 1},
+                                                     "plushie": {"enabled": False}, "dozing": {"enabled": False}}})
+        notes = config_file.update()
+        self.assertEqual(self.mine()["portrait"], {"nightstand": {
+            "book": {"enabled": True, "mine": 1}, "mochi": {"enabled": False},
+            "cup": {"enabled": False, "minutes": 20, "sip_minutes": 4, "wake": 0.03},
+            "blanket": {"enabled": True}, "binky": {"enabled": True}}, "dozing": {"enabled": False}})
+        self.assertIn("config.json: 5 settings moved to their new place (the nightstand's under portrait.nightstand), "
+                      "with your values.", notes)
+        self.assertIn("config.json: 4 settings that no longer do anything taken out.", notes)
+        self.assertEqual(config_file.update(), [])                   # once
+
+    def test_a_new_block_already_there_keeps_its_values(self):
+        self.write(config_file.EXAMPLE, {"portrait": {"nightstand": {"cup": {"enabled": True, "minutes": 40}}}})
+        self.write(config_file.CONFIG, {"portrait": {"coffee": {"enabled": False, "minutes": 20},
+                                                     "nightstand": {"cup": {"minutes": 55}}}})
+        config_file.update()
+        self.assertEqual(self.mine()["portrait"], {"nightstand": {"cup": {"minutes": 55, "enabled": False}}})
+
+    def test_an_old_value_that_isnt_a_block_is_left_alone(self):
+        self.write(config_file.EXAMPLE, {"portrait": {"nightstand": {"mochi": {"enabled": True}}}})
+        self.write(config_file.CONFIG, {"portrait": {"plushie": 3}})
+        config_file.update()
+        self.assertEqual(self.mine()["portrait"], {"nightstand": {"mochi": {"enabled": True}}, "plushie": 3})
 
     def test_retired_ones_are_gone_everywhere(self):
         with open(os.path.join(config.BASE_DIR, "config.example.json"), encoding="utf-8") as f:

@@ -20,6 +20,9 @@ MERGED = {"tts": "voice"}
 # A setting shown in a section other than its key's: roleplay mode sits
 # under Voice in its own section, though it lives in config.json's "tools".
 PATH_SECTIONS = {"tools.roleplay": "roleplay", "ui.theme": "look"}
+# Everything under one of these sits in its own section, named by what's
+# after it there: portrait.nightstand.cup.minutes is cup.minutes under Nightstand.
+PREFIX_SECTIONS = {"portrait.nightstand": "nightstand"}
 
 SECTIONS = {
     "name": "Name",
@@ -35,6 +38,7 @@ SECTIONS = {
     "music": "Music",
     "offers": "Offers",
     "portrait": "Portrait",
+    "nightstand": "Nightstand",
     "ui": "Terminal",
     "theme": "Terminal colours",
     "vision": "Vision",
@@ -264,18 +268,23 @@ SCHEMA = {
     "portrait.sounds": ("bool", "Little sound effects with gestures (files in portrait/sounds/)"),
     "portrait.sound_volume": ("float", "Gesture sound volume (0 to 1)"),
     "portrait.fan.cast": ("bool", "Send the avatar live to a WiFi hologram fan (Holoscope app)"),
-    "portrait.coffee.enabled": ("bool", "A coffee cup on the avatar's nightstand, to have one when it feels like it"),
-    "portrait.coffee.minutes": ("float", "How long a cup of coffee lasts (minutes)"),
-    "portrait.coffee.sip_minutes": ("float", "About how often the avatar takes a sip (minutes)"),
-    "portrait.coffee.wake": ("float", "How much each sip perks the mood up (0 = not at all)"),
-    "portrait.reading.enabled": ("bool", "A book on the avatar's nightstand, to read when it feels like it; it puts it down when you talk to it"),
+    # --- Nightstand (what the avatar can take and put back: life/nightstand.py) ---
+    "portrait.nightstand.book.enabled": ("bool", "A book on the avatar's nightstand, to read when it feels like it; it puts it down when you talk to it"),
+    "portrait.nightstand.mochi.enabled": ("bool", "Mochi the moon-cat plushie on the avatar's nightstand, to hug when it feels like it"),
+    "portrait.nightstand.cup.enabled": ("bool", "A coffee cup on the avatar's nightstand, to have one when it feels like it"),
+    "portrait.nightstand.cup.minutes": ("float", "How long a cup of coffee lasts (minutes)"),
+    "portrait.nightstand.cup.sip_minutes": ("float", "About how often the avatar takes a sip (minutes)"),
+    "portrait.nightstand.cup.wake": ("float", "How much each sip perks the mood up (0 = not at all)"),
+    "portrait.nightstand.blanket.enabled": ("bool", "A blanket on the avatar's nightstand, to wrap round its shoulders when it feels like it. "
+                                            "Dozing off late at night has its own (portrait.dozing)"),
+    "portrait.nightstand.binky.enabled": ("bool", "A binky on the avatar's nightstand, when it feels like one. The rave set's "
+                                          "pacifier is its own (music.rave)"),
     "portrait.dozing.enabled": ("bool", "Late at night, while you're quiet, the avatar wraps up in a blanket and dozes off"),
     "portrait.dozing.from": ("int", "Dozing can start from this hour (0 to 23)"),
     "portrait.dozing.to": ("int", "No more dozing after this hour (0 to 23)"),
     "portrait.dozing.after": ("float", "Late at night, after this many quiet minutes, the avatar dozes off"),
     "portrait.dozing.minutes": ("float", "Longest the avatar dozes before waking up (minutes)"),
     "portrait.sticky_notes": ("bool", "The avatar writes your reminders on a sticky note and holds it up when they're due"),
-    "portrait.plushie.enabled": ("bool", "Mochi the moon-cat plushie on the avatar's nightstand, to hug when it feels like it"),
     "portrait.fan.framing": ("choice", "How much of the avatar the hologram fan shows", ("full", "bust")),
     "portrait.fan.fps": ("int", "Frames per second sent to the hologram fan (8 to 25)"),
     "portrait.fan.scale": ("float", "Avatar size on the fan (1 = normal)"),

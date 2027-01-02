@@ -5,7 +5,7 @@ yours to give her with /plushie: she picks Mochi up and holds him close to her
 chest (plush_pickup; portrait/props/plush.glb, made in
 portrait/source/props/plush/plush.blend). Every minute or so she gives him a
 squeeze (plush_squeeze), until she puts him back (plush_putdown). She keeps him
-when she falls asleep. Walking off puts him down. portrait.plushie.enabled off: he
+when she falls asleep. Walking off puts him down. portrait.nightstand.mochi.enabled off: he
 isn't on the nightstand.
 """
 import random

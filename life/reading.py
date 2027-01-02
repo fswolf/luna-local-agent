@@ -13,7 +13,7 @@ What's in it is life/storybook.py: once she's had it open for a quiet moment she
 reads the next chapter, one each time she takes it, and writes a note on it.
 That note is what she knows of it when you talk (describe).
 
-portrait.reading.enabled off: there's no book on the nightstand.
+portrait.nightstand.book.enabled off: there's no book on the nightstand.
 """
 import random
 import threading

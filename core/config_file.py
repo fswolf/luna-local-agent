@@ -66,6 +66,17 @@ RETIRED = (
     "portrait.plushie.moods", "portrait.plushie.after", "portrait.plushie.minutes",
 )
 
+# Blocks an update moved: (old, new). The old one's values go into the new one
+# (what's set there already stays), then the old one goes, so a setting you
+# changed keeps its value under its new name. Before the fill-in, or the new
+# block's defaults would be written first and win.
+MOVED = (
+    # the nightstand's things, one block each (2027-01-02)
+    ("portrait.reading", "portrait.nightstand.book"),
+    ("portrait.plushie", "portrait.nightstand.mochi"),
+    ("portrait.coffee", "portrait.nightstand.cup"),
+)
+
 NOTES = []          # what this start changed, for the screen once it's up (main.py)
 
 
@@ -164,6 +175,30 @@ def _retire(data):
     return gone
 
 
+def _move(data):
+    """MOVED blocks to their new place. Returns (settings moved, RETIRED ones dropped on the
+    way). An old one that isn't a {...} block is left as it is: nothing this can read."""
+    moved = dropped = 0
+    for old, new in MOVED:
+        *parents, last = old.split(".")
+        parent = _get(data, ".".join(parents))[0]
+        block = parent.get(last) if isinstance(parent, dict) else None
+        if not isinstance(block, dict):
+            continue
+        there, found = _get(data, new)
+        target = dict(there) if found and isinstance(there, dict) else {}
+        for key, value in block.items():
+            if f"{old}.{key}" in RETIRED:
+                dropped += 1                    # did nothing already: not carried over
+                continue
+            if key not in target:
+                target[key] = value
+                moved += 1
+        _set(data, new, target)
+        del parent[last]
+    return moved, dropped
+
+
 def update():
     """config.json complete and its changed defaults applied. Returns the
     lines to show; never raises (a config.json that can't be read is left
@@ -185,12 +220,13 @@ def update():
         state = {}
     applied = list(state.get("applied") or [])
 
+    moved, dropped = _move(mine)
     data, added = complete(mine, example)
     changed = _changed(data, applied, fresh)
     NOTES.extend(changed)
-    retired = _retire(data)
+    retired = _retire(data) + dropped
     try:
-        if fresh or added or changed or retired:
+        if fresh or added or changed or retired or moved:
             _write(CONFIG, data)
         if applied != list(state.get("applied") or []):
             os.makedirs(os.path.dirname(STATE), exist_ok=True)
@@ -203,6 +239,9 @@ def update():
     elif added:
         NOTES.append(f"config.json: {added} setting{'s' if added != 1 else ''} it didn't have yet "
                      "written in at their defaults.")
+    if moved:
+        NOTES.append(f"config.json: {moved} setting{'s' if moved != 1 else ''} moved to {'their' if moved != 1 else 'its'} "
+                     "new place (the nightstand's under portrait.nightstand), with your values.")
     if retired:
         NOTES.append(f"config.json: {retired} setting{'s' if retired != 1 else ''} that no longer "
                      f"do{'es' if retired == 1 else ''} anything taken out.")

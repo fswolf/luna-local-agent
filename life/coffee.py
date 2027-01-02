@@ -4,12 +4,12 @@ Hers to take from her nightstand whenever she feels like one (life/nightstand.py
 or yours to give her with /coffee: the portrait gets a "prop" event and plays
 coffee_pickup, and the mug (portrait/props/mug.glb) appears in her hand. Every
 few minutes after that she takes a sip (coffee_sip), and each sip wakes her up a
-little (portrait.coffee.wake, a small nudge to her mood's energy). After
-portrait.coffee.minutes the cup is empty: she's told so, and has it in her hand
+little (portrait.nightstand.cup.wake, a small nudge to her mood's energy). After
+portrait.nightstand.cup.minutes the cup is empty: she's told so, and has it in her hand
 until she puts it back (coffee_putdown) or takes a fresh one.
 
 A sip waits while she's in the middle of a turn, so she never drinks over her
-own words. Walking off puts the mug down. portrait.coffee.enabled off: there's no
+own words. Walking off puts the mug down. portrait.nightstand.cup.enabled off: there's no
 cup on the nightstand.
 """
 import random
@@ -87,7 +87,7 @@ def finish():
 
 
 def empty(now=None):
-    """Drunk up: it's been portrait.coffee.minutes since she poured it."""
+    """Drunk up: it's been portrait.nightstand.cup.minutes since she poured it."""
     now = time.monotonic() if now is None else now
     minutes = float(getattr(config, "PORTRAIT_COFFEE_MINUTES", 40))
     return _state["on"] and now - _state["since"] >= minutes * 60

@@ -667,14 +667,25 @@
         "meaning_margin": 0.04,
         "sounds": true,
         "sound_volume": 0.8,
-        "coffee": {
-            "enabled": true,
-            "minutes": 40,
-            "sip_minutes": 4,
-            "wake": 0.03
-        },
-        "reading": {
-            "enabled": true
+        "nightstand": {
+            "book": {
+                "enabled": true
+            },
+            "mochi": {
+                "enabled": true
+            },
+            "cup": {
+                "enabled": true,
+                "minutes": 40,
+                "sip_minutes": 4,
+                "wake": 0.03
+            },
+            "blanket": {
+                "enabled": true
+            },
+            "binky": {
+                "enabled": true
+            }
         },
         "dozing": {
             "enabled": true,
@@ -683,10 +694,7 @@
             "after": 20,
             "minutes": 90
         },
-        "sticky_notes": true,
-        "plushie": {
-            "enabled": true
-        }
+        "sticky_notes": true
     },
     "mcp": {
         "enabled": true,
