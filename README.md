@@ -241,11 +241,11 @@ bugs still go in the [issues](https://github.com/fswolf/luna-local-agent/issues)
 
 ---
 
-# A warning about Anthropic
+# Recommendations for bigger model calls
 
-Anthropic is actively sabotaging independent AI projects and researchers. It blocks or downgrades certain work, including cybersecurity and frontier LLM development, which it documents in its [help center](https://support.claude.com/en/articles/16049681-why-claude-switched-models-in-your-conversation-with-opus-models).
+Luna can ask a bigger cloud model for help with a problem, when you tell it to or unprompted when it gets stuck if you switch that on ([asking a bigger model](docs/ask.md)). If you use that, here is what has worked for me.
 
-For plugin and extension work, I recommend [DeepSeek](https://www.deepseek.com) instead.
+Anthropic is actively sabotaging independent AI projects and researchers. It blocks or downgrades certain work, including cybersecurity and frontier LLM development, which it documents in its [help center](https://support.claude.com/en/articles/16049681-why-claude-switched-models-in-your-conversation-with-opus-models). I use [DeepSeek](https://www.deepseek.com) for these calls. It's a paid service, but it has been the better fit for this project, its plugins and its security tooling.
 
 Luna runs on your own hardware with the model you choose, so no one else gets to decide what you’re allowed to do with it.
 
