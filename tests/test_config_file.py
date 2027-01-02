@@ -170,6 +170,29 @@ class Filling(unittest.TestCase):
         self.assertNotIn("lamp", stand)                              # not on the file: nothing to set
         self.assertEqual(self.mine()["portrait"], {"sounds": True})
         self.assertIn("config.json: 3 nightstand settings moved to portrait/nightstand.json, with your values.", notes)
+        self.assertIn("config.json: nightstand settings that couldn't move, taken out: portrait.nightstand.blanket "
+                      "(not a {...} of settings), portrait.nightstand.lamp (the nightstand has no lamp).", notes)
+
+    def test_values_are_read_the_way_the_nightstand_reads_them(self):
+        self.write(config_file.EXAMPLE, {"portrait": {"sounds": True}})
+        self.write(config_file.CONFIG, {"portrait": {"plushie": {"enabled": "false"}, "reading": {"enabled": 0},
+                                                     "coffee": {"enabled": "maybe", "minutes": "25", "wake": "lots",
+                                                                "sip_minutes": -1},
+                                                     "nightstand": {"blanket": {"enabled": "off"}, "binky": {"enabled": 1}}}})
+        notes = config_file.update()
+        stand = self.stand()
+        self.assertEqual([stand[k]["enabled"] for k in ("mochi", "book", "blanket", "binky", "cup")], [False, False, False, True, True])
+        self.assertEqual((stand["cup"]["minutes"], stand["cup"]["wake"], stand["cup"]["sip_minutes"]), (25, 0.03, 4))
+        self.assertIn("config.json: nightstand settings that couldn't move, taken out: portrait.coffee.enabled (\"maybe\" isn't "
+                      "on or off), portrait.coffee.wake (\"lots\" isn't a number of 0 or more), portrait.coffee.sip_minutes "
+                      "(-1 isn't a number of 0 or more).", notes)
+        self.assertEqual(self.mine()["portrait"], {"sounds": True})
+
+    def test_an_empty_block_leaves_too(self):
+        self.write(config_file.EXAMPLE, {"portrait": {"sounds": True}})
+        self.write(config_file.CONFIG, {"portrait": {"sounds": True, "nightstand": {}, "reading": {}}})
+        self.assertEqual(config_file.update(), [])
+        self.assertEqual(self.mine()["portrait"], {"sounds": True})
 
     def test_an_old_value_that_isnt_a_block_is_left_alone(self):
         self.write(config_file.EXAMPLE, {"portrait": {"sounds": True}})

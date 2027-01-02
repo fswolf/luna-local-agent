@@ -748,7 +748,9 @@ has its own blanket (`portrait.dozing`).
 Before 2027-01-02 the nightstand's settings were in `config.json`
 (`portrait.reading`, `portrait.plushie`, `portrait.coffee`, then for a day
 `portrait.nightstand`). The first start after the update moves your values into
-`portrait/nightstand.json` and takes them out of `config.json`.
+`portrait/nightstand.json` and takes them out of `config.json`. Anything that
+can't move (a thing the nightstand doesn't have, a switch that isn't on or off, a
+number that isn't one) is named in the start-up note.
 
 ### The book
 

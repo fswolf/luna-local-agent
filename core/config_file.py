@@ -229,12 +229,37 @@ def _stand(state):
     return notes
 
 
+def _moving(key, value):
+    """A value on its way to the nightstand, as the nightstand reads it (life/nightstand.py): a
+    switch is true or false, the cup's numbers are numbers of 0 or more. (value, why not): why
+    not is "" when it can be read. Anything else goes as it is."""
+    if key == "enabled":
+        if isinstance(value, bool):
+            return value, ""
+        text = str(value).strip().lower()
+        if text in ("true", "on", "yes", "1"):
+            return True, ""
+        if text in ("false", "off", "no", "0"):
+            return False, ""
+        return None, f"{json.dumps(value)} isn't on or off"
+    if key in ("minutes", "sip_minutes", "wake"):
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            number = None
+        if isinstance(value, bool) or number is None or number != number or not 0 <= number < 1e12:
+            return None, f"{json.dumps(value)} isn't a number of 0 or more"
+        return (int(number) if number == int(number) and "." not in str(value) else number), ""
+    return value, ""
+
+
 def _move(data):
     """MOVED blocks out of config.json and into the nightstand's file. Returns (settings moved,
-    RETIRED ones dropped on the way, a note when it couldn't). A block that isn't a {...} is
-    left as it is: nothing this can read. Nothing comes out of config.json unless the file
-    took it."""
-    found, dropped, moved = [], 0, {}
+    RETIRED ones dropped on the way, notes, whether config.json changed). A block that isn't a
+    {...} is left as it is: nothing this can read. Nothing comes out of config.json unless the
+    file took it. What can't go (a thing the file doesn't have, a value it can't read) is named
+    in a note, and taken out with the rest."""
+    found, dropped, moved, lost = [], 0, {}, []
     for old, item in MOVED:
         *parents, last = old.split(".")
         parent = _get(data, ".".join(parents))[0]
@@ -243,32 +268,40 @@ def _move(data):
             continue
         found.append((parent, last))
         for thing, values in (block.items() if item is None else [(item, block)]):
+            where = old if item is not None else f"{old}.{thing}"
             if not isinstance(values, dict):
+                lost.append(f"{where} (not a {{...}} of settings)")
                 continue
             for key, value in values.items():
                 if item is not None and f"{old}.{key}" in RETIRED:
                     dropped += 1                    # did nothing already: not carried over
                     continue
-                moved.setdefault(thing, {})[key] = value
+                value, why = _moving(key, value)
+                if why:
+                    lost.append(f"{where}.{key} ({why})")
+                    continue
+                moved.setdefault(thing, {})[key] = (where, value)
     if not found:
-        return 0, 0, ""
-    count = sum(len(v) for v in moved.values())
+        return 0, 0, [], False
+    count = 0
     if moved:
         try:
             stand = _read(STAND)
             for thing, values in moved.items():
                 entry = stand.get(thing)
-                if isinstance(entry, dict):
-                    entry.update(values)
-                else:
-                    count -= len(values)           # not on the file any more: nothing to set
+                if not isinstance(entry, dict):
+                    lost.append(f"{next(iter(values.values()))[0]} (the nightstand has no {thing})")
+                    continue
+                entry.update({key: value for key, (_, value) in values.items()})
+                count += len(values)
             write_stand(stand)
         except (OSError, ValueError) as e:
-            return 0, 0, (f"config.json's nightstand settings couldn't go to portrait/nightstand.json ({e}), "
-                          "so they were left where they are; they do nothing there.")
+            return 0, 0, [f"config.json's nightstand settings couldn't go to portrait/nightstand.json ({e}), "
+                          "so they were left where they are; they do nothing there."], False
     for parent, last in found:
         del parent[last]
-    return count, dropped, ""
+    notes = [f"config.json: nightstand settings that couldn't move, taken out: {', '.join(lost)}."] if lost else []
+    return count, dropped, notes, True
 
 
 def update():
@@ -294,15 +327,14 @@ def update():
     stand_state = dict(state)
     NOTES.extend(_stand(stand_state))                 # before the move: that writes into it
 
-    moved, dropped, stuck = _move(mine)
-    if stuck:
-        NOTES.append(stuck)
+    moved, dropped, stuck, took = _move(mine)
+    NOTES.extend(stuck)
     data, added = complete(mine, example)
     changed = _changed(data, applied, fresh)
     NOTES.extend(changed)
     retired = _retire(data) + dropped
     try:
-        if fresh or added or changed or retired or moved:
+        if fresh or added or changed or retired or took:
             _write(CONFIG, data)
         if applied != list(state.get("applied") or []) or stand_state.get("nightstand") != state.get("nightstand"):
             os.makedirs(os.path.dirname(STATE), exist_ok=True)
