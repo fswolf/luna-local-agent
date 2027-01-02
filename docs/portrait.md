@@ -695,7 +695,8 @@ Everything about the nightstand is in `portrait/nightstand.json`, not
 `config.json`. That file is yours and never pushed: the first start makes it
 from the shipped `portrait/nightstand.example.json`, the way `config.json` is made
 from `config.example.json`. A thing an update adds to the example is added to
-yours once; one you take out stays out. One line for each thing:
+yours once; one you take out stays out (the list of what's been added is
+`"_added"`, at the end of yours). One line for each thing:
 
 ```json
 "cup":     {"enabled": true, "name": "your coffee cup", "out": "your coffee cup in your hands", "short": "the coffee cup",

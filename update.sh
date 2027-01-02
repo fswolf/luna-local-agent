@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Update Luna to the latest version from GitHub:   ./update.sh
 #
-#   1. copies config.json to agent/backups/ first, so your settings are safe
-#      (config.json is yours and not in git; config.example.json is the defaults)
+#   1. copies config.json and portrait/nightstand.json to agent/backups/ first,
+#      so your settings are safe (both are yours and not in git; config.example.json
+#      and portrait/nightstand.example.json are the defaults)
 #   2. pulls the update, keeping any changes you made (git's autostash)
 #   3. installs any Python packages the update added
 #   4. checks her servers and says plainly what's missing, if anything
@@ -14,34 +15,45 @@ if [ ! -d .git ]; then
     exit 1
 fi
 
+# Your own files, never in git, and where each is kept over the pull.
 stamp=$(date +%Y%m%d-%H%M%S)
-backup="agent/backups/config-$stamp.json"
-if [ -f config.json ]; then
-    mkdir -p agent/backups
-    cp config.json "$backup" && echo "Saved your config.json as $backup"
-fi
+yours=(config.json portrait/nightstand.json)
+declare -A backup=([config.json]="agent/backups/config-$stamp.json"
+                   [portrait/nightstand.json]="agent/backups/nightstand-$stamp.json")
+for file in "${yours[@]}"; do
+    if [ -f "$file" ]; then
+        mkdir -p agent/backups
+        cp "$file" "${backup[$file]}" && echo "Saved your $file as ${backup[$file]}"
+    fi
+done
 
 before=$(git rev-parse HEAD)
 if ! git pull --autostash; then
     echo
     echo "The update didn't go through. 'git status' shows what's in the way."
-    [ -f "$backup" ] && echo "Your config.json is safe in $backup."
+    for file in "${yours[@]}"; do
+        [ -f "${backup[$file]}" ] && echo "Your $file is safe in ${backup[$file]}."
+    done
     exit 1
 fi
 
 # Your changes and the update's in the same file: git leaves that file
-# marked as conflicted. config.json is yours, so it goes back to your
-# copy (anything new the update added has its default in the code).
+# marked as conflicted. config.json and portrait/nightstand.json are yours,
+# so they go back to your copy (anything new the update added is filled in
+# at the next start: core/config_file.py).
 conflicted=$(git diff --name-only --diff-filter=U)
 if [ -n "$conflicted" ]; then
-    if echo "$conflicted" | grep -qx "config.json" && [ -f "$backup" ]; then
-        # the update's copy if it still has one; if it took config.json out
-        # of git, just let go of the old tracked copy
-        git checkout -q HEAD -- config.json 2>/dev/null || git rm -q --cached config.json 2>/dev/null
-        cp "$backup" config.json
-        echo "config.json: kept your settings."
-        conflicted=$(git diff --name-only --diff-filter=U)
-    fi
+    for file in "${yours[@]}"; do
+        if echo "$conflicted" | grep -qxF "$file" && [ -f "${backup[$file]}" ]; then
+            # the update's copy if it still has one; if it took the file out
+            # of git, just let go of the old tracked copy
+            git checkout -q HEAD -- "$file" 2>/dev/null || git rm -q --cached "$file" 2>/dev/null
+            mkdir -p "$(dirname "$file")"
+            cp "${backup[$file]}" "$file"
+            echo "$file: kept your settings."
+        fi
+    done
+    conflicted=$(git diff --name-only --diff-filter=U)
     if [ -n "$conflicted" ]; then
         echo
         echo "These files have both your changes and the update's in them:"
@@ -54,11 +66,15 @@ if [ -n "$conflicted" ]; then
     git stash drop -q 2>/dev/null   # settled: the autostash isn't needed any more
 fi
 
-# config.json used to be in git. The update that took it out removes the
-# old tracked copy, so yours comes back from the backup made above.
-if [ ! -f config.json ] && [ -f "$backup" ]; then
-    cp "$backup" config.json && echo "config.json: kept your settings (it's yours now, outside git)."
-fi
+# config.json and portrait/nightstand.json used to be in git. The update
+# that took one out removes the old tracked copy, so yours comes back from
+# the backup made above.
+for file in "${yours[@]}"; do
+    if [ ! -f "$file" ] && [ -f "${backup[$file]}" ]; then
+        mkdir -p "$(dirname "$file")"
+        cp "${backup[$file]}" "$file" && echo "$file: kept your settings (it's yours now, outside git)."
+    fi
+done
 
 if [ "$before" = "$(git rev-parse HEAD)" ]; then
     echo "Already up to date."

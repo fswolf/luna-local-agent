@@ -156,18 +156,19 @@ again on purpose. With no model server answering yet, the window asks where
 one is (below). The Windows and macOS launchers haven't been tested yet.
 
 **Updating:** `./update.sh` gets the latest version. It saves a copy of
-your `config.json` in `agent/backups/` first, pulls the update while
+your `config.json` and `portrait/nightstand.json` in `agent/backups/` first, pulls the update while
 keeping any changes you made, installs any Python packages the update
 added, and then checks everything (below). If you and the update both
-changed `config.json`, your settings win. On Windows it's `update.cmd`,
+changed one of those two, your settings win. On Windows it's `update.cmd`,
 which does the same; if the pull clashes over anything else, it stops
-and tells you where your saved `config.json` is. (It hasn't been tested
+and tells you where your saved copies are. (It hasn't been tested
 on Windows yet.)
 
 `config.json` is yours and isn't in git: the first start makes it from
-`config.example.json`. It used to be tracked, so the update that took
-it out of git removes the old copy - `update.sh` and `update.cmd` put
-yours straight back from the backup they just made.
+`config.example.json`. The same goes for `portrait/nightstand.json`, made
+from `portrait/nightstand.example.json`. Both used to be tracked, so the
+update that took one out of git removes the old copy - `update.sh` and
+`update.cmd` put yours straight back from the backup they just made.
 
 **Without the terminal:** `./start_web.sh` (`start_web.cmd` on Windows), the
 same as `./start.sh --web`, starts Luna with no terminal screen. The [chat page](controls.md#chatting-in-the-browser)

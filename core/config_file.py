@@ -196,37 +196,33 @@ def write_stand(data, path=None):
     os.replace(temp, path)
 
 
-def _stand(state):
+def _stand():
     """portrait/nightstand.json made from the shipped example on the first start, and what an
-    update adds to the example added to yours once: state["nightstand"] lists what has been,
-    so a thing you take out stays out. Its note (_about) follows the example's. Returns the
-    notes; state is changed in place."""
+    update adds to the example added to yours once. What has been is listed in yours, under
+    "_added", so a thing you take out stays out: not in agent/config_updates.json, which is in
+    git. Its note (_about) follows the example's. Returns the notes."""
     try:
         example = _read(STAND_EXAMPLE)
     except (OSError, ValueError):
         return []
     things = [k for k in example if not k.startswith("_")]
-    offered = list(state.get("nightstand") or [])
-    notes = []
     try:
         if not os.path.exists(STAND):
-            write_stand(example)
-            notes.append("Made portrait/nightstand.json from portrait/nightstand.example.json: the nightstand, yours to change.")
-        else:
-            mine = _read(STAND)
-            new = [k for k in things if k not in offered and k not in mine]
-            about = example.get("_about")
-            if new or about is not None and mine.get("_about") != about:
-                if about is not None:
-                    mine = {"_about": about, **{k: v for k, v in mine.items() if k != "_about"}}
-                mine.update({k: example[k] for k in new})
-                write_stand(mine)
-            if new:
-                notes.append(f"portrait/nightstand.json: new on the nightstand, added: {', '.join(new)}.")
+            write_stand({**example, "_added": things})
+            return ["Made portrait/nightstand.json from portrait/nightstand.example.json: the nightstand, yours to change."]
+        mine = _read(STAND)
+        added = mine.get("_added")
+        added = [k for k in added if isinstance(k, str)] if isinstance(added, list) else [k for k in mine if not k.startswith("_")]
+        new = [k for k in things if k not in added and k not in mine]
+        about = example.get("_about")
+        now = {**({"_about": about} if about is not None else {}),
+               **{k: v for k, v in mine.items() if k not in ("_about", "_added")},
+               **{k: example[k] for k in new}, "_added": list(dict.fromkeys(added + things))}
+        if now != mine or list(now) != list(mine):
+            write_stand(now)
+        return [f"portrait/nightstand.json: new on the nightstand, added: {', '.join(new)}."] if new else []
     except (OSError, ValueError) as e:
         return [f"portrait/nightstand.json couldn't be brought up to date ({e}); it's left as it is."]
-    state["nightstand"] = list(dict.fromkeys(offered + things))
-    return notes
 
 
 def stand_value(key, value):
@@ -325,8 +321,7 @@ def update():
     except (OSError, ValueError):
         state = {}
     applied = list(state.get("applied") or [])
-    stand_state = dict(state)
-    NOTES.extend(_stand(stand_state))                 # before the move: that writes into it
+    NOTES.extend(_stand())                            # before the move: that writes into it
 
     moved, dropped, stuck, took = _move(mine)
     NOTES.extend(stuck)
@@ -337,9 +332,9 @@ def update():
     try:
         if fresh or added or changed or retired or took:
             _write(CONFIG, data)
-        if applied != list(state.get("applied") or []) or stand_state.get("nightstand") != state.get("nightstand"):
+        if applied != list(state.get("applied") or []):
             os.makedirs(os.path.dirname(STATE), exist_ok=True)
-            _write(STATE, dict(state, applied=applied, nightstand=stand_state.get("nightstand")))
+            _write(STATE, dict(state, applied=applied))
     except OSError as e:
         NOTES.append(f"config.json couldn't be written ({e}); the defaults still apply.")
         return NOTES

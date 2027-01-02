@@ -86,7 +86,9 @@ class Filling(unittest.TestCase):
             p.start()
         self.write(config_file.EXAMPLE, self.EXAMPLE)
         shutil.copy(os.path.join(config.BASE_DIR, "portrait", "nightstand.example.json"), config_file.STAND_EXAMPLE)
-        shutil.copy(config_file.STAND_EXAMPLE, config_file.STAND)
+        with open(config_file.STAND_EXAMPLE, encoding="utf-8") as f:
+            example = json.load(f)
+        config_file.write_stand({**example, "_added": [k for k in example if not k.startswith("_")]})   # yours, up to date
 
     def tearDown(self):
         for p in self.patches:
@@ -216,13 +218,14 @@ class Filling(unittest.TestCase):
     def test_yours_is_made_from_the_shipped_one(self):
         os.remove(config_file.STAND)
         notes = config_file.update()
-        with open(config_file.STAND, encoding="utf-8") as f, open(config_file.STAND_EXAMPLE, encoding="utf-8") as g:
-            self.assertEqual(f.read(), g.read())
+        example = json.load(open(config_file.STAND_EXAMPLE, encoding="utf-8"))
+        self.assertEqual(self.stand(), {**example, "_added": ["book", "mochi", "cup", "glowsticks", "blanket", "binky"]})
         self.assertIn("Made portrait/nightstand.json from portrait/nightstand.example.json: the nightstand, yours to change.", notes)
-        self.assertEqual(self.state()["nightstand"], ["book", "mochi", "cup", "glowsticks", "blanket", "binky"])
+        self.assertNotIn("nightstand", self.state() if os.path.exists(config_file.STATE) else {})   # that one is in git
 
     def test_what_an_update_adds_is_added_once(self):
-        config_file.update()                                          # yours as it is: everything on it offered
+        config_file.update()                                          # yours as it is: everything on it counted as added
+        self.assertEqual(self.stand()["_added"], ["book", "mochi", "cup", "glowsticks", "blanket", "binky"])
         stand = self.stand()
         del stand["binky"]                                            # you took the binky out
         stand["cup"]["minutes"] = 25
@@ -240,6 +243,18 @@ class Filling(unittest.TestCase):
         config_file.write_stand(stand)
         self.assertEqual(config_file.update(), [])                    # taken out: stays out
         self.assertNotIn("fan", self.stand())
+        with open(config_file.STAND, encoding="utf-8") as f:
+            before = f.read()
+        config_file.update()
+        with open(config_file.STAND, encoding="utf-8") as f:
+            self.assertEqual(f.read(), before)                        # nothing new: not written again
+
+    def test_one_from_before_the_list_counts_what_it_has(self):
+        stand = self.stand()
+        del stand["glowsticks"], stand["_added"]                      # an older one of yours: no glow sticks, no _added
+        config_file.write_stand(stand)
+        self.assertIn("portrait/nightstand.json: new on the nightstand, added: glowsticks.", config_file.update())
+        self.assertIn("glowsticks", self.stand())
 
     def test_a_broken_one_of_yours_is_left_alone(self):
         with open(config_file.STAND, "w") as f:
