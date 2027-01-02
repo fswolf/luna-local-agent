@@ -546,6 +546,16 @@ class ItsFile(Base):
         with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "main.py"), encoding="utf-8") as f:
             self.assertIn("nightstand.start()", f.read())
 
+    def test_the_shipped_one_until_yours_is_made(self):
+        os.remove(nightstand.FILE)
+        nightstand._file["stamp"] = "gone"
+        self.assertIn("binky", nightstand.have())                          # read from the example
+        config.save_any("nightstand.binky.enabled", "off")
+        self.assertTrue(os.path.exists(nightstand.FILE))                   # yours, made by the save
+        self.assertNotIn("binky", nightstand.have())
+        with open(stand_file.SHIPPED, encoding="utf-8") as f:
+            self.assertIn('"binky": {"enabled": true', f.read())              # the shipped one untouched
+
     def test_the_shipped_file(self):
         with open(stand_file.SHIPPED, encoding="utf-8") as f:
             text = f.read()

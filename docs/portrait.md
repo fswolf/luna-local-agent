@@ -691,7 +691,10 @@ it. It needs a 3D model: a Live2D one or a line face can't hold anything.
 #### Its own file
 
 Everything about the nightstand is in `portrait/nightstand.json`, not
-`config.json`, one line for each thing:
+`config.json`. That file is yours and never pushed: the first start makes it
+from the shipped `portrait/nightstand.example.json`, the way `config.json` is made
+from `config.example.json`. A thing an update adds to the example is added to
+yours once; one you take out stays out. One line for each thing:
 
 ```json
 "cup":     {"enabled": true, "name": "your coffee cup", "out": "your coffee cup in your hands", "short": "the coffee cup",
@@ -735,10 +738,6 @@ book, Mochi and the cup are the ones with routines (`life/reading.py`,
 `plushie.py`, `coffee.py`). Something worn somewhere else, like a hat, needs
 `"bone": "head"` in its entry in `portrait/props/props.json`, next to its
 placement, the way the pacifier has it.
-
-The file is in git, so your edits are changes to a tracked file: an update
-that changes it merges with them the way git merges any file, and pushing your
-own repo publishes your switches as its defaults.
 
 The rave set (`music.rave`) shows the same pacifier and glow sticks. The
 portrait has one of each, so nothing is shown twice, and the set going at the

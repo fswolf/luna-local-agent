@@ -80,11 +80,13 @@ class Filling(unittest.TestCase):
                         mock.patch.object(config_file, "CHANGED", []),         # its own, in the tests about them
                         mock.patch.object(config_file, "EXAMPLE", os.path.join(self.dir, "example.json")),
                         mock.patch.object(config_file, "STATE", os.path.join(self.dir, "agent", "state.json")),
-                        mock.patch.object(config_file, "STAND", os.path.join(self.dir, "nightstand.json"))]   # never yours
+                        mock.patch.object(config_file, "STAND", os.path.join(self.dir, "nightstand.json")),   # never yours
+                        mock.patch.object(config_file, "STAND_EXAMPLE", os.path.join(self.dir, "nightstand.example.json"))]
         for p in self.patches:
             p.start()
         self.write(config_file.EXAMPLE, self.EXAMPLE)
-        shutil.copy(os.path.join(config.BASE_DIR, "portrait", "nightstand.json"), config_file.STAND)
+        shutil.copy(os.path.join(config.BASE_DIR, "portrait", "nightstand.example.json"), config_file.STAND_EXAMPLE)
+        shutil.copy(config_file.STAND_EXAMPLE, config_file.STAND)
 
     def tearDown(self):
         for p in self.patches:
@@ -177,11 +179,52 @@ class Filling(unittest.TestCase):
 
     def test_no_file_to_take_them_leaves_them(self):
         os.remove(config_file.STAND)
+        os.remove(config_file.STAND_EXAMPLE)
         self.write(config_file.EXAMPLE, {"portrait": {"sounds": True}})
         self.write(config_file.CONFIG, {"portrait": {"plushie": {"enabled": False}}})
         notes = config_file.update()
         self.assertEqual(self.mine()["portrait"]["plushie"], {"enabled": False})
         self.assertTrue(any("couldn't go to portrait/nightstand.json" in n for n in notes), notes)
+
+    def state(self):
+        with open(config_file.STATE, encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_yours_is_made_from_the_shipped_one(self):
+        os.remove(config_file.STAND)
+        notes = config_file.update()
+        with open(config_file.STAND, encoding="utf-8") as f, open(config_file.STAND_EXAMPLE, encoding="utf-8") as g:
+            self.assertEqual(f.read(), g.read())
+        self.assertIn("Made portrait/nightstand.json from portrait/nightstand.example.json: the nightstand, yours to change.", notes)
+        self.assertEqual(self.state()["nightstand"], ["book", "mochi", "cup", "glowsticks", "blanket", "binky"])
+
+    def test_what_an_update_adds_is_added_once(self):
+        config_file.update()                                          # yours as it is: everything on it offered
+        stand = self.stand()
+        del stand["binky"]                                            # you took the binky out
+        stand["cup"]["minutes"] = 25
+        config_file.write_stand(stand)
+        example = json.load(open(config_file.STAND_EXAMPLE, encoding="utf-8"))
+        example["fan"] = {"prop": "fan"}
+        example["_about"] = "New words."
+        config_file.write_stand(example, config_file.STAND_EXAMPLE)
+        notes = config_file.update()
+        stand = self.stand()
+        self.assertIn("portrait/nightstand.json: new on the nightstand, added: fan.", notes)
+        self.assertEqual((stand["fan"], stand["cup"]["minutes"], "binky" in stand, list(stand)[0], stand["_about"]),
+                         ({"prop": "fan"}, 25, False, "_about", "New words."))
+        del stand["fan"]
+        config_file.write_stand(stand)
+        self.assertEqual(config_file.update(), [])                    # taken out: stays out
+        self.assertNotIn("fan", self.stand())
+
+    def test_a_broken_one_of_yours_is_left_alone(self):
+        with open(config_file.STAND, "w") as f:
+            f.write("{oops")
+        notes = config_file.update()
+        self.assertTrue(any("couldn't be brought up to date" in n for n in notes), notes)
+        with open(config_file.STAND) as f:
+            self.assertEqual(f.read(), "{oops")
 
     def test_retired_ones_are_gone_everywhere(self):
         with open(os.path.join(config.BASE_DIR, "config.example.json"), encoding="utf-8") as f:

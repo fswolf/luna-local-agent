@@ -1,8 +1,9 @@
 """The nightstand: the things the model can have with it on the portrait.
 
-What's on it is portrait/nightstand.json, its own file and not config.json: a
-book, Mochi the plushie, a coffee cup, glow sticks, a blanket and a binky as
-shipped, each with a switch, the words that mean it and its model. The model picks
+What's on it is portrait/nightstand.json, its own file and not config.json: yours,
+never pushed, made at the first start from the shipped portrait/nightstand.example.json
+(core/config_file.py). A book, Mochi the plushie, a coffee cup, glow sticks, a blanket
+and a binky as shipped, each with a switch, the words that mean it and its model. The model picks
 them itself, the way it picks its clothes: in a conversation with the
 use_nightstand tool (tools/nightstand.py), or in free time (mind/freetime.py).
 Nothing here comes out by the clock or by the mood. Until 2026-12-28 it did, so
@@ -36,7 +37,8 @@ import time
 import config
 from core import logbook
 
-FILE = os.path.join(config.BASE_DIR, "portrait", "nightstand.json")
+FILE = os.path.join(config.BASE_DIR, "portrait", "nightstand.json")            # yours, never pushed
+EXAMPLE = os.path.join(config.BASE_DIR, "portrait", "nightstand.example.json")  # shipped: yours is made from it
 ROUTINES = ("book", "mochi", "cup")      # the ones with a routine of their own (_module)
 _KEPT = "nightstand"            # what's out, in the notebook, for the next start
 WATCH_EVERY = 15                # seconds between looks at the simple ones (tick)
@@ -55,7 +57,7 @@ def items():
     "words", "prop", ...}}. Read again when the file changes; a broken one keeps what was
     read before, and says so in the log."""
     try:
-        stamp = os.stat(FILE).st_mtime_ns
+        stamp = os.stat(_which()).st_mtime_ns
     except OSError:
         stamp = None
     if stamp != _file["stamp"]:
@@ -66,9 +68,14 @@ def items():
     return _file["items"]
 
 
+def _which():
+    """Yours, or the shipped one until yours is made (core/config_file.py makes it at start)."""
+    return FILE if os.path.exists(FILE) or not os.path.exists(EXAMPLE) else EXAMPLE
+
+
 def _raw():
     """The file as it is, {...}. Raises OSError or ValueError."""
-    with open(FILE, encoding="utf-8") as f:
+    with open(_which(), encoding="utf-8") as f:
         raw = json.load(f)
     if not isinstance(raw, dict):
         raise ValueError("it isn't a {...} of things")

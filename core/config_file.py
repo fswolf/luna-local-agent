@@ -28,7 +28,8 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG = os.path.join(ROOT, "config.json")
 EXAMPLE = os.path.join(ROOT, "config.example.json")
-STAND = os.path.join(ROOT, "portrait", "nightstand.json")      # the nightstand's own file (life/nightstand.py)
+STAND = os.path.join(ROOT, "portrait", "nightstand.json")      # the nightstand's own file: yours (life/nightstand.py)
+STAND_EXAMPLE = os.path.join(ROOT, "portrait", "nightstand.example.json")      # its shipped defaults
 # her folder (config.AGENT_DIR, the same rule: this module doesn't import config)
 STATE = os.path.join(os.path.abspath(os.path.expanduser(os.environ.get("LUNA_AGENT_DIR") or os.path.join(ROOT, "agent"))),
                      "config_updates.json")
@@ -195,6 +196,39 @@ def write_stand(data, path=None):
     os.replace(temp, path)
 
 
+def _stand(state):
+    """portrait/nightstand.json made from the shipped example on the first start, and what an
+    update adds to the example added to yours once: state["nightstand"] lists what has been,
+    so a thing you take out stays out. Its note (_about) follows the example's. Returns the
+    notes; state is changed in place."""
+    try:
+        example = _read(STAND_EXAMPLE)
+    except (OSError, ValueError):
+        return []
+    things = [k for k in example if not k.startswith("_")]
+    offered = list(state.get("nightstand") or [])
+    notes = []
+    try:
+        if not os.path.exists(STAND):
+            write_stand(example)
+            notes.append("Made portrait/nightstand.json from portrait/nightstand.example.json: the nightstand, yours to change.")
+        else:
+            mine = _read(STAND)
+            new = [k for k in things if k not in offered and k not in mine]
+            about = example.get("_about")
+            if new or about is not None and mine.get("_about") != about:
+                if about is not None:
+                    mine = {"_about": about, **{k: v for k, v in mine.items() if k != "_about"}}
+                mine.update({k: example[k] for k in new})
+                write_stand(mine)
+            if new:
+                notes.append(f"portrait/nightstand.json: new on the nightstand, added: {', '.join(new)}.")
+    except (OSError, ValueError) as e:
+        return [f"portrait/nightstand.json couldn't be brought up to date ({e}); it's left as it is."]
+    state["nightstand"] = list(dict.fromkeys(offered + things))
+    return notes
+
+
 def _move(data):
     """MOVED blocks out of config.json and into the nightstand's file. Returns (settings moved,
     RETIRED ones dropped on the way, a note when it couldn't). A block that isn't a {...} is
@@ -257,6 +291,8 @@ def update():
     except (OSError, ValueError):
         state = {}
     applied = list(state.get("applied") or [])
+    stand_state = dict(state)
+    NOTES.extend(_stand(stand_state))                 # before the move: that writes into it
 
     moved, dropped, stuck = _move(mine)
     if stuck:
@@ -268,9 +304,9 @@ def update():
     try:
         if fresh or added or changed or retired or moved:
             _write(CONFIG, data)
-        if applied != list(state.get("applied") or []):
+        if applied != list(state.get("applied") or []) or stand_state.get("nightstand") != state.get("nightstand"):
             os.makedirs(os.path.dirname(STATE), exist_ok=True)
-            _write(STATE, dict(state, applied=applied))
+            _write(STATE, dict(state, applied=applied, nightstand=stand_state.get("nightstand")))
     except OSError as e:
         NOTES.append(f"config.json couldn't be written ({e}); the defaults still apply.")
         return NOTES
